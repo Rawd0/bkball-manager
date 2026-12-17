@@ -4,7 +4,7 @@ name: BKBALL MANAGER
 tagline: Juego de gestión de baloncesto europeo, en tu propio servidor
 icon: https://raw.githubusercontent.com/Rawd0/bkball-manager/main/web/public/icon.svg
 category: Gaming
-version: "0.8.0"
+version: "0.8.1"
 port: 8742
 description: >-
   Dirige un club de la Liga Endesa como entrenador y director deportivo: plantilla,
@@ -24,14 +24,14 @@ repo: https://github.com/Rawd0/bkball-manager
 support: https://github.com/Rawd0/bkball-manager/issues
 gallery: []
 releaseNotes: >-
-  Lesiones y médico, Supercopa y ventanas FIBA.
+  Estadísticas en directo, convocatoria, entrenamiento y posiciones.
 
-  - Lesiones: los jugadores pueden lesionarse en los partidos. El riesgo sube con los minutos, el cansancio acumulado, la edad, la poca resistencia y los entrenamientos intensos. Van desde un esguince de unos días hasta una rotura del cruzado de meses, y las graves dejan secuelas en el físico.
-  - Los lesionados no se pueden alinear: si estaban en el quinteto, entra el mejor disponible de su puesto. En la plantilla, la táctica y la ficha aparecen con la etiqueta «Lesionado» y los días de baja; las noticias avisan de cada lesión y de cada alta.
-  - Médico: nuevo puesto en el cuerpo técnico. Uno bueno reduce las lesiones y acorta las bajas. Las partidas anteriores reciben un médico al cargarse.
-  - Supercopa Endesa: cuatro equipos en septiembre, semifinales el sábado y final el domingo, en sede neutral. En 2026 con los emparejamientos reales (Joventut–Baskonia y Valencia–Barça); después, campeón de liga, campeón de Copa, mejores clasificados y anfitrión. Cuenta en el palmarés y da premios.
-  - Ventanas FIBA (finales de noviembre y de febrero): España convoca a los doce mejores de la liga y otras selecciones a sus estrellas. Los internacionales vuelven con más moral pero más cansados, y alguno puede volver tocado. La prensa cuenta los resultados de España.
-  - Los técnicos libres ya no salen casi todos con el mismo nombre.
+  - Partido en directo: nuevo cuadro de estadísticas con la comparativa de los dos equipos (tiros, rebotes, asistencias, pérdidas, banquillo, valoración…) y el cuadro individual de cada equipo, con quién está en pista. El acta del partido también tiene la comparativa.
+  - Táctica: convocatoria del partido. Puedes dejarla automática o elegir tú a los 12 (o menos, desde 8), con los cupos a la vista: formación y extracomunitarios. Los titulares van siempre. Si un convocado se lesiona antes del partido, entra el mejor disponible.
+  - Táctica: aviso cuando pones a un titular fuera de su puesto, con lo cómodo que está ahí.
+  - Entrenamiento: sección propia en el menú, con el plan del equipo (enfoque e intensidad), lo que influye (ciudad deportiva y técnicos) y planes individuales: enfoque propio por jugador y carga de trabajo (descanso activo o trabajo extra). Se ve la evolución de cada jugador en la temporada y qué atributos suben o bajan.
+  - Ficha del jugador: cuadro de posiciones con lo cómodo que se siente en los puestos que puede ocupar (solo los lógicos).
+  - Para el rediseño de la interfaz: encargo en docs/REDISENO.md, capturas de todas las pantallas y partida de ejemplo con partido en directo.
 dependencies: []
 path: ""
 defaultUsername: ""
