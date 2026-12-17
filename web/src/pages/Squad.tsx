@@ -1,0 +1,27 @@
+import { money, type ClubSummary, type PlayerRow } from '../api';
+import { useGame } from '../App';
+import { Loading, PlayerTable, useLoad } from './shared';
+
+interface SquadData { club: ClubSummary; starters: string[]; players: PlayerRow[] }
+
+export function Squad() {
+  const { saveId, state } = useGame();
+  const { data, error } = useLoad<SquadData>(`/api/saves/${saveId}/squad`, [state.date]);
+  if (!data) return <Loading error={error} />;
+  const c = data.club;
+  const counts = { ESP: 0, UE: 0, EXT: 0 } as Record<string, number>;
+  data.players.forEach(p => counts[p.nationality]++);
+  return (
+    <div>
+      <div className="page-head">
+        <h1>Plantilla</h1>
+        <p className="muted">
+          {data.players.length} jugadores. Masa salarial {money(c.payroll)} de {money(c.salaryBudget)}.
+          {' '}Nacionales {counts.ESP}, comunitarios {counts.UE}, extracomunitarios {counts.EXT}.
+          {' '}Los titulares aparecen resaltados; cámbialos en Táctica.
+        </p>
+      </div>
+      <PlayerTable players={data.players} starters={data.starters} />
+    </div>
+  );
+}

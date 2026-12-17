@@ -1,0 +1,91 @@
+// Orquestación de una partida: elegir club, avanzar el tiempo, renovar contratos.
+import { ROSTER_MIN, type World } from './model.js';
+import { aiMarket } from './market.js';
+import { endSeason, objectiveText, startNewSeason } from './offseason.js';
+import { buildSchedule, champion, playNextDay } from './season.js';
+import { addFinance, addNews, autoStarters, fmtMoney, marketSalary, payroll, roster, roundMoney } from './world.js';
+
+export function chooseClub(w: World, clubId: string): void {
+  if (w.phase !== 'chooseClub') throw new Error('Ya tienes club.');
+  const club = w.clubs[clubId];
+  if (!club) throw new Error('Club no encontrado.');
+  w.userClubId = clubId;
+  club.boardConfidence = 60;
+  if (w.fixtures.length === 0) buildSchedule(w);
+  w.phase = w.fixtures.some(f => f.result) ? 'regular' : 'preseason';
+  addNews(w, 'board', `Bienvenido a ${club.name}`,
+    `La junta espera ${objectiveText(club.objective)}. Presupuesto salarial: ${fmtMoney(club.salaryBudget)} (masa salarial actual ${fmtMoney(payroll(w, clubId))}). ` +
+    'El mercado de agentes libres está abierto: revisa la plantilla y la táctica antes de empezar.');
+  club.starters = autoStarters(w, clubId);
+}
+
+/** Pagos y cobros de cada jornada de liga regular para todos los clubes */
+function weekly(w: World): void {
+  if (w.phase !== 'regular') return;
+  for (const c of Object.values(w.clubs)) {
+    const pay = payroll(w, c.id);
+    addFinance(w, c.id, 'Salarios de la plantilla (jornada)', -pay / 34);
+    addFinance(w, c.id, 'Patrocinadores (jornada)', c.sponsorIncome / 34);
+    addFinance(w, c.id, 'Derechos de televisión (jornada)', c.tvIncome / 34);
+  }
+  const round = w.fixtures.find(f => f.date === w.date)?.round ?? 0;
+  if (round % 4 === 0) aiMarket(w, 'light');
+}
+
+export interface ContinueResult {
+  phase: World['phase'];
+  message: string;
+  userGameId?: string;
+}
+
+export function advance(w: World): ContinueResult {
+  if ((w.phase === 'preseason' || w.phase === 'regular') && w.userClubId && roster(w, w.userClubId).length < ROSTER_MIN) {
+    throw new Error(`Necesitas al menos ${ROSTER_MIN} jugadores en la plantilla para continuar. Ficha agentes libres.`);
+  }
+  switch (w.phase) {
+    case 'chooseClub':
+      throw new Error('Elige primero un club.');
+    case 'preseason': {
+      aiMarket(w, 'full');
+      w.phase = 'regular';
+      const r = playNextDay(w, weekly);
+      return { phase: w.phase, message: 'Arranca la liga regular.', userGameId: r.userGameId };
+    }
+    case 'regular':
+    case 'playoffs': {
+      const r = playNextDay(w, weekly);
+      if (w.phase === 'playoffs' && champion(w)) {
+        endSeason(w);
+        return { phase: w.phase, message: 'Fin de temporada.', userGameId: r.userGameId };
+      }
+      return { phase: w.phase, message: r.played.length ? `${r.played.length} partidos jugados.` : 'Sin partidos.', userGameId: r.userGameId };
+    }
+    case 'offseason': {
+      const out = startNewSeason(w);
+      return { phase: w.phase, message: out.fired ? 'Has sido destituido.' : 'Nueva temporada.' };
+    }
+  }
+}
+
+/** Renovar a un jugador propio: acepta si la oferta llega a lo que pide (algo menos si está contento) */
+export function renewContract(w: World, playerId: string, salary: number, years: number): { ok: boolean; message: string } {
+  const p = w.players[playerId];
+  const clubId = w.userClubId;
+  if (!p || !clubId || p.teamId !== clubId || !p.contract) return { ok: false, message: 'Jugador no válido.' };
+  if (p.contract.years > 1) return { ok: false, message: `${p.name} aún tiene ${p.contract.years} temporadas de contrato; solo se renueva en el último año.` };
+  const club = w.clubs[clubId];
+  const moraleFactor = 1.1 - p.morale / 500; // moral 100 → 0,9
+  const prestigeFactor = 1.1 - club.prestige / 300;
+  const loyalty = Math.min(0.1, p.history.filter(h => h.teamShort === club.short).length * 0.02); // afinidad: poco peso
+  const ask = roundMoney(marketSalary(p) * moraleFactor * prestigeFactor * (1 - loyalty));
+  if (payroll(w, clubId) - p.contract.salary + salary > club.salaryBudget) {
+    return { ok: false, message: 'La renovación no cabe en el presupuesto salarial.' };
+  }
+  if (salary < ask * 0.95) return { ok: false, message: `${p.name} pide unos ${fmtMoney(ask)} por temporada para renovar.` };
+  p.contract = { salary: roundMoney(salary), years: Math.max(2, Math.min(5, Math.round(years)) + 1) };
+  p.morale = Math.min(100, p.morale + 5);
+  addNews(w, 'transfer', `Renovación: ${p.name}`, `${p.name} renueva hasta ${w.season + p.contract.years}.`);
+  return { ok: true, message: `${p.name} renueva por ${p.contract.years - 1} temporadas más.` };
+}
+
+export { addFinance };

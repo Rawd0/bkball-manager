@@ -1,59 +1,66 @@
-# BKBALL MANAGER — Fase 0: prototipo del motor de partido
+# BKBALL MANAGER
 
-Motor de simulación de baloncesto posesión a posesión, en TypeScript puro y sin dependencias de interfaz.
-Con la misma semilla, el mismo partido.
+Juego de gestión de baloncesto europeo al estilo de Football Manager. Diriges un club de la liga española
+como entrenador y director deportivo a la vez. Se juega en el navegador y se aloja en tu propio servidor (Umbrel).
 
-## Requisitos
+## Qué incluye la versión 0.1 (fase 1)
 
-Node.js 20 o superior.
+- Liga española de 18 clubes ficticios a doble vuelta (34 jornadas) y playoffs de los 8 primeros:
+  cuartos al mejor de 3, semifinales y final al mejor de 5. Descienden los 2 últimos y suben 2 de segunda.
+- Motor de partido posesión a posesión, calibrado con medias de la ACB, con estadísticas completas y jugada a jugada.
+- Plantilla y ficha de jugador con 20 atributos en escala 1–20, moral, contrato y proyección.
+- Táctica: quinteto inicial, ritmo, selección de tiro, rebote ofensivo, presión defensiva y frecuencia de 6 sistemas de ataque.
+- Mercado de agentes libres con ofertas que dependen del prestigio del club, renovaciones y bajas con indemnización.
+- Finanzas por jornada: salarios, patrocinadores, televisión y taquilla. Presupuesto salarial fijado por la junta.
+- Fin de temporada: desarrollo y declive de jugadores, retiradas, fin de contratos, cantera, nuevos objetivos y destitución.
+- Partidas guardadas en el servidor (SQLite en `/data`).
+
+## Instalar en Umbrel
+
+1. En Umbrel, abre la App Store, pulsa los tres puntos y elige **Community App Stores**.
+2. Añade la dirección de este repositorio: `https://github.com/Rawd0/bkball-manager`.
+3. Instala **BKBALL MANAGER** desde la tienda **BKBALL**. Se abre en el puerto 8742.
+
+Umbrel necesita que el repositorio y la imagen `ghcr.io/rawd0/bkball-manager` sean públicos para poder descargarlos.
+
+## Publicar una versión
+
+1. Cambia el número en `VERSION` y escribe las novedades en `RELEASE_NOTES.md`.
+2. Sube los cambios a `main`. La acción **Publicar versión** pasa los tests, construye la imagen (amd64 y arm64),
+   la publica en ghcr.io, crea el Release y actualiza la ficha de Umbrel (`bkball-manager/`).
+3. En Umbrel aparecerá la actualización.
+
+## Desarrollo
+
+Requiere Node.js 22.5 o superior.
 
 ```bash
-npm install
-npm run sim              # simula un partido con play-by-play y estadísticas
-npm run sim -- 42        # mismo partido siempre (semilla 42)
-npm run sim -- 42 --sin-pbp
-npm run calibrate        # 2.000 partidos de una liga ficticia frente a las medias de la ACB
-npm run calibrate -- 5000 7
-npm test                 # tests de determinismo y de cuadre de estadísticas
-npm run typecheck
+npm install && (cd web && npm install)
+npm run dev              # servidor en http://localhost:8080 (datos en ./data)
+npm run dev:web          # interfaz con recarga en caliente en http://localhost:5173
+npm test                 # tests del motor, la temporada y la API
+npm run build && npm start
+npm run sim -- 42        # un partido en consola con la semilla 42
+npm run calibrate        # 2.000 partidos frente a las medias de la ACB
 ```
 
 ## Estructura
 
-| Archivo | Qué hace |
+| Carpeta | Contenido |
 | --- | --- |
-| `src/engine/types.ts` | Jugadores, atributos (escala interna 1–100), tácticas, estadísticas |
-| `src/engine/params.ts` | Todos los parámetros de ajuste del motor (los "mandos" de la calibración) |
-| `src/engine/engine.ts` | El motor: jugada, ejecutor, pérdida, faltas, tiro, tapón, rebote, cansancio, rotaciones |
-| `src/engine/generator.ts` | Generador procedural de jugadores, equipos y una liga ficticia de 18 equipos |
-| `src/engine/rng.ts` | Aleatorio con semilla |
-| `src/cli/simulate.ts` | Partido en consola |
-| `src/cli/calibrate.ts` | Calibración frente a medias reales |
-| `src/cli/targets.ts` | Medias reales por equipo y partido (ACB) |
-| `test/engine.test.ts` | Tests |
+| `src/engine` | Motor de partido (posesiones, tiro, rebote, cansancio, rotaciones) y parámetros de calibración |
+| `src/game` | Mundo de juego: clubes, jugadores, calendario, playoffs, mercado, finanzas y fin de temporada |
+| `src/server` | API REST (Fastify) y partidas guardadas (SQLite) |
+| `src/cli` | Simulador y calibración por consola |
+| `web` | Interfaz (React + Vite) |
+| `bkball-manager` | Ficha de la app para la tienda de Umbrel |
+| `test` | Tests |
 
-## Cómo se resuelve una posesión
+## Pendiente (próximas versiones)
 
-1. Duración según el ritmo de los dos equipos (o transición tras robo o rebote defensivo).
-2. Posible pérdida (manejo e IQ del que lleva el balón frente a robos y presión del rival).
-3. Posible falta sin tiro (tiros libres si el equipo está en bonus, a partir de la 5ª falta del cuarto).
-4. Elección del sistema según las frecuencias de la táctica y del tipo de tiro (bandeja, poste, media distancia, triple).
-5. Elección del ejecutor según el rol de su posición en ese sistema y su atributo de tiro.
-6. Falta en el tiro (con posible 2+1), tapón, acierto según atributo de ataque frente a defensa y cansancio.
-7. Asistencia o rebote (ofensivo o defensivo según los atributos de los diez en pista).
-
-## Estado de la calibración
-
-Las 15 medias quedan dentro de tolerancia frente a los valores de referencia de la ACB
-(puntos, posesiones, tiros, rebotes, asistencias, pérdidas, robos, tapones y faltas).
-Eficiencia ofensiva simulada: unos 111 puntos por 100 posesiones. Velocidad: alrededor de 1 ms por partido.
-
-Ojo: los valores de referencia de `targets.ts` aún no están verificados con las tablas oficiales de 2025-26.
-
-## Pendiente para la fase 1
-
-- Verificar las medias con acb.com y euroleaguebasketball.net y añadir la Euroliga como segundo objetivo.
-- Minutos objetivo por jugador en la táctica: ahora los titulares juegan unos 32–34 minutos.
-- Factor cancha y ajuste de la diferencia final (mediana de 13 puntos, algo alta).
-- Tiempos muertos, faltas intencionadas y gestión de finales apretados.
-- Defensa en zona y emparejamientos elegidos por el entrenador.
+- Competiciones europeas (Euroliga, Eurocup, BCL) y Copa del Rey.
+- Cupos de formación y extracomunitarios en las convocatorias.
+- Traspasos entre clubes y cláusulas de rescisión.
+- Minutos objetivo por jugador, tiempos muertos y gestión de finales.
+- Lesiones, entrenamientos, instalaciones, patrocinadores negociables, prestigio y afinidad completos.
+- Verificar las medias de calibración con las tablas oficiales de 2025-26.

@@ -1,0 +1,204 @@
+// Servidor de BKBALL MANAGER: API REST + interfaz web estática.
+import fastifyStatic from '@fastify/static';
+import Fastify, { type FastifyReply } from 'fastify';
+import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { Tactic } from '../engine/types.js';
+import { advance, chooseClub, renewContract } from '../game/game.js';
+import { makeOffer, releasePlayer } from '../game/market.js';
+import type { World } from '../game/model.js';
+import { standings } from '../game/season.js';
+import { createWorld, roster } from '../game/world.js';
+import { Storage } from './storage.js';
+import {
+  clubSummary, clubsForChoice, fixturesView, freeAgentsView, gameView, leadersView, playerDetail, playerRow, seriesView, stateView,
+} from './views.js';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, '../..');
+const VERSION = process.env.APP_VERSION && process.env.APP_VERSION !== 'dev'
+  ? process.env.APP_VERSION
+  : (existsSync(join(root, 'VERSION')) ? readFileSync(join(root, 'VERSION'), 'utf8').trim() : 'dev');
+const DATA_DIR = process.env.DATA_DIR ?? join(root, 'data');
+const PORT = Number(process.env.PORT ?? 8080);
+
+export function buildServer(dataDir = DATA_DIR) {
+  const storage = new Storage(dataDir);
+  const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? 'warn' } });
+
+  const fail = (reply: FastifyReply, code: number, message: string) => reply.code(code).send({ error: message });
+
+  /** Carga la partida, ejecuta la acción y la guarda si cambia algo */
+  function withWorld<T>(id: string, reply: FastifyReply, fn: (w: World) => T, mutate = false): T | FastifyReply {
+    const w = storage.load(id);
+    if (!w) return fail(reply, 404, 'Partida no encontrada.');
+    try {
+      const out = fn(w);
+      if (mutate) storage.save(w);
+      return out;
+    } catch (e) {
+      return fail(reply, 400, e instanceof Error ? e.message : String(e));
+    }
+  }
+  const userClub = (w: World) => {
+    if (!w.userClubId) throw new Error('Todavía no has elegido club.');
+    return w.userClubId;
+  };
+
+  app.get('/healthz', async () => ({ ok: true }));
+  app.get('/api/version', async () => ({ version: VERSION }));
+
+  // ---------- Partidas ----------
+  app.get('/api/saves', async () => storage.list());
+
+  app.post<{ Body: { managerName?: string; seed?: number } }>('/api/saves', async req => {
+    const name = (req.body?.managerName ?? '').trim().slice(0, 40) || 'Mánager';
+    const seed = Number(req.body?.seed) || Math.floor(Math.random() * 2 ** 31);
+    const w = createWorld(seed, name, randomUUID());
+    storage.save(w);
+    return { id: w.id };
+  });
+
+  app.delete<{ Params: { id: string } }>('/api/saves/:id', async req => {
+    storage.delete(req.params.id);
+    return { ok: true };
+  });
+
+  app.get<{ Params: { id: string } }>('/api/saves/:id/state', async (req, reply) =>
+    withWorld(req.params.id, reply, w => stateView(w)));
+
+  app.get<{ Params: { id: string } }>('/api/saves/:id/clubs', async (req, reply) =>
+    withWorld(req.params.id, reply, w => clubsForChoice(w)));
+
+  app.post<{ Params: { id: string }; Body: { clubId: string } }>('/api/saves/:id/club', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { chooseClub(w, req.body.clubId); return stateView(w); }, true));
+
+  app.post<{ Params: { id: string } }>('/api/saves/:id/continue', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      const r = advance(w);
+      return { ...r, state: stateView(w) };
+    }, true));
+
+  // ---------- Noticias ----------
+  app.get<{ Params: { id: string } }>('/api/saves/:id/news', async (req, reply) =>
+    withWorld(req.params.id, reply, w => w.news.slice(0, 80)));
+
+  app.post<{ Params: { id: string } }>('/api/saves/:id/news/read', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { w.news.forEach(n => { n.read = true; }); return { ok: true }; }, true));
+
+  // ---------- Plantilla y jugadores ----------
+  app.get<{ Params: { id: string }; Querystring: { club?: string } }>('/api/saves/:id/squad', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      const clubId = req.query.club ?? userClub(w);
+      const club = w.clubs[clubId];
+      if (!club) throw new Error('Club no encontrado.');
+      return {
+        club: clubSummary(w, club),
+        starters: club.starters,
+        players: roster(w, clubId).map(p => playerRow(w, p)).sort((a, b) => a.position - b.position || b.ratingRaw - a.ratingRaw),
+      };
+    }));
+
+  app.get<{ Params: { id: string; pid: string } }>('/api/saves/:id/players/:pid', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      const p = w.players[req.params.pid];
+      if (!p) throw new Error('Jugador no encontrado.');
+      return playerDetail(w, p);
+    }));
+
+  // ---------- Táctica ----------
+  app.get<{ Params: { id: string } }>('/api/saves/:id/tactic', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      const club = w.clubs[userClub(w)];
+      return { tactic: club.tactic, starters: club.starters };
+    }));
+
+  app.put<{ Params: { id: string }; Body: { tactic?: Tactic; starters?: string[] } }>('/api/saves/:id/tactic', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      const club = w.clubs[userClub(w)];
+      const t = req.body.tactic;
+      if (t) {
+        const c01 = (v: unknown, d: number) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(1, v)) : d);
+        club.tactic = {
+          pace: c01(t.pace, club.tactic.pace),
+          shotBias: typeof t.shotBias === 'number' ? Math.max(-1, Math.min(1, t.shotBias)) : club.tactic.shotBias,
+          offRebFocus: c01(t.offRebFocus, club.tactic.offRebFocus),
+          defPressure: c01(t.defPressure, club.tactic.defPressure),
+          plays: Object.fromEntries(Object.entries(club.tactic.plays).map(([k, v]) => {
+            const nv = (t.plays as Record<string, unknown> | undefined)?.[k];
+            return [k, typeof nv === 'number' && isFinite(nv) ? Math.max(0, Math.min(100, nv)) : v];
+          })) as Tactic['plays'],
+        };
+      }
+      if (req.body.starters) {
+        const ids = [...new Set(req.body.starters)];
+        const own = new Set(roster(w, club.id).map(p => p.id));
+        if (ids.length !== 5 || !ids.every(id => own.has(id))) throw new Error('El quinteto debe tener 5 jugadores de tu plantilla.');
+        club.starters = ids;
+      }
+      return { tactic: club.tactic, starters: club.starters };
+    }, true));
+
+  // ---------- Competición ----------
+  app.get<{ Params: { id: string } }>('/api/saves/:id/standings', async (req, reply) =>
+    withWorld(req.params.id, reply, w => ({ table: standings(w), series: seriesView(w), userClubId: w.userClubId, champions: w.champions })));
+
+  app.get<{ Params: { id: string }; Querystring: { club?: string; all?: string } }>('/api/saves/:id/fixtures', async (req, reply) =>
+    withWorld(req.params.id, reply, w => fixturesView(w, req.query.all ? undefined : req.query.club ?? w.userClubId ?? undefined)));
+
+  app.get<{ Params: { id: string; gid: string } }>('/api/saves/:id/games/:gid', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      const g = gameView(w, req.params.gid);
+      if (!g) throw new Error('Partido no disponible.');
+      return g;
+    }));
+
+  app.get<{ Params: { id: string } }>('/api/saves/:id/leaders', async (req, reply) =>
+    withWorld(req.params.id, reply, w => leadersView(w)));
+
+  // ---------- Mercado ----------
+  app.get<{ Params: { id: string } }>('/api/saves/:id/free-agents', async (req, reply) =>
+    withWorld(req.params.id, reply, w => freeAgentsView(w)));
+
+  app.post<{ Params: { id: string }; Body: { playerId: string; salary: number; years: number } }>('/api/saves/:id/offer', async (req, reply) =>
+    withWorld(req.params.id, reply, w => makeOffer(w, userClub(w), req.body.playerId, Number(req.body.salary), Number(req.body.years)), true));
+
+  app.post<{ Params: { id: string }; Body: { playerId: string } }>('/api/saves/:id/release', async (req, reply) =>
+    withWorld(req.params.id, reply, w => releasePlayer(w, userClub(w), req.body.playerId), true));
+
+  app.post<{ Params: { id: string }; Body: { playerId: string; salary: number; years: number } }>('/api/saves/:id/renew', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); return renewContract(w, req.body.playerId, Number(req.body.salary), Number(req.body.years)); }, true));
+
+  // ---------- Finanzas ----------
+  app.get<{ Params: { id: string } }>('/api/saves/:id/finances', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      const id = userClub(w);
+      const entries = (w.finances[id] ?? []).slice().reverse();
+      const byConcept = new Map<string, number>();
+      for (const e of w.finances[id] ?? []) {
+        const key = e.concept.replace(/ \(.*\)$/, '').replace(/ vs .*$/, '').replace(/ a .*$/, '');
+        byConcept.set(key, (byConcept.get(key) ?? 0) + e.amount);
+      }
+      return { club: clubSummary(w, w.clubs[id]), entries: entries.slice(0, 150), summary: [...byConcept].map(([concept, amount]) => ({ concept, amount: Math.round(amount) })) };
+    }));
+
+  // ---------- Interfaz web ----------
+  const web = join(root, 'web', 'dist');
+  if (existsSync(web)) {
+    app.register(fastifyStatic, { root: web, prefix: '/' });
+    app.setNotFoundHandler((req, reply) => {
+      if (req.url.startsWith('/api/')) return fail(reply, 404, 'Ruta no encontrada.');
+      return reply.sendFile('index.html');
+    });
+  }
+  return app;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const app = buildServer();
+  app.listen({ host: '0.0.0.0', port: PORT }).then(() => {
+    console.log(`BKBALL MANAGER ${VERSION} escuchando en el puerto ${PORT} (datos en ${DATA_DIR})`);
+  });
+}

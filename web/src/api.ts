@@ -1,0 +1,85 @@
+// Cliente de la API y formatos comunes.
+
+export class ApiError extends Error {}
+
+async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
+  const res = await fetch(url, {
+    method,
+    headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError((data as { error?: string }).error ?? `Error ${res.status}`);
+  return data as T;
+}
+
+export const api = {
+  get: <T>(url: string) => call<T>('GET', url),
+  post: <T>(url: string, body: unknown = {}) => call<T>('POST', url, body),
+  put: <T>(url: string, body: unknown) => call<T>('PUT', url, body),
+  del: <T>(url: string) => call<T>('DELETE', url),
+};
+
+export const money = (v: number | null | undefined) => {
+  if (v == null) return '—';
+  const abs = Math.abs(v);
+  const s = abs >= 1_000_000
+    ? `${(v / 1_000_000).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} M€`
+    : `${Math.round(v / 1000).toLocaleString('es-ES')} mil €`;
+  return s;
+};
+
+export const longDate = (iso: string) =>
+  new Date(iso + 'T12:00:00Z').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+export const shortDate = (iso: string) =>
+  new Date(iso + 'T12:00:00Z').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+/** Clase de color para un atributo 1–20 */
+export const attrClass = (v: number) => (v >= 16 ? 'a-hi' : v >= 13 ? 'a-good' : v >= 9 ? 'a-mid' : 'a-low');
+
+export const NAT: Record<string, string> = { ESP: 'España', UE: 'Comunitario', EXT: 'Extracomunitario' };
+
+export const PHASE: Record<string, string> = {
+  chooseClub: 'Elige club', preseason: 'Pretemporada', regular: 'Liga regular', playoffs: 'Playoffs', offseason: 'Fin de temporada',
+};
+
+// ---------- Tipos de la API ----------
+export interface ClubSummary {
+  id: string; name: string; short: string; city: string; color: string; prestige: number;
+  salaryBudget: number; payroll: number; balance: number; arenaCapacity: number; ticketPrice: number; fanBase: number;
+  boardConfidence: number; objective: string; position: number; rosterSize: number; strength?: number;
+}
+export interface FixtureView {
+  id: string; date: string; round: number; phase: 'regular' | 'playoff'; seriesId?: string | null;
+  home: { id: string; name: string; short: string }; away: { id: string; name: string; short: string };
+  result: { home: number; away: number; gameId: string; ot: boolean } | null;
+}
+export interface State {
+  id: string; managerName: string; season: number; date: string; phase: string;
+  club: ClubSummary | null; nextFixture: FixtureView | null; lastFixture: FixtureView | null; unread: number;
+  champions: { season: number; clubId: string; name: string }[];
+}
+export interface PlayerRow {
+  id: string; name: string; pos: string; position: number; age: number; heightCm: number; nationality: string; homegrown: boolean;
+  rating: number; ratingRaw: number; morale: number; teamId: string | null; teamShort: string | null;
+  salary: number | null; years: number | null; gp: number; min: number; pts: number; reb: number; ast: number; pir: number;
+  attrs: Record<string, number>; asking?: number;
+}
+export interface PlayerDetail extends PlayerRow {
+  positionLong: string; potential: string; marketSalary: number; askingSalary: number | null;
+  history: { season: number; teamShort: string; gp: number; pts: number; reb: number; ast: number; pir: number }[];
+  shooting: { fg2: number | null; fg3: number | null; ft: number | null };
+  groups: { group: string; attrs: { key: string; label: string }[] }[];
+}
+export interface Tactic {
+  pace: number; shotBias: number; offRebFocus: number; defPressure: number; plays: Record<string, number>;
+}
+export interface NewsItem { id: string; date: string; title: string; body: string; kind: string; read: boolean }
+
+/** Variables CSS del color de un club, con texto legible encima */
+export function clubVars(color: string): Record<string, string> {
+  const hex = color.replace('#', '');
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return { '--club': color, '--club-ink': lum > 0.4 ? '#17202b' : '#ffffff' };
+}

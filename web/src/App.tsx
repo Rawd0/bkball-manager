@@ -1,0 +1,269 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { api, clubVars, longDate, money, PHASE, type ClubSummary, type State } from './api';
+import { Calendar } from './pages/Calendar';
+import { ClubView } from './pages/ClubView';
+import { Finances } from './pages/Finances';
+import { GamePage } from './pages/GamePage';
+import { Home } from './pages/Home';
+import { Market } from './pages/Market';
+import { PlayerPage } from './pages/PlayerPage';
+import { Squad } from './pages/Squad';
+import { Standings } from './pages/Standings';
+import { TacticPage } from './pages/TacticPage';
+
+// ---------- Contexto de la partida ----------
+interface Ctx {
+  saveId: string;
+  state: State;
+  refresh: () => Promise<void>;
+  notify: (text: string, link?: { label: string; to: string }) => void;
+  version: string;
+}
+const GameCtx = createContext<Ctx | null>(null);
+export const useGame = () => useContext(GameCtx)!;
+
+// ---------- Rutas por hash: #/plantilla, #/jugador/ID ----------
+function useRoute(): [string[], (to: string) => void] {
+  const parse = () => (location.hash.replace(/^#\/?/, '') || 'inicio').split('/');
+  const [route, setRoute] = useState(parse);
+  useEffect(() => {
+    const on = () => { setRoute(parse()); window.scrollTo(0, 0); };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  return [route, (to: string) => { location.hash = '/' + to; }];
+}
+export const go = (to: string) => { location.hash = '/' + to; };
+
+const store = {
+  get: () => { try { return localStorage.getItem('bkball.save'); } catch { return null; } },
+  set: (v: string | null) => { try { if (v) localStorage.setItem('bkball.save', v); else localStorage.removeItem('bkball.save'); } catch { /* sin almacenamiento */ } },
+};
+
+export function App() {
+  const [saveId, setSaveId] = useState<string | null>(store.get);
+  const [state, setState] = useState<State | null>(null);
+  const [version, setVersion] = useState('');
+  const [toast, setToast] = useState<{ text: string; link?: { label: string; to: string } } | null>(null);
+
+  useEffect(() => { api.get<{ version: string }>('/api/version').then(v => setVersion(v.version)).catch(() => {}); }, []);
+
+  const refresh = useCallback(async () => {
+    if (!saveId) return;
+    try { setState(await api.get<State>(`/api/saves/${saveId}/state`)); }
+    catch { store.set(null); setSaveId(null); setState(null); }
+  }, [saveId]);
+  useEffect(() => { refresh(); }, [refresh]);
+
+  const open = (id: string | null) => { store.set(id); setSaveId(id); setState(null); go('inicio'); };
+  const notify = (text: string, link?: { label: string; to: string }) => {
+    setToast({ text, link });
+    window.clearTimeout((notify as unknown as { t?: number }).t);
+    (notify as unknown as { t?: number }).t = window.setTimeout(() => setToast(null), 7000);
+  };
+
+  if (!saveId) return <Saves onOpen={open} version={version} />;
+  if (!state) return <div className="loading">Cargando partida…</div>;
+  if (state.phase === 'chooseClub' || !state.club) {
+    return <ChooseClub saveId={saveId} state={state} onDone={refresh} onExit={() => open(null)} />;
+  }
+  return (
+    <GameCtx.Provider value={{ saveId, state, refresh, notify, version }}>
+      <Shell onExit={() => open(null)} />
+      {toast && (
+        <div className="toast" role="status">
+          <span>{toast.text}</span>
+          {toast.link && <a href={'#/' + toast.link.to} onClick={() => setToast(null)}>{toast.link.label}</a>}
+          <button className="toast-x" onClick={() => setToast(null)} aria-label="Cerrar aviso">×</button>
+        </div>
+      )}
+    </GameCtx.Provider>
+  );
+}
+
+// ---------- Estructura con marcador superior y menú lateral ----------
+const NAV: [string, string][] = [
+  ['inicio', 'Inicio'], ['plantilla', 'Plantilla'], ['tactica', 'Táctica'], ['calendario', 'Calendario'],
+  ['clasificacion', 'Clasificación'], ['mercado', 'Mercado'], ['finanzas', 'Finanzas'],
+];
+
+function Shell({ onExit }: { onExit: () => void }) {
+  const { state, saveId, refresh, notify, version } = useGame();
+  const [route] = useRoute();
+  const [busy, setBusy] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const club = state.club!;
+
+  const cont = async () => {
+    setBusy(true);
+    try {
+      const r = await api.post<{ message: string; userGameId?: string; phase: string; state: State }>(`/api/saves/${saveId}/continue`);
+      await refresh();
+      const last = r.state.lastFixture;
+      if (r.userGameId && last?.result) {
+        const us = last.home.id === club.id;
+        const [a, b] = us ? [last.result.home, last.result.away] : [last.result.away, last.result.home];
+        notify(`${a > b ? 'Victoria' : 'Derrota'} ${a}-${b} ${us ? 'ante' : 'en'} ${us ? last.away.name : last.home.name}.`,
+          { label: 'Ver partido', to: `partido/${r.userGameId}` });
+      } else notify(r.message);
+    } catch (e) {
+      notify((e as Error).message);
+    } finally { setBusy(false); }
+  };
+
+  const page = route[0];
+  let content: ReactNode;
+  switch (page) {
+    case 'plantilla': content = <Squad />; break;
+    case 'jugador': content = <PlayerPage id={route[1]} />; break;
+    case 'tactica': content = <TacticPage />; break;
+    case 'calendario': content = <Calendar />; break;
+    case 'clasificacion': content = <Standings />; break;
+    case 'partido': content = <GamePage id={route[1]} />; break;
+    case 'mercado': content = <Market />; break;
+    case 'finanzas': content = <Finances />; break;
+    case 'club': content = <ClubView id={route[1]} />; break;
+    default: content = <Home />;
+  }
+  const next = state.nextFixture;
+  const nextText = next
+    ? `${next.home.id === club.id ? 'vs' : 'en'} ${next.home.id === club.id ? next.away.short : next.home.short}`
+    : state.phase === 'offseason' ? 'Temporada cerrada' : '—';
+
+  return (
+    <div className="shell" style={clubVars(club.color)}>
+      <header className="board">
+        <button className="board-menu" onClick={() => setMenu(m => !m)} aria-label="Menú">☰</button>
+        <div className="board-cell board-date">
+          <span className="board-k">{PHASE[state.phase]}</span>
+          <span className="board-v">{longDate(state.date)}</span>
+        </div>
+        <div className="board-cell">
+          <span className="board-k">Próximo</span>
+          <span className="board-v">{nextText}{next && <small> {longDate(next.date).replace(/ de \d{4}/, '')}</small>}</span>
+        </div>
+        <div className="board-cell board-rank">
+          <span className="board-k">Puesto</span>
+          <span className="board-v">{club.position}º</span>
+        </div>
+        <button className="continue" onClick={cont} disabled={busy}>{busy ? 'Jugando…' : 'Continuar'}</button>
+      </header>
+      <nav className={'side' + (menu ? ' open' : '')} onClick={() => setMenu(false)}>
+        <div className="crest">
+          <span className="crest-badge">{club.short}</span>
+          <div>
+            <strong>{club.name}</strong>
+            <span>{state.managerName}, temporada {state.season}-{String((state.season + 1) % 100).padStart(2, '0')}</span>
+          </div>
+        </div>
+        {NAV.map(([k, label]) => (
+          <a key={k} href={'#/' + k} className={page === k || (page === '' && k === 'inicio') ? 'on' : ''}>
+            {label}{k === 'inicio' && state.unread > 0 && <em>{state.unread}</em>}
+          </a>
+        ))}
+        <div className="side-foot">
+          <span>Caja {money(club.balance)}</span>
+          <button className="link" onClick={onExit}>Cambiar de partida</button>
+          <span className="ver">BKBALL MANAGER v{version}</span>
+        </div>
+      </nav>
+      <main className="main">{content}</main>
+    </div>
+  );
+}
+
+// ---------- Pantalla de partidas ----------
+interface SaveSummary { id: string; name: string; managerName: string; clubName: string | null; season: number; date: string; updatedAt: string }
+
+function Saves({ onOpen, version }: { onOpen: (id: string) => void; version: string }) {
+  const [saves, setSaves] = useState<SaveSummary[]>([]);
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const load = () => api.get<SaveSummary[]>('/api/saves').then(setSaves).catch(() => {});
+  useEffect(() => { load(); }, []);
+  const create = async () => {
+    setBusy(true);
+    const { id } = await api.post<{ id: string }>('/api/saves', { managerName: name || 'Mánager' });
+    setBusy(false);
+    onOpen(id);
+  };
+  const remove = async (s: SaveSummary) => {
+    if (!confirm(`¿Borrar la partida "${s.name}"? No se puede deshacer.`)) return;
+    await api.del(`/api/saves/${s.id}`);
+    load();
+  };
+  return (
+    <div className="intro">
+      <div className="intro-head">
+        <h1>BKBALL MANAGER</h1>
+        <p>Dirige un club de la liga española: plantilla, táctica, fichajes y cuentas, jornada a jornada.</p>
+      </div>
+      <section className="panel">
+        <h2>Nueva partida</h2>
+        <form className="row" onSubmit={e => { e.preventDefault(); create(); }}>
+          <label className="field">
+            <span>Tu nombre como mánager</span>
+            <input value={name} onChange={e => setName(e.target.value)} placeholder="Antonio" maxLength={40} />
+          </label>
+          <button className="btn primary" disabled={busy}>{busy ? 'Creando la liga…' : 'Crear partida'}</button>
+        </form>
+      </section>
+      {saves.length > 0 && (
+        <section className="panel">
+          <h2>Partidas guardadas</h2>
+          <table className="grid">
+            <thead><tr><th>Partida</th><th>Club</th><th>Fecha de juego</th><th /></tr></thead>
+            <tbody>
+              {saves.map(s => (
+                <tr key={s.id}>
+                  <td><button className="link strong" onClick={() => onOpen(s.id)}>{s.name}</button></td>
+                  <td>{s.clubName ?? 'Sin club'}</td>
+                  <td>{longDate(s.date)}</td>
+                  <td className="r"><button className="link danger" onClick={() => remove(s)}>Borrar</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+      <p className="ver">v{version}</p>
+    </div>
+  );
+}
+
+// ---------- Elegir club ----------
+function ChooseClub({ saveId, state, onDone, onExit }: { saveId: string; state: State; onDone: () => void; onExit: () => void }) {
+  const [clubs, setClubs] = useState<ClubSummary[]>([]);
+  const [err, setErr] = useState('');
+  useEffect(() => { api.get<ClubSummary[]>(`/api/saves/${saveId}/clubs`).then(setClubs); }, [saveId]);
+  const pick = async (id: string) => {
+    try { await api.post(`/api/saves/${saveId}/club`, { clubId: id }); onDone(); }
+    catch (e) { setErr((e as Error).message); }
+  };
+  const fired = state.champions.length > 0;
+  return (
+    <div className="intro wide">
+      <div className="intro-head">
+        <h1>{fired ? 'Busca un nuevo banquillo' : 'Elige tu club'}</h1>
+        <p>{fired ? 'Tu etapa anterior ha terminado. Elige el club en el que sigues tu carrera.'
+          : `Temporada ${state.season}-${(state.season + 1) % 100}. Los grandes tienen más presupuesto y más presión; los modestos, más margen.`}</p>
+      </div>
+      {err && <p className="error">{err}</p>}
+      <div className="club-grid">
+        {clubs.map(c => (
+          <button key={c.id} className="club-card" style={clubVars(c.color)} onClick={() => pick(c.id)}>
+            <span className="crest-badge">{c.short}</span>
+            <strong>{c.name}</strong>
+            <span>{c.city}</span>
+            <dl>
+              <div><dt>Plantilla</dt><dd>{c.strength}/20</dd></div>
+              <div><dt>Presupuesto</dt><dd>{money(c.salaryBudget)}</dd></div>
+              <div><dt>Objetivo</dt><dd>{c.objective}</dd></div>
+            </dl>
+          </button>
+        ))}
+      </div>
+      <button className="link" onClick={onExit}>Volver a las partidas</button>
+    </div>
+  );
+}

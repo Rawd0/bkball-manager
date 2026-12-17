@@ -29,11 +29,19 @@ const HEIGHT: Record<Position, [number, number]> = {
 
 const FIRST = ['Alejandro', 'Pablo', 'Sergio', 'Javier', 'Daniel', 'Marc', 'Álvaro', 'Hugo', 'Iván', 'Rubén',
   'Lucas', 'Nikola', 'Marko', 'Luka', 'Dario', 'Mateo', 'Jonas', 'Darius', 'Mike', 'Jordan', 'Tyler', 'Kevin',
-  'Andrés', 'Víctor', 'Diego', 'Adrià', 'Oriol', 'Unai', 'Iker', 'Raúl', 'Theo', 'Yannick', 'Bogdan', 'Filip'];
+  'Andrés', 'Víctor', 'Diego', 'Adrià', 'Oriol', 'Unai', 'Iker', 'Raúl', 'Theo', 'Yannick', 'Bogdan', 'Filip',
+  'Jaime', 'Carlos', 'Santi', 'Nacho', 'Guillem', 'Pau', 'Jordi', 'Aleix', 'Gonzalo', 'Héctor', 'Íñigo', 'Mikel',
+  'Ander', 'Bruno', 'Óscar', 'Fernando', 'Miguel', 'Tomás', 'Nil', 'Arnau', 'Xabi', 'Lorenzo', 'Matteo', 'Giorgos',
+  'Kostas', 'Vasilije', 'Stefan', 'Aleksa', 'Mantas', 'Rokas', 'Tomas', 'Malik', 'Jalen', 'Isaiah', 'Trey', 'DeShawn',
+  'Moussa', 'Amadou', 'Kylian', 'Baptiste', 'Lukas', 'Niklas', 'Emir', 'Cedi', 'Tim', 'Jonah', 'Elias', 'Mario'];
 const LAST = ['García', 'Martínez', 'López', 'Sánchez', 'Romero', 'Navarro', 'Torres', 'Domínguez', 'Vidal',
   'Serra', 'Ferrer', 'Molina', 'Ortega', 'Delgado', 'Castro', 'Iglesias', 'Petrović', 'Jovanović', 'Kovač',
   'Dimitriou', 'Papadakis', 'Walker', 'Johnson', 'Brooks', 'Mitchell', 'Durand', 'Lambert', 'Schröder',
-  'Valančius', 'Rossi', 'Bianchi', 'Aldana', 'Prieto', 'Casas'];
+  'Valančius', 'Rossi', 'Bianchi', 'Aldana', 'Prieto', 'Casas', 'Ruiz', 'Hernández', 'Jiménez', 'Moreno', 'Gil',
+  'Muñoz', 'Álvarez', 'Gómez', 'Pons', 'Mas', 'Roca', 'Puig', 'Font', 'Rey', 'Lozano', 'Cano', 'Marín', 'Soler',
+  'Echeverría', 'Arrieta', 'Etxeberria', 'Cabrera', 'Vázquez', 'Fuentes', 'Peña', 'Herrera', 'Nikolić', 'Marković',
+  'Stojanović', 'Sabonis', 'Kazlauskas', 'Georgiou', 'Antonopoulos', 'Conti', 'Ferrari', 'Moreau', 'Diallo',
+  'Traoré', 'Ndiaye', 'Fischer', 'Wagner', 'Yilmaz', 'Demir', 'Davis', 'Williams', 'Thompson', 'Jackson', 'Harris'];
 
 const clamp = (v: number) => Math.max(1, Math.min(99, Math.round(v)));
 

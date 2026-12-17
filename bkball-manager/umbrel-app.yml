@@ -1,0 +1,29 @@
+manifestVersion: 1
+id: bkball-manager
+name: BKBALL MANAGER
+tagline: Juego de gestión de baloncesto europeo, en tu propio servidor
+icon: https://raw.githubusercontent.com/Rawd0/bkball-manager/main/web/public/icon.svg
+category: Gaming
+version: "0.1.0"
+port: 8742
+description: >-
+  Dirige un club de la liga española como entrenador y director deportivo: plantilla,
+  táctica, quinteto, fichajes de agentes libres, renovaciones, presupuesto y finanzas.
+
+
+  Cada partido se simula posesión a posesión con estadísticas completas y jugada a jugada.
+  Liga regular a doble vuelta, playoffs, ascensos y descensos, desarrollo de jugadores y
+  cantera de temporada en temporada. Las partidas se guardan en tu servidor.
+developer: Rawd0
+website: https://github.com/Rawd0/bkball-manager
+submitter: Rawd0
+submission: https://github.com/Rawd0/bkball-manager
+repo: https://github.com/Rawd0/bkball-manager
+support: https://github.com/Rawd0/bkball-manager/issues
+gallery: []
+releaseNotes: >-
+  Primera versión jugable: liga española completa con playoffs, fichajes, táctica y finanzas.
+dependencies: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""

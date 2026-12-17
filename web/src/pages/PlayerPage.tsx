@@ -1,0 +1,116 @@
+import { useState } from 'react';
+import { api, money, NAT, type PlayerDetail } from '../api';
+import { useGame } from '../App';
+import { Attr, Loading, Morale, useLoad } from './shared';
+
+export function PlayerPage({ id }: { id: string }) {
+  const { saveId, state, refresh, notify } = useGame();
+  const { data: p, error, reload } = useLoad<PlayerDetail>(`/api/saves/${saveId}/players/${id}`, [state.date]);
+  const [salary, setSalary] = useState<number | ''>('');
+  const [years, setYears] = useState(2);
+  if (!p) return <Loading error={error} />;
+  const mine = p.teamId === state.club!.id;
+  const free = p.teamId === null;
+  const ask = p.askingSalary ?? p.marketSalary;
+  const offerValue = salary === '' ? Math.round(ask / 5000) * 5000 : salary;
+
+  const act = async (url: string, body: unknown) => {
+    try {
+      const r = await api.post<{ ok: boolean; message: string }>(url, body);
+      notify(r.message);
+      if (r.ok) { await refresh(); reload(); }
+    } catch (e) { notify((e as Error).message); }
+  };
+
+  return (
+    <div className="player">
+      <div className="page-head">
+        <h1>{p.name}</h1>
+        <p className="muted">
+          {p.positionLong}, {p.age} años, {(p.heightCm / 100).toFixed(2)} m. {NAT[p.nationality]}{p.homegrown ? ', jugador de formación' : ''}.
+          {' '}{p.teamShort ? <a href={'#/club/' + p.teamId}>{p.teamShort}</a> : 'Agente libre'}.
+        </p>
+      </div>
+      <div className="player-grid">
+        <section className="panel attrs">
+          <h2>Atributos</h2>
+          <div className="attr-cols">
+            {p.groups.map(g => (
+              <div key={g.group}>
+                <h3>{g.group}</h3>
+                <ul>
+                  {g.attrs.map(a => <li key={a.key}><span>{a.label}</span><Attr v={p.attrs[a.key]} /></li>)}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+        <aside>
+          <section className="panel">
+            <h2>Resumen</h2>
+            <dl className="facts">
+              <div><dt>Media</dt><dd><Attr v={p.rating} /></dd></div>
+              <div><dt>Proyección</dt><dd>{p.potential}</dd></div>
+              <div><dt>Moral</dt><dd><Morale v={p.morale} /></dd></div>
+              <div><dt>Contrato</dt><dd>{p.salary ? `${money(p.salary)} por temporada, ${p.years} ${p.years === 1 ? 'temporada' : 'temporadas'}` : 'Sin contrato'}</dd></div>
+              <div><dt>Valor de mercado</dt><dd>{money(p.marketSalary)} al año</dd></div>
+            </dl>
+          </section>
+          {(free || (mine && p.years === 1)) && (
+            <section className="panel">
+              <h2>{free ? 'Hacer una oferta' : 'Renovar contrato'}</h2>
+              <p className="muted">{free ? `Su agente pide unos ${money(ask)} por temporada.` : `Último año de contrato. Pide alrededor de ${money(ask)} por temporada.`}</p>
+              <form className="offer" onSubmit={e => {
+                e.preventDefault();
+                act(`/api/saves/${saveId}/${free ? 'offer' : 'renew'}`, { playerId: p.id, salary: offerValue, years });
+              }}>
+                <label className="field">
+                  <span>Salario neto por temporada (€)</span>
+                  <input type="number" step={5000} min={0} value={offerValue} onChange={e => setSalary(e.target.value === '' ? '' : Number(e.target.value))} />
+                </label>
+                <label className="field">
+                  <span>{free ? 'Temporadas' : 'Temporadas más'}</span>
+                  <select value={years} onChange={e => setYears(Number(e.target.value))}>
+                    {[1, 2, 3, 4].map(y => <option key={y} value={y}>{y}</option>)}
+                  </select>
+                </label>
+                <button className="btn primary">{free ? 'Enviar oferta' : 'Proponer renovación'}</button>
+              </form>
+            </section>
+          )}
+          {mine && (
+            <section className="panel">
+              <h2>Dar de baja</h2>
+              <p className="muted">Se paga la mitad de lo que queda de contrato: {money((p.salary ?? 0) * (p.years ?? 0) * 0.5)}.</p>
+              <button className="btn danger" onClick={() => {
+                if (confirm(`¿Dar de baja a ${p.name}? Se pagará la indemnización y quedará libre.`)) act(`/api/saves/${saveId}/release`, { playerId: p.id });
+              }}>Dar de baja</button>
+            </section>
+          )}
+        </aside>
+      </div>
+      <section className="panel">
+        <h2>Estadísticas</h2>
+        <div className="scroll">
+          <table className="grid">
+            <thead><tr><th className="l">Temporada</th><th className="l">Equipo</th><th className="r">PJ</th><th className="r">Pts</th><th className="r">Reb</th><th className="r">Ast</th><th className="r">Val</th><th className="r">T2 %</th><th className="r">T3 %</th><th className="r">TL %</th></tr></thead>
+            <tbody>
+              <tr className="starter">
+                <td className="l">{state.season}-{(state.season + 1) % 100} (actual)</td><td className="l">{p.teamShort ?? '—'}</td>
+                <td className="r">{p.gp}</td><td className="r">{p.pts}</td><td className="r">{p.reb}</td><td className="r">{p.ast}</td><td className="r">{p.pir}</td>
+                <td className="r">{p.shooting.fg2 ?? '—'}</td><td className="r">{p.shooting.fg3 ?? '—'}</td><td className="r">{p.shooting.ft ?? '—'}</td>
+              </tr>
+              {p.history.slice().reverse().map(h => (
+                <tr key={h.season + h.teamShort}>
+                  <td className="l">{h.season}-{(h.season + 1) % 100}</td><td className="l">{h.teamShort}</td>
+                  <td className="r">{h.gp}</td><td className="r">{h.pts}</td><td className="r">{h.reb}</td><td className="r">{h.ast}</td><td className="r">{h.pir}</td>
+                  <td /><td /><td />
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}

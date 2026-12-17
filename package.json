@@ -1,11 +1,15 @@
 {
   "name": "bkball-manager",
-  "version": "0.0.1",
-  "description": "BKBALL MANAGER - motor de partido (fase 0)",
+  "version": "0.1.0",
+  "description": "BKBALL MANAGER: juego de gestión de baloncesto europeo",
   "directories": {
     "test": "test"
   },
   "scripts": {
+    "dev": "tsx watch src/server/main.ts",
+    "dev:web": "cd web && npm run dev",
+    "build": "tsc -p tsconfig.build.json && cd web && npm run build",
+    "start": "node dist/server/main.js",
     "sim": "tsx src/cli/simulate.ts",
     "calibrate": "tsx src/cli/calibrate.ts",
     "test": "vitest run",
@@ -18,5 +22,12 @@
     "vitest": "^5.1.2"
   },
   "type": "module",
-  "private": true
+  "private": true,
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "fastify": "^5.12.10"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
 }
