@@ -1,3 +1,4 @@
+import './Home.css';
 import { fixtureLabel, longDate, money } from '../api';
 import { Inbox } from './Inbox';
 import { WeekStrip } from './Advance';
@@ -14,6 +15,16 @@ export function Home() {
   return (
     <div className="home">
       <div className="home-main">
+        <header className="day-plan">
+          <div>
+            <small>{longDate(state.date)}</small>
+            <h1>{state.live ? 'Partido en directo' : state.prematch ? 'Día de partido' : club.name}</h1>
+            {next && <span>{next.home.name} contra {next.away.name}</span>}
+          </div>
+          <a href={state.live ? '#/directo' : state.prematch ? '#/previa' : '#/calendario'}>
+            {state.live ? 'Volver a la pista' : state.prematch ? 'Preparar partido' : 'Ver calendario'}
+          </a>
+        </header>
         <WeekStrip />
         <Inbox />
       </div>

@@ -1,3 +1,4 @@
+import './Home.css';
 import { useEffect, useState } from 'react';
 import { api, longDate } from '../api';
 import { go, useGame } from '../App';
@@ -30,7 +31,7 @@ export function Inbox() {
   const [filter, setFilter] = useState<Filter>(FILTERS.some(f => f[0] === initial) ? initial : 'todo');
   const [pressMine, setPressMine] = useState(false);
   const { data, reload } = useLoad<InboxData>(`/api/saves/${saveId}/inbox`, [state.date, state.phase]);
-  const [open, setOpen] = useState<string | null>(null);
+  const [expandedById, setExpanded] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
 
   // Los mensajes se dan por leídos al rato de verlos (las decisiones, no hasta resolverlas)
@@ -53,13 +54,17 @@ export function Inbox() {
     finally { setBusy(false); }
   };
 
-  const items = (data?.items ?? []).filter(n => match(filter, n) && (!pressMine || n.source !== 'prensa' || n.mine));
+  // Orden estable dentro de cada bloque. Las decisiones no desaparecen al marcar como leído.
+  const rank = (n: InboxItem) => match('pendiente', n) ? 0 : n.important && !n.read ? 1 : n.important ? 2 : 3;
+  const items = (data?.items ?? []).filter(n => match(filter, n) && (!pressMine || n.source !== 'prensa' || n.mine))
+    .sort((a, b) => rank(a) - rank(b));
   const pending = data?.pending ?? 0;
 
   return (
     <section className="panel inbox">
       <div className="row-between inbox-head">
         <h2>Buzón</h2>
+        {data && <span className="inbox-count" role="status">{pending === 0 ? 'Sin decisiones pendientes' : pending === 1 ? '1 decisión pendiente' : pending + ' decisiones pendientes'}</span>}
         <div className="tabs" role="tablist" aria-label="Filtrar mensajes">
           {FILTERS.map(([k, label]) => (
             <button key={k} role="tab" aria-selected={filter === k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>
@@ -74,20 +79,21 @@ export function Inbox() {
       {!data && <p className="muted">Cargando…</p>}
       {data && items.length === 0 && <p className="muted">{filter === 'pendiente' ? 'No hay nada pendiente de decidir.' : 'Sin mensajes.'}</p>}
       <ul className="inbox-list">
-        {items.slice(0, 120).map(n => {
+        {items.map(n => {
           const pendingHere = !!n.decision && !n.decision.resolved;
-          const expanded = open === n.id || pendingHere || (n.important && !n.read);
+          const expanded = expandedById[n.id] ?? (pendingHere || (n.important && !n.read));
           return (
             <li key={n.id} className={['ib', 'k-' + n.kind, n.source, n.read ? '' : 'unread', n.important ? 'important' : '', pendingHere ? 'pending' : ''].join(' ')}
               style={n.clubColor ? { ['--club' as string]: n.clubColor } : undefined}>
-              <button className="ib-head" onClick={() => setOpen(open === n.id ? null : n.id)} aria-expanded={expanded}>
+              <button className="ib-head" onClick={() => setExpanded(old => ({ ...old, [n.id]: !expanded }))} aria-expanded={expanded}>
                 <span className="ib-from">{n.from ?? (n.source === 'prensa' ? 'Prensa' : 'Club')}{n.clubShort && n.source === 'prensa' ? `, ${n.clubShort}` : ''}</span>
                 <time>{longDate(n.date)}</time>
                 <strong>{n.title}</strong>
-                {pendingHere && <em className="ib-flag">Decisión</em>}
+                {pendingHere && <em className="ib-flag">Por decidir</em>}
               </button>
               {expanded && (
                 <div className="ib-body">
+                  {pendingHere && n.decision?.expires && <p className="ib-expiry">Responder antes del {longDate(n.decision.expires)}</p>}
                   <p>{n.body}</p>
                   {n.decision && (
                     n.decision.resolved && n.decision.type !== 'contracts' ? (

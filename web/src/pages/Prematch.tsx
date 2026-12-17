@@ -1,3 +1,4 @@
+import './Home.css';
 import { useState } from 'react';
 import { api, clubVars, longDate, type FixtureView } from '../api';
 import { go, useGame, type ContinueResponse } from '../App';
@@ -47,11 +48,18 @@ export function Prematch() {
     finally { setBusy(false); }
   };
 
-  const rec = (s: Standing | null) => (s ? `${s.w}-${s.l}${s.last5 ? `, últimos: ${s.last5}` : ''}` : 'Sin partidos de liga');
+  const rec = (s: Standing | null) => !s ? 'Sin partidos de liga' : (
+    <span className="pm-record">
+      {s.w} V / {s.l} D
+      {s.last5 && <span aria-label="Últimos resultados">{[...s.last5].map((r, i) =>
+        <i key={i} className={r === 'V' ? 'won' : ''}>{r}</i>)}</span>}
+    </span>
+  );
 
   return (
     <div className="prematch" style={clubVars(state.club!.color)}>
       <section className="pm-head">
+        <h1>Previa del partido</h1>
         <p className="pm-comp">{f.label && f.comp !== 'liga' ? f.label : f.compName}{f.label && f.comp === 'liga' ? `, ${f.label.toLowerCase()}` : ''}. {longDate(f.date)}{f.neutral ? ', pista neutral' : home ? ', en casa' : ', a domicilio'}</p>
         <div className="pm-teams">
           <div className="pm-team"><Crest club={f.home} /><strong>{f.home.name}</strong><span>{rec(home ? data.me.standing : data.rival.standing)}</span></div>
@@ -85,7 +93,7 @@ export function Prematch() {
           <section className="panel">
             <h2>{data.rival.name}</h2>
             <p className="muted small">Quinteto probable arriba. Las valoraciones dependen de lo que hayas ojeado.</p>
-            <table className="grid">
+            <div className="scroll"><table className="grid">
               <thead><tr><th className="l">Jugador</th><th>Media</th><th className="r">Pts</th><th className="r">Reb</th><th className="r">Ast</th></tr></thead>
               <tbody>
                 {data.rivals.map(p => (
@@ -96,7 +104,7 @@ export function Prematch() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </section>
         </div>
       )}

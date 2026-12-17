@@ -1,3 +1,4 @@
+import './Home.css';
 import { useGame } from '../App';
 import { useLoad } from './shared';
 
@@ -14,7 +15,7 @@ const COMP: Record<string, string> = { liga: 'Liga', copa: 'Copa', super: 'Super
 export function Week({ days, compact = false }: { days: WeekDay[]; compact?: boolean }) {
   const todayIdx = days.findIndex(d => d.today);
   const week = days.slice(todayIdx >= 7 ? 7 : 0, todayIdx >= 7 ? 14 : 7);
-    return (
+  return (
     <ol className={'week' + (compact ? ' compact' : '')}>
       {week.map((d, i) => {
         const day = Number(d.date.slice(8, 10));
@@ -44,7 +45,7 @@ export function WeekStrip() {
   if (!data) return null;
   return (
     <section className="panel week-panel">
-      <h2>Esta semana</h2>
+      <div className="week-heading"><h2>Esta semana</h2><a href="#/calendario">Calendario</a></div>
       <Week days={data.days} />
     </section>
   );
@@ -64,6 +65,7 @@ export function AdvancePanel({ adv, onStop, onResume, onClose }: {
   const today = adv.week?.days.find(d => d.today);
   return (
     <section className="advance" role="status" aria-live="polite">
+      <h2>{adv.running ? 'Avance de la semana' : adv.alerts.length ? 'El club necesita tu atención' : 'En pausa'}</h2>
       {adv.week && <Week days={adv.week.days} compact />}
       <div className="adv-foot">
         <p className="adv-now">
@@ -82,7 +84,7 @@ export function AdvancePanel({ adv, onStop, onResume, onClose }: {
       {!adv.running && adv.alerts.length > 0 && (
         <ul className="adv-alerts">
           {adv.alerts.map(a => (
-            <li key={a.id}><span>{a.from ?? 'Club'}</span><strong>{a.title}</strong><a href="#/buzon" onClick={onClose}>Abrir en el buzón</a></li>
+            <li key={a.id}><span>{a.from ?? 'Club'}</span><strong>{a.title}</strong><a href="#/buzon" onClick={() => { onClose(); window.scrollTo(0, 0); }}>Abrir en el buzón</a></li>
           ))}
         </ul>
       )}
