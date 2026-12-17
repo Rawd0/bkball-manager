@@ -1,3 +1,4 @@
+import './Team.css';
 import { useState } from 'react';
 import { api, type PlayerRow } from '../api';
 import { useGame } from '../App';
@@ -47,6 +48,7 @@ export function Training() {
     <div className="training">
       <div className="page-head">
         <h1>Entrenamiento</h1>
+          <strong>{custom} de {data.players.length} con plan individual</strong>
         <p className="muted">Lo que se trabaja cada semana decide cómo evoluciona cada jugador mes a mes y cómo llega el equipo a los partidos. Los cambios se notan desde el próximo día.</p>
       </div>
 

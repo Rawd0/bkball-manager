@@ -1,3 +1,4 @@
+import './Team.css';
 import { useState } from 'react';
 import { api, money, NAT, type PlayerDetail } from '../api';
 import { useGame } from '../App';
@@ -33,6 +34,12 @@ export function PlayerPage({ id }: { id: string }) {
   return (
     <div className="player">
       <div className="page-head">
+        <svg className="profile-avatar" viewBox="0 0 80 80" aria-hidden="true">
+          <circle cx="40" cy="40" r="40" fill="#43586d" />
+          <circle cx="40" cy="29" r="16" fill="#dbe4ed" />
+          <path d="M10 65Q15 49 29 47Q40 61 51 47Q65 49 70 65Q40 94 10 65" fill="#dbe4ed" />
+          <path d="M21 54L28 50Q40 65 52 50L59 54L55 76Q40 83 25 76Z" fill="var(--club)" />
+        </svg>
         <h1>{p.name}</h1>
         <p className="muted">
           {p.dorsal != null ? `#${p.dorsal}. ` : ''}{p.positionLong}, {p.age} años, {(p.heightCm / 100).toFixed(2)} m. {p.country ?? NAT[p.nationality]}{p.nationality !== 'ESP' ? ` (${NAT[p.nationality].toLowerCase()})` : ''}{p.homegrown ? ', jugador de formación' : ''}.

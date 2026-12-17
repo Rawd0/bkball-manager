@@ -1,0 +1,57 @@
+.player > .page-head, .roster-head, .training > .page-head, .page-head:has(+ .tactic-grid) {
+  background: var(--board); color: white; border-radius: 8px; padding: 18px;
+  border-left: 6px solid var(--club); overflow-wrap: anywhere;
+}
+.player > .page-head { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 16px; }
+.profile-avatar { width: clamp(62px, 8vw, 94px); grid-row: span 2; }
+:is(.player,.training) > .page-head .muted, .roster-head .muted, .page-head:has(+ .tactic-grid) .muted { color: #d3deeb; margin: 0; }
+.training > .page-head strong { color: var(--amber); }
+.player .attr-cols h3 { color: var(--ink); background: var(--bg); padding: 6px; border-left: 3px solid var(--club); }
+.roster-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.roster-links a { background: white; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line); font-weight: 600; }
+.roster-links strong { margin-left: auto; }
+.training .tr-factors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.training .tr-factors div { background: var(--bg); padding: 10px; flex-direction: column; border-radius: 6px; }
+.training .tr-factors dd { font: 600 24px var(--cond); }
+.training .tr-explain { border-left: 4px solid var(--club); padding: 8px 12px; background: var(--bg); }
+.training .tr-table :is(td,th):first-child { position: sticky; left: 0; background: white; min-width: 136px; white-space: normal; box-shadow: 1px 0 var(--line); }
+.half-court { position: relative; background: var(--board-2); height: 205px; margin: 12px 0 16px; border-radius: 6px; }
+.half-court svg { position: absolute; width: 100%; height: 100%; stroke: #728499; fill: none; }
+.half-court button {
+  position: absolute; width: 31%; padding: 3px; background: var(--paper); color: var(--ink);
+  border: none; border-top: 3px solid var(--club); border-radius: 5px; cursor: pointer; font-size: 13px;
+}
+.half-court button:hover { background: #fff1d6; }
+.half-court span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.half-court button:nth-of-type(1) { left: 34.5%; bottom: 6%; }
+.half-court button:nth-of-type(2) { left: 2%; top: 43%; }
+.half-court button:nth-of-type(3) { right: 2%; top: 43%; }
+.half-court button:nth-of-type(4) { left: 15%; top: 7%; }
+.half-court button:nth-of-type(5) { right: 15%; top: 7%; }
+.tactic-grid .lineup li { grid-template-columns: 58px minmax(0, 1fr) 40px; gap: 5px; }
+.lineup li select { min-width: 0; width: 100%; scroll-margin-top: 100px; }
+.lineup li select:focus { outline: 3px solid #285da7; }
+.lineup li :is(.cond,.injury) { grid-column: 2 / -1; }
+@media (max-width: 600px) {
+  .tactic-grid, .training .tr-top, .player .player-grid { grid-template-columns: minmax(0, 1fr); }
+  .tactic-grid > .panel, .training .panel { min-width: 0; padding: 12px; }
+  .roster-links strong { margin: 0; }
+}
+.playbook .page-head { padding: 16px; border-left: 5px solid var(--club); background: white; border-radius: 8px; }
+.playbook .page-tabs button { padding: 12px 15px; flex: auto; }
+.playbook .page-tabs .on { box-shadow: inset 0 -4px var(--amber); }
+.playbook .panel { min-width: 0; }
+.playbook .instr :is(td,th):first-child { position: sticky; left: 0; background: white; box-shadow: 1px 0 var(--line); max-width: 38vw; white-space: normal; }
+.playbook .instr select { min-height: 38px; }
+.playbook .lineup .oop { color: #74500b; }
+.playbook .choice.on { box-shadow: inset 4px 0 var(--club); }
+@media (max-width: 600px) {
+  .playbook .page-tabs { display: grid; grid-template-columns: repeat(2, 1fr); }
+  .playbook .page-tabs button { padding: 9px 5px; }
+}
+.squad-pick { container-type: inline-size; }
+@container (max-width: 430px) {
+  .squad-pick .squad-list label { grid-template-columns: 24px 28px minmax(0, 1fr) 36px 36px; gap: 5px; }
+  .squad-pick .squad-list .nm { white-space: normal; overflow-wrap: anywhere; }
+  .squad-pick .squad-list :is(.cond,.injury) { grid-column: 3 / -1; }
+}
