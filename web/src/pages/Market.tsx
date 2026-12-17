@@ -1,3 +1,4 @@
+import { ClubSummaryBar } from './ClubSummary';
 import { useState } from 'react';
 import { api, money, type PlayerRow } from '../api';
 import { useGame } from '../App';
@@ -30,13 +31,12 @@ export function Market() {
     && (!affordable || (tab === 'free' ? (p.asking ?? 0) <= room : (p.salary ?? 0) <= room))) : [];
 
   return (
-    <div>
+    <div className="management">
       <div className="page-head row-between">
         <div>
           <h1>Mercado</h1>
           <p className="muted">
-            Masa salarial: <strong className={room < 0 ? 'neg' : ''}>{money(room)}</strong> de margen ({money(club.payroll)} de {money(club.salaryBudget)}).
-            {' '}Fichajes: <strong>{money(club.transferBudget)}</strong>. Plantilla: {club.rosterSize} de 18.
+            Masa salarial de {money(club.payroll)} sobre {money(club.salaryBudget)}.
             {state.phase === 'playoffs' && ' El mercado está cerrado durante los playoffs.'}
           </p>
         </div>
@@ -46,6 +46,7 @@ export function Market() {
           <button role="tab" aria-selected={tab === 'offers'} className={tab === 'offers' ? 'on' : ''} onClick={() => setTab('offers')}>Ofertas recibidas</button>
         </div>
       </div>
+      <ClubSummaryBar items={[['Margen salarial', money(room)], ['Para fichajes', money(club.transferBudget)], ['Plazas ocupadas', club.rosterSize + ' de 18']]} />
       {!data ? <Loading error={error} /> : tab === 'offers' ? (
         (data as Offer[]).length === 0 ? <p className="panel muted">No hay ofertas por tus jugadores. Los clubes con dinero preguntan de vez en cuando por los que rinden.</p> : (
           <ul className="offers">
