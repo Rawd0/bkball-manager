@@ -14,7 +14,8 @@ type AttrKey = keyof Attributes;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 // ---------- Cuerpo técnico ----------
-export const ROLE_NAME: Record<StaffRole, string> = { assistant: 'Segundo entrenador', fitness: 'Preparador físico', youth: 'Director de cantera' };
+export const ROLE_NAME: Record<StaffRole, string> = { assistant: 'Segundo entrenador', fitness: 'Preparador físico', youth: 'Director de cantera', doctor: 'Médico' };
+export const ROLES: StaffRole[] = ['assistant', 'fitness', 'doctor', 'youth'];
 const FIRST = ['Álex', 'Bea', 'Carles', 'Dani', 'Eva', 'Fran', 'Gemma', 'Héctor', 'Irene', 'Javi', 'Laia', 'Manu', 'Olga', 'Pau', 'Rocío', 'Santi', 'Tere', 'Unai'];
 const LAST = ['Aguilar', 'Benítez', 'Casals', 'Durán', 'Escudero', 'Font', 'Gallego', 'Herrero', 'Ibarra', 'Jurado', 'Llorente', 'Mena', 'Nadal', 'Pons', 'Quintana', 'Roca', 'Sanz', 'Tous'];
 
@@ -22,18 +23,25 @@ export const staffSalary = (role: StaffRole, q: number) => roundMoney((role === 
 
 function newStaff(w: World, role: StaffRole, quality: number): StaffMember {
   const rng = makeRng(w);
-  return { id: nextId(w, 'st'), name: `${rng.pick(FIRST)} ${rng.pick(LAST)}`, age: rng.int(30, 64), role, quality, salary: staffSalary(role, quality) };
+  const id = nextId(w, 'st');
+  // El nombre sale de un hash del id: con generadores recién creados el primer número se repetía y salían todos «Pau»
+  let h = 2166136261;
+  for (const ch of `${w.seed}:${id}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const taken = new Set([...(w.staff ?? []), ...(w.staffPool ?? [])].map(x => x.name));
+  let name = '';
+  for (let k = 0; k < 20 && (!name || taken.has(name)); k++) name = `${FIRST[(h + k * 7) % FIRST.length]} ${LAST[Math.floor(h / 97 + k * 5) % LAST.length]}`;
+  return { id, name, age: rng.int(30, 64), role, quality, salary: staffSalary(role, quality) };
 }
 
 export function initialStaff(w: World): void {
   const rng = makeRng(w);
-  w.staff = (['assistant', 'fitness', 'youth'] as StaffRole[]).map(r => newStaff(w, r, rng.int(7, 12)));
+  w.staff = ROLES.map(r => newStaff(w, r, rng.int(7, 12)));
   refreshStaffPool(w);
 }
 
 export function refreshStaffPool(w: World): void {
   const rng = makeRng(w);
-  w.staffPool = (['assistant', 'fitness', 'youth'] as StaffRole[]).flatMap(r => [newStaff(w, r, rng.int(6, 12)), newStaff(w, r, rng.int(10, 18))]);
+  w.staffPool = ROLES.flatMap(r => [newStaff(w, r, rng.int(6, 12)), newStaff(w, r, rng.int(10, 18))]);
 }
 
 /** Calidad 1–20 de un puesto del cuerpo técnico (la IA, según su nivel; el usuario, la de su técnico o 3 si está vacante) */

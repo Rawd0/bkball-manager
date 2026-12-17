@@ -21,6 +21,7 @@ import { homeGate } from './economy.js';
 type EuroId = 'EL' | 'EC' | 'BCL';
 
 export const COMP_INFO: Record<Exclude<CompId, 'liga'>, { name: string; short: string; prestige: number }> = {
+  super: { name: 'Supercopa Endesa', short: 'Supercopa', prestige: 40 },
   copa: { name: 'Copa del Rey', short: 'Copa', prestige: 60 },
   EL: { name: 'Euroliga', short: 'Euroliga', prestige: 100 },
   EC: { name: 'Eurocup', short: 'Eurocup', prestige: 65 },
@@ -33,6 +34,7 @@ const MONEY = {
   EC: { entry: -100_000, commercial: 60_000, travel: 45_000, prizes: { R16: 50_000, QF: 90_000, SF: 150_000, F: 275_000, W: 450_000 } },
   BCL: { entry: -50_000, commercial: 50_000, travel: 40_000, prizes: { R16: 70_000, QF: 100_000, SF: 50_000, F: 300_000, W: 900_000 } },
   copa: { entry: 150_000, prizes: { SF: 100_000, F: 200_000, W: 400_000 } },
+  super: { entry: 80_000, prizes: { F: 100_000, W: 200_000 } },
 } as const;
 
 
@@ -342,7 +344,7 @@ function crown(w: World, comp: Competition, champion: string, runnerUp: string):
   comp.stage = 'Terminada';
   w.titles ??= [];
   w.titles.push({ season: w.season, comp: comp.id, clubId: champion, name: name(w, champion) });
-  const bonus = comp.id === 'EL' ? 8 : comp.id === 'copa' ? 4 : 5;
+  const bonus = comp.id === 'EL' ? 8 : comp.id === 'copa' ? 4 : comp.id === 'super' ? 2 : 5;
   if (w.clubs[champion]) {
     w.clubs[champion].prestige = Math.min(98, w.clubs[champion].prestige + bonus);
     w.clubs[champion].resultBonus = (w.clubs[champion].resultBonus ?? 0) + bonus / 80;
@@ -370,6 +372,7 @@ export function setupCompetitions(w: World): void {
   w.titles ??= [];
   const spanish = spanishParticipants(w);
   const y = w.season;
+  setupSupercopa(w);
   const all = (['EL', 'EC', 'BCL'] as const).map(id => ({ id, groups: drawGroups(w, id, spanish[id]) }));
   prepareForeign(w, all.flatMap(c => c.groups.flatMap(g => g.clubIds)));
   for (const { id, groups } of all) {
@@ -398,6 +401,60 @@ export function setupCompetitions(w: World): void {
           groups.length > 1 ? `Grupo ${g.name}: ${rivals.join(', ')}.` : `Liga de ${g.clubIds.length} equipos a doble vuelta (${(g.clubIds.length - 1) * 2} jornadas).`);
       }
     }
+  }
+}
+
+/**
+ * Supercopa: el fin de semana antes de la liga, en sede neutral. Juegan el campeón de liga, el de Copa, el anfitrión y el
+ * mejor clasificado que falte. En 2026-27 con la base real, los participantes y cruces reales (Badalona).
+ */
+export function setupSupercopa(w: World): void {
+  const sat = addDays(onOrAfter(iso(w.season, 9, 26), 6), -7);
+  let pairs: [string, string][];
+  if (w.season === 2026 && w.database?.real && ['val', 'bar', 'jov', 'bkn'].every(id => w.clubs[id])) {
+    pairs = [['jov', 'bkn'], ['val', 'bar']];
+  } else {
+    const inLeague = (id?: string) => !!id && !!w.clubs[id];
+    const order = (w.lastTable ?? []).filter(inLeague);
+    const ranked = order.length >= 8 ? order : Object.keys(w.clubs).sort((a, b) => squadStrength(w, b) - squadStrength(w, a));
+    const picks: string[] = [];
+    const add = (id?: string) => { if (inLeague(id) && !picks.includes(id!) && picks.length < 4) picks.push(id!); };
+    add(w.champions.filter(c => c.season === w.season - 1).at(-1)?.clubId);
+    add(w.titles?.filter(t => t.comp === 'copa' && t.season === w.season - 1).at(-1)?.clubId);
+    const rng = makeRng(w);
+    const host = rng.pick(ranked.slice(4, 14).filter(id => !picks.includes(id)));
+    for (const id of ranked) { if (picks.length >= 3) break; add(id); }
+    add(host);
+    for (const id of ranked) add(id);
+    pairs = [[picks[0], picks[3]], [picks[1], picks[2]]];
+  }
+  const comp = newComp('super');
+  comp.stage = 'Semifinales';
+  comp.series = pairs.map(([a, b]) => mkSeries(w, 'Semifinal', a, b, 1, true));
+  comp.koDates = [sat];
+  for (const s of comp.series) {
+    w.fixtures.push({ id: nextId(w, 'f'), comp: 'super', phase: 'ko', round: 1, date: sat, homeId: s.a, awayId: s.b,
+      seriesId: s.id, neutral: true, stage: 0, label: 'Supercopa, semifinal' });
+  }
+  w.comps.push(comp);
+  for (const id of pairs.flat()) pay(w, id, 'Supercopa: participación', MONEY.super.entry);
+  if (w.userClubId && pairs.flat().includes(w.userClubId)) {
+    const s = comp.series.find(x => x.a === w.userClubId || x.b === w.userClubId)!;
+    addNews(w, 'season', 'Jugamos la Supercopa', `Semifinal ante ${name(w, s.a === w.userClubId ? s.b : s.a)} el ${sat.slice(8, 10)}/${sat.slice(5, 7)}.`);
+  }
+}
+
+function advanceSuper(w: World, comp: Competition): void {
+  if (!seriesDone(comp)) return;
+  if (comp.stage === 'Semifinales') {
+    eliminate(w, comp, comp.series.map(loserOf), 'Semifinales');
+    const [a, b] = comp.series.map(winnerOf);
+    startKnockout(w, comp, 'Final', [mkSeries(w, 'Final', a, b, 1, true)], [addDays(comp.koDates[0], 1)]);
+  } else if (comp.stage === 'Final') {
+    const s = comp.series[0];
+    prizes(w, comp, [winnerOf(s)], 'W');
+    prizes(w, comp, [loserOf(s)], 'F');
+    crown(w, comp, winnerOf(s), loserOf(s));
   }
 }
 
@@ -598,6 +655,7 @@ export function competitionsAfterDay(w: World, played: Fixture[]): void {
     if (comp.id === 'EL') advanceEL(w, comp);
     else if (comp.id === 'EC') advanceEC(w, comp);
     else if (comp.id === 'BCL') advanceBCL(w, comp);
+    else if (comp.id === 'super') advanceSuper(w, comp);
     else advanceCopa(w, comp);
     if (comp.stage + comp.series.length === before) scheduleSeriesGames(w, comp);
   }
@@ -617,7 +675,7 @@ export function compGameMoney(w: World, f: Fixture): void {
     const { attendance, revenue } = homeGate(w, f);
     addFinance(w, club.id, `Taquilla ${COMP_INFO[comp].short} vs ${clubInfo(w, f.awayId).short} (${attendance.toLocaleString('es-ES')} espectadores)`, revenue);
   }
-  if (comp !== 'copa' && !f.neutral && w.clubs[f.awayId]) {
+  if (comp !== 'copa' && comp !== 'super' && !f.neutral && w.clubs[f.awayId]) {
     addFinance(w, f.awayId, `Viaje ${COMP_INFO[comp].short} a ${clubInfo(w, f.homeId).short}`, -MONEY[comp].travel);
   }
 }

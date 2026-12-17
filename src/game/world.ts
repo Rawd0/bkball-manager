@@ -12,7 +12,7 @@ import {
   MATCHDAY_SQUAD, MAX_NON_EU, MIN_HOMEGROWN, type ClubRecord, type Nationality, type Objective, type PlayerRecord, type SeasonStats, type World,
 } from './model.js';
 
-export const SCHEMA = 6;
+export const SCHEMA = 7;
 
 export function emptyStats(): SeasonStats {
   return { gp: 0, min: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, fg2m: 0, fg2a: 0, fg3m: 0, fg3a: 0, ftm: 0, fta: 0, pir: 0 };
@@ -273,10 +273,22 @@ const fitRating = (p: PlayerRecord) => overall(p) - Math.max(0, 75 - p.condition
  */
 export function matchTeam(w: World, clubId: string, quotas = false): Team {
   const club = w.clubs[clubId];
-  const players = roster(w, clubId);
+  // Lesionados y convocados con su selección no juegan
+  const all = roster(w, clubId);
+  const fit = all.filter(p => !(p.injury && p.injury.daysLeft > 0) && !p.callUp);
+  const players = fit.length >= 5 ? fit : all;
   const isUser = clubId === w.userClubId;
   let starters = club.starters.filter(id => players.some(p => p.id === id));
-  if (starters.length < 5) starters = autoStarters(w, clubId);
+  if (starters.length < 5) {
+    // Completar el quinteto con los mejores disponibles por posición
+    for (const pos of [1, 2, 3, 4, 5] as Position[]) {
+      if (starters.length >= 5) break;
+      if (starters.some(id => players.find(p => p.id === id)!.position === pos)) continue;
+      const pick = players.filter(p => !starters.includes(p.id)).sort((a, b) => Math.abs(a.position - pos) - Math.abs(b.position - pos) || overall(b) - overall(a))[0];
+      if (pick) starters.push(pick.id);
+    }
+    for (const p of [...players].sort((a, b) => overall(b) - overall(a))) { if (starters.length >= 5) break; if (!starters.includes(p.id)) starters.push(p.id); }
+  }
   // Rotación: la IA (y el jugador si lo activa) sienta a los titulares agotados
   if (!isUser || club.autoRest) {
     starters = starters.map(id => {
@@ -288,7 +300,7 @@ export function matchTeam(w: World, clubId: string, quotas = false): Team {
       return sub && overall(sub) >= overall(p) - 9 ? sub.id : id;
     });
     starters = [...new Set(starters)];
-    if (starters.length < 5) starters = autoStarters(w, clubId);
+    for (const p of [...players].sort((a, b) => overall(b) - overall(a))) { if (starters.length >= 5) break; if (!starters.includes(p.id)) starters.push(p.id); }
   }
   const bench = players.filter(p => !starters.includes(p.id)).sort((a, b) => fitRating(b) - fitRating(a));
   let squad = [...starters.map(id => players.find(p => p.id === id)!), ...bench].slice(0, MATCHDAY_SQUAD);

@@ -73,3 +73,34 @@ describe('club: cuerpo técnico, entrenamiento, instalaciones y cantera', { time
     expect(w.players[kid.id].loan).toBeUndefined();
   });
 });
+
+describe('lesiones y ventanas FIBA', { timeout: 120_000 }, () => {
+  it('hay lesiones durante la temporada, los lesionados no juegan y se recuperan', async () => {
+    const { injuryRisk } = await import('../src/game/injuries.js');
+    const { matchTeam } = await import('../src/game/world.js');
+    const w = createWorld(45, 'T', 'i1', realDatabase());
+    chooseClub(w, 'uni');
+    const p = roster(w, 'uni')[0];
+    expect(injuryRisk(w, p, 30)).toBeGreaterThan(injuryRisk(w, p, 10));
+    p.injury = { type: 'Esguince de tobillo', severity: 'leve', daysLeft: 10, total: 10 };
+    w.clubs.uni.starters = [p.id, ...w.clubs.uni.starters.filter(id => id !== p.id).slice(0, 4)];
+    const team = matchTeam(w, 'uni', true);
+    expect(team.players.some(x => x.id === p.id)).toBe(false);
+    expect(team.starters).toHaveLength(5);
+    let injuries = 0;
+    for (let i = 0; i < 40; i++) {
+      advance(w);
+      injuries += Object.values(w.players).filter(x => x.injury).length;
+      if (w.phase === 'offseason') break;
+    }
+    expect(injuries).toBeGreaterThan(0);
+    expect(w.players[p.id].injury).toBeUndefined();
+  });
+
+  it('en la ventana FIBA de noviembre España convoca jugadores', () => {
+    const w = createWorld(46, 'T', 'i2', realDatabase());
+    chooseClub(w, 'rma');
+    while (w.date < '2026-12-01') advance(w);
+    expect(w.press.some(x => x.id.startsWith('fiba-'))).toBe(true);
+  });
+});

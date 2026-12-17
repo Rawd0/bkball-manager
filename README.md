@@ -99,7 +99,6 @@ npm run demo             # partida de ejemplo con 12 jornadas jugadas
 
 ## Pendiente (próximas versiones)
 
-- Supercopa, ventanas FIBA con convocatorias de selecciones, lesiones y médico.
-- Traspasos entre clubes y cláusulas de rescisión; lesiones; entrenamientos; instalaciones.
+- Segunda división (Primera FEB) jugable.
 - Minutos objetivo por jugador, tiempos muertos y gestión de finales.
 - Ajuste de atributos con prensa especializada (con poco peso) y editor de bases de datos.

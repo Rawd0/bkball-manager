@@ -1,8 +1,8 @@
-Cuerpo técnico, entrenamientos, instalaciones y cantera.
+Lesiones y médico, Supercopa y ventanas FIBA.
 
-- Cuerpo técnico: segundo entrenador (más dominio del sistema y más efecto del entrenamiento), preparador físico (mejor recuperación) y director de cantera (mejores juveniles). Cada uno tiene su calidad y su sueldo, y se pueden contratar o despedir.
-- Entrenamiento: eliges el enfoque (equilibrado, tiro, defensa, físico, creación o táctica), que decide qué atributos mejoran más, y la intensidad. Más intensidad da más progresión, pero se recupera peor el cansancio.
-- Instalaciones: ciudad deportiva, cantera, zona comercial y ampliación del pabellón (de mil en mil asientos). Las obras las aprueba la junta según la caja y su confianza, y se pagan mes a mes hasta que terminan.
-- Cantera y filial: cada verano llegan juveniles, más y mejores con buenas instalaciones y buen director. No ocupan plaza en el primer equipo y progresan jugando en el filial. Puedes subirlos, bajar jóvenes al filial o darles de baja.
-- Cesiones: cede jugadores de 23 años o menos a otros clubes que les vean sitio. Juegan allí, el otro club paga su sueldo y vuelven en verano.
-- Los clubes de la IA también tienen cantera y suben a sus juveniles cuando están preparados.
+- Lesiones: los jugadores pueden lesionarse en los partidos. El riesgo sube con los minutos, el cansancio acumulado, la edad, la poca resistencia y los entrenamientos intensos. Van desde un esguince de unos días hasta una rotura del cruzado de meses, y las graves dejan secuelas en el físico.
+- Los lesionados no se pueden alinear: si estaban en el quinteto, entra el mejor disponible de su puesto. En la plantilla, la táctica y la ficha aparecen con la etiqueta «Lesionado» y los días de baja; las noticias avisan de cada lesión y de cada alta.
+- Médico: nuevo puesto en el cuerpo técnico. Uno bueno reduce las lesiones y acorta las bajas. Las partidas anteriores reciben un médico al cargarse.
+- Supercopa Endesa: cuatro equipos en septiembre, semifinales el sábado y final el domingo, en sede neutral. En 2026 con los emparejamientos reales (Joventut–Baskonia y Valencia–Barça); después, campeón de liga, campeón de Copa, mejores clasificados y anfitrión. Cuenta en el palmarés y da premios.
+- Ventanas FIBA (finales de noviembre y de febrero): España convoca a los doce mejores de la liga y otras selecciones a sus estrellas. Los internacionales vuelven con más moral pero más cansados, y alguno puede volver tocado. La prensa cuenta los resultados de España.
+- Los técnicos libres ya no salen casi todos con el mismo nombre.

@@ -155,7 +155,7 @@ export function projection(w: World, c: ClubRecord, fresh = false): Projection {
   const st = (fresh || c.stSeason !== w.season ? estimateSeasonTickets(c) : c.seasonTickets ?? 0) * (c.seasonTicketPrice ?? 0);
   const gate = HOME_GAMES * estimateWalkups(c) * c.ticketPrice;
   const merch = 12 * c.fanBase * 6 * (0.6 + c.prestige / 150) * (1 + ((c.facilities?.commercial ?? 2) - 2) * 0.2);
-  const comp = (w.comps ?? []).find(x => x.id !== 'copa' && x.groups.concat(...x.pastGroups.map(p => p.groups)).some(g => g.clubIds.includes(c.id)));
+  const comp = (w.comps ?? []).find(x => x.id !== 'copa' && x.id !== 'super' && x.groups.concat(...x.pastGroups.map(p => p.groups)).some(g => g.clubIds.includes(c.id)));
   const homeGames = comp?.id === 'EL' ? 19 : comp?.id === 'EC' ? 7 : comp ? 3 : 0;
   const euroGate = homeGames * Math.min(c.arenaCapacity, c.fanBase * 0.6) * c.ticketPrice * (comp?.id === 'EL' ? 1.1 : 1);
   const items: Partial<Record<FinCat, number>> = {

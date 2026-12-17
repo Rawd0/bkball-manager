@@ -332,6 +332,9 @@ input[type=range] { width: 100%; accent-color: var(--club); }
 .chip.c-EC { background: #1f4fa3; color: #fff; }
 .chip.c-BCL { background: #0c2340; color: #fff; }
 .chip.c-copa { background: var(--amber); color: #17202b; }
+.chip.c-super { background: #c9a227; color: #17202b; }
+.injury { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 12px; font-weight: 600; white-space: nowrap; color: #fff; background: #b3261e; }
+.injury.inj-leve { background: #c2621a; }
 .fx.mine td { width: auto; }
 .small { font-size: 12.5px; }
 .comps-mini li { display: flex; flex-direction: column; padding: 6px 0; border-bottom: 1px solid var(--line); }

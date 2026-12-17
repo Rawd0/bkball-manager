@@ -53,6 +53,10 @@ export function migrate(w: World): World {
     if (!w.staff) initialStaff(w);
     for (const c of Object.values(w.clubs)) { c.arenaBase ??= c.arenaCapacity; c.projects ??= []; }
   }
+  if ((w.schema ?? 1) < 7) {
+    // 0.8: médico en el cuerpo técnico
+    if (w.staff && !w.staff.some(s => s.role === 'doctor')) w.staff.push({ id: 'st-doc', name: 'Doctor del club', age: 45, role: 'doctor', quality: 9, salary: 70_000 });
+  }
   w.schema = SCHEMA;
   return w;
 }

@@ -12,7 +12,7 @@ const CUTS: Record<string, Record<string, [number, number]>> = {
   BCL: { 'Fase regular': [1, 3], 'Octavos de final': [2, 2] },
 };
 
-const ORDER = ['EL', 'EC', 'BCL', 'copa'];
+const ORDER = ['EL', 'EC', 'BCL', 'copa', 'super'];
 
 function GroupTable({ name, rows, cut, userId, single }: { name: string; rows: GroupRow[]; cut?: [number, number]; userId: string | null; single: boolean }) {
   return (
@@ -133,7 +133,7 @@ export function Competitions({ id }: { id?: string }) {
   const { data, error } = useLoad<CompList>(`/api/saves/${saveId}/competitions`, [state.date]);
   if (!data) return <Loading error={error} />;
   const comps = [...data.comps].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
-  const current = id ?? comps.find(c => c.mine && c.id !== 'copa')?.id ?? comps.find(c => c.mine)?.id ?? comps[0]?.id;
+  const current = id ?? comps.find(c => c.mine && c.id !== 'copa' && c.id !== 'super')?.id ?? comps.find(c => c.mine)?.id ?? comps[0]?.id;
   return (
     <div>
       <div className="page-head row-between">

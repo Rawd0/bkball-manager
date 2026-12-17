@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, attrClass, clubVars, LICENSE, money, type PlayerRow, type Shown, type TeamStatus } from '../api';
+import { api, attrClass, clubVars, LICENSE, money, type PlayerRow, type Shown, type TeamStatus, type Injury } from '../api';
 
 /** Carga datos de la API y los recarga cuando cambia la clave */
 export function useLoad<T>(url: string | null, deps: unknown[] = []) {
@@ -37,7 +37,8 @@ export function Morale({ v }: { v: number }) {
 }
 
 /** Estado físico como barra corta; la parte rayada es lo que bloquea el cansancio acumulado */
-export function Condition({ v, fatigue = 0, label }: { v: number; fatigue?: number; label?: string }) {
+export function Condition({ v, fatigue = 0, label, injury }: { v: number; fatigue?: number; label?: string; injury?: Injury | null }) {
+  if (injury) return <InjuryBadge injury={injury} />;
   const cls = v >= 85 ? 'good' : v >= 65 ? 'mid' : 'bad';
   const cap = Math.round(fatigue * 0.6);
   const title = `Estado físico ${v}%` + (fatigue >= 10 ? `. Cansancio acumulado: ${label ?? fatigue} (no pasa del ${100 - cap}% hasta que descanse)` : '');
@@ -169,7 +170,7 @@ export function PlayerTable({ players, starters, extra, showTeam }: {
               <td className="r">{(p.heightCm / 100).toFixed(2)}</td>
               <td className="l" title={LICENSE[p.license]}>{p.nationality}</td>
               <td className="r"><Attr v={p.rating} /></td>
-              <td className="l"><Condition v={p.condition} fatigue={p.fatigue} label={p.fatigueLabel} /></td>
+              <td className="l"><Condition v={p.condition} fatigue={p.fatigue} label={p.fatigueLabel} injury={p.injury} /></td>
               <td className="l"><Trend v={p.form} label={p.formLabel} /></td>
               <td className="l">{p.own ? <Morale v={p.morale} /> : <span className="muted" title="Solo se conoce la moral de tus jugadores">—</span>}</td>
               <td className="r">{p.gp}</td>
@@ -187,4 +188,10 @@ export function PlayerTable({ players, starters, extra, showTeam }: {
       </table>
     </div>
   );
+}
+
+/** Jugador lesionado: no juega hasta que el médico le dé el alta */
+export function InjuryBadge({ injury }: { injury: Injury }) {
+  const weeks = injury.daysLeft >= 14 ? `${Math.round(injury.daysLeft / 7)} sem.` : `${injury.daysLeft} d`;
+  return <span className={'injury inj-' + injury.severity} title={`${injury.type} (${injury.severity}). Baja estimada: ${injury.daysLeft} días`}>Lesionado · {weeks}</span>;
 }

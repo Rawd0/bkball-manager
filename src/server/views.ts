@@ -8,7 +8,7 @@ import { compOf, standings } from '../game/season.js';
 import { fatigueLabel, formLabel, lockerRoom, starterChemistry } from '../game/dynamics.js';
 import { COMP_INFO, clubComps, clubInfo, groupTable } from '../game/competitions.js';
 import { freeAgents, licenseOf, marketSalary, payroll, roster, youthSquad } from '../game/world.js';
-import { ARENA_MAX_EXTRA, FACILITY_NAME, FOCUS_LABEL, INTENSITY_LABEL, ROLE_NAME, facilityOptions, staffQuality, trainingOf } from '../game/club.js';
+import { ROLES, ARENA_MAX_EXTRA, FACILITY_NAME, FOCUS_LABEL, INTENSITY_LABEL, ROLE_NAME, facilityOptions, staffQuality, trainingOf } from '../game/club.js';
 import { LOAN_MAX_AGE, YOUTH_MAX, loanedOut } from '../game/youth.js';
 import { CAT_LABEL, estimateSeasonTickets, ledgerTotals, projection, refPrice, type FinCat } from '../game/economy.js';
 import { releaseClause, transferValue } from '../game/market.js';
@@ -76,6 +76,7 @@ export function playerRow(w: World, p: PlayerRecord) {
     morale: Math.round(p.morale),
     condition: Math.round(p.condition),
     fatigue: Math.round(p.fatigue ?? 0),
+    injury: p.injury && p.injury.daysLeft > 0 ? { type: p.injury.type, severity: p.injury.severity, daysLeft: p.injury.daysLeft } : null,
     fatigueLabel: fatigueLabel(p.fatigue ?? 0),
     license: licenseOf(p),
     form: Math.round(p.form * 10) / 10,
@@ -354,7 +355,7 @@ export function staffView(w: World) {
   const c = w.clubs[w.userClubId!];
   const t = trainingOf(c);
   return {
-    staff: (['assistant', 'fitness', 'youth'] as const).map(role => ({ role, roleName: ROLE_NAME[role], member: (w.staff ?? []).find(s => s.role === role) ?? null })),
+    staff: ROLES.map(role => ({ role, roleName: ROLE_NAME[role], member: (w.staff ?? []).find(s => s.role === role) ?? null })),
     pool: (w.staffPool ?? []).map(s => ({ ...s, roleName: ROLE_NAME[s.role] })),
     training: { focus: t.focus, intensity: t.intensity },
     focusOptions: Object.entries(FOCUS_LABEL).map(([key, label]) => ({ key, label })),

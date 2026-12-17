@@ -53,7 +53,7 @@ export interface TeamStatus {
   familiarity: number; starterChemistry: number; lockerRoom: number; condition: number; fatigue?: number;
   quotas?: { homegrown: number; minHomegrown: number; nonEu: number; maxNonEu: number };
 }
-export type CompId = 'liga' | 'copa' | 'EL' | 'EC' | 'BCL';
+export type CompId = 'liga' | 'super' | 'copa' | 'EL' | 'EC' | 'BCL';
 export interface FixtureSide { id: string; name: string; short: string; color: string; foreign: boolean }
 export interface FixtureView {
   id: string; date: string; round: number; phase: 'regular' | 'playoff' | 'group' | 'ko'; seriesId?: string | null;
@@ -88,13 +88,14 @@ export interface State {
   live: boolean;
   liveMode: 'all' | 'off';
 }
+export interface Injury { type: string; severity: 'leve' | 'moderada' | 'grave'; daysLeft: number }
 /** Valor de un atributo tal como se conoce: exacto, horquilla [mín, máx] o desconocido (null) */
 export type Shown = number | [number, number] | null;
 
 export interface PlayerRow {
   id: string; name: string; pos: string; position: number; age: number; heightCm: number; nationality: string; homegrown: boolean;
   rating: Shown; ratingRaw: number; knowledge: number; own: boolean; morale: number; condition: number; form: number; formLabel: string; rapport: number;
-  fatigue: number; fatigueLabel: string; license: 'JFL' | 'COM' | 'EXT';
+  fatigue: number; fatigueLabel: string; license: 'JFL' | 'COM' | 'EXT'; injury?: Injury | null;
   teamId: string | null; teamShort: string | null;
   salary: number | null; years: number | null; gp: number; min: number; pts: number; reb: number; ast: number; pir: number;
   attrs: Record<string, Shown>; asking?: number;

@@ -28,7 +28,10 @@ export interface PlayerRecord extends Player {
   passport?: boolean;
   ovrSeasonStart?: number;
   loan?: { from: string; until: number }; // cedido por otro club hasta el final de esa temporada
-  youth?: boolean;            // en la cantera o el filial (no cuenta en la plantilla del primer equipo)    // valoración global al empezar la temporada (para ver su evolución)         // extracomunitario con pasaporte comunitario o Cotonou (no ocupa plaza de extracomunitario)
+  youth?: boolean;            // en la cantera o el filial (no cuenta en la plantilla del primer equipo)
+  injury?: import('./injuries.js').Injury;
+  /** Convocado con su selección en la ventana FIBA en curso */
+  callUp?: { country: string; until: string };    // valoración global al empezar la temporada (para ver su evolución)         // extracomunitario con pasaporte comunitario o Cotonou (no ocupa plaza de extracomunitario)
   form: number;               // racha de rendimiento, −10 (muy mala) a +10 (excelente)
   rapport: number;            // relación con el entrenador, 0–100
   recentPir: number[];        // valoración de los últimos partidos (máx. 5)
@@ -84,7 +87,7 @@ export type TrainingFocus = 'equilibrado' | 'tiro' | 'defensa' | 'fisico' | 'cre
 export type TrainingIntensity = 'suave' | 'normal' | 'intensa';
 export type FacilityKind = 'training' | 'youth' | 'commercial' | 'arena';
 export interface FacilityProject { id: string; kind: FacilityKind; target: number; cost: number; paid: number; start: string; end: string }
-export type StaffRole = 'assistant' | 'fitness' | 'youth';
+export type StaffRole = 'assistant' | 'fitness' | 'youth' | 'doctor';
 export interface StaffMember { id: string; name: string; age: number; role: StaffRole; quality: number; salary: number }
 
 export type Objective = 'title' | 'playoffs' | 'midtable' | 'avoidRelegation';
@@ -97,7 +100,7 @@ export interface GameScore {
 }
 
 /** Competición de un partido: liga, Copa del Rey o competición europea */
-export type CompId = 'liga' | 'copa' | 'EL' | 'EC' | 'BCL';
+export type CompId = 'liga' | 'super' | 'copa' | 'EL' | 'EC' | 'BCL';
 
 export interface Fixture {
   id: string;

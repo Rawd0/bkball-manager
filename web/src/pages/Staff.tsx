@@ -14,6 +14,7 @@ interface StaffView {
 const ROLE_EFFECT: Record<string, string> = {
   assistant: 'Más dominio del sistema en cada partido y más efecto de los entrenamientos.',
   fitness: 'Los jugadores recuperan antes el estado físico y el cansancio acumulado.',
+  doctor: 'Menos lesiones y recuperaciones más cortas.',
   youth: 'Juveniles con más potencial cada verano.',
 };
 const FOCUS_EFFECT: Record<string, string> = {

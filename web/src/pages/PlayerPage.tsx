@@ -73,7 +73,7 @@ export function PlayerPage({ id }: { id: string }) {
               <div><dt>Media</dt><dd><Attr v={p.rating} /></dd></div>
               <div><dt>Proyección</dt><dd>{p.potential}</dd></div>
               {p.seasonChange != null && <div><dt>Evolución esta temporada</dt><dd className={p.seasonChange > 0.05 ? 'pos-n' : p.seasonChange < -0.05 ? 'neg' : ''}>{p.seasonChange > 0 ? '+' : ''}{p.seasonChange.toLocaleString('es-ES')} de media</dd></div>}
-              <div><dt>Estado físico</dt><dd><Condition v={p.condition} /></dd></div>
+              <div><dt>Estado físico</dt><dd><Condition v={p.condition} injury={p.injury} /></dd></div>
               <div><dt>Forma</dt><dd><Trend v={p.form} label={p.formLabel} /></dd></div>
               {p.own && <div><dt>Moral</dt><dd><Morale v={p.morale} /></dd></div>}
               {p.own && <div><dt>Relación con el entrenador</dt><dd>{p.rapport >= 75 ? 'Excelente' : p.rapport >= 55 ? 'Buena' : p.rapport >= 35 ? 'Fría' : 'Mala'}</dd></div>}

@@ -13,6 +13,8 @@ import { developAll, monthsBetween } from './development.js';
 import { boardBudgets, fanMoodAfterGame, homeGate, monthlyEconomy, seasonTicketCampaign } from './economy.js';
 import { aiBids } from './market.js';
 import { monthlyFacilities } from './club.js';
+import { healDays, injuriesAfterGame } from './injuries.js';
+import { fibaWindowsBetween } from './national.js';
 import { knowledgeFromGame, scoutingDays } from './scouting.js';
 
 // ---------- Fechas ----------
@@ -132,7 +134,7 @@ export const compOf = (f: Fixture): CompId => f.comp ?? 'liga';
 /** Equipos listos para el motor (con cupos en liga y Copa) */
 export function fixtureTeams(w: World, f: Fixture): { home: Team; away: Team } {
   const comp = compOf(f);
-  const quotas = comp === 'liga' || comp === 'copa';
+  const quotas = comp === 'liga' || comp === 'copa' || comp === 'super';
   const home = isForeign(f.homeId) ? foreignTeam(w, f.homeId) : matchTeamWithState(w, f.homeId, quotas);
   const away = isForeign(f.awayId) ? foreignTeam(w, f.awayId) : matchTeamWithState(w, f.awayId, quotas);
   return { home, away };
@@ -153,8 +155,10 @@ export function prepareDay(w: World, day: string, weeklyHook: (w: World) => void
   const months = monthsBetween(w.date, day);
   const before = w.date;
   recover(w, days);
+  healDays(w, days);
   w.date = day;
   developAll(w, months);
+  fibaWindowsBetween(w, before, day);
   monthlyEconomy(w, months);
   monthlyFacilities(w, months);
   aiBids(w, months);
@@ -206,6 +210,7 @@ export function playFixture(w: World, f: Fixture): GameResult | null {
   }
   afterGame(w, game, f.homeId, f.awayId);
   knowledgeFromGame(w, game, f.homeId, f.awayId);
+  injuriesAfterGame(w, game, f.homeId, f.awayId);
   const margin = game.home.pts - game.away.pts;
   fanMoodAfterGame(w, f.homeId, margin > 0, margin);
   fanMoodAfterGame(w, f.awayId, margin < 0, -margin);

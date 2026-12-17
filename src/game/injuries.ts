@@ -1,0 +1,72 @@
+// Lesiones: tras cada partido, cada jugador que ha jugado tiene un pequeño riesgo de lesionarse. El riesgo sube con los
+// minutos, el cansancio acumulado, la edad, la poca resistencia y el entrenamiento intenso; un buen médico lo reduce
+// y acorta las bajas. Un lesionado no puede jugar hasta recuperarse; las lesiones graves dejan alguna secuela física.
+import type { GameResult } from '../engine/types.js';
+import type { PlayerRecord, World } from './model.js';
+import { staffQuality, trainingOf } from './club.js';
+import { addNews, makeRng } from './world.js';
+
+export interface Injury { type: string; severity: 'leve' | 'moderada' | 'grave'; daysLeft: number; total: number }
+
+const TYPES: { type: string; severity: Injury['severity']; days: [number, number]; weight: number }[] = [
+  { type: 'Esguince de tobillo', severity: 'leve', days: [5, 14], weight: 22 },
+  { type: 'Sobrecarga muscular', severity: 'leve', days: [3, 9], weight: 20 },
+  { type: 'Contusión', severity: 'leve', days: [2, 7], weight: 14 },
+  { type: 'Molestias en la espalda', severity: 'leve', days: [4, 12], weight: 8 },
+  { type: 'Rotura fibrilar', severity: 'moderada', days: [14, 30], weight: 14 },
+  { type: 'Esguince de rodilla', severity: 'moderada', days: [20, 45], weight: 8 },
+  { type: 'Fascitis plantar', severity: 'moderada', days: [21, 50], weight: 5 },
+  { type: 'Fractura en la mano', severity: 'grave', days: [35, 60], weight: 4 },
+  { type: 'Fractura por estrés', severity: 'grave', days: [50, 90], weight: 3 },
+  { type: 'Rotura del tendón de Aquiles', severity: 'grave', days: [200, 270], weight: 1 },
+  { type: 'Rotura del ligamento cruzado', severity: 'grave', days: [190, 260], weight: 1 },
+];
+
+export const isInjured = (p: PlayerRecord) => !!p.injury && p.injury.daysLeft > 0;
+
+/** Riesgo de lesión en un partido (probabilidad) */
+export function injuryRisk(w: World, p: PlayerRecord, minutes: number): number {
+  if (minutes <= 0) return 0;
+  const club = p.teamId ? w.clubs[p.teamId] : undefined;
+  const doctor = p.teamId ? staffQuality(w, p.teamId, 'doctor') : 10;
+  const intensity = trainingOf(club).intensity === 'intensa' ? 1.2 : trainingOf(club).intensity === 'suave' ? 0.85 : 1;
+  return 0.0065 * (minutes / 28) * (1 + (p.fatigue ?? 0) / 45) * (1.25 - p.attrs.stamina / 200)
+    * (p.age >= 31 ? 1.25 : 1) * intensity * (1.15 - doctor / 70);
+}
+
+/** Tras un partido: lesiones nuevas */
+export function injuriesAfterGame(w: World, game: GameResult, homeId: string, awayId: string): void {
+  const rng = makeRng(w);
+  for (const [line, clubId] of [[game.home, homeId], [game.away, awayId]] as const) {
+    for (const l of line.players) {
+      const p = w.players[l.playerId];
+      if (!p || isInjured(p)) continue;
+      if (!rng.chance(injuryRisk(w, p, l.seconds / 60))) continue;
+      const t = rng.weighted(TYPES, TYPES.map(x => x.weight));
+      const doctor = staffQuality(w, clubId, 'doctor');
+      const days = Math.max(1, Math.round(rng.int(t.days[0], t.days[1]) * (1.15 - doctor / 70)));
+      p.injury = { type: t.type, severity: t.severity, daysLeft: days, total: days };
+      p.condition = Math.min(p.condition, 70);
+      if (t.severity === 'grave') {
+        // Secuela física leve
+        for (const k of ['speed', 'jumping', 'stamina'] as const) p.attrs[k] = Math.max(1, p.attrs[k] - rng.range(0.5, 2.5));
+      }
+      if (clubId === w.userClubId) {
+        addNews(w, 'info', `Lesión: ${p.name}`, `${t.type} (${t.severity}). Baja estimada: ${days < 14 ? `${days} días` : `${Math.round(days / 7)} semanas`}.`);
+      }
+    }
+  }
+}
+
+/** Recuperación diaria de los lesionados */
+export function healDays(w: World, days: number): void {
+  if (days <= 0) return;
+  for (const p of Object.values(w.players)) {
+    if (!p.injury) continue;
+    p.injury.daysLeft -= days;
+    if (p.injury.daysLeft <= 0) {
+      if (p.teamId === w.userClubId) addNews(w, 'info', `Alta médica: ${p.name}`, `${p.name} se ha recuperado de su ${p.injury.type.toLowerCase()} y ya puede jugar.`);
+      delete p.injury;
+    }
+  }
+}

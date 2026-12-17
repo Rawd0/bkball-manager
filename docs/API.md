@@ -79,7 +79,7 @@ El directo no guarda el estado del motor: guarda semilla, equipos y decisiones, 
 
 | Método y ruta | Devuelve |
 | --- | --- |
-| `GET /staff` | `{ staff [{ role, roleName, member }], pool [], training { focus, intensity }, focusOptions, intensityOptions }` |
+| `GET /staff` | `{ staff [{ role ('assistant'|'fitness'|'doctor'|'youth'), roleName, member }], pool [], training { focus, intensity }, focusOptions, intensityOptions }` |
 | `POST /staff/hire`, `POST /staff/release` | `{ staffId }` → vista del cuerpo técnico |
 | `PUT /training` | `{ focus?: 'equilibrado'\|'tiro'\|'defensa'\|'fisico'\|'creacion'\|'tactica', intensity?: 'suave'\|'normal'\|'intensa' }` |
 | `GET /facilities` | `{ levels { training, youth, commercial }, arena { capacity, name, max }, projects [], options [{ kind, name, level, target, cost, months, available, reason }], balance, confidence }` |
@@ -123,14 +123,14 @@ ticketPrice, fanBase, boardConfidence, objective, position, rosterSize`
 `quotas: { homegrown, minHomegrown, nonEu, maxNonEu }` (cupos de liga y Copa).
 
 **PlayerRow**: `id, name, pos ('B'|'E'|'A'|'AP'|'P'), position (1–5), age, heightCm, nationality ('ESP'|'UE'|'EXT'), homegrown,
-rating (1–20, horquilla o null según el conocimiento), ratingRaw (para ordenar), knowledge, own, morale, condition, fatigue, fatigueLabel, license ('JFL' formación | 'COM' comunitario | 'EXT' extracomunitario), form, formLabel, rapport, teamId, teamShort, salary, years,
+rating (1–20, horquilla o null según el conocimiento), ratingRaw (para ordenar), knowledge, own, morale, condition, fatigue, fatigueLabel, license ('JFL' formación | 'COM' comunitario | 'EXT' extracomunitario), form, formLabel, rapport, injury (`{ type, severity: 'leve'|'moderada'|'grave', daysLeft }` o null), teamId, teamShort, salary, years,
 gp, min, pts, reb, ast, pir` (promedios de la temporada) y `attrs` (20 atributos en 1–20).
 
 **PlayerDetail** = PlayerRow + `positionLong, potential (texto, o "Sin informe de ojeo"), marketSalary (null sin informe), askingSalary,
 seasonChange (evolución de la media esta temporada, escala 1–20, o null), scouting { kind, daysLeft } | null, country, dorsal,
 recentPir (últimas valoraciones), history[], shooting { fg2, fg3, ft }, groups` (atributos agrupados con su nombre en español).
 
-**FixtureView**: `id, date, round, phase ('regular'|'playoff'|'group'|'ko'), seriesId, comp ('liga'|'copa'|'EL'|'EC'|'BCL'), compName,
+**FixtureView**: `id, date, round, phase ('regular'|'playoff'|'group'|'ko'), seriesId, comp ('liga'|'super'|'copa'|'EL'|'EC'|'BCL'), compName,
 label ("Fase regular, grupo B, jornada 3"), neutral, home { id, name, short, color, foreign }, away, result { home, away, gameId, ot } | null`.
 Los clubes extranjeros (`foreign: true`, ids que empiezan por `x-`) no tienen ficha ni plantilla consultable: no enlaces a ellos.
 

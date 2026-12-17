@@ -46,6 +46,9 @@ describe('competiciones', { timeout: 120_000 }, () => {
     for (const f of w.fixtures) for (const c of [f.homeId, f.awayId]) byClub.set(c, [...(byClub.get(c) ?? []), f.date]);
     for (const [c, ds] of byClub) expect(new Set(ds).size, c).toBe(ds.length);
     expect(w.fixtures.every(f => f.result)).toBe(true);
+    const sup = w.fixtures.filter(f => f.comp === 'super');
+    expect(sup).toHaveLength(3);
+    expect(sup.every(f => f.date.startsWith('2026-09-19') || f.date.startsWith('2026-09-20'))).toBe(true);
     const copa = w.fixtures.filter(f => f.comp === 'copa');
     expect(copa).toHaveLength(7);
     expect(copa.every(f => f.date.startsWith('2027-02'))).toBe(true);
@@ -53,7 +56,7 @@ describe('competiciones', { timeout: 120_000 }, () => {
     const firstPo = w.fixtures.filter(f => compOf(f) === 'liga' && f.phase === 'playoff').map(f => f.date).sort()[0];
     expect(firstPo > lastEuro).toBe(true);
     // El cansancio acumulado se nota en los equipos con doble calendario
-    expect(w.titles.filter(t => t.season === 2026)).toHaveLength(4);
+    expect(w.titles.filter(t => t.season === 2026)).toHaveLength(5); // Supercopa, Copa y tres europeas
   });
 
   it('tres temporadas seguidas sin errores (liga ficticia), con Europa cada temporada', () => {
@@ -62,16 +65,16 @@ describe('competiciones', { timeout: 120_000 }, () => {
     for (let s = 0; s < 3; s++) {
       playSeason(w);
       expect(standings(w).every(r => r.gp === 34)).toBe(true);
-      expect(w.comps.filter(c => c.champion)).toHaveLength(4);
+      expect(w.comps.filter(c => c.champion)).toHaveLength(5);
       keepRoster(w);
       advance(w);
       if ((w.phase as string) === 'chooseClub') { chooseClub(w, Object.keys(w.clubs)[0]); }
-      expect(w.comps.map(c => c.id).sort()).toEqual(['BCL', 'EC', 'EL']);
-      const spanish = w.comps.flatMap(c => c.groups.flatMap(g => g.clubIds)).filter(id => !id.startsWith('x-'));
+      expect(w.comps.map(c => c.id).sort()).toEqual(['BCL', 'EC', 'EL', 'super']);
+      const spanish = w.comps.filter(c => c.id !== 'super').flatMap(c => c.groups.flatMap(g => g.clubIds)).filter(id => !id.startsWith('x-'));
       expect(new Set(spanish).size).toBe(spanish.length); // un club, una competición europea
       expect(spanish.every(id => w.clubs[id])).toBe(true);
     }
-    expect(w.titles.length).toBe(12);
+    expect(w.titles.length).toBe(15);
   });
 
   it('cupos: convocatoria con jugadores de formación y extracomunitarios limitados', () => {

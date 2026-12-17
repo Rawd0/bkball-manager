@@ -122,7 +122,7 @@ export function pressCompetition(w: World, games: { f: Fixture; game: GameResult
   if (!user) return;
   for (const { f, game } of games) {
     if (!game || (f.homeId !== user && f.awayId !== user)) continue;
-    const comp = f.comp === 'copa' ? 'la Copa' : f.comp === 'EL' ? 'la Euroliga' : f.comp === 'EC' ? 'la Eurocup' : 'la BCL';
+    const comp = f.comp === 'super' ? 'la Supercopa' : f.comp === 'copa' ? 'la Copa' : f.comp === 'EL' ? 'la Euroliga' : f.comp === 'EC' ? 'la Eurocup' : 'la BCL';
     const userHome = f.homeId === user;
     const us = userHome ? game.home : game.away, them = userHome ? game.away : game.home;
     const opp = clubInfo(w, userHome ? f.awayId : f.homeId);

@@ -4,7 +4,7 @@ import { useGame } from '../App';
 import { ClubLink, Loading, useLoad } from './shared';
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-const CHIP: Record<string, string> = { liga: 'Liga', copa: 'Copa', EL: 'Euroliga', EC: 'Eurocup', BCL: 'BCL' };
+const CHIP: Record<string, string> = { liga: 'Liga', copa: 'Copa', super: 'Supercopa', EL: 'Euroliga', EC: 'Eurocup', BCL: 'BCL' };
 
 export function Calendar() {
   const { saveId, state } = useGame();
