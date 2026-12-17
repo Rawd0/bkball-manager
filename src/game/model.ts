@@ -73,8 +73,19 @@ export interface ClubRecord {
   resultBonus?: number;
   gate?: { season: number; games: number; total: number }; // asistencia acumulada en liga regular       // efecto de la última temporada en patrocinio y afición
   facilities?: { training: number; youth: number; commercial: number };
+  // ---- Club (0.7) ----
+  training?: { focus: TrainingFocus; intensity: TrainingIntensity };
+  projects?: FacilityProject[];
+  arenaBase?: number;         // aforo original (las ampliaciones tienen un límite)
   pairMinutes: Record<string, number>; // minutos jugados juntos por cada pareja de jugadores ("idA|idB")
 }
+
+export type TrainingFocus = 'equilibrado' | 'tiro' | 'defensa' | 'fisico' | 'creacion' | 'tactica';
+export type TrainingIntensity = 'suave' | 'normal' | 'intensa';
+export type FacilityKind = 'training' | 'youth' | 'commercial' | 'arena';
+export interface FacilityProject { id: string; kind: FacilityKind; target: number; cost: number; paid: number; start: string; end: string }
+export type StaffRole = 'assistant' | 'fitness' | 'youth';
+export interface StaffMember { id: string; name: string; age: number; role: StaffRole; quality: number; salary: number }
 
 export type Objective = 'title' | 'playoffs' | 'midtable' | 'avoidRelegation';
 
@@ -240,6 +251,9 @@ export interface World {
   scoutPool?: import('./scouting.js').Scout[];
   assignments?: import('./scouting.js').ScoutAssignment[];
   scoutReports?: import('./scouting.js').ScoutReport[];
+  /** Cuerpo técnico del club del usuario y técnicos libres */
+  staff?: StaffMember[];
+  staffPool?: StaffMember[];
   /** Ofertas de otros clubes por jugadores del usuario */
   offers?: { id: string; playerId: string; clubId: string; fee: number; date: string; expires: string }[];
   /** Partido del jugador que se está jugando en directo */

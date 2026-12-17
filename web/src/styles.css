@@ -419,3 +419,24 @@ label.check small { color: var(--ink-2); }
 .offers li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 20px; }
 .row-gap { display: flex; gap: 8px; }
 .bars.fin li { grid-template-columns: minmax(140px, 220px) 1fr minmax(120px, auto); }
+
+/* ---------- 0.7: club ---------- */
+.club-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.stack { display: flex; flex-direction: column; gap: 14px; }
+.choice-list { display: flex; flex-direction: column; gap: 6px; }
+.choice { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.choice.on { border-color: var(--club); box-shadow: inset 3px 0 var(--club); background: var(--bg); }
+.choice input { margin-top: 3px; accent-color: var(--club); }
+.choice span { display: flex; flex-direction: column; }
+.choice small { color: var(--ink-2); }
+.fac-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 14px; }
+.fac p { margin: 6px 0; }
+.fac-level { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.pips { display: inline-flex; gap: 4px; }
+.pips i { width: 16px; height: 8px; border-radius: 2px; background: #e1e5ea; }
+.pips i.on { background: var(--club); }
+.big-num small { font-size: 16px; font-weight: 500; color: var(--ink-2); }
+.actions { white-space: nowrap; }
+.actions .link + .link { margin-left: 10px; }
+.loan-list { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 900px) { .club-grid { grid-template-columns: minmax(0, 1fr); } }

@@ -7,6 +7,7 @@ import { setupCompetitions } from './competitions.js';
 import { liveStep, startLiveIfNeeded } from './live.js';
 import { payScouts } from './scouting.js';
 import { roundPayments } from './economy.js';
+import { payStaff } from './club.js';
 import { addFinance, addNews, autoStarters, fmtMoney, marketSalary, payroll, roster, roundMoney } from './world.js';
 
 export function chooseClub(w: World, clubId: string): void {
@@ -33,6 +34,7 @@ function weekly(w: World): void {
   if (!w.fixtures.some(f => f.date === w.date && compOf(f) === 'liga' && f.phase === 'regular')) return;
   for (const c of Object.values(w.clubs)) roundPayments(w, c);
   payScouts(w);
+  payStaff(w);
   const round = w.fixtures.find(f => f.date === w.date && compOf(f) === 'liga')?.round ?? 0;
   if (round % 4 === 0) aiMarket(w, 'light');
 }

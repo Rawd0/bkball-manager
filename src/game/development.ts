@@ -5,6 +5,7 @@ import { overall } from '../engine/engine.js';
 import type { Attributes } from '../engine/types.js';
 import type { PlayerRecord, World } from './model.js';
 import { addNews, makeRng } from './world.js';
+import { devContext } from './club.js';
 
 type AttrKey = keyof Attributes;
 const PHYSICAL: AttrKey[] = ['speed', 'jumping', 'stamina', 'strength'];
@@ -33,24 +34,27 @@ function weights(k: AttrKey, age: number): { grow: number; decline: number } {
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 /** Un mes de evolución para un jugador. Devuelve el cambio de su valoración global (escala interna). */
-export function developMonth(p: PlayerRecord, rng: { range(a: number, b: number): number; normal(m?: number, s?: number): number }, minutesShare: number): number {
+export interface DevContext { rate: number; attrMult: (k: AttrKey) => number; declineMult: (k: AttrKey) => number }
+const NEUTRAL: DevContext = { rate: 1, attrMult: () => 1, declineMult: () => 1 };
+
+export function developMonth(p: PlayerRecord, rng: { range(a: number, b: number): number; normal(m?: number, s?: number): number }, minutesShare: number, ctx: DevContext = NEUTRAL): number {
   const before = overall(p);
   const curve = ageCurve(p.age);
   const keys = Object.keys(p.attrs) as AttrKey[];
   if (curve > 0) {
     const gap = Math.max(0, p.potential - before);
     // Los minutos ayudan a crecer; sin minutos también se progresa, pero menos
-    const rate = gap * 0.05 * curve * (0.55 + 0.45 * minutesShare) * clamp(rng.normal(1, 0.35), 0.2, 2);
-    const total = keys.reduce((s, k) => s + weights(k, p.age).grow, 0);
+    const rate = gap * 0.05 * curve * (0.55 + 0.45 * minutesShare) * ctx.rate * clamp(rng.normal(1, 0.35), 0.2, 2);
+    const total = keys.reduce((s, k) => s + weights(k, p.age).grow * ctx.attrMult(k), 0);
     for (const k of keys) {
-      const w = weights(k, p.age).grow;
+      const w = weights(k, p.age).grow * ctx.attrMult(k);
       if (!w) continue;
       p.attrs[k] = clamp(p.attrs[k] + rate * w * (keys.length / total) * rng.range(0.4, 1.6), 1, 99);
     }
   } else if (curve < 0) {
     const rate = -curve * 0.32 * clamp(rng.normal(1, 0.3), 0.3, 2);
     for (const k of keys) {
-      const w = weights(k, p.age).decline;
+      const w = weights(k, p.age).decline * ctx.declineMult(k);
       p.attrs[k] = clamp(p.attrs[k] - rate * w * rng.range(0.5, 1.5), 1, 99);
     }
   } else {
@@ -75,13 +79,15 @@ export function developAll(w: World, months: number): void {
   if (months <= 0) return;
   const rng = makeRng(w);
   const changes: { p: PlayerRecord; d: number }[] = [];
+  const ctxs = new Map<string | null, DevContext>();
+  const ctxOf = (id: string | null) => { if (!ctxs.has(id)) ctxs.set(id, devContext(w, id)); return ctxs.get(id)!; };
   for (const p of Object.values(w.players)) {
-    // Minutos por partido de la temporada (más de 20 = rol importante)
-    const share = p.stats.gp ? clamp(p.stats.min / p.stats.gp / 22, 0, 1) : 0.3;
+    // Minutos por partido de la temporada (más de 20 = rol importante); la cantera juega en el filial
+    const share = p.youth ? 0.55 : p.stats.gp ? clamp(p.stats.min / p.stats.gp / 22, 0, 1) : 0.3;
     let d = 0;
-    for (let i = 0; i < months; i++) d += developMonth(p, rng, share);
+    for (let i = 0; i < months; i++) d += developMonth(p, rng, share, ctxOf(p.teamId));
     p.ovrSeasonStart ??= overall(p) - d;
-    if (p.teamId === w.userClubId) changes.push({ p, d });
+    if (p.teamId === w.userClubId && !p.youth) changes.push({ p, d });
   }
   if (!w.userClubId || !changes.length) return;
   const up = changes.filter(c => c.d >= 0.6).sort((a, b) => b.d - a.d).slice(0, 3);

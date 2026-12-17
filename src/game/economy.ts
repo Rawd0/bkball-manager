@@ -162,9 +162,10 @@ export function projection(w: World, c: ClubRecord, fresh = false): Projection {
     abonos: st, taquilla: gate + euroGate, patrocinio: c.sponsorIncome,
     television: c.tvIncome, merchandising: merch, competiciones: comp?.id === 'EL' ? 500_000 : 0, entidad: c.ownerSupport ?? 0,
   };
-  const staff = c.id === w.userClubId ? (w.scouts ?? []).reduce((s, x) => s + x.salary, 0) + 250_000 : 350_000;
+  const staff = c.id === w.userClubId ? (w.scouts ?? []).reduce((s, x) => s + x.salary, 0) + (w.staff ?? []).reduce((s, x) => s + x.salary, 0) : 350_000;
   const travel = comp?.id === 'EL' ? 1_200_000 : comp?.id === 'EC' ? 600_000 : comp ? 400_000 : 0;
-  const fixed = staff + travel + 12 * c.arenaCapacity * 1.5;
+  const lv = c.facilities ?? { training: 2, youth: 2, commercial: 2 };
+  const fixed = staff + travel + 12 * c.arenaCapacity * 1.5 + 12 * (lv.training + lv.youth + lv.commercial) * 8000;
   return { income: Object.values(items).reduce((a, b) => a + (b ?? 0), 0), fixed, items };
 }
 

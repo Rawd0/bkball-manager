@@ -7,7 +7,9 @@ import { objectiveText } from '../game/offseason.js';
 import { compOf, standings } from '../game/season.js';
 import { fatigueLabel, formLabel, lockerRoom, starterChemistry } from '../game/dynamics.js';
 import { COMP_INFO, clubComps, clubInfo, groupTable } from '../game/competitions.js';
-import { freeAgents, licenseOf, marketSalary, payroll, roster } from '../game/world.js';
+import { freeAgents, licenseOf, marketSalary, payroll, roster, youthSquad } from '../game/world.js';
+import { ARENA_MAX_EXTRA, FACILITY_NAME, FOCUS_LABEL, INTENSITY_LABEL, ROLE_NAME, facilityOptions, staffQuality, trainingOf } from '../game/club.js';
+import { LOAN_MAX_AGE, YOUTH_MAX, loanedOut } from '../game/youth.js';
 import { CAT_LABEL, estimateSeasonTickets, ledgerTotals, projection, refPrice, type FinCat } from '../game/economy.js';
 import { releaseClause, transferValue } from '../game/market.js';
 import { MAX_SCOUTS, VISIBLE, knowledgeOf, overallShown, potentialKnown, shownValue, type Shown } from '../game/scouting.js';
@@ -69,7 +71,8 @@ export function playerRow(w: World, p: PlayerRecord) {
   return {
     id: p.id, name: p.name, pos: POS[p.position], position: p.position, age: p.age, heightCm: p.heightCm,
     nationality: p.nationality, homegrown: p.homegrown,
-    rating: known.rating, ratingRaw: known.sortRating, knowledge: known.k, own: !!p.teamId && p.teamId === w.userClubId,
+    rating: known.rating, ratingRaw: known.sortRating, knowledge: known.k, own: (!!p.teamId && p.teamId === w.userClubId) || p.loan?.from === w.userClubId,
+    youth: !!p.youth, loan: p.loan ? { from: p.loan.from, fromShort: w.clubs[p.loan.from]?.short ?? null } : null,
     morale: Math.round(p.morale),
     condition: Math.round(p.condition),
     fatigue: Math.round(p.fatigue ?? 0),
@@ -344,4 +347,40 @@ export function offersView(w: World) {
   return (w.offers ?? []).filter(o => w.players[o.playerId]?.teamId === w.userClubId).map(o => ({
     ...o, player: playerRow(w, w.players[o.playerId]), club: w.clubs[o.clubId] ? { id: o.clubId, name: w.clubs[o.clubId].name, short: w.clubs[o.clubId].short, color: w.clubs[o.clubId].color } : null,
   }));
+}
+
+// ---------- Club: cuerpo técnico, entrenamiento, instalaciones y cantera ----------
+export function staffView(w: World) {
+  const c = w.clubs[w.userClubId!];
+  const t = trainingOf(c);
+  return {
+    staff: (['assistant', 'fitness', 'youth'] as const).map(role => ({ role, roleName: ROLE_NAME[role], member: (w.staff ?? []).find(s => s.role === role) ?? null })),
+    pool: (w.staffPool ?? []).map(s => ({ ...s, roleName: ROLE_NAME[s.role] })),
+    training: { focus: t.focus, intensity: t.intensity },
+    focusOptions: Object.entries(FOCUS_LABEL).map(([key, label]) => ({ key, label })),
+    intensityOptions: Object.entries(INTENSITY_LABEL).map(([key, label]) => ({ key, label })),
+  };
+}
+
+export function facilitiesView(w: World) {
+  const c = w.clubs[w.userClubId!];
+  return {
+    levels: c.facilities ?? { training: 2, youth: 2, commercial: 2 },
+    arena: { capacity: c.arenaCapacity, name: c.arenaName ?? null, max: (c.arenaBase ?? c.arenaCapacity) + ARENA_MAX_EXTRA },
+    projects: (c.projects ?? []).map(p => ({ ...p, name: FACILITY_NAME[p.kind] })),
+    options: facilityOptions(w, c),
+    balance: Math.round(c.balance), confidence: c.boardConfidence,
+  };
+}
+
+export function youthView(w: World) {
+  const id = w.userClubId!;
+  const detail = (p: PlayerRecord) => ({ ...playerRow(w, p), potential: potentialText(p) });
+  return {
+    max: YOUTH_MAX, loanMaxAge: LOAN_MAX_AGE,
+    youth: youthSquad(w, id).map(detail).sort((a, b) => b.ratingRaw - a.ratingRaw),
+    young: roster(w, id).filter(p => p.age <= LOAN_MAX_AGE).map(detail).sort((a, b) => a.age - b.age),
+    loans: loanedOut(w).map(p => ({ ...detail(p), clubName: w.clubs[p.teamId ?? '']?.name ?? '—' })),
+    director: staffQuality(w, id, 'youth'), facility: w.clubs[id].facilities?.youth ?? 2,
+  };
 }

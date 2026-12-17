@@ -4,6 +4,9 @@ import { Calendar } from './pages/Calendar';
 import { Competitions } from './pages/Competitions';
 import { Live } from './pages/Live';
 import { Scouting } from './pages/Scouting';
+import { Staff } from './pages/Staff';
+import { Facilities } from './pages/Facilities';
+import { Youth } from './pages/Youth';
 import { ClubView } from './pages/ClubView';
 import { Finances } from './pages/Finances';
 import { GamePage } from './pages/GamePage';
@@ -88,7 +91,7 @@ export function App() {
 // ---------- Estructura con marcador superior y menú lateral ----------
 const NAV: [string, string][] = [
   ['inicio', 'Inicio'], ['prensa', 'Prensa'], ['plantilla', 'Plantilla'], ['tactica', 'Táctica'], ['calendario', 'Calendario'],
-  ['clasificacion', 'Clasificación'], ['competiciones', 'Copa y Europa'], ['mercado', 'Mercado'], ['ojeo', 'Ojeo'], ['finanzas', 'Finanzas'],
+  ['clasificacion', 'Clasificación'], ['competiciones', 'Copa y Europa'], ['mercado', 'Mercado'], ['ojeo', 'Ojeo'], ['cantera', 'Cantera'], ['cuerpo-tecnico', 'Cuerpo técnico'], ['instalaciones', 'Instalaciones'], ['finanzas', 'Finanzas'],
 ];
 
 function Shell({ onExit }: { onExit: () => void }) {
@@ -129,6 +132,9 @@ function Shell({ onExit }: { onExit: () => void }) {
     case 'clasificacion': content = <Standings />; break;
     case 'competiciones': content = <Competitions id={route[1]} />; break;
     case 'ojeo': content = <Scouting />; break;
+    case 'cantera': content = <Youth />; break;
+    case 'cuerpo-tecnico': content = <Staff />; break;
+    case 'instalaciones': content = <Facilities />; break;
     case 'directo': content = <Live key={state.date} />; break;
     case 'partido': content = <GamePage id={route[1]} />; break;
     case 'mercado': content = <Market />; break;

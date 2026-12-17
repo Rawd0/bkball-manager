@@ -9,6 +9,8 @@ import { buildSchedule, champion, standings } from './season.js';
 import { setupCompetitions } from './competitions.js';
 import { developAll } from './development.js';
 import { boardBudgets, summerCommercial } from './economy.js';
+import { aiYouth, returnLoans, youthIntake } from './youth.js';
+import { refreshStaffPool } from './club.js';
 import {
   addNews, autoStarters, createClub, createPlayerRecord, emptyStats, fmtMoney, makeRng, marketSalary, payroll, rankClubs, roster, roundMoney,
 } from './world.js';
@@ -122,6 +124,8 @@ function contracts(w: World) {
     if (!p.contract || !p.teamId) continue;
     p.contract.years--;
     if (p.contract.years > 0) continue;
+    // Contratos de formación: se renuevan solos mientras siguen en la cantera
+    if (p.youth && p.age <= 20) { p.contract = { salary: 15_000, years: 2 }; continue; }
     const club = w.clubs[p.teamId];
     if (club && club.id !== w.userClubId) {
       // La IA renueva a los jugadores por encima de la media de su plantilla
@@ -147,7 +151,9 @@ function promotionRelegation(w: World): string[] {
   for (const id of down) {
     const c = w.clubs[id];
     // Los jugadores con contrato se van con el club a segunda (salen del juego), salvo algunos que quedan libres
-    for (const p of roster(w, id)) {
+    for (const p of Object.values(w.players).filter(x => x.teamId === id)) {
+      if (p.loan) continue; // los cedidos ya han vuelto a su club
+      p.youth = false;
       if (rng.chance(0.5)) { p.teamId = null; p.contract = null; } else delete w.players[p.id];
     }
     w.secondDivision.push({ name: c.name, short: c.short, city: c.city, color: c.color });
@@ -160,25 +166,6 @@ function promotionRelegation(w: World): string[] {
     w.clubs[club.id] = club;
   }
   return down;
-}
-
-function youthIntake(w: World) {
-  const rng = makeRng(w);
-  for (const c of Object.values(w.clubs)) {
-    for (let i = 0; i < 2; i++) {
-      const pos = rng.int(1, 5) as Position;
-      const p = createPlayerRecord(w, rng, pos, rng.range(36, 46), c.id, [17, 18]);
-      p.nationality = 'ESP';
-      p.homegrown = true;
-      p.potential = Math.min(90, overall(p) + Math.round(rng.range(10, 30) * (0.6 + c.prestige / 200)));
-      p.contract = { salary: 30_000, years: 3 };
-      if (roster(w, c.id).length >= ROSTER_MAX) { p.teamId = null; p.contract = null; }
-      w.players[p.id] = p;
-      if (c.id === w.userClubId && p.teamId) {
-        addNews(w, 'info', `Sube de la cantera: ${p.name}`, `${p.name} (${p.age} años) se incorpora al primer equipo con contrato de formación.`);
-      }
-    }
-  }
 }
 
 /** Verano: patrocinio y aportación según resultados, y presupuestos de la junta para la nueva temporada */
@@ -210,12 +197,15 @@ export function startNewSeason(w: World): NewSeasonOutcome {
   newSeasonReset(w);
   develop(w);
   retirements(w);
+  returnLoans(w);
   contracts(w);
   const down = promotionRelegation(w);
   const relegatedUser = down.includes(user);
   w.season++;
   w.date = `${w.season}-08-20`;
   youthIntake(w);
+  aiYouth(w);
+  refreshStaffPool(w);
   refillFreeAgents(w, (pos, level) => createPlayerRecord(w, makeRng(w), pos, level, null));
   budgets(w);
   aiTransfers(w);

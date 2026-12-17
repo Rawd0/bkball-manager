@@ -9,6 +9,8 @@ import type { Tactic } from '../engine/types.js';
 import { advance, chooseClub, finishLive, renewContract } from '../game/game.js';
 import { liveAction, liveStep, liveView } from '../game/live.js';
 import { setPrices } from '../game/economy.js';
+import { FOCUS_LABEL, INTENSITY_LABEL, hireStaff, releaseStaff, requestFacility, trainingOf } from '../game/club.js';
+import { demote, loanOut, loanTargets, promote, releaseYouth } from '../game/youth.js';
 import { answerBid, makeTransferOffer } from '../game/market.js';
 import { assignScout, cancelAssignment, freeScout, hireScout, releaseScout } from '../game/scouting.js';
 import { makeOffer, releasePlayer } from '../game/market.js';
@@ -23,6 +25,7 @@ import {
   competitionView, competitionsView,
   scoutingView,
   financesView, offersView, transferListView,
+  facilitiesView, staffView, youthView,
 } from './views.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -309,6 +312,45 @@ export function buildServer(dataDir = DATA_DIR) {
       const c = w.clubs[userClub(w)];
       setPrices(w, c, req.body?.ticketPrice != null ? Number(req.body.ticketPrice) : undefined, req.body?.seasonTicketPrice != null ? Number(req.body.seasonTicketPrice) : undefined);
       return financesView(w, c.id);
+    }, true));
+
+  // ---------- Club: cuerpo técnico, entrenamiento, instalaciones y cantera ----------
+  app.get<{ Params: { id: string } }>('/api/saves/:id/staff', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); return staffView(w); }));
+  app.post<{ Params: { id: string }; Body: { staffId: string } }>('/api/saves/:id/staff/hire', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); hireStaff(w, String(req.body?.staffId)); return staffView(w); }, true));
+  app.post<{ Params: { id: string }; Body: { staffId: string } }>('/api/saves/:id/staff/release', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); releaseStaff(w, String(req.body?.staffId)); return staffView(w); }, true));
+  app.put<{ Params: { id: string }; Body: { focus?: string; intensity?: string } }>('/api/saves/:id/training', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      const c = w.clubs[userClub(w)];
+      const t = { ...trainingOf(c) };
+      if (req.body?.focus && req.body.focus in FOCUS_LABEL) t.focus = req.body.focus as typeof t.focus;
+      if (req.body?.intensity && req.body.intensity in INTENSITY_LABEL) t.intensity = req.body.intensity as typeof t.intensity;
+      c.training = t;
+      return staffView(w);
+    }, true));
+
+  app.get<{ Params: { id: string } }>('/api/saves/:id/facilities', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); return facilitiesView(w); }));
+  app.post<{ Params: { id: string }; Body: { kind: 'training' | 'youth' | 'commercial' | 'arena' } }>('/api/saves/:id/facilities/request', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      const msg = requestFacility(w, w.clubs[userClub(w)], req.body?.kind);
+      return { message: msg, view: facilitiesView(w) };
+    }, true));
+
+  app.get<{ Params: { id: string } }>('/api/saves/:id/youth', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); return youthView(w); }));
+  app.get<{ Params: { id: string; pid: string } }>('/api/saves/:id/youth/loan-targets/:pid', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { const p = w.players[req.params.pid]; if (!p) throw new Error('Jugador no encontrado.'); return loanTargets(w, p); }));
+  app.post<{ Params: { id: string }; Body: { action: 'promote' | 'demote' | 'release' | 'loan'; playerId: string; clubId?: string } }>('/api/saves/:id/youth/action', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      userClub(w);
+      const b = req.body ?? ({} as never);
+      const id = String(b.playerId);
+      const message = b.action === 'promote' ? promote(w, id) : b.action === 'demote' ? demote(w, id)
+        : b.action === 'release' ? releaseYouth(w, id) : b.action === 'loan' ? loanOut(w, id, String(b.clubId)) : (() => { throw new Error('Acción no válida.'); })();
+      return { message, view: youthView(w) };
     }, true));
 
   // ---------- Traspasos ----------

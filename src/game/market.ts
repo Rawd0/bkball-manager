@@ -211,6 +211,7 @@ export function makeTransferOffer(w: World, buyerId: string, playerId: string, f
   if (!p || !p.teamId) return { ok: false, message: 'Ese jugador no tiene club: haz una oferta de agente libre.' };
   if (p.teamId === buyerId) return { ok: false, message: 'Ya es de tu plantilla.' };
   if (p.loan) return { ok: false, message: `${p.name} está cedido y no se puede traspasar ahora.` };
+  if (p.youth) return { ok: false, message: `${p.name} es de la cantera de su club y no está en venta.` };
   if (w.phase === 'playoffs') return { ok: false, message: 'El mercado está cerrado durante los playoffs.' };
   const buyer = w.clubs[buyerId];
   if (roster(w, buyerId).length >= ROSTER_MAX) return { ok: false, message: `La plantilla ya tiene ${ROSTER_MAX} jugadores.` };
@@ -281,7 +282,7 @@ export function aiTransfers(w: World): void {
       const bar = overall(mine[4] ?? mine[mine.length - 1]) + 2;
       const room = c.salaryBudget - payroll(w, c.id);
       const best = Object.values(w.players)
-        .filter(p => p.teamId && p.teamId !== c.id && p.teamId !== w.userClubId && !p.loan && overall(p) > bar && p.age <= 31)
+        .filter(p => p.teamId && p.teamId !== c.id && p.teamId !== w.userClubId && !p.loan && !p.youth && overall(p) > bar && p.age <= 31)
         .map(p => ({ p, ask: sellerAsk(w, p), salary: Math.max(marketSalary(p), p.contract?.salary ?? 0) }))
         .filter(o => o.ask != null && o.ask <= c.transferBudget * 0.9 && o.salary <= room)
         .filter(o => !(licenseOf(o.p) === 'EXT' && nonEuCount(w, c.id) >= MAX_NON_EU))

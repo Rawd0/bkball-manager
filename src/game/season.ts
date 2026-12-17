@@ -12,6 +12,7 @@ import { rebuildLive } from './live.js';
 import { developAll, monthsBetween } from './development.js';
 import { boardBudgets, fanMoodAfterGame, homeGate, monthlyEconomy, seasonTicketCampaign } from './economy.js';
 import { aiBids } from './market.js';
+import { monthlyFacilities } from './club.js';
 import { knowledgeFromGame, scoutingDays } from './scouting.js';
 
 // ---------- Fechas ----------
@@ -155,6 +156,7 @@ export function prepareDay(w: World, day: string, weeklyHook: (w: World) => void
   w.date = day;
   developAll(w, months);
   monthlyEconomy(w, months);
+  monthlyFacilities(w, months);
   aiBids(w, months);
   scoutingDays(w, days);
   // Campaña de abonos al empezar la temporada y revisión de presupuestos en enero

@@ -1,6 +1,6 @@
 {
   "name": "bkball-manager",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "BKBALL MANAGER: juego de gestión de baloncesto europeo",
   "directories": {
     "test": "test"

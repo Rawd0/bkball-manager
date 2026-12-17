@@ -75,6 +75,21 @@ reb, ast, pir, rating (1–20)`.
 El directo no guarda el estado del motor: guarda semilla, equipos y decisiones, y se reconstruye en cada petición
 (es determinista). Un mismo partido sin decisiones da el mismo resultado que simularlo de golpe.
 
+## Club: cuerpo técnico, entrenamiento, instalaciones y cantera
+
+| Método y ruta | Devuelve |
+| --- | --- |
+| `GET /staff` | `{ staff [{ role, roleName, member }], pool [], training { focus, intensity }, focusOptions, intensityOptions }` |
+| `POST /staff/hire`, `POST /staff/release` | `{ staffId }` → vista del cuerpo técnico |
+| `PUT /training` | `{ focus?: 'equilibrado'\|'tiro'\|'defensa'\|'fisico'\|'creacion'\|'tactica', intensity?: 'suave'\|'normal'\|'intensa' }` |
+| `GET /facilities` | `{ levels { training, youth, commercial }, arena { capacity, name, max }, projects [], options [{ kind, name, level, target, cost, months, available, reason }], balance, confidence }` |
+| `POST /facilities/request` | `{ kind: 'training'\|'youth'\|'commercial'\|'arena' }` → `{ message, view }` |
+| `GET /youth` | `{ max, loanMaxAge, youth [], young [], loans [], director, facility }` (jugadores con `potential` en texto) |
+| `GET /youth/loan-targets/:pid` | `{ id, name, accepts }[]` |
+| `POST /youth/action` | `{ action: 'promote'\|'demote'\|'release'\|'loan', playerId, clubId? }` → `{ message, view }` |
+
+`PlayerRow` incluye `youth` (cantera) y `loan { from, fromShort } | null`. La plantilla (`/squad`) es solo el primer equipo.
+
 ## Ojeo
 
 | Método y ruta | Devuelve |

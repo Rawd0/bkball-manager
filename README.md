@@ -34,7 +34,11 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
 - **Ojeo**: de los jugadores ajenos solo ves lo que sabes (horquillas de valores o atributos desconocidos). Se aprende
   jugando contra ellos y con ojeadores (hasta 4, con distinto criterio y sueldo) que hacen informes de jugadores o de
   plantillas enteras. No afecta al rendimiento real.
-- Fin de temporada: retiradas, contratos, cantera, ascensos y descensos.
+- **Cuerpo técnico y entrenamiento**: segundo entrenador, preparador físico y director de cantera con calidad y sueldo;
+  enfoque (tiro, defensa, físico, creación, táctica) e intensidad del entrenamiento.
+- **Instalaciones**: ciudad deportiva, cantera, zona comercial y ampliación del pabellón, con obras que aprueba la junta.
+- **Cantera, filial y cesiones**: juveniles cada verano, subir y bajar entre el filial y el primer equipo, ceder jóvenes.
+- Fin de temporada: retiradas, contratos, ascensos y descensos.
 - Partidas guardadas en el servidor (SQLite en `/data`).
 
 ## Bases de datos y editor
@@ -95,7 +99,7 @@ npm run demo             # partida de ejemplo con 12 jornadas jugadas
 
 ## Pendiente (próximas versiones)
 
-- Supercopa, ventanas FIBA con convocatorias de selecciones y lesiones.
+- Supercopa, ventanas FIBA con convocatorias de selecciones, lesiones y médico.
 - Traspasos entre clubes y cláusulas de rescisión; lesiones; entrenamientos; instalaciones.
 - Minutos objetivo por jugador, tiempos muertos y gestión de finales.
 - Ajuste de atributos con prensa especializada (con poco peso) y editor de bases de datos.

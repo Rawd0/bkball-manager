@@ -12,6 +12,7 @@ import type { GameResult, Player, PlayerLine, Tactic, Team } from '../engine/typ
 import { pairKey } from '../engine/types.js';
 import type { ClubRecord, PlayerRecord, World } from './model.js';
 import { matchTeam, roster } from './world.js';
+import { familiarityGain, recoveryContext } from './club.js';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -92,7 +93,7 @@ export function afterGame(w: World, game: GameResult, homeId: string, awayId: st
       club.pairMinutes[k] = (club.pairMinutes[k] ?? 0) + secs / 60;
     }
     // Dominio del sistema: cada partido con la misma táctica suma
-    club.familiarity = clamp(club.familiarity + 2, 0, 100);
+    club.familiarity = clamp(club.familiarity + familiarityGain(w, clubId), 0, 100);
     const margin = (homeWon === (clubId === homeId) ? 1 : -1) * Math.abs(game.home.pts - game.away.pts);
     for (const l of line.players as PlayerLine[]) {
       const p = w.players[l.playerId];
@@ -126,11 +127,14 @@ export function afterGame(w: World, game: GameResult, homeId: string, awayId: st
 /** Recuperación física por días transcurridos (también para los que no juegan) */
 export function recover(w: World, days: number): void {
   if (days <= 0) return;
+  const ctxs = new Map<string, ReturnType<typeof recoveryContext>>();
   for (const p of Object.values(w.players)) {
     if (!p.teamId) { p.condition = 100; p.fatigue = 0; continue; }
-    const rate = 6 + p.attrs.stamina / 25; // 8–10 puntos por día
+    if (!ctxs.has(p.teamId)) ctxs.set(p.teamId, recoveryContext(w, p.teamId));
+    const ctx = ctxs.get(p.teamId)!;
+    const rate = 6 + p.attrs.stamina / 25 + ctx.conditionBonus; // 8–10 puntos por día
     let f = p.fatigue ?? 0;
-    for (let d = 0; d < days; d++) f = Math.max(0, f - (2 + f * 0.06));
+    for (let d = 0; d < days; d++) f = Math.max(0, f - (2 + f * 0.06) * ctx.fatigueMult);
     p.fatigue = f;
     p.condition = clamp(p.condition + days * rate, 0, maxCondition(p));
   }

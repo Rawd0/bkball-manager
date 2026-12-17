@@ -2,6 +2,7 @@
 import type { World } from './model.js';
 import { SCHEMA, capNonEu, facilityLevel } from './world.js';
 import { estimateSeasonTickets, initEconomy } from './economy.js';
+import { initialStaff } from './club.js';
 import { initialKnowledge, initialScouts } from './scouting.js';
 import { overall } from '../engine/engine.js';
 
@@ -46,6 +47,11 @@ export function migrate(w: World): World {
       if (w.phase !== 'offseason' && w.phase !== 'chooseClub' && w.date >= `${w.season}-09-01`) { c.stSeason = w.season; c.seasonTickets = estimateSeasonTickets(c); }
     }
     w.offers ??= [];
+  }
+  if ((w.schema ?? 1) < 6) {
+    // 0.7: cuerpo técnico, entrenamientos, instalaciones y cantera
+    if (!w.staff) initialStaff(w);
+    for (const c of Object.values(w.clubs)) { c.arenaBase ??= c.arenaCapacity; c.projects ??= []; }
   }
   w.schema = SCHEMA;
   return w;
