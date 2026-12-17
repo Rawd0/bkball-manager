@@ -1,0 +1,284 @@
+club;name;position;nationality;height;age;dorsal
+rma;Nick Smith Jr.;Escolta;EE.UU.;1.88;22;1
+rma;Timothé Luwawu-Cabarrot;Alero;Francia;1.98;31;3
+rma;Jaime Pradilla;Ala-pívot;España;2.02;25;4
+rma;Alberto Abalde;Alero;España;2.02;31;6
+rma;Facu Campazzo;Base;España;1.81;35;7
+rma;Chuma Okeke;Ala-pívot;EE.UU.;2.01;28;8
+rma;Gabriele Procida;Alero;Italia;2.01;24;9
+rma;Theo Maledon;Base;Francia;1.95;25;12
+rma;Gabriel Deck;Alero;España;1.98;31;14
+rma;Pablo Mera;Base;España;1.90;16;15
+rma;Mikael Jantunen;Ala-pívot;Finlandia;2.04;26;20
+rma;Edy Tavares;Pívot;Cabo Verde;2.20;34;22
+rma;Sergio Llull;Escolta;España;1.90;39;23
+rma;Andrés Feliz;Base;España;1.88;29;24
+rma;Damian Jones;Pívot;EE.UU.;2.08;31;30
+rma;Olivier Sarr;Pívot;Francia;2.08;27;33
+rma;Eli Ndiaye;Ala-pívot;España;2.04;22;44
+bar;Kevin Punter;Escolta;Serbia;1.93;33;0
+bar;Umoja Gibson;Base;Bulgaria;1.85;28;1
+bar;Tyrese Martin;Alero;EE.UU.;1.98;27;2
+bar;Stanley Umude;Alero;Nigeria;1.98;27;3
+bar;Justin Robinson;Base;EE.UU.;1.85;29;5
+bar;Darío Brizuela;Escolta;España;1.88;32;8
+bar;Killian Hayes;Base;Francia;1.93;25;9
+bar;Agustín Ubal;Escolta;Italia;1.98;23;10
+bar;Olivier Nkamhoua;Ala-pívot;Finlandia;2.03;26;13
+bar;Juan Núñez;Base;España;1.91;22;17
+bar;Tosan Evbuomwan;Ala-pívot;Reino Unido;2.03;25;20
+bar;Olek Balcerowski;Pívot;Polonia;2.16;26;22
+bar;Justin Minaya;Alero;República Dominicana;1.96;27;24
+bar;Josh Nebo;Pívot;Eslovenia;2.06;29;32
+bar;Abdu Kone;Pívot;Malí;2.07;17;41
+bar;Joel Parra;Alero;España;2.02;26;44
+bar;Yoan Makoundou;Ala-pívot;Francia;2.07;26;55
+val;TJ Shorts;Base;Macedonia del Norte;1.75;29;0
+val;Kameron Taylor;Alero;EE.UU.;1.98;32;1
+val;Josep Puerto;Escolta;España;1.99;27;2
+val;Nate Reuvers;Ala-pívot;Hungría;2.11;28;3
+val;Mario Saint-Supery;Base;España;1.94;20;5
+val;Álvaro Cárdenas;Base;España;1.87;24;7
+val;Dylan Osetkowski;Ala-pívot;Alemania;2.06;30;8
+val;Omari Moore;Base;Macedonia del Norte;1.98;26;10
+val;Armoni Brooks;Escolta;EE.UU.;1.94;28;12
+val;Neal Sako;Pívot;Francia;2.10;28;13
+val;Mo Gueye;Pívot;Senegal;2.06;28;16
+val;Gonzalo Corbalán;Escolta;España;1.93;24;20
+val;Lucas Marí;Escolta;España;1.97;21;23
+val;Nikola Mirotic;Ala-pívot;España;2.08;35;33
+val;Jasiel Rivero;Ala-pívot;España;2.06;32;41
+val;Yankuba Sima;Pívot;España;2.11;30;77
+uni;Tyson Pérez;Ala-pívot;España;2.02;30;0
+uni;Yannick Nzosa;Pívot;Rep. Democrática del Congo;2.08;23;3
+uni;Tyler Kalinoski;Escolta;EE.UU.;1.93;33;4
+uni;Jonathan Barreiro;Alero;España;2.03;29;7
+uni;Ignas Brazdeikis;Alero;Lituania;2.01;27;8
+uni;Alberto Díaz;Base;España;1.90;32;9
+uni;Kevin Knox;Ala-pívot;EE.UU.;2.01;27;11
+uni;Simonas Lukosius;Alero;Lituania;2.00;24;13
+uni;Nihad Djedovic;Escolta;Alemania;1.97;36;14
+uni;Amine Noua;Ala-pívot;Francia;2.02;29;17
+uni;Melwin Pantzar;Base;Suecia;1.90;26;19
+uni;Cameron Hunt;Escolta;EE.UU.;1.91;29;24
+uni;Willy Hernangómez;Pívot;España;2.10;32;41
+uni;David Kravish;Pívot;Bulgaria;2.08;34;45
+uni;Kendrick Perry;Base;Montenegro;1.83;33;55
+uni;Roy Ikponmwosa;Alero;España;1.99;19;56
+uni;Leandro Monteiro;Escolta;Cabo Verde;1.87;19;57
+uni;Gerard Villarejo;Alero;España;2.00;20;59
+bkn;AJ Lawson;Alero;Jamaica;2.00;26;1
+bkn;Kobi Simmons;Base;Costa de Marfil;1.96;29;2
+bkn;DJ Stewart Jr;Alero;Macedonia del Norte;1.97;27;3
+bkn;Chris Duarte;Escolta;República Dominicana;1.96;29;5
+bkn;Stefan Joksimovic;Escolta;Eslovenia;2.01;18;6
+bkn;Rodions Kurucs;Ala-pívot;Letonia;2.03;28;7
+bkn;Tadas Sedekerskis;Ala-pívot;Lituania;2.06;28;8
+bkn;Matteo Spagnolo;Escolta;Italia;1.92;23;10
+bkn;Rolands Smits;Ala-pívot;Letonia;2.07;31;11
+bkn;Damion Baugh;Base;Rep. Democrática del Congo;1.91;26;12
+bkn;Pedro Souza;Escolta;Brasil;1.92;18;13
+bkn;Thierry Henry;Pívot;Brasil;2.11;18;16
+bkn;Marcio Santos;Pívot;Brasil;2.04;24;21
+bkn;Clement Frisch;Ala-pívot;Francia;2.01;24;25
+bkn;Kenan Kamenjas;Pívot;Bosnia y Herzegovina;2.07;26;34
+bkn;Kenneth Faried;Pívot;EE.UU.;2.03;37;35
+bkn;Zach Perrin;Pívot;Francia;2.08;22;52
+tfe;TJ Bamba;Alero;Senegal;2.01;25;1
+tfe;Kyle Guy;Escolta;EE.UU.;1.88;29;2
+tfe;Jaime Fernández;Escolta;España;1.86;33;3
+tfe;Wesley Van Beck;Escolta;Azerbaiyán;1.92;30;4
+tfe;Bruno Fitipaldo;Base;Italia;1.83;35;6
+tfe;Xabi López-Arostegui;Alero;España;2.00;29;7
+tfe;Rafael Rodríguez;Base;España;1.83;20;11
+tfe;Emilis Prekevicius;Escolta;Lituania;1.94;18;16
+tfe;Jaume Seguí;Alero;España;1.96;18;17
+tfe;Giorgi Shermadini;Pívot;Georgia;2.17;37;19
+tfe;Tim Abromaitis;Ala-pívot;EE.UU.;2.03;37;21
+tfe;Ethan Happ;Pívot;Macedonia del Norte;2.08;30;22
+tfe;Mohamed Sangare;Pívot;Malí;2.04;19;24
+tfe;Vince Hunter;Pívot;EE.UU.;2.03;32;32
+tfe;Héctor Alderete;Alero;España;2.03;24;33
+tfe;Aaron Doornekamp;Ala-pívot;Países Bajos;2.01;41;42
+tfe;Arturs Kurucs;Base;Letonia;1.93;26;47
+ucm;Souley Boum;Base;Guinea;1.90;27;0
+ucm;Michael Forrest;Base;Jamaica;1.83;27;1
+ucm;Sander Raieste;Alero;Estonia;2.01;27;2
+ucm;Kaiser Gates;Ala-pívot;EE.UU.;2.01;30;4
+ucm;Juani Marcos;Base;Italia;1.90;26;6
+ucm;Howard Sant-Roos;Alero;Cuba;2.01;35;8
+ucm;Jonah Radebaugh;Base;Montenegro;1.91;29;12
+ucm;Wilhelm Falk;Escolta;Suecia;2.03;23;13
+ucm;Emanuel Cate;Pívot;Rumanía;2.07;29;15
+ucm;Rubén López De La Torre;Ala-pívot;España;2.01;24;16
+ucm;Jean-Marc Pansa;Pívot;Francia;2.08;29;20
+ucm;Moussa Diagne;Pívot;España;2.11;32;21
+ucm;Marcis Steinbergs;Ala-pívot;Letonia;2.08;25;28
+ucm;Dylan Ennis;Escolta;Serbia;1.88;34;31
+ucm;Joe Thomasson;Escolta;Georgia;1.93;33;32
+ucm;Toni Nakic;Alero;Croacia;2.01;27;99
+jov;Yannick Kraag;Alero;Países Bajos;2.02;24;1
+jov;Boogie Ellis;Escolta;EE.UU.;1.88;26;3
+jov;Jalen Adams;Escolta;EE.UU.;1.91;31;4
+jov;Ricky Rubio;Base;España;1.89;36;9
+jov;Nico Laprovittola;Base;Italia;1.90;36;10
+jov;Ludde Hakanson;Base;Suecia;1.89;30;12
+jov;Álex Reyes;Alero;España;2.02;33;18
+jov;Emir Sulejmanovic;Ala-pívot;Finlandia;2.05;31;19
+jov;Adrián Torres;Alero;España;2.03;20;20
+jov;Nikola Radicevic;Base;Serbia;1.97;32;31
+jov;Isaac Nogués;Escolta;España;1.96;22;32
+jov;Dani Osayi;Pívot;España;2.06;18;33
+jov;Diego Niebla;Escolta;España;2.02;18;34
+jov;Simon Birgander;Pívot;Suecia;2.09;29;35
+jov;Ante Tomic;Pívot;Croacia;2.17;39;44
+jov;Kwan Cheatham;Ala-pívot;EE.UU.;2.06;31;55
+jov;Ferran Mauri;Base;España;1.91;19;77
+zar;Gabriel Olaseni;Pívot;Reino Unido;2.08;34;0
+zar;Trae Bell-Haynes;Base;Jamaica;1.88;31;2
+zar;Roberts Blumbergs;Ala-pívot;Letonia;2.02;28;3
+zar;Juan Garcia;Base;España;1.87;19;4
+zar;Caleb Homesley;Escolta;EE.UU.;1.98;30;5
+zar;Miguel González;Escolta;España;2.03;27;7
+zar;Matija Lukic;Escolta;Países Bajos;2.02;17;8
+zar;Nico Brussino;Alero;Italia;2.05;33;9
+zar;Jaime Fernández Bernabé;Ala-pívot;España;2.06;26;10
+zar;Justin Jaworski;Escolta;EE.UU.;1.90;27;11
+zar;Laurynas Birutis;Pívot;Lituania;2.13;29;15
+zar;Guillem Vives;Base;España;1.92;33;16
+zar;Sergi García;Base;España;1.93;29;17
+zar;Carlos Alías;Escolta;España;1.99;21;20
+zar;Melvin Ejim;Ala-pívot;Nigeria;2.01;35;33
+bil;Margiris Normantas;Escolta;Lituania;1.94;30;2
+bil;Harald Frey;Base;Noruega;1.88;29;3
+bil;Dan Duscak;Base;Eslovenia;1.85;24;7
+bil;Nate Darling;Escolta;Canadá;1.98;28;8
+bil;Manex Ansorregi;Alero;España;2.00;24;9
+bil;Martin Krampelj;Ala-pívot;Eslovenia;2.06;31;10
+bil;Darrun Hilliard;Escolta;EE.UU.;1.98;33;11
+bil;Ondrej Hustak;Pívot;Chequia;2.12;23;17
+bil;Luke Petrasek;Ala-pívot;Polonia;2.08;31;18
+bil;Aleix Font;Escolta;España;1.94;28;22
+bil;Adam Somogyi;Base;Hungría;1.93;26;30
+bil;Tryggvi Hlinason;Pívot;Islandia;2.15;29;32
+bil;Bastien Vautier;Pívot;Francia;2.10;28;34
+lle;Darius McGhee;Base;Armenia;1.74;27;0
+lle;James Batemon;Escolta;EE.UU.;1.85;29;1
+lle;Oriol Paulí;Alero;España;2.01;32;5
+lle;Dani García;Base;España;1.85;28;6
+lle;Mark Hughes;Escolta;EE.UU.;1.99;29;8
+lle;Bakary Dibba;Ala-pívot;Dinamarca;2.06;25;10
+lle;Nelson Weidemann;Base;Alemania;1.91;27;11
+lle;Adria Rodriguez;Base;España;1.94;23;13
+lle;Mikel Sanz;Alero;España;1.99;27;14
+lle;Dragan Apic;Pívot;Serbia;2.06;31;18
+lle;John Shurna;Ala-pívot;Lituania;2.04;36;22
+lle;Kur Kuath;Pívot;EE.UU.;2.08;28;23
+lle;Ángel Delgado;Pívot;República Dominicana;2.08;32;31
+lle;Pau Torrens;Base;España;1.90;18;51
+lle;Emilio Trujillo;Base;España;1.85;20;52
+lle;Kaspar Martenson;Pívot;Suecia;2.08;21;55
+lle;Alexis Pou;Alero;España;1.91;21;56
+and;Cameron McGriff;Ala-pívot;EE.UU.;2.01;29;0
+and;Lazar Mutic;Alero;Bosnia y Herzegovina;2.01;27;1
+and;Aaron Best;Escolta;Barbados;1.93;34;3
+and;Rafa Luz;Base;España;1.88;34;5
+and;Chumi Ortega;Escolta;España;1.90;29;7
+and;Owen Aquino;Ala-pívot;España;2.03;23;8
+and;Ronaldo Segu;Base;EE.UU.;1.83;27;10
+and;James Akinjo;Base;EE.UU.;1.85;26;11
+and;Artem Pustovyi;Pívot;Ucrania;2.19;34;13
+and;Kyle Kuric;Escolta;Eslovaquia;1.93;37;24
+and;Wes Iwundu;Alero;Nigeria;1.98;31;25
+and;Kassius Robertson;Escolta;Jamaica;1.90;32;30
+and;Luka Bottiroli;Base;España;1.85;17;40
+and;Leon Radosevic;Pívot;Croacia;2.08;36;43
+and;Rati Andronikashvili;Base;Georgia;1.94;25;88
+man;Timmy Allen;Ala-pívot;EE.UU.;1.98;26;0
+man;Lukasz Kolenda;Escolta;Polonia;1.95;27;1
+man;Hugo Benitez;Base;Francia;1.92;25;2
+man;Eric Vila;Ala-pívot;España;2.09;28;4
+man;Lucas Beaufort;Base;Francia;1.94;24;5
+man;Ferran Bassas;Base;España;1.81;34;6
+man;Pablo Tamba;Alero;España;1.98;23;8
+man;Chibuzo Agbo;Alero;Nigeria;2.00;24;11
+man;JD Notae;Escolta;EE.UU.;1.88;27;13
+man;Nick Ongenda;Pívot;Sudáfrica;2.11;26;14
+man;Jan Pumarola;Ala-pívot;España;2.02;20;16
+man;Gerard Fernández;Escolta;España;1.84;18;17
+man;Michael Enabulele;Pívot;España;2.03;20;20
+man;Pierre Oriola;Pívot;España;2.08;34;29
+man;Rafael Villar;Base;España;1.91;22;44
+man;Yordan Minchev;Ala-pívot;Bulgaria;2.05;28;91
+gir;Mac McClung;Base;EE.UU.;1.89;27;0
+gir;David N'Guessan;Ala-pívot;Países Bajos;2.06;26;1
+gir;Maxi Fjellerup;Escolta;Argentina;1.98;28;2
+gir;Pep Busquets;Escolta;España;2.01;27;4
+gir;Aljaz Kunc;Ala-pívot;Eslovenia;2.07;27;5
+gir;Gregor Glas;Alero;Eslovenia;1.98;25;7
+gir;Dominykas Stenionis;Base;Lituania;1.79;24;9
+gir;Isaac Vázquez;Base;España;1.93;22;10
+gir;Stanley Whittaker;Base;EE.UU.;1.83;32;11
+gir;Martinas Geben;Pívot;Lituania;2.08;32;12
+gir;Sergi Juher;Base;España;1.92;18;16
+gir;Enric Sanmartín;Escolta;España;1.99;19;17
+gir;Khory Brunot;Alero;Francia;1.98;20;20
+gir;Andrzej Pluta;Escolta;Polonia;1.84;26;21
+gir;Sergi Martínez;Alero;España;2.02;27;23
+gir;Jassel Pérez;Alero;República Dominicana;1.90;25;24
+gir;Nikola Maric;Ala-pívot;Bosnia y Herzegovina;2.06;27;25
+bre;Edgar Vicedo;Ala-pívot;España;2.04;32;0
+bre;Aleksa Ilić;Pívot;Montenegro;2.04;30;2
+bre;Tevin Brown;Alero;EE.UU.;1.95;28;5
+bre;Josep Peris;Escolta;España;1.92;26;9
+bre;Francis Alonso;Escolta;España;1.91;30;10
+bre;Andersson García;Ala-pívot;República Dominicana;2.01;26;11
+bre;Amida Brimah;Pívot;Ghana;2.13;32;14
+bre;Aleksandar Aranitovic;Alero;Croacia;1.95;28;17
+bre;Jordan Sakho;Pívot;Rep. Democrática del Congo;2.07;29;18
+bre;Dominik Mavra;Base;Croacia;1.95;32;19
+bre;Danko Brankovic;Pívot;Croacia;2.17;26;22
+bre;Erik Quintela;Base;España;1.86;35;23
+bre;Mihajlo Andric;Ala-pívot;Serbia;2.01;32;37
+bre;Rasir Bolton;Base;EE.UU.;1.90;27;45
+bre;Jonathan Kasibabu;Pívot;España;2.04;30;88
+bur;Chase Audige;Escolta;Jamaica;1.93;27;1
+bur;DJ Steward;Base;EE.UU.;1.88;25;4
+bur;Ziga Samar;Base;Eslovenia;1.97;25;5
+bur;Balsa Koprivica;Pívot;Serbia;2.16;26;7
+bur;Pablo Almazán;Alero;España;2.00;37;8
+bur;Dani Díez;Ala-pívot;España;2.01;33;11
+bur;Rubén Guerrero;Pívot;España;2.13;30;12
+bur;Dusan Radosavljevic;Alero;Serbia;2.01;24;15
+bur;Vlatko Cancar;Alero;Eslovenia;2.01;29;31
+bur;Retin Obasohan;Base;Bélgica;1.91;33;32
+bur;Christian Sengfelder;Ala-pívot;Alemania;2.03;31;43
+bur;Sekou Doumbouya;Ala-pívot;Francia;2.06;25;45
+bur;Raúl Lobaco;Escolta;España;1.90;25;55
+bur;Joaquín Taboada;Escolta;Uruguay;1.95;19;59
+cor;Dídac Cuevas;Base;España;1.78;26;0
+cor;Alonzo Verge Jr.;Base;EE.UU.;1.91;28;1
+cor;Eric del Castillo;Alero;España;1.96;19;2
+cor;Paul Jorgensen;Escolta;Italia;1.88;30;4
+cor;Guillem Jou;Alero;España;1.95;29;5
+cor;Dino Radoncic;Ala-pívot;Serbia;2.02;27;8
+cor;Caio Pacheco;Base;Portugal;1.90;27;9
+cor;Lukas Uleckas;Alero;Lituania;1.99;27;10
+cor;George Conditt;Pívot;EE.UU.;2.11;26;24
+cor;Karlis Silins;Pívot;Letonia;2.11;29;25
+cor;Tomas Dimsa;Escolta;Lituania;1.96;32;33
+cor;Dmytro Skapintsev;Pívot;Ucrania;2.16;28;44
+cor;Jacobo Diaz;Alero;España;2.06;30;50
+obr;Brandon Childress;Base;EE.UU.;1.83;29;0
+obr;Efe Abogidi;Ala-pívot;Nigeria;2.08;25;1
+obr;Caleb Agada;Escolta;Nigeria;1.93;32;3
+obr;Felipe Dos Anjos;Pívot;España;2.18;28;7
+obr;Leo Meindl;Alero;Italia;2.01;33;8
+obr;Joel Soriano;Pívot;República Dominicana;2.08;26;12
+obr;Yunio Barrueta;Alero;EE.UU.;1.96;33;23
+obr;Diogo Brito;Alero;Portugal;1.98;29;24
+obr;Sergi Quintela;Escolta;España;1.85;30;25
+obr;Alex Barcello;Escolta;EE.UU.;1.88;28;28
+obr;Michael Caicedo;Alero;España;1.99;23;42
+obr;Alonso Faure;Pívot;España;2.08;24;44
+obr;Álex Galán;Ala-pívot;España;2.07;27;57
