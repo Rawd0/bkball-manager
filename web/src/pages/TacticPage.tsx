@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, type PlayerRow, type Tactic } from '../api';
+import { api, LICENSE, type PlayerRow, type Tactic } from '../api';
 import { useGame } from '../App';
 import { Attr, Condition, Loading, useLoad } from './shared';
 
@@ -21,21 +21,88 @@ const SLIDERS: { key: keyof Tactic; label: string; low: string; high: string; mi
 
 const SLOT = ['Base', 'Escolta', 'Alero', 'Ala-pívot', 'Pívot'];
 
+interface TacticData {
+  tactic: Tactic; starters: string[]; familiarity: number; autoRest: boolean;
+  squad: string[] | null; matchSquad: string[]; matchStarters: string[];
+  rules: { size: number; min: number; maxNonEu: number; minHomegrown: number };
+}
+
+/** Convocatoria del próximo partido: automática o elegida a mano, con los cupos a la vista */
+function SquadPanel({ data, players, starters, sel, onChange }: {
+  data: TacticData; players: PlayerRow[]; starters: string[]; sel: string[] | null; onChange: (v: string[] | null) => void;
+}) {
+  const manual = sel !== null;
+  const chosen = new Set(manual ? [...sel, ...starters] : data.matchSquad);
+  const list = players.filter(p => chosen.has(p.id));
+  const ext = list.filter(p => p.license === 'EXT').length;
+  const jfl = list.filter(p => p.license === 'JFL').length;
+  const { size, min, maxNonEu, minHomegrown } = data.rules;
+  const unavailable = (p: PlayerRow) => !!p.injury;
+  const order = [...players].sort((a, b) => Number(starters.includes(b.id)) - Number(starters.includes(a.id)) || a.position - b.position || b.ratingRaw - a.ratingRaw);
+  const toggle = (id: string) => {
+    if (!manual || starters.includes(id)) return;
+    const cur = sel.filter(x => !starters.includes(x));
+    if (!chosen.has(id) && chosen.size >= data.rules.size) return;
+    const next = chosen.has(id) ? cur.filter(x => x !== id) : [...cur, id];
+    onChange([...starters, ...next]);
+  };
+  return (
+    <section className="panel squad-pick">
+      <div className="row-between">
+        <h2>Convocatoria</h2>
+        <div className="tabs" role="radiogroup" aria-label="Modo de convocatoria">
+          <button role="radio" aria-checked={!manual} className={!manual ? 'on' : ''} onClick={() => onChange(null)}>Automática</button>
+          <button role="radio" aria-checked={manual} className={manual ? 'on' : ''} onClick={() => onChange([...new Set([...starters, ...data.matchSquad])].slice(0, size))}>Elegir yo</button>
+        </div>
+      </div>
+      <p className="muted small">
+        {manual
+          ? 'Marca a los que van al partido. Si alguno se lesiona antes, entra el mejor disponible en su lugar.'
+          : 'El cuerpo técnico elige a los mejores en forma. Así iría ahora mismo:'}
+      </p>
+      <div className="quota">
+        <span className={list.length > size || list.length < min ? 'bad' : ''}><b>{list.length}</b>/{size} convocados</span>
+        <span className={jfl < minHomegrown ? 'bad' : ''} title="Jugadores de formación: hacen falta al menos 4 si los tienes">Formación <b>{jfl}</b> (mín. {minHomegrown})</span>
+        <span className={ext > maxNonEu ? 'bad' : ''} title="Extracomunitarios sin pasaporte comunitario">Extracomunitarios <b>{ext}</b> (máx. {maxNonEu})</span>
+      </div>
+      <ul className="squad-list">
+        {order.map(p => {
+          const isStarter = starters.includes(p.id);
+          const on = chosen.has(p.id);
+          return (
+            <li key={p.id} className={(on ? 'on' : '') + (unavailable(p) ? ' out' : '')}>
+              <label>
+                <input type="checkbox" checked={on} disabled={!manual || isStarter} onChange={() => toggle(p.id)} />
+                <span className="pos">{p.pos}</span>
+                <span className="nm">{p.name}{isStarter && <small>Titular</small>}</span>
+                <span className={'lic lic-' + p.license} title={LICENSE[p.license]}>{p.license}</span>
+                <Attr v={p.rating} />
+                <Condition v={p.condition} fatigue={p.fatigue} label={p.fatigueLabel} injury={p.injury} />
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export function TacticPage() {
   const { saveId, state, notify } = useGame();
-  const { data, reload } = useLoad<{ tactic: Tactic; starters: string[]; familiarity: number; autoRest: boolean }>(`/api/saves/${saveId}/tactic`);
+  const { data, reload } = useLoad<TacticData>(`/api/saves/${saveId}/tactic`, [state.date]);
   const { data: squad } = useLoad<{ players: PlayerRow[] }>(`/api/saves/${saveId}/squad`, [state.date]);
   const [t, setT] = useState<Tactic | null>(null);
   const [starters, setStarters] = useState<string[]>([]);
+  const [squadSel, setSquadSel] = useState<string[] | null>(null);
   const [dirty, setDirty] = useState(false);
-  useEffect(() => { if (data) { setT(data.tactic); setStarters(data.starters); } }, [data]);
+  useEffect(() => { if (data) { setT(data.tactic); setStarters(data.starters); setSquadSel(data.squad); } }, [data]);
   if (!t || !squad) return <Loading />;
 
   const total = Object.values(t.plays).reduce((a, b) => a + b, 0) || 1;
   const set = (patch: Partial<Tactic>) => { setT({ ...t, ...patch }); setDirty(true); };
   const save = async () => {
     try {
-      const r = await api.put<{ familiarity: number; familiarityLoss: number }>(`/api/saves/${saveId}/tactic`, { tactic: t, starters });
+      const r = await api.put<{ familiarity: number; familiarityLoss: number }>(`/api/saves/${saveId}/tactic`, { tactic: t, starters, squad: squadSel });
       setDirty(false);
       notify(r.familiarityLoss > 0 ? `Táctica guardada. El equipo pierde ${r.familiarityLoss} puntos de dominio del sistema (ahora ${r.familiarity}).` : 'Táctica guardada.');
       reload();
@@ -79,16 +146,23 @@ export function TacticPage() {
                   </select>
                   {p && <Attr v={p.rating} />}
                   {p && <Condition v={p.condition} fatigue={p.fatigue} label={p.fatigueLabel} injury={p.injury} />}
+                  {p && p.position !== i + 1 && (
+                    <span className={'oop' + ((p.posFit?.[i + 1]?.value ?? 0) < 70 ? ' bad' : '')}>
+                      Fuera de su puesto: {p.posFit?.[i + 1] ? p.posFit[i + 1].label.toLowerCase() : 'no es su sitio'}
+                    </span>
+                  )}
                 </li>
               );
             })}
           </ul>
-          <p className="muted">El resto de la convocatoria (hasta 12) entra por orden de calidad y estado físico. En liga y Copa se respetan los cupos: al menos 4 jugadores de formación (si los tienes) y como mucho 2 extracomunitarios.</p>
+          <p className="muted">Los titulares van siempre convocados. El resto de los doce los eliges en la convocatoria.</p>
           <label className="check">
             <input type="checkbox" checked={!!data?.autoRest} onChange={e => toggleRest(e.target.checked)} />
             <span><strong>Rotación automática</strong><small>Si un titular llega muy cansado (estado físico por debajo del 62 %), sale de inicio un suplente de su posición. Útil con dos partidos por semana.</small></span>
           </label>
         </section>
+        {data && <SquadPanel data={data} players={squad.players} starters={starters} sel={squadSel}
+          onChange={v => { setSquadSel(v); setDirty(true); }} />}
         <section className="panel">
           <h2>Estilo de juego</h2>
           {SLIDERS.map(s => (

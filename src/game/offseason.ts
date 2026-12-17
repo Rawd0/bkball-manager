@@ -91,6 +91,7 @@ function develop(w: World) {
   for (const p of Object.values(w.players)) {
     p.age++;
     p.ovrSeasonStart = overall(p);
+    p.attrsSeasonStart = { ...p.attrs };
   }
   if (w.knowledge) for (const id of Object.keys(w.knowledge)) w.knowledge[id] = Math.round(w.knowledge[id] * 0.75);
 }

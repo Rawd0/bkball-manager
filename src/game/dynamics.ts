@@ -12,7 +12,7 @@ import type { GameResult, Player, PlayerLine, Tactic, Team } from '../engine/typ
 import { pairKey } from '../engine/types.js';
 import type { ClubRecord, PlayerRecord, World } from './model.js';
 import { matchTeam, roster } from './world.js';
-import { familiarityGain, recoveryContext } from './club.js';
+import { familiarityGain, loadOf, recoveryContext } from './club.js';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -134,7 +134,8 @@ export function recover(w: World, days: number): void {
     const ctx = ctxs.get(p.teamId)!;
     const rate = 6 + p.attrs.stamina / 25 + ctx.conditionBonus; // 8–10 puntos por día
     let f = p.fatigue ?? 0;
-    for (let d = 0; d < days; d++) f = Math.max(0, f - (2 + f * 0.06) * ctx.fatigueMult);
+    const lm = loadOf(p).recovery;
+    for (let d = 0; d < days; d++) f = Math.max(0, f - (2 + f * 0.06) * ctx.fatigueMult * lm);
     p.fatigue = f;
     p.condition = clamp(p.condition + days * rate, 0, maxCondition(p));
   }

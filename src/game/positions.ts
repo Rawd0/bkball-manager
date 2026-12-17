@@ -1,0 +1,41 @@
+// Polivalencia: lo cómodo que está un jugador en las posiciones cercanas a la suya.
+// Sale de sus atributos y su altura comparados con lo que pide cada puesto; solo informa (el motor usa su posición natural).
+import type { Attributes } from '../engine/types.js';
+import type { PlayerRecord } from './model.js';
+
+type Key = keyof Attributes;
+const PROFILE: Record<number, { attrs: Partial<Record<Key, number>>; h: [number, number] }> = {
+  1: { attrs: { ballHandling: 3, passing: 3, vision: 2, speed: 2, perimeterDef: 1, iq: 1 }, h: [180, 193] },
+  2: { attrs: { three: 3, midRange: 2, ballHandling: 2, speed: 1, perimeterDef: 2, steal: 1 }, h: [189, 199] },
+  3: { attrs: { three: 2, midRange: 1, finishing: 2, perimeterDef: 2, jumping: 1, speed: 1, defReb: 1 }, h: [196, 205] },
+  4: { attrs: { finishing: 2, interiorDef: 2, defReb: 2, strength: 2, three: 1, jumping: 1 }, h: [201, 209] },
+  5: { attrs: { post: 2, interiorDef: 3, block: 2, defReb: 2, offReb: 2, strength: 2 }, h: [205, 220] },
+};
+export const POS_NAME = ['', 'Base', 'Escolta', 'Alero', 'Ala-pívot', 'Pívot'];
+
+function fitScore(p: PlayerRecord, pos: number): number {
+  const prof = PROFILE[pos];
+  let sum = 0, wsum = 0;
+  for (const [k, wt] of Object.entries(prof.attrs) as [Key, number][]) { sum += p.attrs[k] * wt; wsum += wt; }
+  const h = p.heightCm;
+  const off = h < prof.h[0] ? prof.h[0] - h : h > prof.h[1] ? h - prof.h[1] : 0;
+  return sum / wsum - off * 2.2;
+}
+
+export type Comfort = 'Natural' | 'Muy cómodo' | 'Competente' | 'Aceptable' | 'Forzado';
+const comfortOf = (v: number): Comfort => (v >= 96 ? 'Natural' : v >= 84 ? 'Muy cómodo' : v >= 70 ? 'Competente' : v >= 56 ? 'Aceptable' : 'Forzado');
+
+/** Posiciones lógicas (hasta dos puestos de distancia) con un índice 0–100 de comodidad */
+export function positionFit(p: PlayerRecord): { position: number; name: string; value: number; label: Comfort; natural: boolean }[] {
+  const nat = p.position;
+  const base = fitScore(p, nat);
+  const out = [];
+  for (let pos = Math.max(1, nat - 2); pos <= Math.min(5, nat + 2); pos++) {
+    const dist = Math.abs(pos - nat);
+    const value = pos === nat ? 100
+      : Math.round(Math.max(0, Math.min(97, 100 - dist * (dist === 1 ? 9 : 26) - Math.max(0, base - fitScore(p, pos)) * 1.6 + Math.max(0, fitScore(p, pos) - base) * 0.5)));
+    out.push({ position: pos, name: POS_NAME[pos], value, label: comfortOf(value), natural: pos === nat });
+  }
+  // Solo se muestran las posiciones en las que puede jugar con cierta soltura, además de la suya
+  return out.filter(x => x.natural || x.value >= 45);
+}

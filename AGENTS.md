@@ -24,7 +24,7 @@ Requiere Node.js 22.5 o superior.
 
 ```bash
 npm install && (cd web && npm install)
-npm run demo             # crea una partida de ejemplo con 12 jornadas jugadas (en ./data)
+npm run demo             # partida de ejemplo (en ./data) parada en un partido en directo, con un lesionado y un plan individual
 npm run dev              # API en http://localhost:8080
 npm run dev:web          # interfaz con recarga en caliente en http://localhost:5173 (redirige /api al 8080)
 ```
@@ -35,6 +35,11 @@ Comprobaciones antes de abrir un pull request:
 npm run typecheck && npm test          # lógica
 cd web && npm run build                # interfaz (incluye comprobación de tipos)
 ```
+
+## Encargo actual de interfaz
+
+**Rediseño completo de la interfaz:** lee [docs/REDISENO.md](docs/REDISENO.md) (objetivos, prioridades, inventario
+de pantallas con capturas en `docs/capturas/` y criterios de aceptación).
 
 ## Reglas para el agente de interfaz (parte gráfica)
 

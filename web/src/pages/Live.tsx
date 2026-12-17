@@ -4,11 +4,16 @@ import { go, useGame } from '../App';
 import type { Game } from './GamePage';
 import { Court } from './Replay';
 import { Crest, Loading } from './shared';
+import { BoxTable, TeamCompare, type BoxSide } from './BoxScore';
 import './Live.css';
 
 interface LivePlayer {
   id: string; name: string; pos: string; position: number; onCourt: boolean; energy: number; fouls: number; starter: boolean;
   min: number; pts: number; reb: number; ast: number; pir: number; rating: number;
+  line: {
+    fg2m: number; fg2a: number; fg3m: number; fg3a: number; ftm: number; fta: number; oreb: number; dreb: number;
+    stl: number; blk: number; tov: number; pf: number; plusMinus: number; started: boolean; seconds: number;
+  };
 }
 interface LiveSide {
   id: string; name: string; short: string; color: string; foreign: boolean;
@@ -27,6 +32,36 @@ const SPEEDS = [
   { key: 'normal', label: 'Normal', every: 900, n: 1 },
   { key: 'fast', label: 'Rápido', every: 600, n: 3 },
 ] as const;
+
+/** Lado del directo en el formato del cuadro de estadísticas */
+const toBox = (s: LiveSide): BoxSide => ({
+  name: s.name, short: s.short, color: s.color, foreign: s.foreign, pts: s.pts,
+  lines: s.players.map(p => ({
+    playerId: p.id, name: p.name, min: p.min, pts: p.pts, ast: p.ast, pir: p.pir, onCourt: p.onCourt,
+    ...p.line, started: p.line.started || p.starter,
+  })),
+});
+
+/** Estadísticas del partido mientras se juega: comparativa de equipos y cuadro de cada uno */
+function LiveStats({ v }: { v: LiveView }) {
+  const [tab, setTab] = useState<'teams' | 'home' | 'away'>('teams');
+  const home = toBox(v.home), away = toBox(v.away);
+  return (
+    <section className="panel lv-stats">
+      <div className="row-between">
+        <h2>Estadísticas</h2>
+        <div className="tabs" role="tablist">
+          <button role="tab" aria-selected={tab === 'teams'} className={tab === 'teams' ? 'on' : ''} onClick={() => setTab('teams')}>Equipos</button>
+          <button role="tab" aria-selected={tab === 'home'} className={tab === 'home' ? 'on' : ''} onClick={() => setTab('home')}>{v.home.short}</button>
+          <button role="tab" aria-selected={tab === 'away'} className={tab === 'away' ? 'on' : ''} onClick={() => setTab('away')}>{v.away.short}</button>
+        </div>
+      </div>
+      {tab === 'teams' && <TeamCompare home={home} away={away} />}
+      {tab === 'home' && <BoxTable side={home} live />}
+      {tab === 'away' && <BoxTable side={away} live />}
+    </section>
+  );
+}
 
 const clockText = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const periodName = (p: number) => (p <= 4 ? `${p}.º cuarto` : `Prórroga ${p - 4}`);
@@ -199,6 +234,7 @@ export function Live() {
           ) : (
             <section className="panel lv-court empty"><p className="muted">El balón está en el aire. Pulsa Empezar el partido o cambia el quinteto antes del salto inicial.</p></section>
           )}
+          <LiveStats v={v} />
           <section className="panel lv-feed">
             <h2>Jugada a jugada</h2>
             <ol>

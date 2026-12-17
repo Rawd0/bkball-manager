@@ -443,3 +443,79 @@ label.check small { color: var(--ink-2); }
 .actions .link + .link { margin-left: 10px; }
 .loan-list { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 900px) { .club-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Estadísticas del partido (directo y acta) ---------- */
+.box-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; background: #cfd5dc; vertical-align: 1px; }
+.box-dot.on { background: #2e9d5b; }
+.tc { display: flex; flex-direction: column; gap: 2px; font-variant-numeric: tabular-nums; }
+.tc-head { display: grid; grid-template-columns: 1fr 2fr 1fr; padding: 4px 0 6px; border-bottom: 2px solid var(--line); }
+.tc-head b:last-child { text-align: right; }
+.tc-row { display: grid; grid-template-columns: 1fr 2fr 1fr; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px solid #edf0f3; font-size: 14px; }
+.tc-v { white-space: nowrap; }
+.tc-v.r { text-align: right; }
+.tc-v.lead { font-weight: 700; }
+.tc-mid { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.tc-mid small { color: var(--ink-2); font-size: 12.5px; }
+.tc-bar { display: flex; width: 100%; height: 6px; border-radius: 3px; overflow: hidden; background: #edf0f3; }
+.tc-bar i { display: block; height: 100%; }
+.tc-bar i.h { background: var(--home); }
+.tc-bar i.a { background: var(--away); }
+.lv-stats .tabs { margin-left: auto; }
+.lv-stats .row-between { gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+
+/* ---------- Convocatoria ---------- */
+.squad-pick .row-between { gap: 10px; flex-wrap: wrap; }
+.quota { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 6px 0 10px; font-size: 13.5px; color: var(--ink-2); }
+.quota b { color: var(--ink); }
+.quota .bad, .quota .bad b { color: #b3261e; }
+.squad-list { list-style: none; margin: 0; padding: 0; }
+.squad-list li { border-bottom: 1px solid #edf0f3; }
+.squad-list label { display: grid; grid-template-columns: 22px 34px 1fr 40px 38px 110px; align-items: center; gap: 8px; padding: 6px 4px; cursor: pointer; font-size: 14px; }
+.squad-list li:not(.on) label { color: var(--ink-2); }
+.squad-list li.on label { background: color-mix(in srgb, var(--club, #f28c28) 7%, white); }
+.squad-list li.out .nm { text-decoration: line-through; }
+.squad-list .pos { font-weight: 600; font-size: 12.5px; color: var(--ink-2); }
+.squad-list .nm small { display: inline-block; margin-left: 6px; font-size: 11.5px; color: var(--ink-2); }
+.lic { font-size: 11px; font-weight: 600; padding: 1px 4px; border-radius: 3px; text-align: center; background: #edf0f3; color: var(--ink-2); }
+.lic-JFL { background: #e2f2e8; color: #1d6b3e; }
+.lic-EXT { background: #fde9e3; color: #9a3412; }
+
+/* ---------- Entrenamiento ---------- */
+.tr-top { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 16px; align-items: start; margin-bottom: 16px; }
+.tr-top .panel { margin: 0; }
+.tr-focus { display: flex; flex-wrap: wrap; gap: 6px; }
+.tr-chip { border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 6px 13px; font: inherit; font-weight: 500; cursor: pointer; }
+.tr-chip:hover { border-color: var(--ink-2); }
+.tr-chip.on { background: var(--board); border-color: var(--board); color: #fff; }
+.tr-chip:focus-visible { outline: 2px solid var(--accent, #f28c28); outline-offset: 2px; }
+.tr-explain { margin: 8px 0 4px; font-size: 14px; color: var(--ink-2); max-width: 70ch; }
+.tr-factors { display: grid; gap: 6px; margin: 0 0 10px; }
+.tr-factors div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid #edf0f3; padding: 4px 0; }
+.tr-factors dt { color: var(--ink-2); }
+.tr-factors dd { margin: 0; font-weight: 600; }
+.tr-table select { font: inherit; font-size: 13.5px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); max-width: 190px; }
+.tr-table tr.custom td:first-child { box-shadow: inset 3px 0 0 var(--accent, #f28c28); }
+.tr-pos { display: inline-block; width: 30px; font-weight: 600; font-size: 12.5px; color: var(--ink-2); }
+.tr-pot { display: block; margin-left: 30px; color: var(--ink-2); font-size: 12px; }
+.tr-evo { white-space: normal !important; min-width: 220px; }
+.tr-evo b { margin-right: 8px; }
+.tr-evo b.up, .tr-d.up { color: #1d6b3e; }
+.tr-evo b.down, .tr-d.down { color: #b3261e; }
+.tr-d { display: inline-block; font-size: 12.5px; margin-right: 8px; }
+@media (max-width: 800px) { .tr-top { grid-template-columns: 1fr; } }
+
+/* ---------- Posiciones (ficha) ---------- */
+.pos-fit { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 7px; }
+.pos-fit li { display: grid; grid-template-columns: 82px 1fr 92px; align-items: center; gap: 10px; font-size: 14px; }
+.pos-fit li.nat .pf-name, .pos-fit li.nat .pf-label { font-weight: 700; }
+.pf-bar { height: 8px; border-radius: 4px; background: #edf0f3; overflow: hidden; }
+.pf-bar i { display: block; height: 100%; border-radius: 4px; }
+.pf-hi { background: #2e9d5b; }
+.pf-mid { background: #d9a21b; }
+.pf-lo { background: #c2621a; }
+.pf-label { color: var(--ink-2); font-size: 13px; }
+.lineup .oop { grid-column: 2 / -1; font-size: 12.5px; color: #8a6a12; margin-top: -4px; }
+.lineup .oop.bad { color: #b3261e; }
+@media (min-width: 1180px) { .tactic-grid .squad-pick { grid-column: span 2; } }
+.squad-list label { grid-template-columns: 22px 34px minmax(140px, 1fr) 40px 38px 120px; }
+.squad-list .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

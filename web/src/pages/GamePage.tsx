@@ -2,6 +2,7 @@ import { Replay } from './Replay';
 import { clubVars, longDate } from '../api';
 import { useGame } from '../App';
 import { ClubLink, Loading, useLoad } from './shared';
+import { BoxTable, TeamCompare, type BoxSide } from './BoxScore';
 
 interface Line {
   playerId: string; name: string; min: number; pts: number; fg2m: number; fg2a: number; fg3m: number; fg3a: number; ftm: number; fta: number;
@@ -11,38 +12,15 @@ interface Side { pts: number; quarters: number[]; possessions: number; players: 
 export interface Game { id: string; date: string; compName: string; label: string | null; neutral: boolean; home: Side; away: Side; periods: number; events: { period: number; clock: number; teamId: string; text: string; score: [number, number] }[] }
 
 
+function toBox(side: Side): BoxSide {
+  return { name: side.club.name, short: side.club.short, color: side.club.color, foreign: side.club.foreign, pts: side.pts, lines: side.players };
+}
+
 function Box({ side }: { side: Side }) {
-  const players = [...side.players].filter(l => l.min > 0).sort((a, b) => Number(b.started) - Number(a.started) || b.min - a.min);
-  const dnp = side.players.filter(l => l.min === 0);
-  const sum = (k: keyof Line) => side.players.reduce((s, l) => s + (l[k] as number), 0);
   return (
     <section className="panel" style={clubVars(side.club.color)}>
       <h2 className="box-title"><span className="swatch" style={{ background: side.club.color }} />{side.club.name} <b>{side.pts}</b></h2>
-      <div className="scroll">
-        <table className="grid box">
-          <thead><tr><th className="l">Jugador</th><th className="r">Min</th><th className="r">Pts</th><th className="r">T2</th><th className="r">T3</th><th className="r">TL</th><th className="r">RO</th><th className="r">RD</th><th className="r">Ast</th><th className="r">Rob</th><th className="r">Pér</th><th className="r">Tap</th><th className="r">FC</th><th className="r">+/−</th><th className="r">Val</th></tr></thead>
-          <tbody>
-            {players.map(l => (
-              <tr key={l.playerId} className={l.started ? 'starter' : ''}>
-                <td className="l">{side.club.foreign ? l.name : <a href={'#/jugador/' + l.playerId}>{l.name}</a>}</td>
-                <td className="r">{l.min}</td><td className="r strong">{l.pts}</td>
-                <td className="r">{l.fg2m}/{l.fg2a}</td><td className="r">{l.fg3m}/{l.fg3a}</td><td className="r">{l.ftm}/{l.fta}</td>
-                <td className="r">{l.oreb}</td><td className="r">{l.dreb}</td><td className="r">{l.ast}</td><td className="r">{l.stl}</td>
-                <td className="r">{l.tov}</td><td className="r">{l.blk}</td><td className="r">{l.pf}</td>
-                <td className={'r ' + (l.plusMinus >= 0 ? '' : 'neg')}>{l.plusMinus > 0 ? '+' : ''}{l.plusMinus}</td>
-                <td className="r strong">{l.pir}</td>
-              </tr>
-            ))}
-            <tr className="totals">
-              <td className="l">Totales</td><td /><td className="r">{side.pts}</td>
-              <td className="r">{sum('fg2m')}/{sum('fg2a')}</td><td className="r">{sum('fg3m')}/{sum('fg3a')}</td><td className="r">{sum('ftm')}/{sum('fta')}</td>
-              <td className="r">{sum('oreb')}</td><td className="r">{sum('dreb')}</td><td className="r">{sum('ast')}</td><td className="r">{sum('stl')}</td>
-              <td className="r">{sum('tov')}</td><td className="r">{sum('blk')}</td><td className="r">{sum('pf')}</td><td /><td className="r">{sum('pir')}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      {dnp.length > 0 && <p className="muted legend">No jugaron: {dnp.map(l => l.name).join(', ')}.</p>}
+      <BoxTable side={toBox(side)} />
     </section>
   );
 }
@@ -68,6 +46,7 @@ export function GamePage({ id }: { id: string }) {
         <p className="sb-date">{g.label ?? g.compName}. {longDate(g.date)}{g.neutral ? ', pista neutral' : ''}. {g.home.possessions} posesiones por equipo.</p>
       </div>
       {g.events.length > 0 && <Replay key={saveId + ':' + id} game={g} />}
+      <section className="panel"><h2>Comparativa</h2><TeamCompare home={toBox(g.home)} away={toBox(g.away)} /></section>
       <Box side={g.home} />
       <Box side={g.away} />
     </div>

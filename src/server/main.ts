@@ -9,12 +9,12 @@ import type { Tactic } from '../engine/types.js';
 import { advance, chooseClub, finishLive, renewContract } from '../game/game.js';
 import { liveAction, liveStep, liveView } from '../game/live.js';
 import { setPrices } from '../game/economy.js';
-import { FOCUS_LABEL, INTENSITY_LABEL, hireStaff, releaseStaff, requestFacility, trainingOf } from '../game/club.js';
+import { FOCUS_LABEL, INTENSITY_LABEL, LOAD_LABEL, hireStaff, releaseStaff, requestFacility, trainingOf } from '../game/club.js';
 import { demote, loanOut, loanTargets, promote, releaseYouth } from '../game/youth.js';
 import { answerBid, makeTransferOffer } from '../game/market.js';
 import { assignScout, cancelAssignment, freeScout, hireScout, releaseScout } from '../game/scouting.js';
 import { makeOffer, releasePlayer } from '../game/market.js';
-import type { World } from '../game/model.js';
+import { MATCHDAY_SQUAD, type World } from '../game/model.js';
 import { standings } from '../game/season.js';
 import { createWorld, roster } from '../game/world.js';
 import { applyTacticChange } from '../game/dynamics.js';
@@ -26,6 +26,7 @@ import {
   scoutingView,
   financesView, offersView, transferListView,
   facilitiesView, staffView, youthView,
+  tacticView, trainingView, validateSquad,
 } from './views.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -229,11 +230,10 @@ export function buildServer(dataDir = DATA_DIR) {
   // ---------- Táctica ----------
   app.get<{ Params: { id: string } }>('/api/saves/:id/tactic', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
-      const club = w.clubs[userClub(w)];
-      return { tactic: club.tactic, starters: club.starters, familiarity: Math.round(club.familiarity), autoRest: !!club.autoRest };
+      return tacticView(w);
     }));
 
-  app.put<{ Params: { id: string }; Body: { tactic?: Tactic; starters?: string[]; autoRest?: boolean } }>('/api/saves/:id/tactic', async (req, reply) =>
+  app.put<{ Params: { id: string }; Body: { tactic?: Tactic; starters?: string[]; autoRest?: boolean; squad?: string[] | null } }>('/api/saves/:id/tactic', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
       const club = w.clubs[userClub(w)];
       const t = req.body.tactic;
@@ -260,7 +260,15 @@ export function buildServer(dataDir = DATA_DIR) {
         club.starters = ids;
       }
       if (typeof req.body.autoRest === 'boolean') club.autoRest = req.body.autoRest;
-      return { tactic: club.tactic, starters: club.starters, familiarity: Math.round(club.familiarity), familiarityLoss, autoRest: !!club.autoRest };
+      if (req.body.squad === null) delete club.squad;
+      else if (Array.isArray(req.body.squad)) club.squad = validateSquad(w, club.id, req.body.squad);
+      // Si hay convocatoria manual, los titulares tienen que estar en ella
+      if (club.squad) {
+        const missing = club.starters.filter(id => !club.squad!.includes(id));
+        if (missing.length && club.squad.length + missing.length > MATCHDAY_SQUAD) throw new Error('Los cinco titulares tienen que estar convocados: quita a algún suplente de la convocatoria.');
+        club.squad = [...club.squad, ...missing];
+      }
+      return { ...tacticView(w), familiarityLoss };
     }, true));
 
   // ---------- Competición ----------
@@ -321,14 +329,27 @@ export function buildServer(dataDir = DATA_DIR) {
     withWorld(req.params.id, reply, w => { userClub(w); hireStaff(w, String(req.body?.staffId)); return staffView(w); }, true));
   app.post<{ Params: { id: string }; Body: { staffId: string } }>('/api/saves/:id/staff/release', async (req, reply) =>
     withWorld(req.params.id, reply, w => { userClub(w); releaseStaff(w, String(req.body?.staffId)); return staffView(w); }, true));
-  app.put<{ Params: { id: string }; Body: { focus?: string; intensity?: string } }>('/api/saves/:id/training', async (req, reply) =>
+  app.get<{ Params: { id: string } }>('/api/saves/:id/training', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); return trainingView(w); }));
+  app.put<{ Params: { id: string }; Body: { focus?: string; intensity?: string; player?: { id: string; focus?: string | null; load?: string } } }>('/api/saves/:id/training', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
       const c = w.clubs[userClub(w)];
       const t = { ...trainingOf(c) };
       if (req.body?.focus && req.body.focus in FOCUS_LABEL) t.focus = req.body.focus as typeof t.focus;
       if (req.body?.intensity && req.body.intensity in INTENSITY_LABEL) t.intensity = req.body.intensity as typeof t.intensity;
       c.training = t;
-      return staffView(w);
+      const pp = req.body?.player;
+      if (pp) {
+        const p = w.players[pp.id];
+        if (!p || p.teamId !== c.id || p.youth) throw new Error('Ese jugador no es de tu primer equipo.');
+        const plan = { ...p.plan };
+        if (pp.focus === null || pp.focus === '') delete plan.focus;
+        else if (pp.focus && pp.focus in FOCUS_LABEL) plan.focus = pp.focus as NonNullable<typeof plan.focus>;
+        if (pp.load && pp.load in LOAD_LABEL) plan.load = pp.load as NonNullable<typeof plan.load>;
+        if (plan.load === 'normal') delete plan.load;
+        if (plan.focus || plan.load) p.plan = plan; else delete p.plan;
+      }
+      return trainingView(w);
     }, true));
 
   app.get<{ Params: { id: string } }>('/api/saves/:id/facilities', async (req, reply) =>

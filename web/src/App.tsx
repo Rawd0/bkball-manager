@@ -5,6 +5,7 @@ import { Competitions } from './pages/Competitions';
 import { Live } from './pages/Live';
 import { Scouting } from './pages/Scouting';
 import { Staff } from './pages/Staff';
+import { Training } from './pages/Training';
 import { Facilities } from './pages/Facilities';
 import { Youth } from './pages/Youth';
 import { ClubView } from './pages/ClubView';
@@ -90,7 +91,7 @@ export function App() {
 
 // ---------- Estructura con marcador superior y menú lateral ----------
 const NAV: [string, string][] = [
-  ['inicio', 'Inicio'], ['prensa', 'Prensa'], ['plantilla', 'Plantilla'], ['tactica', 'Táctica'], ['calendario', 'Calendario'],
+  ['inicio', 'Inicio'], ['prensa', 'Prensa'], ['plantilla', 'Plantilla'], ['tactica', 'Táctica'], ['entrenamiento', 'Entrenamiento'], ['calendario', 'Calendario'],
   ['clasificacion', 'Clasificación'], ['competiciones', 'Copa y Europa'], ['mercado', 'Mercado'], ['ojeo', 'Ojeo'], ['cantera', 'Cantera'], ['cuerpo-tecnico', 'Cuerpo técnico'], ['instalaciones', 'Instalaciones'], ['finanzas', 'Finanzas'],
 ];
 
@@ -134,6 +135,7 @@ function Shell({ onExit }: { onExit: () => void }) {
     case 'ojeo': content = <Scouting />; break;
     case 'cantera': content = <Youth />; break;
     case 'cuerpo-tecnico': content = <Staff />; break;
+    case 'entrenamiento': content = <Training />; break;
     case 'instalaciones': content = <Facilities />; break;
     case 'directo': content = <Live key={state.date} />; break;
     case 'partido': content = <GamePage id={route[1]} />; break;

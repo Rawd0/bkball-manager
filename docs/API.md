@@ -34,8 +34,8 @@ Escalas que conviene conocer:
 | `GET /press?mine=1` | Prensa: `{ id, date, headline, body, tag, clubShort, clubColor, playerId? }[]` (`tag`: jugador, equipo, liga, vestuario) |
 | `GET /squad?club=xxx` | `{ club: ClubSummary, status: TeamStatus, starters: string[], players: PlayerRow[] }` |
 | `GET /players/:pid` | `PlayerDetail` |
-| `GET /tactic` | `{ tactic: Tactic, starters, familiarity }` |
-| `PUT /tactic` | Cuerpo `{ tactic?, starters?, autoRest? }`. Devuelve `{ tactic, starters, familiarity, familiarityLoss, autoRest }` |
+| `GET /tactic` | `TacticView`: `{ tactic, starters, familiarity, autoRest, squad (ids de la convocatoria manual o null = automática), matchSquad (ids que irían al próximo partido), matchStarters, rules { size: 12, min: 8, maxNonEu, minHomegrown } }` |
+| `PUT /tactic` | Cuerpo `{ tactic?, starters?, autoRest?, squad?: string[] \| null }` (`null` vuelve a la convocatoria automática; con lista, 8–12 jugadores propios respetando cupos, y los titulares se añaden solos). Devuelve `TacticView` + `familiarityLoss`. Error 400 con mensaje si la convocatoria no cumple |
 | `GET /standings` | `{ table: StandingRow[], series: Series[], userClubId, champions }` |
 | `GET /fixtures?club=xxx` o `?all=1`, opcional `&comp=liga\|copa\|EL\|EC\|BCL` | `FixtureView[]` (todas las competiciones del club) |
 | `GET /competitions` | `{ season, comps: CompSummary[] (con mine), titles: { season, comp, compName, clubId, name }[] }` |
@@ -70,7 +70,8 @@ Escalas que conviene conocer:
 done, between (entre periodos), home, away, tactic, autoSubs, run { side, pts } | null, advice: string[], events`
 (los 60 últimos, del más reciente al más antiguo). Cada lado: `id, name, short, color, foreign, pts, quarters,
 teamFouls, timeoutsLeft, players[]` con `id, name, pos, position, onCourt, energy (0–100), fouls, starter, min, pts,
-reb, ast, pir, rating (1–20)`.
+reb, ast, pir, rating (1–20), line { fg2m, fg2a, fg3m, fg3a, ftm, fta, oreb, dreb, stl, blk, tov, pf, plusMinus, started, seconds }`
+(la línea completa alimenta el cuadro de estadísticas del directo).
 
 El directo no guarda el estado del motor: guarda semilla, equipos y decisiones, y se reconstruye en cada petición
 (es determinista). Un mismo partido sin decisiones da el mismo resultado que simularlo de golpe.
@@ -81,7 +82,8 @@ El directo no guarda el estado del motor: guarda semilla, equipos y decisiones, 
 | --- | --- |
 | `GET /staff` | `{ staff [{ role ('assistant'|'fitness'|'doctor'|'youth'), roleName, member }], pool [], training { focus, intensity }, focusOptions, intensityOptions }` |
 | `POST /staff/hire`, `POST /staff/release` | `{ staffId }` → vista del cuerpo técnico |
-| `PUT /training` | `{ focus?: 'equilibrado'\|'tiro'\|'defensa'\|'fisico'\|'creacion'\|'tactica', intensity?: 'suave'\|'normal'\|'intensa' }` |
+| `GET /training` | `TrainingView`: `{ team { focus, intensity }, focusOptions [{ key, label, text, attrs[] }], intensityOptions, loadOptions [{ key: 'descanso'\|'normal'\|'extra', label, text }], factors { facilities, assistant, fitness, doctor }, players [PlayerRow + potential, seasonChange, plan { focus \| null, load }, gains [{ key, label, d }], losses] }` |
+| `PUT /training` | `{ focus?: 'equilibrado'\|'tiro'\|'defensa'\|'fisico'\|'creacion'\|'tactica', intensity?: 'suave'\|'normal'\|'intensa', player?: { id, focus?: string \| null, load?: 'descanso'\|'normal'\|'extra' } }`. Devuelve `TrainingView` |
 | `GET /facilities` | `{ levels { training, youth, commercial }, arena { capacity, name, max }, projects [], options [{ kind, name, level, target, cost, months, available, reason }], balance, confidence }` |
 | `POST /facilities/request` | `{ kind: 'training'\|'youth'\|'commercial'\|'arena' }` → `{ message, view }` |
 | `GET /youth` | `{ max, loanMaxAge, youth [], young [], loans [], director, facility }` (jugadores con `potential` en texto) |
@@ -123,10 +125,10 @@ ticketPrice, fanBase, boardConfidence, objective, position, rosterSize`
 `quotas: { homegrown, minHomegrown, nonEu, maxNonEu }` (cupos de liga y Copa).
 
 **PlayerRow**: `id, name, pos ('B'|'E'|'A'|'AP'|'P'), position (1–5), age, heightCm, nationality ('ESP'|'UE'|'EXT'), homegrown,
-rating (1–20, horquilla o null según el conocimiento), ratingRaw (para ordenar), knowledge, own, morale, condition, fatigue, fatigueLabel, license ('JFL' formación | 'COM' comunitario | 'EXT' extracomunitario), form, formLabel, rapport, injury (`{ type, severity: 'leve'|'moderada'|'grave', daysLeft }` o null), teamId, teamShort, salary, years,
+rating (1–20, horquilla o null según el conocimiento), ratingRaw (para ordenar), knowledge, own, morale, condition, fatigue, fatigueLabel, license ('JFL' formación | 'COM' comunitario | 'EXT' extracomunitario), form, formLabel, rapport, posFit (solo tuyos: `{ [1-5]: { value, label } }`), injury (`{ type, severity: 'leve'|'moderada'|'grave', daysLeft }` o null), teamId, teamShort, salary, years,
 gp, min, pts, reb, ast, pir` (promedios de la temporada) y `attrs` (20 atributos en 1–20).
 
-**PlayerDetail** = PlayerRow + `positionLong, potential (texto, o "Sin informe de ojeo"), marketSalary (null sin informe), askingSalary,
+**PlayerDetail** = PlayerRow + `positions ([{ position 1–5, name, value 0–100, label: 'Natural'|'Muy cómodo'|'Competente'|'Aceptable'|'Forzado', natural }] solo de los puestos en los que puede jugar; null si no se le conoce bien), positionLong, potential (texto, o "Sin informe de ojeo"), marketSalary (null sin informe), askingSalary,
 seasonChange (evolución de la media esta temporada, escala 1–20, o null), scouting { kind, daysLeft } | null, country, dorsal,
 recentPir (últimas valoraciones), history[], shooting { fg2, fg3, ft }, groups` (atributos agrupados con su nombre en español).
 

@@ -83,6 +83,23 @@ export function PlayerPage({ id }: { id: string }) {
               <div><dt>Valor de mercado</dt><dd>{p.marketSalary != null ? `${money(p.marketSalary)} al año` : 'Sin informe'}</dd></div>
             </dl>
           </section>
+          <section className="panel">
+            <h2>Posiciones</h2>
+            {p.positions ? (
+              <>
+                <ul className="pos-fit">
+                  {p.positions.map(x => (
+                    <li key={x.position} className={x.natural ? 'nat' : ''}>
+                      <span className="pf-name">{x.name}</span>
+                      <span className="pf-bar" aria-hidden="true"><i className={'pf-' + (x.value >= 84 ? 'hi' : x.value >= 70 ? 'mid' : 'lo')} style={{ width: x.value + '%' }} /></span>
+                      <span className="pf-label">{x.label}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="muted small">Lo cómodo que se siente en cada puesto según su físico y sus virtudes. Solo aparecen los puestos en los que puede rendir.</p>
+              </>
+            ) : <p className="muted small">Hace falta ojearle más para saber en qué otros puestos puede jugar. Su posición natural: {p.positionLong.toLowerCase()}.</p>}
+          </section>
           {(free || (mine && p.years === 1)) && (
             <section className="panel">
               <h2>{free ? 'Hacer una oferta' : 'Renovar contrato'}</h2>

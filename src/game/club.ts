@@ -7,7 +7,7 @@
 // - Instalaciones (niveles 1–5): ciudad deportiva (progresión), cantera (juveniles), zona comercial (merchandising)
 //   y ampliación del pabellón (aforo). Las obras las aprueba la junta según la caja y su confianza.
 import type { Attributes } from '../engine/types.js';
-import type { ClubRecord, FacilityKind, StaffMember, StaffRole, TrainingFocus, TrainingIntensity, World } from './model.js';
+import type { ClubRecord, FacilityKind, PlayerRecord, StaffMember, StaffRole, TrainingFocus, TrainingIntensity, TrainingLoad, World } from './model.js';
 import { addFinance, addNews, fmtMoney, makeRng, nextId, payroll, roundMoney } from './world.js';
 
 type AttrKey = keyof Attributes;
@@ -90,19 +90,31 @@ const FOCUS_ATTRS: Record<TrainingFocus, AttrKey[]> = {
   tactica: ['iq', 'vision', 'clutch'],
 };
 
+export const LOAD_LABEL: Record<TrainingLoad, string> = { descanso: 'Descanso activo', normal: 'Normal', extra: 'Trabajo extra' };
+/** Efecto de la carga individual: progresión, recuperación del cansancio y riesgo de lesión */
+export const LOAD_EFFECT: Record<TrainingLoad, { dev: number; recovery: number; risk: number }> = {
+  descanso: { dev: 0.55, recovery: 1.45, risk: 0.75 },
+  normal: { dev: 1, recovery: 1, risk: 1 },
+  extra: { dev: 1.2, recovery: 0.85, risk: 1.15 },
+};
+export const loadOf = (p: PlayerRecord) => LOAD_EFFECT[p.plan?.load ?? 'normal'];
+/** Atributos que mejora cada enfoque (para explicarlo en la interfaz) */
+export const focusAttrs = (f: TrainingFocus) => FOCUS_ATTRS[f];
+
 export const trainingOf = (c: ClubRecord | undefined) => c?.training ?? { focus: 'equilibrado' as TrainingFocus, intensity: 'normal' as TrainingIntensity };
 
 /** Cómo afecta el club a la evolución mensual de un jugador */
-export function devContext(w: World, clubId: string | null): { rate: number; attrMult: (k: AttrKey) => number; declineMult: (k: AttrKey) => number } {
+export function devContext(w: World, clubId: string | null, plan?: PlayerRecord['plan']): { rate: number; attrMult: (k: AttrKey) => number; declineMult: (k: AttrKey) => number } {
   const c = clubId ? w.clubs[clubId] : undefined;
   if (!c) return { rate: 0.9, attrMult: () => 1, declineMult: () => 1 };
-  const t = trainingOf(c);
+  const t = { ...trainingOf(c), ...(plan?.focus ? { focus: plan.focus } : {}) };
+  const load = LOAD_EFFECT[plan?.load ?? 'normal'].dev;
   const fac = 0.94 + ((c.facilities?.training ?? 2) - 2) * 0.04;
   const asst = 0.9 + staffQuality(w, c.id, 'assistant') / 100;
   const intensity = t.intensity === 'intensa' ? 1.15 : t.intensity === 'suave' ? 0.85 : 1;
   const focus = FOCUS_ATTRS[t.focus];
   return {
-    rate: fac * asst * intensity,
+    rate: fac * asst * intensity * load,
     attrMult: k => (!focus.length ? 1 : focus.includes(k) ? 1.5 : 0.85),
     declineMult: k => (t.focus === 'fisico' && FOCUS_ATTRS.fisico.includes(k) ? 0.75 : 1),
   };

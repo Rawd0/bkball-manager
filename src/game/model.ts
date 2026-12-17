@@ -1,5 +1,5 @@
 // Modelo de una partida de BKBALL MANAGER. Todo es JSON serializable.
-import type { Player, Tactic, Team } from '../engine/types.js';
+import type { Attributes, Player, Tactic, Team } from '../engine/types.js';
 
 export type Nationality = 'ESP' | 'UE' | 'EXT'; // español, comunitario, extracomunitario
 
@@ -27,6 +27,10 @@ export interface PlayerRecord extends Player {
   fatigue: number;            // cansancio acumulado por jugar mucho y seguido, 0–100: limita el estado físico máximo
   passport?: boolean;
   ovrSeasonStart?: number;
+  /** Atributos al empezar la temporada, para ver la evolución en Entrenamiento */
+  attrsSeasonStart?: Attributes;
+  /** Plan individual: enfoque propio (sin él, el del equipo) y carga de trabajo */
+  plan?: { focus?: TrainingFocus; load?: TrainingLoad };
   loan?: { from: string; until: number }; // cedido por otro club hasta el final de esa temporada
   youth?: boolean;            // en la cantera o el filial (no cuenta en la plantilla del primer equipo)
   injury?: import('./injuries.js').Injury;
@@ -42,6 +46,8 @@ export interface PlayerRecord extends Player {
 }
 
 export interface ClubRecord {
+  /** Convocatoria elegida a mano por el usuario (ids, hasta 12); sin ella, automática */
+  squad?: string[];
   id: string;
   name: string;
   short: string;
@@ -83,6 +89,7 @@ export interface ClubRecord {
   pairMinutes: Record<string, number>; // minutos jugados juntos por cada pareja de jugadores ("idA|idB")
 }
 
+export type TrainingLoad = 'descanso' | 'normal' | 'extra';
 export type TrainingFocus = 'equilibrado' | 'tiro' | 'defensa' | 'fisico' | 'creacion' | 'tactica';
 export type TrainingIntensity = 'suave' | 'normal' | 'intensa';
 export type FacilityKind = 'training' | 'youth' | 'commercial' | 'arena';

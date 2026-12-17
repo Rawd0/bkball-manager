@@ -3,7 +3,7 @@
 // y acorta las bajas. Un lesionado no puede jugar hasta recuperarse; las lesiones graves dejan alguna secuela física.
 import type { GameResult } from '../engine/types.js';
 import type { PlayerRecord, World } from './model.js';
-import { staffQuality, trainingOf } from './club.js';
+import { loadOf, staffQuality, trainingOf } from './club.js';
 import { addNews, makeRng } from './world.js';
 
 export interface Injury { type: string; severity: 'leve' | 'moderada' | 'grave'; daysLeft: number; total: number }
@@ -31,7 +31,7 @@ export function injuryRisk(w: World, p: PlayerRecord, minutes: number): number {
   const doctor = p.teamId ? staffQuality(w, p.teamId, 'doctor') : 10;
   const intensity = trainingOf(club).intensity === 'intensa' ? 1.2 : trainingOf(club).intensity === 'suave' ? 0.85 : 1;
   return 0.0065 * (minutes / 28) * (1 + (p.fatigue ?? 0) / 45) * (1.25 - p.attrs.stamina / 200)
-    * (p.age >= 31 ? 1.25 : 1) * intensity * (1.15 - doctor / 70);
+    * (p.age >= 31 ? 1.25 : 1) * intensity * loadOf(p).risk * (1.15 - doctor / 70);
 }
 
 /** Tras un partido: lesiones nuevas */

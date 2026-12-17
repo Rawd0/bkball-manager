@@ -116,6 +116,12 @@ export function liveView(w: World, m?: Match) {
           energy: Math.round(p.energy * 100), fouls: p.fouls, starter: team.starters.includes(p.id),
           min: Math.round(p.line.seconds / 60), pts: p.line.pts, reb: p.line.oreb + p.line.dreb, ast: p.line.ast, pir: pir(p.line),
           rating: Math.max(1, Math.min(20, Math.round(overall(pl) / 5))),
+          // Línea completa para el cuadro de estadísticas
+          line: {
+            fg2m: p.line.fg2m, fg2a: p.line.fg2a, fg3m: p.line.fg3m, fg3a: p.line.fg3a, ftm: p.line.ftm, fta: p.line.fta,
+            oreb: p.line.oreb, dreb: p.line.dreb, stl: p.line.stl, blk: p.line.blk, tov: p.line.tov, pf: p.line.pf,
+            plusMinus: p.line.plusMinus, started: p.line.started, seconds: p.line.seconds,
+          },
         };
       }),
     };

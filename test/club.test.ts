@@ -77,7 +77,7 @@ describe('club: cuerpo técnico, entrenamiento, instalaciones y cantera', { time
 describe('lesiones y ventanas FIBA', { timeout: 120_000 }, () => {
   it('hay lesiones durante la temporada, los lesionados no juegan y se recuperan', async () => {
     const { injuryRisk } = await import('../src/game/injuries.js');
-    const { matchTeam } = await import('../src/game/world.js');
+    const { matchTeam, licenseOf } = await import('../src/game/world.js');
     const w = createWorld(45, 'T', 'i1', realDatabase());
     chooseClub(w, 'uni');
     const p = roster(w, 'uni')[0];
@@ -102,5 +102,41 @@ describe('lesiones y ventanas FIBA', { timeout: 120_000 }, () => {
     chooseClub(w, 'rma');
     while (w.date < '2026-12-01') advance(w);
     expect(w.press.some(x => x.id.startsWith('fiba-'))).toBe(true);
+  });
+});
+
+describe('convocatoria y planes individuales', { timeout: 120_000 }, () => {
+  it('la convocatoria manual se respeta y se valida', async () => {
+    const { matchTeam, licenseOf } = await import('../src/game/world.js');
+    const { validateSquad, tacticView } = await import('../src/server/views.js');
+    const w = createWorld(47, 'T', 'c1', realDatabase());
+    chooseClub(w, 'uni');
+    const r = roster(w, 'uni');
+    const auto = tacticView(w);
+    expect(auto.squad).toBeNull();
+    expect(auto.matchSquad.length).toBeLessThanOrEqual(12);
+    expect(() => validateSquad(w, 'uni', r.slice(0, 3).map(p => p.id))).toThrow();
+    // Diez jugadores elegidos (titulares incluidos) respetando cupos
+    const lic = (id: string) => licenseOf(w.players[id]);
+    const drop = auto.matchSquad.filter(id => lic(id) !== 'JFL' && !w.clubs.uni.starters.includes(id)).slice(-2);
+    const pick = auto.matchSquad.filter(id => !drop.includes(id));
+    w.clubs.uni.squad = validateSquad(w, 'uni', pick);
+    const team = matchTeam(w, 'uni', true);
+    expect(team.players.length).toBeLessThanOrEqual(10);
+    expect(team.players.every(p => pick.includes(p.id) || team.players.length === 10)).toBe(true);
+    const left = r.find(p => !pick.includes(p.id));
+    if (left) expect(team.players.some(p => p.id === left.id)).toBe(false);
+  });
+
+  it('el plan individual cambia la progresión y la recuperación', async () => {
+    const { devContext } = await import('../src/game/club.js');
+    const w = createWorld(48, 'T', 'c2', realDatabase());
+    chooseClub(w, 'uni');
+    const base = devContext(w, 'uni');
+    const extra = devContext(w, 'uni', { load: 'extra', focus: 'tiro' });
+    const rest = devContext(w, 'uni', { load: 'descanso' });
+    expect(extra.rate).toBeGreaterThan(base.rate);
+    expect(rest.rate).toBeLessThan(base.rate);
+    expect(extra.attrMult('three')).toBeGreaterThan(extra.attrMult('block'));
   });
 });

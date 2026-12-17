@@ -100,5 +100,6 @@ npm run demo             # partida de ejemplo con 12 jornadas jugadas
 ## Pendiente (próximas versiones)
 
 - Segunda división (Primera FEB) jugable.
+- Rediseño de la interfaz (encargo en docs/REDISENO.md).
 - Minutos objetivo por jugador, tiempos muertos y gestión de finales.
 - Ajuste de atributos con prensa especializada (con poco peso) y editor de bases de datos.

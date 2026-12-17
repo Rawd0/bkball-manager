@@ -29,11 +29,15 @@ Usa `clubVars(color)` de `web/src/api.ts` para fijar `--club` y `--club-ink` en 
 
 `PlayerTable` (tabla ordenable de jugadores), `Attr` (atributo 1–20 coloreado: gris < 9, tinta 9–12, verde 13–15, ámbar 16+),
 `Condition` (barra de estado físico), `Trend` (flecha de forma), `Morale`, `Gauge` y `TeamStatusPanel` (estado colectivo),
-`Knowledge` (barra de conocimiento), `Loading`, `useLoad` (carga datos de la API y recarga al cambiar la fecha de juego).
+`Knowledge` (barra de conocimiento), `InjuryBadge` (etiqueta de lesionado; `Condition` la usa sola si recibe `injury`),
+`Loading`, `useLoad` (carga datos de la API y recarga al cambiar la fecha de juego). En `BoxScore.tsx`: `BoxTable`
+(cuadro de un equipo, con punto verde para los que están en pista en directo) y `TeamCompare` (comparativa por filas con barra
+a dos colores).
 
 ## Pantallas
 
-Partido en directo (`Live.tsx`: marcador, pista 2D, jugada a jugada, quinteto y banquillo con cambios, tiempos muertos, táctica, velocidades y avisos del asistente), Inicio (bandeja de entrada, próximo partido, estado del equipo, Copa y Europa, junta), Prensa, Copa y Europa (grupos, eliminatorias y palmarés), Plantilla, Jugador, Táctica,
+Partido en directo (`Live.tsx`: marcador, pista 2D, jugada a jugada, quinteto y banquillo con cambios, tiempos muertos, táctica, velocidades y avisos del asistente), Inicio (bandeja de entrada, próximo partido, estado del equipo, Copa y Europa, junta), Prensa, Copa y Europa (grupos, eliminatorias y palmarés), Plantilla, Jugador (con posiciones), Táctica (quinteto, convocatoria, estilo),
+Entrenamiento (plan del equipo y planes individuales),
 Calendario, Clasificación (tabla, playoffs, líderes), Partido (marcador, estadísticas, jugada a jugada), Mercado,
 Finanzas, Club rival, Partidas guardadas y Elegir club. La navegación usa rutas con `#/` (por ejemplo `#/jugador/r12`).
 

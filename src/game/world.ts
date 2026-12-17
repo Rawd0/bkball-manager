@@ -195,7 +195,7 @@ export function createWorld(seed: number, managerName: string, id: string, db: D
   }
   // Objetivos según la calidad de plantilla
   rankClubs(w).forEach((c, i) => { c.objective = objectiveFor(i + 1); });
-  for (const p of Object.values(w.players)) p.ovrSeasonStart = overall(p);
+  for (const p of Object.values(w.players)) { p.ovrSeasonStart = overall(p); p.attrsSeasonStart = { ...p.attrs }; }
   // Agentes libres generados (sin nombres reales)
   const free = db.players.filter(p => !p.clubId).length;
   for (let i = free; i < 70; i++) {
@@ -278,32 +278,41 @@ export function matchTeam(w: World, clubId: string, quotas = false): Team {
   const fit = all.filter(p => !(p.injury && p.injury.daysLeft > 0) && !p.callUp);
   const players = fit.length >= 5 ? fit : all;
   const isUser = clubId === w.userClubId;
-  let starters = club.starters.filter(id => players.some(p => p.id === id));
+  // Convocatoria manual del usuario: solo sus elegidos; si alguno no puede jugar, entra el mejor disponible
+  const manual = isUser && club.squad && club.squad.length >= 5 ? club.squad : null;
+  let pool = players;
+  if (manual) {
+    const picked = players.filter(p => manual.includes(p.id));
+    const extra = players.filter(p => !manual.includes(p.id)).sort((a, b) => fitRating(b) - fitRating(a));
+    pool = [...picked, ...extra.slice(0, Math.max(0, Math.min(manual.length, MATCHDAY_SQUAD) - picked.length))];
+    if (pool.length < 5) pool = players;
+  }
+  let starters = club.starters.filter(id => pool.some(p => p.id === id));
   if (starters.length < 5) {
     // Completar el quinteto con los mejores disponibles por posición
     for (const pos of [1, 2, 3, 4, 5] as Position[]) {
       if (starters.length >= 5) break;
-      if (starters.some(id => players.find(p => p.id === id)!.position === pos)) continue;
-      const pick = players.filter(p => !starters.includes(p.id)).sort((a, b) => Math.abs(a.position - pos) - Math.abs(b.position - pos) || overall(b) - overall(a))[0];
+      if (starters.some(id => pool.find(p => p.id === id)!.position === pos)) continue;
+      const pick = pool.filter(p => !starters.includes(p.id)).sort((a, b) => Math.abs(a.position - pos) - Math.abs(b.position - pos) || overall(b) - overall(a))[0];
       if (pick) starters.push(pick.id);
     }
-    for (const p of [...players].sort((a, b) => overall(b) - overall(a))) { if (starters.length >= 5) break; if (!starters.includes(p.id)) starters.push(p.id); }
+    for (const p of [...pool].sort((a, b) => overall(b) - overall(a))) { if (starters.length >= 5) break; if (!starters.includes(p.id)) starters.push(p.id); }
   }
   // Rotación: la IA (y el jugador si lo activa) sienta a los titulares agotados
   if (!isUser || club.autoRest) {
     starters = starters.map(id => {
-      const p = players.find(x => x.id === id)!;
+      const p = pool.find(x => x.id === id)!;
       if (p.condition >= 62) return id;
-      const sub = players
+      const sub = pool
         .filter(x => !starters.includes(x.id) && Math.abs(x.position - p.position) <= 1 && x.condition >= 75)
         .sort((a, b) => fitRating(b) - fitRating(a))[0];
       return sub && overall(sub) >= overall(p) - 9 ? sub.id : id;
     });
     starters = [...new Set(starters)];
-    for (const p of [...players].sort((a, b) => overall(b) - overall(a))) { if (starters.length >= 5) break; if (!starters.includes(p.id)) starters.push(p.id); }
+    for (const p of [...pool].sort((a, b) => overall(b) - overall(a))) { if (starters.length >= 5) break; if (!starters.includes(p.id)) starters.push(p.id); }
   }
-  const bench = players.filter(p => !starters.includes(p.id)).sort((a, b) => fitRating(b) - fitRating(a));
-  let squad = [...starters.map(id => players.find(p => p.id === id)!), ...bench].slice(0, MATCHDAY_SQUAD);
+  const bench = pool.filter(p => !starters.includes(p.id)).sort((a, b) => fitRating(b) - fitRating(a));
+  let squad = [...starters.map(id => pool.find(p => p.id === id)!), ...bench].slice(0, MATCHDAY_SQUAD);
   if (quotas) {
     const out = () => players.filter(p => !squad.includes(p)).sort((a, b) => fitRating(b) - fitRating(a));
     // Máximo de extracomunitarios: fuera los suplentes extracomunitarios que sobren

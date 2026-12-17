@@ -2,13 +2,14 @@
 import { overall, pir } from '../engine/engine.js';
 import type { Attributes, GameResult, PlayerLine } from '../engine/types.js';
 import { askingSalary } from '../game/market.js';
-import { MAX_NON_EU, MIN_HOMEGROWN, type ClubRecord, type Competition, type Fixture, type PlayerRecord, type World } from '../game/model.js';
+import { MATCHDAY_SQUAD, MAX_NON_EU, MIN_HOMEGROWN, type ClubRecord, type Competition, type Fixture, type PlayerRecord, type World } from '../game/model.js';
 import { objectiveText } from '../game/offseason.js';
 import { compOf, standings } from '../game/season.js';
 import { fatigueLabel, formLabel, lockerRoom, starterChemistry } from '../game/dynamics.js';
 import { COMP_INFO, clubComps, clubInfo, groupTable } from '../game/competitions.js';
-import { freeAgents, licenseOf, marketSalary, payroll, roster, youthSquad } from '../game/world.js';
-import { ROLES, ARENA_MAX_EXTRA, FACILITY_NAME, FOCUS_LABEL, INTENSITY_LABEL, ROLE_NAME, facilityOptions, staffQuality, trainingOf } from '../game/club.js';
+import { freeAgents, licenseOf, matchTeam, marketSalary, payroll, roster, youthSquad } from '../game/world.js';
+import { ROLES, LOAD_LABEL, focusAttrs, staffQuality as sq, ARENA_MAX_EXTRA, FACILITY_NAME, FOCUS_LABEL, INTENSITY_LABEL, ROLE_NAME, facilityOptions, staffQuality, trainingOf } from '../game/club.js';
+import { positionFit } from '../game/positions.js';
 import { LOAN_MAX_AGE, YOUTH_MAX, loanedOut } from '../game/youth.js';
 import { CAT_LABEL, estimateSeasonTickets, ledgerTotals, projection, refPrice, type FinCat } from '../game/economy.js';
 import { releaseClause, transferValue } from '../game/market.js';
@@ -71,6 +72,8 @@ export function playerRow(w: World, p: PlayerRecord) {
   return {
     id: p.id, name: p.name, pos: POS[p.position], position: p.position, age: p.age, heightCm: p.heightCm,
     nationality: p.nationality, homegrown: p.homegrown,
+    // Comodidad por puesto (solo de los tuyos), para avisar en el quinteto
+    posFit: p.teamId === w.userClubId ? Object.fromEntries(positionFit(p).map(x => [x.position, { value: x.value, label: x.label }])) : null,
     rating: known.rating, ratingRaw: known.sortRating, knowledge: known.k, own: (!!p.teamId && p.teamId === w.userClubId) || p.loan?.from === w.userClubId,
     youth: !!p.youth, loan: p.loan ? { from: p.loan.from, fromShort: w.clubs[p.loan.from]?.short ?? null } : null,
     morale: Math.round(p.morale),
@@ -98,6 +101,8 @@ export function playerDetail(w: World, p: PlayerRecord) {
   const devKnown = p.teamId === w.userClubId || k >= 60;
   return {
     ...row,
+    // Polivalencia: exacta en los tuyos; en los demás, cuando ya se le conoce bien
+    positions: p.teamId === w.userClubId || k >= 45 ? positionFit(p) : null,
     positionLong: POS_LONG[p.position],
     potential: potentialKnown(k) ? potentialText(p) : 'Sin informe de ojeo',
     marketSalary: devKnown ? marketSalary(p) : null,
@@ -383,5 +388,87 @@ export function youthView(w: World) {
     young: roster(w, id).filter(p => p.age <= LOAN_MAX_AGE).map(detail).sort((a, b) => a.age - b.age),
     loans: loanedOut(w).map(p => ({ ...detail(p), clubName: w.clubs[p.teamId ?? '']?.name ?? '—' })),
     director: staffQuality(w, id, 'youth'), facility: w.clubs[id].facilities?.youth ?? 2,
+  };
+}
+
+// ---------- Táctica y convocatoria ----------
+/** Comprueba una convocatoria manual: de 8 a 12 jugadores propios y los cupos de la liga */
+export function validateSquad(w: World, clubId: string, ids: string[]): string[] {
+  const own = roster(w, clubId);
+  const set = [...new Set(ids)].filter(id => own.some(p => p.id === id));
+  if (set.length < 8 || set.length > MATCHDAY_SQUAD) throw new Error(`La convocatoria debe tener entre 8 y ${MATCHDAY_SQUAD} jugadores (ahora ${set.length}).`);
+  const chosen = own.filter(p => set.includes(p.id));
+  const ext = chosen.filter(p => licenseOf(p) === 'EXT').length;
+  if (ext > MAX_NON_EU) throw new Error(`En liga y Copa solo puedes convocar ${MAX_NON_EU} extracomunitarios (llevas ${ext}).`);
+  const needJfl = Math.min(MIN_HOMEGROWN, own.filter(p => licenseOf(p) === 'JFL').length);
+  const jfl = chosen.filter(p => licenseOf(p) === 'JFL').length;
+  if (jfl < needJfl) throw new Error(`Necesitas al menos ${needJfl} jugadores de formación en la convocatoria (llevas ${jfl}).`);
+  return set;
+}
+
+export function tacticView(w: World) {
+  const club = w.clubs[w.userClubId!];
+  const own = roster(w, club.id);
+  const team = matchTeam(w, club.id, true);
+  const squad = club.squad?.filter(id => own.some(p => p.id === id)) ?? null;
+  return {
+    tactic: club.tactic, starters: club.starters, familiarity: Math.round(club.familiarity), autoRest: !!club.autoRest,
+    /** Convocatoria manual (null = automática) */
+    squad,
+    /** Los que irían convocados al próximo partido tal y como está todo ahora */
+    matchSquad: team.players.map(p => p.id),
+    matchStarters: team.starters,
+    rules: {
+      size: MATCHDAY_SQUAD, min: 8, maxNonEu: MAX_NON_EU,
+      minHomegrown: Math.min(MIN_HOMEGROWN, own.filter(p => licenseOf(p) === 'JFL').length),
+    },
+  };
+}
+
+// ---------- Entrenamiento ----------
+const FOCUS_TEXT: Record<string, string> = {
+  equilibrado: 'Todos los atributos mejoran por igual.',
+  tiro: 'Tiro de tres, media distancia, finalización, tiros libres y poste.',
+  defensa: 'Defensa exterior e interior, robos, tapones y rebote defensivo.',
+  fisico: 'Velocidad, salto, fuerza y resistencia; los veteranos pierden menos físico.',
+  creacion: 'Pase, manejo de balón, visión e IQ.',
+  tactica: 'IQ, visión y concentración; el equipo domina antes el sistema.',
+};
+const LOAD_TEXT: Record<string, string> = {
+  descanso: 'Recupera mucho antes el cansancio y se lesiona menos, pero progresa la mitad.',
+  normal: 'El plan del equipo.',
+  extra: 'Progresa un 20 % más, pero recupera peor y se arriesga más a lesionarse.',
+};
+
+export function trainingView(w: World) {
+  const c = w.clubs[w.userClubId!];
+  const t = trainingOf(c);
+  const label = new Map(ATTR_GROUPS.flatMap(g => g.attrs.map(a => [a.key as string, a.label] as const)));
+  const players = roster(w, c.id).sort((a, b) => a.position - b.position || overall(b) - overall(a)).map(p => {
+    const start = p.attrsSeasonStart;
+    const deltas = start ? (Object.keys(p.attrs) as (keyof Attributes)[])
+      .map(k => ({ key: k, label: label.get(k) ?? k, d: Math.round((p.attrs[k] - start[k]) / 5 * 10) / 10 }))
+      .filter(x => Math.abs(x.d) >= 0.2).sort((a, b) => b.d - a.d) : [];
+    return {
+      ...playerRow(w, p),
+      potential: potentialText(p),
+      seasonChange: p.ovrSeasonStart != null ? Math.round((overall(p) - p.ovrSeasonStart) / 5 * 10) / 10 : null,
+      plan: { focus: p.plan?.focus ?? null, load: p.plan?.load ?? 'normal' },
+      gains: deltas.filter(x => x.d > 0).slice(0, 3),
+      losses: deltas.filter(x => x.d < 0).slice(-3).reverse(),
+    };
+  });
+  return {
+    team: { focus: t.focus, intensity: t.intensity },
+    focusOptions: Object.entries(FOCUS_LABEL).map(([key, l]) => ({ key, label: l, text: FOCUS_TEXT[key], attrs: focusAttrs(key as never).map(k => label.get(k) ?? k) })),
+    intensityOptions: Object.entries(INTENSITY_LABEL).map(([key, l]) => ({ key, label: l })),
+    loadOptions: Object.entries(LOAD_LABEL).map(([key, l]) => ({ key, label: l, text: LOAD_TEXT[key] })),
+    factors: {
+      facilities: c.facilities?.training ?? 2,
+      assistant: sq(w, c.id, 'assistant'),
+      fitness: sq(w, c.id, 'fitness'),
+      doctor: sq(w, c.id, 'doctor'),
+    },
+    players,
   };
 }

@@ -6,9 +6,6 @@ interface Member { id: string; name: string; age: number; role: string; quality:
 interface StaffView {
   staff: { role: string; roleName: string; member: Member | null }[];
   pool: (Member & { roleName: string })[];
-  training: { focus: string; intensity: string };
-  focusOptions: { key: string; label: string }[];
-  intensityOptions: { key: string; label: string }[];
 }
 
 const ROLE_EFFECT: Record<string, string> = {
@@ -16,19 +13,6 @@ const ROLE_EFFECT: Record<string, string> = {
   fitness: 'Los jugadores recuperan antes el estado físico y el cansancio acumulado.',
   doctor: 'Menos lesiones y recuperaciones más cortas.',
   youth: 'Juveniles con más potencial cada verano.',
-};
-const FOCUS_EFFECT: Record<string, string> = {
-  equilibrado: 'Todos los atributos mejoran por igual.',
-  tiro: 'Tiro de tres, media distancia, finalización, tiros libres y poste mejoran más.',
-  defensa: 'Defensa exterior e interior, robos, tapones y rebote defensivo mejoran más.',
-  fisico: 'Velocidad, salto, fuerza y resistencia mejoran más, y los veteranos pierden menos físico.',
-  creacion: 'Pase, manejo de balón, visión e IQ mejoran más.',
-  tactica: 'IQ, visión y concentración mejoran más, y el equipo gana dominio del sistema más rápido.',
-};
-const INTENSITY_EFFECT: Record<string, string> = {
-  suave: 'Progresión más lenta, pero el equipo llega más fresco a los partidos.',
-  normal: 'El punto medio.',
-  intensa: 'Más progresión, pero se recupera peor el cansancio: cuidado con el doble calendario.',
 };
 
 const qText = (q: number) => (q >= 16 ? 'excelente' : q >= 12 ? 'bueno' : q >= 8 ? 'correcto' : 'flojo');
@@ -44,31 +28,10 @@ export function Staff() {
   return (
     <div>
       <div className="page-head">
-        <h1>Cuerpo técnico y entrenamiento</h1>
-        <p className="muted">El cuerpo técnico y el entrenamiento deciden cómo evoluciona cada jugador mes a mes y cómo llega el equipo a los partidos.</p>
+        <h1>Cuerpo técnico</h1>
+        <p className="muted">Tus técnicos deciden cuánto rinde el entrenamiento, cómo se recuperan los jugadores y cuántas lesiones hay. El plan de trabajo está en <a href="#/entrenamiento">Entrenamiento</a>.</p>
       </div>
       <div className="club-grid">
-        <section className="panel">
-          <h2>Entrenamiento</h2>
-          <h3 className="sub">Enfoque</h3>
-          <div className="choice-list">
-            {data.focusOptions.map(o => (
-              <label key={o.key} className={'choice' + (data.training.focus === o.key ? ' on' : '')}>
-                <input type="radio" name="focus" checked={data.training.focus === o.key} onChange={() => call('put', 'training', { focus: o.key }, `Enfoque del entrenamiento: ${o.label.toLowerCase()}.`)} />
-                <span><strong>{o.label}</strong><small>{FOCUS_EFFECT[o.key]}</small></span>
-              </label>
-            ))}
-          </div>
-          <h3 className="sub">Intensidad</h3>
-          <div className="choice-list">
-            {data.intensityOptions.map(o => (
-              <label key={o.key} className={'choice' + (data.training.intensity === o.key ? ' on' : '')}>
-                <input type="radio" name="intensity" checked={data.training.intensity === o.key} onChange={() => call('put', 'training', { intensity: o.key }, `Intensidad: ${o.label.toLowerCase()}.`)} />
-                <span><strong>{o.label}</strong><small>{INTENSITY_EFFECT[o.key]}</small></span>
-              </label>
-            ))}
-          </div>
-        </section>
         <div className="stack">
           <section className="panel">
             <h2>Tu cuerpo técnico</h2>

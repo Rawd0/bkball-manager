@@ -96,6 +96,7 @@ export interface PlayerRow {
   id: string; name: string; pos: string; position: number; age: number; heightCm: number; nationality: string; homegrown: boolean;
   rating: Shown; ratingRaw: number; knowledge: number; own: boolean; morale: number; condition: number; form: number; formLabel: string; rapport: number;
   fatigue: number; fatigueLabel: string; license: 'JFL' | 'COM' | 'EXT'; injury?: Injury | null;
+  posFit?: Record<number, { value: number; label: string }> | null;
   teamId: string | null; teamShort: string | null;
   salary: number | null; years: number | null; gp: number; min: number; pts: number; reb: number; ast: number; pir: number;
   attrs: Record<string, Shown>; asking?: number;
@@ -103,6 +104,7 @@ export interface PlayerRow {
 export interface PlayerDetail extends PlayerRow {
   positionLong: string; potential: string; marketSalary: number | null; askingSalary: number | null;
   seasonChange: number | null; clause: number | null;
+  positions: { position: number; name: string; value: number; label: string; natural: boolean }[] | null;
   transfer: { clause: number; value: number | null; onLoan: boolean } | null; scouting: { kind: 'player' | 'club'; daysLeft: number } | null;
   country: string | null; dorsal: number | null; recentPir: number[];
   history: { season: number; teamShort: string; gp: number; pts: number; reb: number; ast: number; pir: number }[];

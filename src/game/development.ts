@@ -79,13 +79,18 @@ export function developAll(w: World, months: number): void {
   if (months <= 0) return;
   const rng = makeRng(w);
   const changes: { p: PlayerRecord; d: number }[] = [];
-  const ctxs = new Map<string | null, DevContext>();
-  const ctxOf = (id: string | null) => { if (!ctxs.has(id)) ctxs.set(id, devContext(w, id)); return ctxs.get(id)!; };
+  const ctxs = new Map<string, DevContext>();
+  const ctxOf = (p: PlayerRecord) => {
+    const key = `${p.teamId}|${p.plan?.focus ?? ''}|${p.plan?.load ?? ''}`;
+    if (!ctxs.has(key)) ctxs.set(key, devContext(w, p.teamId, p.plan));
+    return ctxs.get(key)!;
+  };
   for (const p of Object.values(w.players)) {
     // Minutos por partido de la temporada (más de 20 = rol importante); la cantera juega en el filial
     const share = p.youth ? 0.55 : p.stats.gp ? clamp(p.stats.min / p.stats.gp / 22, 0, 1) : 0.3;
     let d = 0;
-    for (let i = 0; i < months; i++) d += developMonth(p, rng, share, ctxOf(p.teamId));
+    p.attrsSeasonStart ??= { ...p.attrs };
+    for (let i = 0; i < months; i++) d += developMonth(p, rng, share, ctxOf(p));
     p.ovrSeasonStart ??= overall(p) - d;
     if (p.teamId === w.userClubId && !p.youth) changes.push({ p, d });
   }
