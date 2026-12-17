@@ -1,3 +1,4 @@
+import './Team.css';
 import { useEffect, useState } from 'react';
 import { api, LICENSE, type PlayerRow, type Tactic } from '../api';
 import { useGame } from '../App';
@@ -129,13 +130,28 @@ export function TacticPage() {
       <div className="tactic-grid">
         <section className="panel">
           <h2>Quinteto inicial</h2>
+          <div className="half-court" role="group" aria-label="Distribución del quinteto">
+            <svg viewBox="0 0 300 170" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M101 0v116h98V0M101 116a49 49 0 0 0 98 0M18 0v59a135 135 0 0 0 264 0V0M132 24h36" />
+              <circle cx="150" cy="31" r="6" />
+            </svg>
+            {SLOT.map((label, i) => {
+              const player = byId(starters[i]);
+              return (
+                <button key={label} aria-label={'Elegir ' + label + ': ' + (player?.name ?? 'Vacante')}
+                  onClick={() => document.getElementById('slot-' + i)?.focus()}>
+                  <b>{label}</b><span>{player?.name ?? 'Vacante'}</span>
+                </button>
+              );
+            })}
+          </div>
           <ul className="lineup">
             {SLOT.map((label, i) => {
               const p = byId(starters[i]);
               return (
                 <li key={label}>
                   <span className="slot">{label}</span>
-                  <select value={starters[i] ?? ''} onChange={e => {
+                  <select id={'slot-' + i} aria-label={label} value={starters[i] ?? ''} onChange={e => {
                     const next = [...starters];
                     const swapIdx = next.indexOf(e.target.value);
                     if (swapIdx >= 0) next[swapIdx] = next[i];

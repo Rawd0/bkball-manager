@@ -1,3 +1,4 @@
+import './Team.css';
 import { money, type ClubSummary, type PlayerRow, type TeamStatus } from '../api';
 import { useGame } from '../App';
 import { Loading, PlayerTable, TeamStatusPanel, useLoad } from './shared';
@@ -13,13 +14,18 @@ export function Squad() {
   data.players.forEach(p => counts[p.nationality]++);
   return (
     <div>
-      <div className="page-head">
+      <div className="page-head roster-head">
         <h1>Plantilla</h1>
         <p className="muted">
           {data.players.length} jugadores. Masa salarial {money(c.payroll)} de {money(c.salaryBudget)}.
           {' '}Nacionales {counts.ESP}, comunitarios {counts.UE}, extracomunitarios {counts.EXT}.
           {' '}Los titulares aparecen resaltados; cámbialos en Táctica.
         </p>
+      </div>
+      <div className="roster-links">
+        <a href="#/tactica">Elegir quinteto</a>
+        <a href="#/entrenamiento">Ajustar entrenamiento</a>
+        <strong>{data.players.filter(p => p.injury).length} de baja</strong>
       </div>
       <TeamStatusPanel status={data.status} />
       <PlayerTable players={data.players} starters={data.starters} />
