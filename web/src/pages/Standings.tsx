@@ -1,3 +1,4 @@
+import './Competition.css';
 import { useGame } from '../App';
 import { Loading, useLoad } from './shared';
 
@@ -16,9 +17,18 @@ export function Standings() {
   const { data: leaders } = useLoad<Record<'pts' | 'reb' | 'ast' | 'pir', Leader[]>>(`/api/saves/${saveId}/leaders`, [state.date]);
   if (!data) return <Loading error={error} />;
   const n = data.table.length;
+  const place = data.table.findIndex(r => r.clubId === data.userClubId);
+  const us = data.table[place];
   return (
     <div>
       <div className="page-head"><h1>Clasificación</h1></div>
+      {us && (
+        <div className="fixture-banner">
+          <h2>{place + 1}.º {us.name}</h2>
+          <strong>{us.w} victorias y {us.l} derrotas</strong>
+          <span>Últimos cinco en liga: {us.last5 || 'Sin partidos'}</span>
+        </div>
+      )}
       <div className="standings-grid">
         <section className="panel">
           <div className="scroll">
