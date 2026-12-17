@@ -1,0 +1,34 @@
+.replay { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(330px, 1fr); gap: 20px; }
+.replay h2 { margin: 0; }
+.replay .row-between { gap: 6px; align-items: center; margin-bottom: 10px; }
+.replay .muted { font-size: 13px; }
+.replay-board, .replay-board span, .replay-track, .replay-buttons { display: flex; align-items: center; gap: 8px; }
+.replay-board { background: var(--board); color: white; justify-content: space-around; border-radius: 6px 6px 0 0; padding: 6px; font: 600 18px var(--cond); font-variant-numeric: tabular-nums; }
+.replay-board b { color: var(--amber); font-size: 26px; }
+.replay-board i { width: 13px; height: 13px; border: 1px solid white; background: var(--club); border-radius: 50%; }
+.replay-board span + span { order: 2; flex-direction: row-reverse; }
+.replay-board span + span i { border-radius: 2px; }
+.court { display: block; width: 100%; background: var(--board-2); border-radius: 0 0 6px 6px; }
+.replay-caption { margin: 10px 0 0; min-height: 3em; font-weight: 600; }
+.replay-track { color: var(--ink-2); font-size: 14px; font-variant-numeric: tabular-nums; }
+.replay-track input { flex: 1; min-width: 0; height: 32px; accent-color: var(--board); }
+.replay button { cursor: pointer; }
+.replay button:disabled { opacity: .55; cursor: default; }
+.replay-buttons button { flex: 1; padding: 9px 3px; border: 1px solid var(--line); background: white; border-radius: 5px; font-weight: 600; }
+.replay-buttons button:nth-child(2) { flex: 1.3; background: var(--board); color: white; }
+.replay .pbp { display: flex; flex-direction: column; min-width: 0; }
+.replay .pbp ol { margin: 0; flex: 1 1 0; max-height: none; height: 0; min-height: 0; }
+.replay .pbp li { display: block; padding: 0; }
+.replay li button { width: 100%; display: grid; grid-template-columns: 66px 54px 1fr; text-align: left; padding: 10px 6px 10px 10px; background: white; border: 0; box-shadow: inset 3px 0 var(--club); }
+.replay li button:hover { background: var(--bg); }
+.replay li [aria-current=true] { background: #fff1d6; font-weight: 600; }
+.replay button:focus-visible { outline: 2px solid #2362af; outline-offset: -3px; }
+@media (max-width: 1000px) {
+  .replay { grid-template-columns: minmax(0, 1fr); }
+  .replay .pbp ol { flex: none; height: auto; max-height: 340px; }
+}
+@media (max-width: 500px) {
+  .replay.panel { padding: 12px; }
+  .replay-buttons { gap: 4px; font-size: 14px; }
+  .replay .tabs button { padding: 8px; }
+}

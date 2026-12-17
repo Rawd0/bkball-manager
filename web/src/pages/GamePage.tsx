@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Replay } from './Replay';
 import { clubVars, longDate } from '../api';
 import { useGame } from '../App';
 import { Loading, useLoad } from './shared';
@@ -8,9 +8,7 @@ interface Line {
   oreb: number; dreb: number; ast: number; stl: number; blk: number; tov: number; pf: number; plusMinus: number; pir: number; started: boolean;
 }
 interface Side { pts: number; quarters: number[]; possessions: number; players: Line[]; club: { id: string; name: string; short: string; color: string } }
-interface Game { id: string; date: string; home: Side; away: Side; periods: number; events: { period: number; clock: number; teamId: string; text: string; score: [number, number] }[] }
-
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+export interface Game { id: string; date: string; home: Side; away: Side; periods: number; events: { period: number; clock: number; teamId: string; text: string; score: [number, number] }[] }
 
 function Box({ side }: { side: Side }) {
   const players = [...side.players].filter(l => l.min > 0).sort((a, b) => Number(b.started) - Number(a.started) || b.min - a.min);
@@ -51,10 +49,8 @@ function Box({ side }: { side: Side }) {
 export function GamePage({ id }: { id: string }) {
   const { saveId } = useGame();
   const { data: g, error } = useLoad<Game>(`/api/saves/${saveId}/games/${id}`);
-  const [filter, setFilter] = useState<'all' | 'score'>('all');
   if (!g) return <Loading error={error} />;
   const periods = g.home.quarters.map((_, i) => (i < 4 ? `${i + 1}º` : `PR${i - 3}`));
-  const events = filter === 'all' ? g.events : g.events.filter(e => /anota|tiros libres/.test(e.text));
   return (
     <div className="game">
       <div className="scoreboard">
@@ -70,28 +66,9 @@ export function GamePage({ id }: { id: string }) {
         </table>
         <p className="sb-date">{longDate(g.date)}. {g.home.possessions} posesiones por equipo.</p>
       </div>
+      {g.events.length > 0 && <Replay key={saveId + ':' + id} game={g} />}
       <Box side={g.home} />
       <Box side={g.away} />
-      {g.events.length > 0 && (
-        <section className="panel pbp">
-          <div className="row-between">
-            <h2>Jugada a jugada</h2>
-            <div className="tabs">
-              <button className={filter === 'all' ? 'on' : ''} onClick={() => setFilter('all')}>Todo</button>
-              <button className={filter === 'score' ? 'on' : ''} onClick={() => setFilter('score')}>Solo canastas</button>
-            </div>
-          </div>
-          <ol>
-            {events.map((e, i) => (
-              <li key={i} className={e.teamId === g.home.club.id ? 'h' : 'a'}>
-                <span className="pbp-t">{e.period <= 4 ? `${e.period}C` : `PR${e.period - 4}`} {clock(e.clock)}</span>
-                <span className="pbp-s">{e.score[0]}-{e.score[1]}</span>
-                <span>{e.text}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
     </div>
   );
 }
