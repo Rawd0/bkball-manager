@@ -1,5 +1,5 @@
 // Modelo de una partida de BKBALL MANAGER. Todo es JSON serializable.
-import type { Player, Tactic } from '../engine/types.js';
+import type { Player, Tactic, Team } from '../engine/types.js';
 
 export type Nationality = 'ESP' | 'UE' | 'EXT'; // español, comunitario, extracomunitario
 
@@ -142,6 +142,24 @@ export interface Competition {
   eliminated: Record<string, string>; // club → ronda en la que cayó
 }
 
+/** Decisión tomada durante un partido en directo, en el momento (tick) en que se tomó */
+export type LiveAction =
+  | { at: number; type: 'sub'; side: 0 | 1; outId: string; inId: string }
+  | { at: number; type: 'timeout'; side: 0 | 1 }
+  | { at: number; type: 'tactic'; side: 0 | 1; tactic: Tactic }
+  | { at: number; type: 'auto'; side: 0 | 1; on: boolean };
+
+/** Partido en directo: se guarda la semilla, los equipos y las decisiones, y se reconstruye cuando hace falta */
+export interface LiveState {
+  fixtureId: string;
+  seed: number;
+  home: Team;
+  away: Team;
+  userSide: 0 | 1;
+  ticks: number;
+  actions: LiveAction[];
+}
+
 export interface NewsItem {
   id: string;
   date: string;
@@ -199,6 +217,12 @@ export interface World {
   finances: Record<string, FinanceEntry[]>; // solo se guarda el detalle del club del jugador
   games: Record<string, StoredGame>;
   champions: { season: number; clubId: string; name: string }[];
+  /** Partido del jugador que se está jugando en directo */
+  live?: LiveState;
+  /** Último día para el que ya se aplicaron recuperación y pagos */
+  preparedDay?: string;
+  /** Jugar en directo los partidos del jugador ('all') o simularlos ('off') */
+  liveMode?: 'all' | 'off';
   /** Clasificación final de la liga regular de la temporada anterior (ids), para repartir plazas europeas */
   lastTable?: string[];
   /** Copa del Rey y competiciones europeas de la temporada en curso */

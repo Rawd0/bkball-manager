@@ -17,6 +17,9 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
 - **Doble calendario**: el cansancio acumulado limita el estado físico de quien juega mucho y seguido; rotación automática opcional.
 - **Cupos**: mínimo de 4 jugadores de formación por convocatoria y máximo de 2 extracomunitarios.
 - Motor de partido posesión a posesión, calibrado con medias de la ACB, con estadísticas completas y jugada a jugada.
+- **Partidos en directo**: los partidos de tu equipo se juegan en directo, con pista 2D y jugada a jugada a la velocidad
+  que elijas. Puedes parar para hacer cambios, pedir tiempos muertos (2 en la primera parte, 3 en la segunda, 1 por prórroga)
+  o cambiar la táctica, y el asistente avisa de cansancio, faltas y parciales del rival. Siempre se puede simular el resto.
 - **Dinámicas que afectan al rendimiento**: estado físico entre partidos, forma (rachas), moral, relación con el
   entrenador, química entre jugadores (minutos juntos), ambiente del vestuario y dominio del sistema de juego.
 - **Prensa**: noticias sobre el equipo, los jugadores y la liga, en su propia sección.

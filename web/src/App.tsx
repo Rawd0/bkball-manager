@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { api, clubVars, longDate, money, PHASE, type ClubSummary, type DatabaseInfo, type State } from './api';
 import { Calendar } from './pages/Calendar';
 import { Competitions } from './pages/Competitions';
+import { Live } from './pages/Live';
 import { ClubView } from './pages/ClubView';
 import { Finances } from './pages/Finances';
 import { GamePage } from './pages/GamePage';
@@ -97,10 +98,12 @@ function Shell({ onExit }: { onExit: () => void }) {
   const club = state.club!;
 
   const cont = async () => {
+    if (state.live) { go('directo'); return; }
     setBusy(true);
     try {
-      const r = await api.post<{ message: string; userGameId?: string; phase: string; state: State }>(`/api/saves/${saveId}/continue`);
+      const r = await api.post<{ message: string; userGameId?: string; phase: string; state: State; live?: boolean }>(`/api/saves/${saveId}/continue`);
       await refresh();
+      if (r.live) { go('directo'); return; }
       const last = r.state.lastFixture;
       if (r.userGameId && last?.result) {
         const us = last.home.id === club.id;
@@ -124,6 +127,7 @@ function Shell({ onExit }: { onExit: () => void }) {
     case 'calendario': content = <Calendar />; break;
     case 'clasificacion': content = <Standings />; break;
     case 'competiciones': content = <Competitions id={route[1]} />; break;
+    case 'directo': content = <Live key={state.date} />; break;
     case 'partido': content = <GamePage id={route[1]} />; break;
     case 'mercado': content = <Market />; break;
     case 'prensa': content = <Press />; break;
@@ -152,7 +156,7 @@ function Shell({ onExit }: { onExit: () => void }) {
           <span className="board-k">Puesto</span>
           <span className="board-v">{club.position}º</span>
         </div>
-        <button className="continue" onClick={cont} disabled={busy}>{busy ? 'Jugando…' : 'Continuar'}</button>
+        <button className="continue" onClick={cont} disabled={busy}>{busy ? 'Jugando…' : state.live ? 'Al partido' : 'Continuar'}</button>
       </header>
       <nav className={'side' + (menu ? ' open' : '')} onClick={() => setMenu(false)}>
         <div className="crest">
@@ -162,6 +166,7 @@ function Shell({ onExit }: { onExit: () => void }) {
             <span>{state.managerName}, temporada {state.season}-{String((state.season + 1) % 100).padStart(2, '0')}</span>
           </div>
         </div>
+        {state.live && <a href="#/directo" className={'live-link' + (page === 'directo' ? ' on' : '')}>Partido en directo<em>●</em></a>}
         {NAV.map(([k, label]) => (
           <a key={k} href={'#/' + k} className={page === k || (page === '' && k === 'inicio') ? 'on' : ''}>
             {label}{k === 'inicio' && state.unread > 0 && <em>{state.unread}</em>}

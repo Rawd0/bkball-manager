@@ -1,0 +1,137 @@
+// Partido en directo del equipo del jugador.
+// No se guarda el estado interno del motor: se guardan la semilla, los equipos y las decisiones (con el momento en
+// que se tomaron) y el partido se reconstruye jugando de nuevo desde el principio, que es determinista y muy rápido.
+import { createMatch, overall, pir, type Match, type Side } from '../engine/engine.js';
+import type { Tactic } from '../engine/types.js';
+import { COMP_INFO, clubInfo } from './competitions.js';
+import type { LiveAction, LiveState, World } from './model.js';
+import { compOf, fixtureTeams, nextDay, prepareDay } from './season.js';
+import { makeRng } from './world.js';
+
+export function rebuildLive(live: LiveState): Match {
+  const ai: Side[] = [live.userSide === 0 ? 1 : 0];
+  const m = createMatch(live.home, live.away, live.seed, { events: true, aiTimeouts: ai });
+  const apply = (a: LiveAction) => {
+    try {
+      if (a.type === 'sub') m.substitute(a.side, a.outId, a.inId);
+      else if (a.type === 'timeout') m.timeout(a.side);
+      else if (a.type === 'tactic') m.setTactic(a.side, a.tactic);
+      else m.setAutoSubs(a.side, a.on);
+    } catch { /* una decisión que ya no es válida se ignora */ }
+  };
+  let i = 0;
+  const actions = [...live.actions].sort((a, b) => a.at - b.at);
+  while (m.ticks < live.ticks || i < actions.length) {
+    while (i < actions.length && actions[i].at <= m.ticks) apply(actions[i++]);
+    if (m.ticks >= live.ticks) break;
+    if (!m.tick()) break;
+  }
+  return m;
+}
+
+/** Si el siguiente día hay partido del jugador, lo prepara en directo. Devuelve true si hay directo. */
+export function startLiveIfNeeded(w: World, weeklyHook: (w: World) => void): boolean {
+  if (w.live) return true;
+  if (!w.userClubId || w.liveMode === 'off') return false;
+  const next = nextDay(w);
+  const f = next?.today.find(x => x.homeId === w.userClubId || x.awayId === w.userClubId);
+  if (!next || !f) return false;
+  prepareDay(w, next.day, weeklyHook);
+  const { home, away } = fixtureTeams(w, f);
+  const userSide: Side = f.homeId === w.userClubId ? 0 : 1;
+  const seed = Math.floor(makeRng(w).next() * 2 ** 31);
+  w.live = { fixtureId: f.id, seed, home, away, userSide, ticks: 0, actions: [] };
+  // Cambios automáticos del asistente activados por defecto
+  return true;
+}
+
+function requireLive(w: World): LiveState {
+  if (!w.live) throw new Error('No hay ningún partido en directo.');
+  return w.live;
+}
+
+/** Avanza el directo: un número de posesiones, hasta el final del periodo o hasta el final */
+export function liveStep(w: World, mode: number | 'period' | 'end'): Match {
+  const live = requireLive(w);
+  const m = rebuildLive(live);
+  if (mode === 'end') m.runToEnd();
+  else if (mode === 'period') {
+    const p = m.period;
+    while (m.tick() && m.period === p && m.clock > 0);
+  } else {
+    for (let i = 0; i < Math.max(1, Math.min(40, mode)); i++) if (!m.tick()) break;
+  }
+  live.ticks = m.ticks;
+  return m;
+}
+
+/** Decisión del entrenador del jugador */
+export function liveAction(w: World, a: { type: 'sub'; outId: string; inId: string } | { type: 'timeout' } | { type: 'tactic'; tactic: Tactic } | { type: 'auto'; on: boolean }): Match {
+  const live = requireLive(w);
+  const m = rebuildLive(live);
+  const side = live.userSide;
+  if (a.type === 'sub') m.substitute(side, a.outId, a.inId);
+  else if (a.type === 'timeout') m.timeout(side);
+  else if (a.type === 'tactic') m.setTactic(side, a.tactic);
+  else m.setAutoSubs(side, a.on);
+  live.actions.push({ ...a, at: m.ticks, side } as LiveAction);
+  return m;
+}
+
+const POS = ['', 'B', 'E', 'A', 'AP', 'P'];
+
+/** Avisos del asistente para el equipo del jugador */
+function advice(m: Match, side: Side): string[] {
+  const out: string[] = [];
+  const mine = m.players(side);
+  const team = side === 0 ? 'home' : 'away';
+  void team;
+  for (const p of mine.filter(x => x.onCourt)) {
+    if (p.energy < 0.62) out.push(`${p.line.name} está muy cansado (${Math.round(p.energy * 100)} %).`);
+    if (p.fouls >= 4) out.push(`${p.line.name} tiene ${p.fouls} faltas: una más y queda eliminado.`);
+    else if (m.period <= 3 && p.fouls >= m.period + 1) out.push(`${p.line.name} está cargado de faltas (${p.fouls}).`);
+  }
+  const run = m.run();
+  if (run && run.side !== side && run.pts >= 7 && m.timeoutsLeft(side) > 0) out.push(`El rival lleva un parcial de ${run.pts}-0. Un tiempo muerto puede cortarlo.`);
+  if (m.teamFouls(side) >= 4 && m.clock > 120) out.push(`Llevas ${m.teamFouls(side)} faltas de equipo en el periodo: cada falta más son tiros libres.`);
+  return out;
+}
+
+/** Lo que ve la interfaz del directo */
+export function liveView(w: World, m?: Match) {
+  const live = requireLive(w);
+  m ??= rebuildLive(live);
+  const f = w.fixtures.find(x => x.id === live.fixtureId)!;
+  const side = (s: Side) => {
+    const team = s === 0 ? live.home : live.away;
+    const info = clubInfo(w, team.id);
+    const byId = new Map(team.players.map(p => [p.id, p]));
+    return {
+      id: team.id, name: info.name, short: info.short, color: info.color, foreign: info.foreign,
+      pts: m!.score()[s], quarters: m!.quarters(s), teamFouls: m!.teamFouls(s), timeoutsLeft: m!.timeoutsLeft(s),
+      players: m!.players(s).map(p => {
+        const pl = byId.get(p.id)!;
+        return {
+          id: p.id, name: pl.name, pos: POS[pl.position], position: pl.position, onCourt: p.onCourt,
+          energy: Math.round(p.energy * 100), fouls: p.fouls, starter: team.starters.includes(p.id),
+          min: Math.round(p.line.seconds / 60), pts: p.line.pts, reb: p.line.oreb + p.line.dreb, ast: p.line.ast, pir: pir(p.line),
+          rating: Math.max(1, Math.min(20, Math.round(overall(pl) / 5))),
+        };
+      }),
+    };
+  };
+  const comp = compOf(f);
+  return {
+    fixtureId: f.id,
+    comp, compName: comp === 'liga' ? 'Liga Endesa' : COMP_INFO[comp].name, label: f.label ?? (comp === 'liga' ? `Jornada ${f.round}` : null),
+    neutral: !!f.neutral, date: f.date,
+    userSide: live.userSide,
+    period: m.period, clock: m.clock, done: m.done, between: !m.done && m.clock === 0,
+    home: side(0), away: side(1),
+    tactic: m.tactic(live.userSide), autoSubs: m.autoSubs(live.userSide),
+    run: m.run(),
+    advice: m.done ? [] : advice(m, live.userSide),
+    events: m.events.slice(-60).reverse(),
+    allEvents: m.events.length,
+  };
+}

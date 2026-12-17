@@ -8,6 +8,7 @@ import { afterGame, matchTeamWithState, recover } from './dynamics.js';
 import { pressAfterDay, pressCompetition } from './press.js';
 import { COMP_INFO, clubInfo, compGameMoney, competitionsAfterDay, copaThursday, isForeign, quickResult } from './competitions.js';
 import { addFinance, addNews, makeRng, nextId, roster } from './world.js';
+import { rebuildLive } from './live.js';
 
 // ---------- Fechas ----------
 export const addDays = (iso: string, days: number) => {
@@ -125,6 +126,32 @@ function foreignTeam(w: World, id: string): Team {
 
 export const compOf = (f: Fixture): CompId => f.comp ?? 'liga';
 
+/** Equipos listos para el motor (con cupos en liga y Copa) */
+export function fixtureTeams(w: World, f: Fixture): { home: Team; away: Team } {
+  const comp = compOf(f);
+  const quotas = comp === 'liga' || comp === 'copa';
+  const home = isForeign(f.homeId) ? foreignTeam(w, f.homeId) : matchTeamWithState(w, f.homeId, quotas);
+  const away = isForeign(f.awayId) ? foreignTeam(w, f.awayId) : matchTeamWithState(w, f.awayId, quotas);
+  return { home, away };
+}
+
+/** Siguiente día con partidos y lo que se juega ese día */
+export function nextDay(w: World): { day: string; today: Fixture[] } | null {
+  const pending = w.fixtures.filter(f => !f.result).sort((a, b) => a.date.localeCompare(b.date));
+  if (!pending.length) return null;
+  const day = pending[0].date;
+  return { day, today: pending.filter(f => f.date === day) };
+}
+
+/** Recuperación, fecha y pagos de la jornada (una sola vez por día) */
+export function prepareDay(w: World, day: string, weeklyHook: (w: World) => void): void {
+  if (w.preparedDay === day) return;
+  recover(w, Math.round((Date.parse(day) - Date.parse(w.date)) / 864e5));
+  w.date = day;
+  weeklyHook(w);
+  w.preparedDay = day;
+}
+
 export function playFixture(w: World, f: Fixture): GameResult | null {
   const comp = compOf(f);
   const isUser = f.homeId === w.userClubId || f.awayId === w.userClubId;
@@ -134,12 +161,17 @@ export function playFixture(w: World, f: Fixture): GameResult | null {
     f.result = { home: r.home, away: r.away, gameId: '', ot: r.ot };
     return null;
   }
-  const quotas = comp === 'liga' || comp === 'copa';
-  const home = isForeign(f.homeId) ? foreignTeam(w, f.homeId) : matchTeamWithState(w, f.homeId, quotas);
-  const away = isForeign(f.awayId) ? foreignTeam(w, f.awayId) : matchTeamWithState(w, f.awayId, quotas);
-  const rng = makeRng(w);
-  const seed = Math.floor(rng.next() * 2 ** 31);
-  const game = simulateGame(home, away, seed, { events: isUser });
+  let game: GameResult;
+  if (w.live && w.live.fixtureId === f.id) {
+    // Partido jugado en directo: se reconstruye con sus decisiones y se termina si quedaba algo
+    game = rebuildLive(w.live).runToEnd();
+    delete w.live;
+  } else {
+    const { home, away } = fixtureTeams(w, f);
+    const rng = makeRng(w);
+    const seed = Math.floor(rng.next() * 2 ** 31);
+    game = simulateGame(home, away, seed, { events: isUser });
+  }
   const gameId = nextId(w, 'g');
   f.result = { home: game.home.pts, away: game.away.pts, gameId, ot: game.periods > 4 };
   const { events, ...rest } = game;
@@ -254,13 +286,10 @@ export interface AdvanceResult {
 
 /** Juega la siguiente jornada (o el siguiente día de playoffs). */
 export function playNextDay(w: World, weeklyHook: (w: World) => void): AdvanceResult {
-  const pending = w.fixtures.filter(f => !f.result).sort((a, b) => a.date.localeCompare(b.date));
-  if (!pending.length) return { played: [], phase: w.phase };
-  const day = pending[0].date;
-  const today = pending.filter(f => f.date === day);
-  recover(w, Math.round((Date.parse(day) - Date.parse(w.date)) / 864e5));
-  w.date = day;
-  weeklyHook(w);
+  const next = nextDay(w);
+  if (!next) return { played: [], phase: w.phase };
+  const { day, today } = next;
+  prepareDay(w, day, weeklyHook);
   const res: AdvanceResult = { played: [], phase: w.phase };
   const played: Parameters<typeof pressAfterDay>[1] = [];
   const compPlayed: { f: Fixture; game: GameResult | null }[] = [];

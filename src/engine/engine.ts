@@ -48,6 +48,13 @@ interface TState {
   onCourt: string[];
   teamFouls: number;
   line: TeamLine;
+  /** Posesiones de ataque con el plus de concentración de un tiempo muerto */
+  focus: number;
+  autoSubs: boolean;
+  /** Jugadores que el entrenador ha metido a mano: no se cambian por cansancio hasta este tick */
+  protect: Map<string, number>;
+  timeoutsUsed: { h1: number; h2: number; ot: Record<number, number> };
+  lastTimeoutTick: number;
 }
 
 const shotAttr = (p: Player, t: ShotType) =>
@@ -87,7 +94,8 @@ function initTeam(team: Team): TState {
     players.set(p.id, { p, energy, fouls: 0, line: newLine(p, team.starters.includes(p.id)) });
   }
   return {
-    team, players, onCourt: [...team.starters], teamFouls: 0,
+    team, players, onCourt: [...team.starters], teamFouls: 0, focus: 0, autoSubs: true, protect: new Map(),
+    timeoutsUsed: { h1: 0, h2: 0, ot: {} }, lastTimeoutTick: -100,
     line: { teamId: team.id, name: team.name, pts: 0, possessions: 0, quarters: [], players: [], pairSeconds: {} },
   };
 }
@@ -98,7 +106,7 @@ function initTeam(team: Team): TState {
  */
 function cohesion(t: TState): number {
   const m = t.team.mods;
-  if (!m) return PARAMS.cohesionNeutral;
+  if (!m) return PARAMS.cohesionNeutral + (t.focus > 0 ? 0.08 : 0);
   const fam = m.familiarity ?? 0.5;
   const room = m.lockerRoom ?? 0.5;
   let chem = PARAMS.cohesionNeutral;
@@ -109,15 +117,53 @@ function cohesion(t: TState): number {
     }
     chem = n ? sum / n : 0.5;
   }
-  return 0.45 * fam + 0.35 * chem + 0.2 * room;
+  return 0.45 * fam + 0.35 * chem + 0.2 * room + (t.focus > 0 ? 0.08 : 0);
 }
 
 export interface SimOptions {
   /** Guardar el play-by-play (desactivar en calibración para ir más rápido) */
   events?: boolean;
+  /** Equipos (0 local, 1 visitante) que piden tiempos muertos solos cuando el rival hace un parcial (partido en directo) */
+  aiTimeouts?: (0 | 1)[];
+}
+
+export type Side = 0 | 1;
+
+/** Estado visible de un jugador durante el partido */
+export interface LivePlayer { id: string; energy: number; fouls: number; onCourt: boolean; line: PlayerLine; protectedTicks: number }
+
+/** Partido que avanza posesión a posesión y admite decisiones de los entrenadores */
+export interface Match {
+  /** Juega la siguiente posesión (o el cambio de periodo). Devuelve false si el partido ya ha terminado. */
+  tick(): boolean;
+  runToEnd(): GameResult;
+  readonly done: boolean;
+  readonly ticks: number;
+  readonly period: number;
+  readonly clock: number;
+  readonly events: GameEvent[];
+  score(): [number, number];
+  quarters(side: Side): number[];
+  teamFouls(side: Side): number;
+  timeoutsLeft(side: Side): number;
+  /** Parcial en curso: equipo que lo hace y puntos seguidos */
+  run(): { side: Side; pts: number } | null;
+  players(side: Side): LivePlayer[];
+  tactic(side: Side): Team['tactic'];
+  autoSubs(side: Side): boolean;
+  /** Decisiones del entrenador (lanzan un error con el motivo si no se pueden aplicar) */
+  substitute(side: Side, outId: string, inId: string): void;
+  timeout(side: Side): void;
+  setTactic(side: Side, tactic: Team['tactic']): void;
+  setAutoSubs(side: Side, on: boolean): void;
+  result(): GameResult;
 }
 
 export function simulateGame(home: Team, away: Team, seed: number, opts: SimOptions = {}): GameResult {
+  return createMatch(home, away, seed, opts).runToEnd();
+}
+
+export function createMatch(home: Team, away: Team, seed: number, opts: SimOptions = {}): Match {
   const rng = new Rng(seed);
   const teams: [TState, TState] = [initTeam(home), initTeam(away)];
   const events: GameEvent[] = [];
@@ -157,7 +203,11 @@ export function simulateGame(home: Team, away: Team, seed: number, opts: SimOpti
   };
 
   // ----- Puntos y +/- -----
+  let runSide: Side | null = null, runPts = 0;
   const addPoints = (t: TState, shooter: PState, pts: number) => {
+    const side: Side = t === teams[0] ? 0 : 1;
+    if (runSide !== side) { runSide = side; runPts = 0; }
+    runPts += pts;
     shooter.line.pts += pts;
     t.line.pts += pts;
     for (const st of court(t)) st.line.plusMinus += pts;
@@ -172,11 +222,13 @@ export function simulateGame(home: Team, away: Team, seed: number, opts: SimOpti
     for (let i = 0; i < t.onCourt.length; i++) {
       const cur = ps(t, t.onCourt[i]);
       const mustLeave = !available(t, cur);
-      const shouldLeave = mustLeave || cur.energy < PARAMS.subOutEnergy || foulTrouble(cur);
+      if (!t.autoSubs && !mustLeave) continue;
+      const guarded = (t.protect.get(cur.p.id) ?? -1) > ticks && cur.energy > 0.45;
+      const shouldLeave = mustLeave || (!guarded && (cur.energy < PARAMS.subOutEnergy || foulTrouble(cur)));
       // Los titulares descansados vuelven a por los suplentes
       const benchStarters = [...t.players.values()].filter(s =>
         !t.onCourt.includes(s.p.id) && s.line.started && available(t, s) && !foulTrouble(s) && s.energy > 0.93);
-      if (!shouldLeave && !cur.line.started) {
+      if (!shouldLeave && !cur.line.started && !guarded) {
         const back = benchStarters.find(s => Math.abs(s.p.position - cur.p.position) <= 1);
         if (back) { swap(t, i, back, cur); continue; }
       }
@@ -410,52 +462,135 @@ export function simulateGame(home: Team, away: Team, seed: number, opts: SimOpti
     return 'defReb';
   };
 
-  // ----- Bucle principal -----
+  // ----- Bucle principal (máquina de estados: una posesión por tick) -----
   let possessionTeam = rng.chance(0.5) ? 0 : 1;
   const firstPossession = possessionTeam;
   let transitionNext = false;
+  let phase: 'start' | 'play' | 'done' = 'start';
+  let ticks = 0;
+  let startPts = [0, 0];
+  let final: GameResult | null = null;
 
-  const playPeriod = (length: number) => {
-    clock = length;
+  const startPeriod = () => {
+    if (period <= 4) {
+      // Alternancia simplificada del saque inicial de cada cuarto
+      possessionTeam = (period === 1 || period === 4) ? firstPossession : 1 - firstPossession;
+      clock = 600;
+    } else {
+      possessionTeam = rng.chance(0.5) ? 0 : 1;
+      clock = 300;
+    }
     for (const t of teams) t.teamFouls = 0;
-    const startPts = [teams[0].line.pts, teams[1].line.pts];
+    startPts = [teams[0].line.pts, teams[1].line.pts];
     transitionNext = false;
-    while (clock > 0) {
+    phase = 'play';
+  };
+
+  const endPeriod = () => {
+    teams[0].line.quarters.push(teams[0].line.pts - startPts[0]);
+    teams[1].line.quarters.push(teams[1].line.pts - startPts[1]);
+    if (period <= 4) {
+      for (const t of teams) { substitutions(t); }
+      // Descanso entre cuartos
+      for (const t of teams) for (const st of t.players.values()) st.energy = Math.min(1, st.energy + (period === 2 ? 0.25 : 0.06));
+    }
+    if (period < 4) { period++; phase = 'start'; return; }
+    period++;
+    if (teams[0].line.pts === teams[1].line.pts) { phase = 'start'; return; }
+    phase = 'done';
+    for (const t of teams) t.line.players = t.team.players.map(p => ps(t, p.id).line);
+    final = { seed, home: teams[0].line, away: teams[1].line, events, periods: period - 1 };
+  };
+
+  const timeoutsLeft = (side: Side) => {
+    const u = teams[side].timeoutsUsed;
+    if (period <= 2) return 2 - u.h1;
+    if (period <= 4) return 3 - u.h2;
+    return 1 - (u.ot[period] ?? 0);
+  };
+
+  const callTimeout = (side: Side) => {
+    if (phase === 'done') throw new Error('El partido ha terminado.');
+    if (timeoutsLeft(side) <= 0) throw new Error('No quedan tiempos muertos en esta parte.');
+    const t = teams[side];
+    if (period <= 2) t.timeoutsUsed.h1++; else if (period <= 4) t.timeoutsUsed.h2++; else t.timeoutsUsed.ot[period] = (t.timeoutsUsed.ot[period] ?? 0) + 1;
+    for (const st of t.players.values()) st.energy = Math.min(1, st.energy + 0.05);
+    t.focus = 6;
+    t.lastTimeoutTick = ticks;
+    if (runSide !== side) runPts = 0; // corta el parcial del rival
+    log(t, `Tiempo muerto de ${t.team.short}`);
+  };
+
+  const tick = (): boolean => {
+    if (phase === 'done') return false;
+    if (phase === 'start') startPeriod();
+    if (clock > 0) {
       const off = teams[possessionTeam];
       const def = teams[1 - possessionTeam];
       off.line.possessions++;
       const outcome = attack(off, def, transitionNext, null);
-      if (outcome === 'endPeriod') break;
-      // Cambio de posesión
-      const speed = court(def).reduce((s, st) => s + st.p.attrs.speed, 0) / 500;
-      if (outcome === 'steal') transitionNext = rng.chance(PARAMS.transitionAfterSteal * (0.6 + 0.8 * speed));
-      else if (outcome === 'defReb') transitionNext = rng.chance(PARAMS.transitionBase * (0.5 + def.team.tactic.pace) * (0.6 + 0.8 * speed));
-      else transitionNext = false;
-      if (!transitionNext) { substitutions(teams[0]); substitutions(teams[1]); }
-      possessionTeam = 1 - possessionTeam;
+      if (off.focus > 0) off.focus--;
+      if (outcome !== 'endPeriod') {
+        // Cambio de posesión
+        const speed = court(def).reduce((s, st) => s + st.p.attrs.speed, 0) / 500;
+        if (outcome === 'steal') transitionNext = rng.chance(PARAMS.transitionAfterSteal * (0.6 + 0.8 * speed));
+        else if (outcome === 'defReb') transitionNext = rng.chance(PARAMS.transitionBase * (0.5 + def.team.tactic.pace) * (0.6 + 0.8 * speed));
+        else transitionNext = false;
+        if (!transitionNext) { substitutions(teams[0]); substitutions(teams[1]); }
+        possessionTeam = 1 - possessionTeam;
+      } else clock = 0;
     }
-    teams[0].line.quarters.push(teams[0].line.pts - startPts[0]);
-    teams[1].line.quarters.push(teams[1].line.pts - startPts[1]);
+    ticks++;
+    // Tiempos muertos de la IA ante un parcial del rival (solo en directo)
+    if (opts.aiTimeouts && runSide !== null && runPts >= 8 && clock > 0) {
+      const victim = (1 - runSide) as Side;
+      if (opts.aiTimeouts.includes(victim) && timeoutsLeft(victim) > 0 && ticks - teams[victim].lastTimeoutTick > 10) callTimeout(victim);
+    }
+    if (clock <= 0) endPeriod();
+    return (phase as string) !== 'done';
   };
 
-  for (period = 1; period <= 4; period++) {
-    // Alternancia simplificada del saque inicial de cada cuarto
-    possessionTeam = (period === 1 || period === 4) ? firstPossession : 1 - firstPossession;
-    playPeriod(600);
-    for (const t of teams) { substitutions(t); }
-    // Descanso entre cuartos
-    for (const t of teams) for (const st of t.players.values()) st.energy = Math.min(1, st.energy + (period === 2 ? 0.25 : 0.06));
-  }
-  while (teams[0].line.pts === teams[1].line.pts) {
-    possessionTeam = rng.chance(0.5) ? 0 : 1;
-    playPeriod(300);
-    period++;
-  }
-
-  for (const t of teams) {
-    t.line.players = t.team.players.map(p => ps(t, p.id).line);
-  }
-  return { seed, home: teams[0].line, away: teams[1].line, events, periods: period - 1 };
+  const sideOf = (side: Side) => teams[side];
+  return {
+    tick,
+    runToEnd() { while (tick()); return final!; },
+    get done() { return phase === 'done'; },
+    get ticks() { return ticks; },
+    get period() { return Math.min(period, phase === 'done' ? period - 1 : period); },
+    get clock() { return Math.max(0, Math.round(clock)); },
+    events,
+    score,
+    quarters: side => sideOf(side).line.quarters,
+    teamFouls: side => sideOf(side).teamFouls,
+    timeoutsLeft: side => (phase === 'done' ? 0 : timeoutsLeft(side)),
+    run: () => (runSide === null || runPts === 0 ? null : { side: runSide, pts: runPts }),
+    players: side => {
+      const t = sideOf(side);
+      return t.team.players.map(p => {
+        const st = ps(t, p.id);
+        return { id: p.id, energy: st.energy, fouls: st.fouls, onCourt: t.onCourt.includes(p.id), line: st.line, protectedTicks: Math.max(0, (t.protect.get(p.id) ?? 0) - ticks) };
+      });
+    },
+    tactic: side => sideOf(side).team.tactic,
+    autoSubs: side => sideOf(side).autoSubs,
+    substitute(side, outId, inId) {
+      if (phase === 'done') throw new Error('El partido ha terminado.');
+      const t = sideOf(side);
+      const idx = t.onCourt.indexOf(outId);
+      if (idx < 0) throw new Error('Ese jugador no está en pista.');
+      const inP = t.players.get(inId);
+      if (!inP || t.onCourt.includes(inId)) throw new Error('Ese jugador no está en el banquillo.');
+      if (!available(t, inP)) throw new Error(`${inP.p.name} está eliminado por faltas.`);
+      const outP = ps(t, outId);
+      t.onCourt[idx] = inId;
+      t.protect.set(inId, ticks + 12);
+      log(t, `Cambio en ${t.team.short}: entra ${inP.p.name}, sale ${outP.p.name}`);
+    },
+    timeout: callTimeout,
+    setTactic(side, tactic) { const t = sideOf(side); t.team = { ...t.team, tactic }; },
+    setAutoSubs(side, on) { sideOf(side).autoSubs = on; },
+    result() { if (!final) throw new Error('El partido no ha terminado.'); return final; },
+  };
 }
 
 /** Valoración PIR (la de la Euroliga y la ACB) */

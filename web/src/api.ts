@@ -85,6 +85,8 @@ export interface State {
   nextFixture: FixtureView | null; lastFixture: FixtureView | null; unread: number;
   champions: { season: number; clubId: string; name: string }[];
   comps: CompSummary[];
+  live: boolean;
+  liveMode: 'all' | 'off';
 }
 export interface PlayerRow {
   id: string; name: string; pos: string; position: number; age: number; heightCm: number; nationality: string; homegrown: boolean;

@@ -6,7 +6,8 @@ import { chownSync, existsSync, mkdirSync, readFileSync, readdirSync } from 'nod
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Tactic } from '../engine/types.js';
-import { advance, chooseClub, renewContract } from '../game/game.js';
+import { advance, chooseClub, finishLive, renewContract } from '../game/game.js';
+import { liveAction, liveStep, liveView } from '../game/live.js';
 import { makeOffer, releasePlayer } from '../game/market.js';
 import type { World } from '../game/model.js';
 import { standings } from '../game/season.js';
@@ -108,8 +109,56 @@ export function buildServer(dataDir = DATA_DIR) {
 
   app.post<{ Params: { id: string } }>('/api/saves/:id/continue', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
-      const r = advance(w);
+      const r = advance(w, { live: w.liveMode !== 'off' });
       return { ...r, state: stateView(w) };
+    }, true));
+
+  // ---------- Partido en directo ----------
+  app.get<{ Params: { id: string } }>('/api/saves/:id/live', async (req, reply) =>
+    withWorld(req.params.id, reply, w => liveView(w)));
+
+  app.post<{ Params: { id: string }; Body: { mode?: number | 'period' | 'end' } }>('/api/saves/:id/live/step', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      const mode = req.body?.mode;
+      const m = liveStep(w, mode === 'period' || mode === 'end' ? mode : Math.max(1, Math.min(40, Number(mode) || 1)));
+      return liveView(w, m);
+    }, true));
+
+  app.post<{ Params: { id: string }; Body: { type: 'sub' | 'timeout' | 'tactic' | 'auto'; outId?: string; inId?: string; tactic?: Tactic; on?: boolean } }>('/api/saves/:id/live/action', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      const b = req.body ?? ({} as never);
+      let m;
+      if (b.type === 'sub') m = liveAction(w, { type: 'sub', outId: String(b.outId), inId: String(b.inId) });
+      else if (b.type === 'timeout') m = liveAction(w, { type: 'timeout' });
+      else if (b.type === 'auto') m = liveAction(w, { type: 'auto', on: !!b.on });
+      else if (b.type === 'tactic' && b.tactic) {
+        const cur = liveView(w).tactic;
+        const c01 = (v: unknown, d: number) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(1, v)) : d);
+        const t = b.tactic;
+        m = liveAction(w, { type: 'tactic', tactic: {
+          pace: c01(t.pace, cur.pace), offRebFocus: c01(t.offRebFocus, cur.offRebFocus), defPressure: c01(t.defPressure, cur.defPressure),
+          shotBias: typeof t.shotBias === 'number' ? Math.max(-1, Math.min(1, t.shotBias)) : cur.shotBias,
+          plays: Object.fromEntries(Object.entries(cur.plays).map(([k, v]) => {
+            const nv = (t.plays as Record<string, unknown> | undefined)?.[k];
+            return [k, typeof nv === 'number' && isFinite(nv) ? Math.max(0, Math.min(100, nv)) : v];
+          })) as Tactic['plays'],
+        } });
+      } else throw new Error('Decisión no válida.');
+      return liveView(w, m);
+    }, true));
+
+  app.post<{ Params: { id: string } }>('/api/saves/:id/live/finish', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      const fixtureId = w.live?.fixtureId;
+      const r = finishLive(w);
+      const f = w.fixtures.find(x => x.id === fixtureId);
+      return { ...r, gameId: f?.result?.gameId ?? null, state: stateView(w) };
+    }, true));
+
+  app.put<{ Params: { id: string }; Body: { liveMode?: 'all' | 'off' } }>('/api/saves/:id/settings', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      if (req.body?.liveMode === 'all' || req.body?.liveMode === 'off') w.liveMode = req.body.liveMode;
+      return { liveMode: w.liveMode ?? 'all' };
     }, true));
 
   // ---------- Noticias ----------

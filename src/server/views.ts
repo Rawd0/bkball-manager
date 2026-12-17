@@ -139,6 +139,8 @@ export function stateView(w: World) {
     unread: w.news.filter(n => !n.read).length,
     champions: w.champions,
     comps: user ? clubComps(w, user.id).map(c => compSummary(w, c, user.id)) : [],
+    live: !!w.live,
+    liveMode: w.liveMode ?? 'all',
   };
 }
 

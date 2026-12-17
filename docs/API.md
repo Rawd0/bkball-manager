@@ -48,6 +48,28 @@ Escalas que conviene conocer:
 | `POST /release` | `{ playerId }` → `{ ok, message }` |
 | `GET /finances` | `{ club, entries: { date, concept, amount }[], summary: { concept, amount }[] }` |
 
+## Partido en directo
+
+`POST /continue` se detiene antes del siguiente partido del equipo del jugador y responde `live: true`; el estado
+(`GET /state`) lleva `live: true` mientras haya un directo a medias. Los demás partidos de ese día se juegan al terminarlo.
+
+| Método y ruta | Devuelve |
+| --- | --- |
+| `GET /live` | `LiveView` (ver abajo) |
+| `POST /live/step` | Cuerpo `{ mode: número de posesiones (1–40) \| 'period' \| 'end' }`. Devuelve `LiveView` |
+| `POST /live/action` | `{ type: 'sub', outId, inId }`, `{ type: 'timeout' }`, `{ type: 'tactic', tactic }` o `{ type: 'auto', on }`. Devuelve `LiveView` |
+| `POST /live/finish` | Simula lo que quede, guarda el partido y juega el resto del día: `{ phase, message, gameId, state }` |
+| `PUT /settings` | `{ liveMode: 'all' \| 'off' }` para jugar en directo o simular los partidos del jugador |
+
+**LiveView**: `fixtureId, comp, compName, label, neutral, date, userSide (0 local, 1 visitante), period, clock (segundos),
+done, between (entre periodos), home, away, tactic, autoSubs, run { side, pts } | null, advice: string[], events`
+(los 60 últimos, del más reciente al más antiguo). Cada lado: `id, name, short, color, foreign, pts, quarters,
+teamFouls, timeoutsLeft, players[]` con `id, name, pos, position, onCourt, energy (0–100), fouls, starter, min, pts,
+reb, ast, pir, rating (1–20)`.
+
+El directo no guarda el estado del motor: guarda semilla, equipos y decisiones, y se reconstruye en cada petición
+(es determinista). Un mismo partido sin decisiones da el mismo resultado que simularlo de golpe.
+
 ## Objetos principales
 
 **State** (`GET /state`)

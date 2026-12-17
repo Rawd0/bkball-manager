@@ -10,7 +10,7 @@ function time(e: Play) {
   return period + ' ' + Math.floor(e.clock / 60) + ':' + String(e.clock % 60).padStart(2, '0');
 }
 
-function Court({ game, index }: { game: Game; index: number }) {
+export function Court({ game, index }: { game: Game; index: number }) {
   const event = game.events[index];
   const home = event.teamId === game.home.club.id;
   const attack = home ? game.home : game.away;

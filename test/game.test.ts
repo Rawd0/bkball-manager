@@ -55,10 +55,17 @@ describe('API', () => {
     const post = (url: string, payload: object = {}) => app.inject({ method: 'POST', url, payload });
     const { id } = (await post('/api/saves', { managerName: 'Ana', seed: 3 })).json();
     expect((await post(`/api/saves/${id}/club`, { clubId: 'val' })).statusCode).toBe(200);
-    const r = (await post(`/api/saves/${id}/continue`)).json();
+    // Continuar se detiene en el primer partido de Valencia, que se juega en directo
+    let r = (await post(`/api/saves/${id}/continue`)).json();
+    for (let i = 0; i < 10 && !r.live; i++) r = (await post(`/api/saves/${id}/continue`)).json();
+    expect(r.live).toBe(true);
     expect(r.state.phase).toBe('regular');
-    expect(r.userGameId).toBeTruthy();
-    const game = (await app.inject({ url: `/api/saves/${id}/games/${r.userGameId}` })).json();
+    const step = (await post(`/api/saves/${id}/live/step`, { mode: 10 })).json();
+    expect(step.home.pts + step.away.pts).toBeGreaterThan(0);
+    const fin = (await post(`/api/saves/${id}/live/finish`)).json();
+    expect(fin.gameId).toBeTruthy();
+    expect(fin.state.live).toBe(false);
+    const game = (await app.inject({ url: `/api/saves/${id}/games/${fin.gameId}` })).json();
     expect(game.events.length).toBeGreaterThan(100);
     const bad = await app.inject({ method: 'PUT', url: `/api/saves/${id}/tactic`, payload: { starters: ['x'] } });
     expect(bad.statusCode).toBe(400);

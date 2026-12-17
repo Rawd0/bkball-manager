@@ -4,6 +4,7 @@ import { aiMarket } from './market.js';
 import { endSeason, objectiveText, startNewSeason } from './offseason.js';
 import { buildSchedule, champion, compOf, playNextDay } from './season.js';
 import { setupCompetitions } from './competitions.js';
+import { liveStep, startLiveIfNeeded } from './live.js';
 import { addFinance, addNews, autoStarters, fmtMoney, marketSalary, payroll, roster, roundMoney } from './world.js';
 
 export function chooseClub(w: World, clubId: string): void {
@@ -42,35 +43,59 @@ export interface ContinueResult {
   phase: World['phase'];
   message: string;
   userGameId?: string;
+  /** Hay un partido en directo esperando al jugador */
+  live?: boolean;
 }
 
-export function advance(w: World): ContinueResult {
+function playDay(w: World): ContinueResult {
+  const r = playNextDay(w, weekly);
+  if (w.phase === 'playoffs' && champion(w)) {
+    endSeason(w);
+    return { phase: w.phase, message: 'Fin de temporada.', userGameId: r.userGameId };
+  }
+  return { phase: w.phase, message: r.played.length ? `${r.played.length} partidos jugados.` : 'Sin partidos.', userGameId: r.userGameId };
+}
+
+/**
+ * Avanza hasta el siguiente día con partidos. Con `live`, si juega el equipo del jugador, se detiene antes
+ * y deja el partido preparado para jugarlo en directo.
+ */
+export function advance(w: World, opts: { live?: boolean } = {}): ContinueResult {
   if ((w.phase === 'preseason' || w.phase === 'regular') && w.userClubId && roster(w, w.userClubId).length < ROSTER_MIN) {
     throw new Error(`Necesitas al menos ${ROSTER_MIN} jugadores en la plantilla para continuar. Ficha agentes libres.`);
   }
+  const liveNow = () => (opts.live && startLiveIfNeeded(w, weekly)
+    ? { phase: w.phase, message: 'Partido en directo.', live: true } : null);
   switch (w.phase) {
     case 'chooseClub':
       throw new Error('Elige primero un club.');
     case 'preseason': {
       aiMarket(w, 'full');
       w.phase = 'regular';
+      const lv = liveNow();
+      if (lv) return { ...lv, message: 'Arranca la liga regular.' };
       const r = playNextDay(w, weekly);
       return { phase: w.phase, message: 'Arranca la liga regular.', userGameId: r.userGameId };
     }
     case 'regular':
     case 'playoffs': {
-      const r = playNextDay(w, weekly);
-      if (w.phase === 'playoffs' && champion(w)) {
-        endSeason(w);
-        return { phase: w.phase, message: 'Fin de temporada.', userGameId: r.userGameId };
-      }
-      return { phase: w.phase, message: r.played.length ? `${r.played.length} partidos jugados.` : 'Sin partidos.', userGameId: r.userGameId };
+      if (w.live) return { phase: w.phase, message: 'Tienes un partido en directo a medias.', live: true };
+      const lv = liveNow();
+      if (lv) return lv;
+      return playDay(w);
     }
     case 'offseason': {
       const out = startNewSeason(w);
       return { phase: w.phase, message: out.fired ? 'Has sido destituido.' : 'Nueva temporada.' };
     }
   }
+}
+
+/** Termina el partido en directo (simulando lo que falte) y juega el resto de partidos de ese día */
+export function finishLive(w: World): ContinueResult {
+  if (!w.live) throw new Error('No hay ningún partido en directo.');
+  liveStep(w, 'end');
+  return playDay(w);
 }
 
 /** Renovar a un jugador propio: acepta si la oferta llega a lo que pide (algo menos si está contento) */

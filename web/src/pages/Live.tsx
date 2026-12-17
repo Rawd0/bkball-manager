@@ -1,0 +1,296 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api, clubVars, type Tactic } from '../api';
+import { go, useGame } from '../App';
+import type { Game } from './GamePage';
+import { Court } from './Replay';
+import { Crest, Loading } from './shared';
+import './Live.css';
+
+interface LivePlayer {
+  id: string; name: string; pos: string; position: number; onCourt: boolean; energy: number; fouls: number; starter: boolean;
+  min: number; pts: number; reb: number; ast: number; pir: number; rating: number;
+}
+interface LiveSide {
+  id: string; name: string; short: string; color: string; foreign: boolean;
+  pts: number; quarters: number[]; teamFouls: number; timeoutsLeft: number; players: LivePlayer[];
+}
+interface LiveEvent { period: number; clock: number; teamId: string; text: string; score: [number, number] }
+interface LiveView {
+  fixtureId: string; comp: string; compName: string; label: string | null; neutral: boolean; date: string;
+  userSide: 0 | 1; period: number; clock: number; done: boolean; between: boolean;
+  home: LiveSide; away: LiveSide; tactic: Tactic; autoSubs: boolean;
+  run: { side: 0 | 1; pts: number } | null; advice: string[]; events: LiveEvent[];
+}
+
+const SPEEDS = [
+  { key: 'slow', label: 'Lento', every: 1700, n: 1 },
+  { key: 'normal', label: 'Normal', every: 900, n: 1 },
+  { key: 'fast', label: 'Rápido', every: 600, n: 3 },
+] as const;
+
+const clockText = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const periodName = (p: number) => (p <= 4 ? `${p}.º cuarto` : `Prórroga ${p - 4}`);
+
+const SLIDERS: { key: 'pace' | 'shotBias' | 'defPressure' | 'offRebFocus'; label: string; low: string; high: string; min: number }[] = [
+  { key: 'pace', label: 'Ritmo', low: 'Pausado', high: 'Correr', min: 0 },
+  { key: 'shotBias', label: 'Selección de tiro', low: 'Dentro', high: 'Triple', min: -1 },
+  { key: 'defPressure', label: 'Presión defensiva', low: 'Conservadora', high: 'Agresiva', min: 0 },
+  { key: 'offRebFocus', label: 'Rebote ofensivo', low: 'Volver', high: 'Cargar', min: 0 },
+];
+
+function Energy({ v }: { v: number }) {
+  const cls = v >= 80 ? 'good' : v >= 65 ? 'mid' : 'bad';
+  return <span className="lv-energy" title={`Energía ${v} %`}><i className={cls} style={{ width: v + '%' }} /></span>;
+}
+function Fouls({ n }: { n: number }) {
+  return (
+    <span className={'lv-fouls' + (n >= 4 ? ' danger' : '')} title={`${n} faltas`} aria-label={`${n} faltas`}>
+      {[0, 1, 2, 3, 4].map(i => <i key={i} className={i < n ? 'on' : ''} />)}
+    </span>
+  );
+}
+
+export function Live() {
+  const { saveId, state, refresh, notify } = useGame();
+  const [v, setV] = useState<LiveView | null>(null);
+  const [error, setError] = useState('');
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState<(typeof SPEEDS)[number]['key']>('normal');
+  const [pauseOnAdvice, setPauseOnAdvice] = useState(true);
+  const [outSel, setOutSel] = useState<string | null>(null);
+  const [tactic, setTactic] = useState<Tactic | null>(null);
+  const [showTactic, setShowTactic] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const seen = useRef<Set<string>>(new Set());
+  const playingRef = useRef(false);
+  playingRef.current = playing;
+
+  const load = useCallback(async () => {
+    try { const d = await api.get<LiveView>(`/api/saves/${saveId}/live`); setV(d); d.advice.forEach(a => seen.current.add(a)); }
+    catch (e) { setError((e as Error).message); }
+  }, [saveId]);
+  useEffect(() => { load(); }, [load]);
+
+  const apply = (d: LiveView) => {
+    setV(d);
+    const fresh = d.advice.filter(a => !seen.current.has(a));
+    d.advice.forEach(a => seen.current.add(a));
+    if (d.done || d.between || (pauseOnAdvice && fresh.length)) setPlaying(false);
+  };
+
+  const step = useCallback(async (mode: number | 'period' | 'end') => {
+    const d = await api.post<LiveView>(`/api/saves/${saveId}/live/step`, { mode });
+    apply(d);
+    return d;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saveId, pauseOnAdvice]);
+
+  // Reproducción: una petición tras otra, sin solaparse
+  useEffect(() => {
+    if (!playing) return;
+    let stop = false;
+    const sp = SPEEDS.find(s => s.key === speed)!;
+    (async () => {
+      while (!stop && playingRef.current) {
+        const t0 = Date.now();
+        try {
+          const d = await step(sp.n);
+          if (d.done || d.between) break;
+        } catch (e) { notify((e as Error).message); setPlaying(false); break; }
+        await new Promise(r => setTimeout(r, Math.max(0, sp.every - (Date.now() - t0))));
+      }
+    })();
+    return () => { stop = true; };
+  }, [playing, speed, step, notify]);
+
+  const act = async (body: unknown, okText?: string) => {
+    try {
+      const d = await api.post<LiveView>(`/api/saves/${saveId}/live/action`, body);
+      apply(d);
+      if (okText) notify(okText);
+    } catch (e) { notify((e as Error).message); }
+  };
+
+  const finish = async () => {
+    setBusy(true);
+    setPlaying(false);
+    try {
+      const r = await api.post<{ gameId: string | null; message: string }>(`/api/saves/${saveId}/live/finish`);
+      await refresh();
+      if (r.gameId) go('partido/' + r.gameId); else go('inicio');
+    } catch (e) { notify((e as Error).message); } finally { setBusy(false); }
+  };
+
+  if (!v) {
+    if (error && !state.live) {
+      return (
+        <div className="panel">
+          <h1>Partido en directo</h1>
+          <p className="muted">Ahora mismo no hay ningún partido en directo. Pulsa Continuar y, cuando juegue tu equipo, el partido se abrirá aquí.</p>
+        </div>
+      );
+    }
+    return <Loading error={error} />;
+  }
+
+  const me = v.userSide === 0 ? v.home : v.away;
+  const rival = v.userSide === 0 ? v.away : v.home;
+  const onCourt = me.players.filter(p => p.onCourt).sort((a, b) => a.position - b.position);
+  const bench = me.players.filter(p => !p.onCourt).sort((a, b) => b.energy - a.energy || b.rating - a.rating);
+  const chrono = v.events.slice().reverse();
+  const courtGame = { home: { club: v.home }, away: { club: v.away }, events: chrono } as unknown as Game;
+  const status = v.done ? 'Final' : v.between ? (v.period === 3 ? 'Descanso' : v.period > 4 ? 'Final del tiempo reglamentario' : `Final del ${v.period - 1}.º cuarto`) : periodName(v.period);
+  const curTactic = tactic ?? v.tactic;
+  const won = v.done && me.pts > rival.pts;
+
+  return (
+    <div className="live" style={clubVars(state.club!.color)}>
+      <section className="lv-board" aria-live="polite">
+        <p className="lv-comp">{v.label && v.comp !== 'liga' ? v.label : `${v.compName}${v.label ? ', ' + v.label.toLowerCase() : ''}`}{v.neutral ? '. Pista neutral' : ''}</p>
+        {[v.home, v.away].map((s, i) => (
+          <div key={s.id} className={'lv-team ' + (i ? 'lv-away' : 'lv-home')}>
+            <Crest club={s} />
+            <div>
+              <strong>{s.name}</strong>
+              <span>{s.teamFouls} faltas{s.teamFouls >= 5 ? ' (bonus)' : ''}, {s.timeoutsLeft} tiempos muertos</span>
+            </div>
+          </div>
+        ))}
+        <div className="lv-clock">
+          <b className="lv-pts">{v.home.pts}</b>
+          <div>
+            <span>{status}</span>
+            <b>{v.done || v.between ? '0:00' : clockText(v.clock)}</b>
+          </div>
+          <b className="lv-pts">{v.away.pts}</b>
+        </div>
+        {v.run && v.run.pts >= 6 && <em className="lv-run">Parcial de {v.run.pts}-0 para {v.run.side === 0 ? v.home.short : v.away.short}</em>}
+      </section>
+
+      {v.done ? (
+        <section className={'lv-final ' + (won ? 'win' : 'loss')}>
+          <h2>{won ? 'Victoria' : 'Derrota'} {me.pts}-{rival.pts}</h2>
+          <p>Al seguir se juegan el resto de partidos del día y se guarda la ficha completa del partido.</p>
+          <button className="btn primary" onClick={finish} disabled={busy}>{busy ? 'Guardando…' : 'Ver la ficha y seguir'}</button>
+        </section>
+      ) : (
+        <section className="lv-controls">
+          <button className={'lv-play' + (playing ? ' on' : '')} onClick={() => setPlaying(p => !p)}>
+            {playing ? 'Pausa' : v.between ? 'Empezar el siguiente periodo' : chrono.length === 0 ? 'Empezar el partido' : 'Reanudar'}
+          </button>
+          <div className="tabs" role="radiogroup" aria-label="Velocidad">
+            {SPEEDS.map(s => <button key={s.key} role="radio" aria-checked={speed === s.key} className={speed === s.key ? 'on' : ''} onClick={() => setSpeed(s.key)}>{s.label}</button>)}
+          </div>
+          <button className="btn" onClick={() => { setPlaying(false); step('period'); }}>Hasta el final del periodo</button>
+          <button className="btn" disabled={me.timeoutsLeft === 0} onClick={() => { setPlaying(false); act({ type: 'timeout' }, 'Tiempo muerto: el equipo recupera aire y sale más concentrado.'); }}>
+            Tiempo muerto ({me.timeoutsLeft})
+          </button>
+          <button className="btn link-btn" onClick={() => { if (confirm('¿Simular lo que queda de partido? Tus cambios automáticos y la táctica actual se mantienen.')) { setPlaying(false); step('end'); } }}>Simular el resto</button>
+        </section>
+      )}
+
+      <div className="lv-grid">
+        <div className="lv-main">
+          {chrono.length > 0 ? (
+            <section className="panel lv-court">
+              <Court game={courtGame} index={chrono.length - 1} />
+              <p className="lv-last">{chrono[chrono.length - 1].text}</p>
+            </section>
+          ) : (
+            <section className="panel lv-court empty"><p className="muted">El balón está en el aire. Pulsa Empezar el partido o cambia el quinteto antes del salto inicial.</p></section>
+          )}
+          <section className="panel lv-feed">
+            <h2>Jugada a jugada</h2>
+            <ol>
+              {v.events.map((e, i) => (
+                <li key={v.events.length - i} className={e.teamId === me.id ? 'mine' : ''} style={clubVars(e.teamId === v.home.id ? v.home.color : v.away.color)}>
+                  <span className="t">{e.period <= 4 ? `${e.period}C` : `PR${e.period - 4}`} {clockText(e.clock)}</span>
+                  <span className="s">{e.score[0]}-{e.score[1]}</span>
+                  <span>{e.text}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+
+        <aside className="lv-side">
+          {v.advice.length > 0 && (
+            <section className="lv-advice" role="status">
+              <h2>Tu asistente</h2>
+              <ul>{v.advice.map(a => <li key={a}>{a}</li>)}</ul>
+            </section>
+          )}
+          <section className="panel lv-squad">
+            <div className="row-between"><h2>En pista</h2><span className="muted small">{outSel ? 'Elige quién entra' : 'Toca a un jugador para cambiarlo'}</span></div>
+            <ul>
+              {onCourt.map(p => (
+                <li key={p.id}>
+                  <button className={'lv-p' + (outSel === p.id ? ' sel' : '')} onClick={() => setOutSel(outSel === p.id ? null : p.id)} disabled={v.done}>
+                    <span className="pos">{p.pos}</span>
+                    <span className="nm">{p.name}<small>{p.pts} pts, {p.reb} reb, {p.ast} ast, {p.min} min</small></span>
+                    <Fouls n={p.fouls} />
+                    <Energy v={p.energy} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <h3>Banquillo</h3>
+            <ul>
+              {bench.map(p => {
+                const out = p.fouls >= 5;
+                return (
+                  <li key={p.id}>
+                    <button className={'lv-p bench' + (outSel ? ' pick' : '')} disabled={!outSel || out || v.done}
+                      onClick={() => { const o = outSel!; setOutSel(null); act({ type: 'sub', outId: o, inId: p.id }); }}>
+                      <span className="pos">{p.pos}</span>
+                      <span className="nm">{p.name}<small>{out ? 'Eliminado por faltas' : `Media ${p.rating}, ${p.pts} pts, ${p.min} min`}</small></span>
+                      <Fouls n={p.fouls} />
+                      <Energy v={p.energy} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <label className="check">
+              <input type="checkbox" checked={v.autoSubs} onChange={e => act({ type: 'auto', on: e.target.checked })} disabled={v.done} />
+              <span><strong>Cambios automáticos del asistente</strong><small>Sienta a los cansados y a los cargados de faltas. Los jugadores que metes tú se respetan unos minutos.</small></span>
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={pauseOnAdvice} onChange={e => setPauseOnAdvice(e.target.checked)} />
+              <span><strong>Pausar con cada aviso</strong><small>El partido se detiene cuando el asistente detecta algo nuevo.</small></span>
+            </label>
+          </section>
+
+          <section className="panel">
+            <button className="row-between lv-toggle" onClick={() => setShowTactic(s => !s)} aria-expanded={showTactic}>
+              <h2>Táctica del partido</h2><span>{showTactic ? 'Cerrar' : 'Cambiar'}</span>
+            </button>
+            {showTactic && (
+              <>
+                {SLIDERS.map(s => (
+                  <label key={s.key} className="slider">
+                    <span className="slider-label">{s.label}</span>
+                    <input type="range" min={s.min} max={1} step={0.05} value={curTactic[s.key]}
+                      onChange={e => setTactic({ ...curTactic, [s.key]: Number(e.target.value) })} />
+                    <span className="slider-ends"><small>{s.low}</small><small>{s.high}</small></span>
+                  </label>
+                ))}
+                <button className="btn primary" disabled={!tactic || v.done} onClick={() => { act({ type: 'tactic', tactic }, 'Táctica cambiada para el resto del partido.'); setTactic(null); }}>Aplicar en el partido</button>
+                <p className="muted small">Solo para este partido: la táctica del club no cambia.</p>
+              </>
+            )}
+          </section>
+
+          <section className="panel lv-rival">
+            <h2>{rival.name}</h2>
+            <ul>
+              {rival.players.filter(p => p.onCourt).sort((a, b) => a.position - b.position).map(p => (
+                <li key={p.id}><span className="pos">{p.pos}</span><span className="nm">{p.name}</span><span className="muted">{p.pts} pts</span><Fouls n={p.fouls} /></li>
+              ))}
+            </ul>
+          </section>
+        </aside>
+      </div>
+    </div>
+  );
+}

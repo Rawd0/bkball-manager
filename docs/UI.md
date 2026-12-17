@@ -33,7 +33,7 @@ Usa `clubVars(color)` de `web/src/api.ts` para fijar `--club` y `--club-ink` en 
 
 ## Pantallas
 
-Inicio (bandeja de entrada, próximo partido, estado del equipo, Copa y Europa, junta), Prensa, Copa y Europa (grupos, eliminatorias y palmarés), Plantilla, Jugador, Táctica,
+Partido en directo (`Live.tsx`: marcador, pista 2D, jugada a jugada, quinteto y banquillo con cambios, tiempos muertos, táctica, velocidades y avisos del asistente), Inicio (bandeja de entrada, próximo partido, estado del equipo, Copa y Europa, junta), Prensa, Copa y Europa (grupos, eliminatorias y palmarés), Plantilla, Jugador, Táctica,
 Calendario, Clasificación (tabla, playoffs, líderes), Partido (marcador, estadísticas, jugada a jugada), Mercado,
 Finanzas, Club rival, Partidas guardadas y Elegir club. La navegación usa rutas con `#/` (por ejemplo `#/jugador/r12`).
 

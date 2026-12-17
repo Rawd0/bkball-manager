@@ -1,8 +1,8 @@
-Copa del Rey, Europa y doble calendario.
+Partidos en directo.
 
-- Euroliga, Eurocup y Basketball Champions League con los participantes y grupos reales de 2026-27. Los rivales extranjeros llevan su nombre real con plantillas generadas. Se juegan entre semana, con ingresos de taquilla, viajes, premios y prestigio.
-- Copa del Rey en febrero (Roig Arena) para los ocho primeros de la primera vuelta.
-- Cansancio acumulado: con dos partidos por semana los titulares se cargan y rinden menos. Hay rotación automática opcional en Táctica.
-- Cupos de la Liga Endesa: mínimo de 4 jugadores de formación en la convocatoria y máximo de 2 extracomunitarios en la plantilla.
-- Nueva sección Copa y Europa con grupos, eliminatorias y palmarés. El calendario muestra todas las competiciones.
-- Las partidas anteriores siguen funcionando y estrenan Europa la temporada siguiente.
+- Al pulsar Continuar, los partidos de tu equipo se juegan en directo: marcador, pista 2D y jugada a jugada a velocidad lenta, normal o rápida.
+- Puedes parar cuando quieras para hacer cambios (toca a un jugador en pista y elige quién entra), pedir tiempo muerto o cambiar la táctica solo para ese partido.
+- El asistente avisa de jugadores muy cansados, cargados de faltas, del bonus y de los parciales del rival; el partido se puede pausar solo con cada aviso.
+- Cambios automáticos del asistente que puedes desactivar; los jugadores que metes tú se respetan unos minutos.
+- El rival también pide tiempo muerto cuando le hacen un parcial.
+- Botones para llegar al final del periodo o simular el resto del partido.
