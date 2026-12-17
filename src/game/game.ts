@@ -2,7 +2,8 @@
 import { ROSTER_MIN, type World } from './model.js';
 import { aiMarket } from './market.js';
 import { endSeason, objectiveText, startNewSeason } from './offseason.js';
-import { buildSchedule, champion, playNextDay } from './season.js';
+import { buildSchedule, champion, compOf, playNextDay } from './season.js';
+import { setupCompetitions } from './competitions.js';
 import { addFinance, addNews, autoStarters, fmtMoney, marketSalary, payroll, roster, roundMoney } from './world.js';
 
 export function chooseClub(w: World, clubId: string): void {
@@ -11,7 +12,10 @@ export function chooseClub(w: World, clubId: string): void {
   if (!club) throw new Error('Club no encontrado.');
   w.userClubId = clubId;
   club.boardConfidence = 60;
-  if (w.fixtures.length === 0) buildSchedule(w);
+  if (w.fixtures.length === 0) {
+    buildSchedule(w);
+    setupCompetitions(w);
+  }
   w.phase = w.fixtures.some(f => f.result) ? 'regular' : 'preseason';
   addNews(w, 'board', `Bienvenido a ${club.name}`,
     `La junta espera ${objectiveText(club.objective)}. Presupuesto salarial: ${fmtMoney(club.salaryBudget)} (masa salarial actual ${fmtMoney(payroll(w, clubId))}). ` +
@@ -22,13 +26,15 @@ export function chooseClub(w: World, clubId: string): void {
 /** Pagos y cobros de cada jornada de liga regular para todos los clubes */
 function weekly(w: World): void {
   if (w.phase !== 'regular') return;
+  // Solo en las jornadas de liga (entre semana se juegan Copa y Europa)
+  if (!w.fixtures.some(f => f.date === w.date && compOf(f) === 'liga' && f.phase === 'regular')) return;
   for (const c of Object.values(w.clubs)) {
     const pay = payroll(w, c.id);
     addFinance(w, c.id, 'Salarios de la plantilla (jornada)', -pay / 34);
     addFinance(w, c.id, 'Patrocinadores (jornada)', c.sponsorIncome / 34);
     addFinance(w, c.id, 'Derechos de televisión (jornada)', c.tvIncome / 34);
   }
-  const round = w.fixtures.find(f => f.date === w.date)?.round ?? 0;
+  const round = w.fixtures.find(f => f.date === w.date && compOf(f) === 'liga')?.round ?? 0;
   if (round % 4 === 0) aiMarket(w, 'light');
 }
 

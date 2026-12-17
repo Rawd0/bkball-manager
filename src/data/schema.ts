@@ -24,6 +24,8 @@ export interface DbPlayer {
   nationality: Nationality;
   country?: string;        // país tal como figura en la fuente
   homegrown: boolean;
+  /** Extracomunitario con pasaporte comunitario o Cotonou (opcional) */
+  passport?: boolean;
   dorsal?: number;
   attrs: Attributes;       // escala interna 1–100
   potential: number;       // valoración global máxima alcanzable (escala interna)

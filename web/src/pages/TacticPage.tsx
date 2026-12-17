@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, type PlayerRow, type Tactic } from '../api';
 import { useGame } from '../App';
-import { Attr, Loading, useLoad } from './shared';
+import { Attr, Condition, Loading, useLoad } from './shared';
 
 const PLAYS: [string, string, string][] = [
   ['pickAndRoll', 'Pick and roll', 'El base y el pívot; tiros de todo tipo'],
@@ -23,7 +23,7 @@ const SLOT = ['Base', 'Escolta', 'Alero', 'Ala-pívot', 'Pívot'];
 
 export function TacticPage() {
   const { saveId, state, notify } = useGame();
-  const { data, reload } = useLoad<{ tactic: Tactic; starters: string[]; familiarity: number }>(`/api/saves/${saveId}/tactic`);
+  const { data, reload } = useLoad<{ tactic: Tactic; starters: string[]; familiarity: number; autoRest: boolean }>(`/api/saves/${saveId}/tactic`);
   const { data: squad } = useLoad<{ players: PlayerRow[] }>(`/api/saves/${saveId}/squad`, [state.date]);
   const [t, setT] = useState<Tactic | null>(null);
   const [starters, setStarters] = useState<string[]>([]);
@@ -42,6 +42,13 @@ export function TacticPage() {
     } catch (e) { notify((e as Error).message); }
   };
   const byId = (id: string) => squad.players.find(p => p.id === id);
+  const toggleRest = async (v: boolean) => {
+    try {
+      await api.put(`/api/saves/${saveId}/tactic`, { autoRest: v });
+      notify(v ? 'Rotación automática activada: los titulares muy cansados descansarán.' : 'Rotación automática desactivada: siempre salen tus titulares.');
+      reload();
+    } catch (e) { notify((e as Error).message); }
+  };
 
   return (
     <div>
@@ -71,11 +78,16 @@ export function TacticPage() {
                     {squad.players.map(pl => <option key={pl.id} value={pl.id}>{pl.pos} {pl.name} ({pl.rating})</option>)}
                   </select>
                   {p && <Attr v={p.rating} />}
+                  {p && <Condition v={p.condition} fatigue={p.fatigue} label={p.fatigueLabel} />}
                 </li>
               );
             })}
           </ul>
-          <p className="muted">El resto de la convocatoria (hasta 12) entra por orden de calidad. Los cambios durante el partido dependen del cansancio y de las faltas.</p>
+          <p className="muted">El resto de la convocatoria (hasta 12) entra por orden de calidad y estado físico. En liga y Copa se respetan los cupos: al menos 4 jugadores de formación (si los tienes) y como mucho 2 extracomunitarios.</p>
+          <label className="check">
+            <input type="checkbox" checked={!!data?.autoRest} onChange={e => toggleRest(e.target.checked)} />
+            <span><strong>Rotación automática</strong><small>Si un titular llega muy cansado (estado físico por debajo del 62 %), sale de inicio un suplente de su posición. Útil con dos partidos por semana.</small></span>
+          </label>
         </section>
         <section className="panel">
           <h2>Estilo de juego</h2>

@@ -2,11 +2,25 @@
 import { overall, pir } from '../engine/engine.js';
 import type { Attributes, GameResult, PlayerLine } from '../engine/types.js';
 import { askingSalary } from '../game/market.js';
-import type { ClubRecord, PlayerRecord, World } from '../game/model.js';
+import { MAX_NON_EU, MIN_HOMEGROWN, type ClubRecord, type Competition, type Fixture, type PlayerRecord, type World } from '../game/model.js';
 import { objectiveText } from '../game/offseason.js';
-import { standings } from '../game/season.js';
-import { formLabel, lockerRoom, starterChemistry } from '../game/dynamics.js';
-import { freeAgents, marketSalary, payroll, roster } from '../game/world.js';
+import { compOf, standings } from '../game/season.js';
+import { fatigueLabel, formLabel, lockerRoom, starterChemistry } from '../game/dynamics.js';
+import { COMP_INFO, clubComps, clubInfo, groupTable } from '../game/competitions.js';
+import { freeAgents, licenseOf, marketSalary, payroll, roster } from '../game/world.js';
+
+const COMP_NAME = (f: Fixture) => (compOf(f) === 'liga' ? 'Liga Endesa' : COMP_INFO[compOf(f) as Exclude<ReturnType<typeof compOf>, 'liga'>].name);
+
+/** Partido para la interfaz (sirve para liga, Copa y Europa) */
+export function fixtureView(w: World, f: Fixture) {
+  const side = (id: string) => { const c = clubInfo(w, id); return { id, name: c.name, short: c.short, color: c.color, foreign: c.foreign }; };
+  return {
+    id: f.id, date: f.date, round: f.round, phase: f.phase, seriesId: f.seriesId ?? null,
+    comp: compOf(f), compName: COMP_NAME(f), label: f.label ?? null, neutral: !!f.neutral,
+    home: side(f.homeId), away: side(f.awayId),
+    result: f.result ?? null,
+  };
+}
 
 export const POS = ['', 'B', 'E', 'A', 'AP', 'P'];
 export const POS_LONG = ['', 'Base', 'Escolta', 'Alero', 'Ala-pívot', 'Pívot'];
@@ -43,6 +57,9 @@ export function playerRow(w: World, p: PlayerRecord) {
     rating: to20(overall(p)), ratingRaw: Math.round(overall(p) * 10) / 10,
     morale: Math.round(p.morale),
     condition: Math.round(p.condition),
+    fatigue: Math.round(p.fatigue ?? 0),
+    fatigueLabel: fatigueLabel(p.fatigue ?? 0),
+    license: licenseOf(p),
     form: Math.round(p.form * 10) / 10,
     formLabel: formLabel(p.form),
     rapport: Math.round(p.rapport),
@@ -89,11 +106,17 @@ export function clubSummary(w: World, c: ClubRecord) {
 export function teamStatus(w: World, clubId: string) {
   const players = roster(w, clubId);
   const avgCond = players.length ? players.reduce((s, p) => s + p.condition, 0) / players.length : 100;
+  const avgFatigue = players.length ? players.reduce((s, p) => s + (p.fatigue ?? 0), 0) / players.length : 0;
   return {
     familiarity: Math.round(w.clubs[clubId].familiarity),
     starterChemistry: starterChemistry(w, clubId),
     lockerRoom: Math.round(lockerRoom(w, clubId)),
     condition: Math.round(avgCond),
+    fatigue: Math.round(avgFatigue),
+    quotas: {
+      homegrown: players.filter(p => licenseOf(p) === 'JFL').length, minHomegrown: MIN_HOMEGROWN,
+      nonEu: players.filter(p => licenseOf(p) === 'EXT').length, maxNonEu: MAX_NON_EU,
+    },
   };
 }
 
@@ -105,12 +128,7 @@ export function stateView(w: World) {
   const lastUserGame = w.fixtures
     .filter(f => f.result && user && (f.homeId === user.id || f.awayId === user.id))
     .sort((a, b) => b.date.localeCompare(a.date))[0];
-  const fx = (f: typeof next) => f && ({
-    id: f.id, date: f.date, round: f.round, phase: f.phase,
-    home: { id: f.homeId, name: w.clubs[f.homeId]?.name, short: w.clubs[f.homeId]?.short },
-    away: { id: f.awayId, name: w.clubs[f.awayId]?.name, short: w.clubs[f.awayId]?.short },
-    result: f.result ?? null,
-  });
+  const fx = (f: typeof next) => f && fixtureView(w, f);
   return {
     id: w.id, managerName: w.managerName, season: w.season, date: w.date, phase: w.phase,
     club: user ? clubSummary(w, user) : null,
@@ -120,6 +138,7 @@ export function stateView(w: World) {
     lastFixture: fx(lastUserGame) ?? null,
     unread: w.news.filter(n => !n.read).length,
     champions: w.champions,
+    comps: user ? clubComps(w, user.id).map(c => compSummary(w, c, user.id)) : [],
   };
 }
 
@@ -133,16 +152,63 @@ const overall0 = (w: World, clubId: string) => {
   return o.length ? to20(o.reduce((a, b) => a + b, 0) / o.length) : 0;
 };
 
-export function fixturesView(w: World, clubId?: string) {
+export function fixturesView(w: World, clubId?: string, comp?: string) {
   return w.fixtures
     .filter(f => !clubId || f.homeId === clubId || f.awayId === clubId)
+    .filter(f => !comp || compOf(f) === comp)
     .sort((a, b) => a.date.localeCompare(b.date) || a.homeId.localeCompare(b.homeId))
-    .map(f => ({
-      id: f.id, date: f.date, round: f.round, phase: f.phase, seriesId: f.seriesId ?? null,
-      home: { id: f.homeId, name: w.clubs[f.homeId]?.name ?? f.homeId.toUpperCase(), short: w.clubs[f.homeId]?.short ?? f.homeId.toUpperCase() },
-      away: { id: f.awayId, name: w.clubs[f.awayId]?.name ?? f.awayId.toUpperCase(), short: w.clubs[f.awayId]?.short ?? f.awayId.toUpperCase() },
-      result: f.result ?? null,
-    }));
+    .map(f => fixtureView(w, f));
+}
+
+// ---------- Competiciones ----------
+function compSummary(w: World, c: Competition, clubId?: string) {
+  return {
+    id: c.id, name: c.name, short: c.short, prestige: c.prestige, stage: c.stage,
+    champion: c.champion ? clubInfo(w, c.champion) : null,
+    eliminatedIn: clubId ? c.eliminated[clubId] ?? null : null,
+  };
+}
+
+export function competitionsView(w: World) {
+  return {
+    season: w.season,
+    comps: (w.comps ?? []).map(c => ({ ...compSummary(w, c, w.userClubId ?? undefined), mine: !!w.userClubId && clubComps(w, w.userClubId).includes(c) })),
+    titles: (w.titles ?? []).slice().reverse().map(t => ({ ...t, compName: COMP_INFO[t.comp as Exclude<typeof t.comp, 'liga'>]?.name ?? t.comp })),
+  };
+}
+
+export function competitionView(w: World, id: string) {
+  const c = (w.comps ?? []).find(x => x.id === id);
+  if (!c) return null;
+  const groupsOf = (groups: Competition['groups'], stage: number) => groups.map(g => ({ name: g.name, table: groupTable(w, c, g.name, stage) }));
+  const series = (w.fixtures.filter(f => f.comp === id && f.seriesId));
+  const seriesIds = new Set(series.map(f => f.seriesId));
+  // Eliminatorias jugadas (de todas las rondas): se reconstruyen a partir de los partidos
+  const rounds = new Map<string, { round: string; a: ReturnType<typeof clubInfo>; b: ReturnType<typeof clubInfo>; winsA: number; winsB: number; bestOf: number; winner: string | null }[]>();
+  const known = new Map(c.series.map(s => [s.id, s]));
+  for (const sid of seriesIds) {
+    const games = series.filter(f => f.seriesId === sid).sort((a, b) => a.date.localeCompare(b.date));
+    const first = games[0];
+    const cur = known.get(sid!);
+    const a = cur?.a ?? first.homeId, b = cur?.b ?? first.awayId;
+    const winsA = games.filter(f => f.result && (f.result.home > f.result.away ? f.homeId : f.awayId) === a).length;
+    const winsB = games.filter(f => f.result).length - winsA;
+    const roundName = (first.label ?? '').replace(/, partido \d+$/, '').replace(/^Copa del Rey, /, '');
+    const bestOf = cur?.bestOf ?? (games.length > 1 ? (id === 'EL' ? 5 : 3) : 1);
+    const need = Math.ceil(bestOf / 2);
+    const winner = cur?.winner ?? (winsA >= need ? a : winsB >= need ? b : null);
+    const list = rounds.get(roundName) ?? [];
+    list.push({ round: roundName, a: clubInfo(w, a), b: clubInfo(w, b), winsA, winsB, bestOf, winner });
+    rounds.set(roundName, list);
+  }
+  return {
+    ...compSummary(w, c, w.userClubId ?? undefined),
+    groups: groupsOf(c.groups, c.stageIndex),
+    pastGroups: c.pastGroups.map(p => ({ stage: Number(p.stage) === 0 ? 'Fase regular' : 'Octavos de final', groups: groupsOf(p.groups, Number(p.stage)) })),
+    rounds: [...rounds.entries()].map(([name, list]) => ({ name, series: list })),
+    fixtures: fixturesView(w, undefined, id).filter(f => f.home.foreign === false || f.away.foreign === false || f.phase === 'ko'),
+    userClubId: w.userClubId,
+  };
 }
 
 export function seriesView(w: World) {
@@ -158,10 +224,13 @@ export function gameView(w: World, gameId: string) {
   if (!g) return null;
   const box = g.box as Omit<GameResult, 'events'>;
   const lines = (pl: PlayerLine[]) => pl.map(l => ({ ...l, pir: pir(l), min: Math.round(l.seconds / 60) }));
+  const f = w.fixtures.find(x => x.result?.gameId === gameId);
+  const club = (id: string) => { const c = clubInfo(w, id); return { id, name: c.name, short: c.short, color: c.color, foreign: c.foreign }; };
   return {
     id: g.id, date: g.date,
-    home: { ...box.home, players: lines(box.home.players), club: { id: g.homeId, name: w.clubs[g.homeId]?.name, short: w.clubs[g.homeId]?.short, color: w.clubs[g.homeId]?.color } },
-    away: { ...box.away, players: lines(box.away.players), club: { id: g.awayId, name: w.clubs[g.awayId]?.name, short: w.clubs[g.awayId]?.short, color: w.clubs[g.awayId]?.color } },
+    comp: f ? compOf(f) : 'liga', compName: f ? COMP_NAME(f) : 'Liga Endesa', label: f?.label ?? null, neutral: !!f?.neutral,
+    home: { ...box.home, players: lines(box.home.players), club: club(g.homeId) },
+    away: { ...box.away, players: lines(box.away.players), club: club(g.awayId) },
     periods: box.periods,
     events: (g.events as GameResult['events'] | undefined) ?? [],
   };

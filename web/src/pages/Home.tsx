@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { api, longDate, money, type NewsItem } from '../api';
+import { api, fixtureLabel, longDate, money, type NewsItem } from '../api';
 import { useGame } from '../App';
 import { TeamStatusPanel, useLoad } from './shared';
 
@@ -38,11 +38,11 @@ export function Home() {
           <h2>Próximo partido</h2>
           {next ? (
             <div className="match-card">
-              <span>{next.phase === 'playoff' ? `Playoffs, partido ${next.round}` : `Jornada ${next.round}`}</span>
+              <span>{next.comp === 'liga' ? `Liga Endesa, ${fixtureLabel(next).toLowerCase()}` : fixtureLabel(next)}</span>
               <strong>{next.home.name}</strong>
               <em>contra</em>
               <strong>{next.away.name}</strong>
-              <time>{longDate(next.date)}</time>
+              <time>{longDate(next.date)}{next.neutral ? ', pista neutral' : ''}</time>
             </div>
           ) : <p className="muted">{state.phase === 'offseason' ? 'La temporada ha terminado. Renueva contratos y pulsa Continuar para empezar la siguiente.' : 'Sin partidos pendientes.'}</p>}
         </section>
@@ -50,6 +50,20 @@ export function Home() {
           <section className="panel">
             <h2>Estado del equipo</h2>
             <TeamStatusPanel status={state.status} />
+          </section>
+        )}
+        {state.comps.length > 0 && (
+          <section className="panel">
+            <h2>Copa y Europa</h2>
+            <ul className="plain comps-mini">
+              {state.comps.map(c => (
+                <li key={c.id}>
+                  <a href={'#/competiciones/' + c.id}><strong>{c.name}</strong></a>
+                  <span className="muted">{c.champion ? (c.champion.name === club.name ? '¡Campeones!' : c.eliminatedIn ? `Eliminados en ${c.eliminatedIn.toLowerCase()}` : 'Terminada')
+                    : c.eliminatedIn ? `Eliminados en ${c.eliminatedIn.toLowerCase()}` : c.stage}</span>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
         {last?.result && (

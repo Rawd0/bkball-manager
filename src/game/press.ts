@@ -3,7 +3,8 @@
 import { overall, pir } from '../engine/engine.js';
 import type { GameResult, PlayerLine } from '../engine/types.js';
 import { expectedMinutes, lockerRoom } from './dynamics.js';
-import type { PressItem, World } from './model.js';
+import type { Fixture, PressItem, World } from './model.js';
+import { clubInfo, clubLevel } from './competitions.js';
 import { standings } from './season.js';
 import { makeRng, nextId, roster } from './world.js';
 
@@ -112,5 +113,35 @@ export function pressAfterDay(w: World, games: { game: GameResult; homeId: strin
       headline: `${t[0].name} lidera la liga tras ${round} jornadas`,
       body: `Con ${t[0].w}-${t[0].l}, por delante de ${t[1].name} (${t[1].w}-${t[1].l}) y ${t[2].name} (${t[2].w}-${t[2].l}). En la zona baja, ${t.at(-1)!.name} cierra la tabla con ${t.at(-1)!.w} victorias.`,
     });
+  }
+}
+
+/** Prensa de Copa y Europa: solo los partidos del equipo del jugador que tienen historia */
+export function pressCompetition(w: World, games: { f: Fixture; game: GameResult | null }[]): void {
+  const user = w.userClubId;
+  if (!user) return;
+  for (const { f, game } of games) {
+    if (!game || (f.homeId !== user && f.awayId !== user)) continue;
+    const comp = f.comp === 'copa' ? 'la Copa' : f.comp === 'EL' ? 'la Euroliga' : f.comp === 'EC' ? 'la Eurocup' : 'la BCL';
+    const userHome = f.homeId === user;
+    const us = userHome ? game.home : game.away, them = userHome ? game.away : game.home;
+    const opp = clubInfo(w, userHome ? f.awayId : f.homeId);
+    const margin = us.pts - them.pts;
+    const top = [...us.players].sort((a, b) => pir(b) - pir(a))[0];
+    const stronger = clubLevel(w, opp.id) > clubLevel(w, user) + 2;
+    const club = w.clubs[user];
+    if (margin > 0 && (stronger || f.phase === 'ko')) {
+      add(w, {
+        tag: 'equipo', clubId: user,
+        headline: pick(w, [`${club.short} da un golpe en ${comp} ante ${opp.name}`, `Noche grande de ${club.name} en ${comp}`, `${top.name} lidera el triunfo ante ${opp.name}`]),
+        body: `${us.pts}-${them.pts}${f.label ? ` (${f.label})` : ''}. ${top.name} terminó con ${top.pts} puntos y ${pir(top)} de valoración.`,
+      });
+    } else if (margin <= -20) {
+      add(w, {
+        tag: 'equipo', clubId: user,
+        headline: pick(w, [`Noche para olvidar en ${comp}`, `${opp.name} pasa por encima de ${club.short}`, `Varapalo en ${comp} (${us.pts}-${them.pts})`]),
+        body: `El equipo de ${w.managerName} encaja una derrota de ${-margin} puntos${f.label ? ` (${f.label})` : ''}.`,
+      });
+    }
   }
 }

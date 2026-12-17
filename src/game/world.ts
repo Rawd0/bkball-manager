@@ -5,10 +5,10 @@ import type { DatabaseFile, DbPlayer } from '../data/schema.js';
 import { Rng } from '../engine/rng.js';
 import type { Position, Team } from '../engine/types.js';
 import {
-  MATCHDAY_SQUAD, type ClubRecord, type Nationality, type Objective, type PlayerRecord, type SeasonStats, type World,
+  MATCHDAY_SQUAD, MAX_NON_EU, MIN_HOMEGROWN, type ClubRecord, type Nationality, type Objective, type PlayerRecord, type SeasonStats, type World,
 } from './model.js';
 
-export const SCHEMA = 2;
+export const SCHEMA = 3;
 
 export function emptyStats(): SeasonStats {
   return { gp: 0, min: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, fg2m: 0, fg2a: 0, fg3m: 0, fg3a: 0, ftm: 0, fta: 0, pir: 0 };
@@ -61,6 +61,7 @@ export function createPlayerRecord(w: World, rng: Rng, position: Position, level
     contract: null,
     morale: 70,
     condition: 100,
+    fatigue: 0,
     form: 0,
     rapport: 60,
     recentPir: [],
@@ -86,7 +87,20 @@ export function createClub(w: World, rng: Rng, def: { name: string; short: strin
     w.players[p.id] = p;
     return p;
   });
-  return clubRecord(w, { ...def, id, arenaCapacity: Math.round((5000 + (def.level - 50) * 450) / 100) * 100 }, roster);
+  const club = clubRecord(w, { ...def, id, arenaCapacity: Math.round((5000 + (def.level - 50) * 450) / 100) * 100 }, roster);
+  w.clubs[id] = club;
+  capNonEu(w, id);
+  return club;
+}
+
+/**
+ * Las plantillas de partida pueden tener más extracomunitarios de los permitidos porque la base de datos
+ * solo indica el país: a partir del tercero se supone que tienen pasaporte comunitario o Cotonou.
+ * Se quedan como extracomunitarios los dos mejores (los que más cuesta naturalizar).
+ */
+export function capNonEu(w: World, clubId: string): void {
+  const ext = roster(w, clubId).filter(p => licenseOf(p) === 'EXT').sort((a, b) => overall(b) - overall(a));
+  for (const p of ext.slice(MAX_NON_EU)) p.passport = true;
 }
 
 /** Registro de club a partir de su definición y su plantilla (fija presupuesto, prestigio y finanzas) */
@@ -125,7 +139,7 @@ function playerFromDb(w: World, rng: Rng, d: DbPlayer): PlayerRecord {
   const rec: PlayerRecord = {
     id: d.id, name: d.name, position: d.position, heightCm: d.heightCm, age: d.age, attrs: { ...d.attrs },
     potential: d.potential, nationality: d.nationality, homegrown: d.homegrown, country: d.country, dorsal: d.dorsal,
-    teamId: d.clubId, contract: null, morale: 70, condition: 100, form: 0, rapport: 60, recentPir: [],
+    teamId: d.clubId, contract: null, morale: 70, condition: 100, fatigue: 0, passport: d.passport, form: 0, rapport: 60, recentPir: [],
     stats: emptyStats(), history: [],
   };
   if (d.clubId) rec.contract = { salary: marketSalary(rec), years: rng.int(1, 3) };
@@ -155,6 +169,10 @@ export function createWorld(seed: number, managerName: string, id: string, db: D
     finances: {},
     games: {},
     champions: [],
+    comps: [],
+    foreign: { clubs: {}, rosters: {} },
+    euroleagueLicenses: [],
+    titles: [],
     secondDivision: db.secondDivision.map(d => ({ ...d })),
   };
   resetNames();
@@ -163,6 +181,7 @@ export function createWorld(seed: number, managerName: string, id: string, db: D
   for (const c of db.clubs) {
     const players = Object.values(w.players).filter(p => p.teamId === c.id);
     w.clubs[c.id] = clubRecord(w, c, players);
+    capNonEu(w, c.id);
   }
   // Objetivos según la calidad de plantilla
   rankClubs(w).forEach((c, i) => { c.objective = objectiveFor(i + 1); });
@@ -215,14 +234,63 @@ export function autoStarters(w: World, clubId: string): string[] {
   return chosen;
 }
 
-/** Equipo listo para el motor: titulares + los mejores hasta completar 12 */
-export function matchTeam(w: World, clubId: string): Team {
+/** Licencia a efectos de cupos: jugador de formación, comunitario (o asimilado) o extracomunitario */
+export type License = 'JFL' | 'COM' | 'EXT';
+export const licenseOf = (p: PlayerRecord): License =>
+  p.homegrown ? 'JFL' : p.nationality === 'EXT' && !p.passport ? 'EXT' : 'COM';
+
+export const nonEuCount = (w: World, clubId: string) => roster(w, clubId).filter(p => licenseOf(p) === 'EXT').length;
+
+/** Valoración para elegir convocatoria: penaliza a los que llegan muy cansados */
+const fitRating = (p: PlayerRecord) => overall(p) - Math.max(0, 75 - p.condition) * 0.3;
+
+/**
+ * Equipo listo para el motor: titulares + los mejores hasta completar 12.
+ * Con `quotas` (liga y Copa) la convocatoria lleva al menos 4 jugadores de formación (si los hay)
+ * y como mucho 2 extracomunitarios.
+ */
+export function matchTeam(w: World, clubId: string, quotas = false): Team {
   const club = w.clubs[clubId];
   const players = roster(w, clubId);
+  const isUser = clubId === w.userClubId;
   let starters = club.starters.filter(id => players.some(p => p.id === id));
   if (starters.length < 5) starters = autoStarters(w, clubId);
-  const bench = players.filter(p => !starters.includes(p.id)).sort((a, b) => overall(b) - overall(a));
-  const squad = [...starters.map(id => players.find(p => p.id === id)!), ...bench].slice(0, MATCHDAY_SQUAD);
+  // Rotación: la IA (y el jugador si lo activa) sienta a los titulares agotados
+  if (!isUser || club.autoRest) {
+    starters = starters.map(id => {
+      const p = players.find(x => x.id === id)!;
+      if (p.condition >= 62) return id;
+      const sub = players
+        .filter(x => !starters.includes(x.id) && Math.abs(x.position - p.position) <= 1 && x.condition >= 75)
+        .sort((a, b) => fitRating(b) - fitRating(a))[0];
+      return sub && overall(sub) >= overall(p) - 9 ? sub.id : id;
+    });
+    starters = [...new Set(starters)];
+    if (starters.length < 5) starters = autoStarters(w, clubId);
+  }
+  const bench = players.filter(p => !starters.includes(p.id)).sort((a, b) => fitRating(b) - fitRating(a));
+  let squad = [...starters.map(id => players.find(p => p.id === id)!), ...bench].slice(0, MATCHDAY_SQUAD);
+  if (quotas) {
+    const out = () => players.filter(p => !squad.includes(p)).sort((a, b) => fitRating(b) - fitRating(a));
+    // Máximo de extracomunitarios: fuera los suplentes extracomunitarios que sobren
+    while (squad.filter(p => licenseOf(p) === 'EXT').length > MAX_NON_EU) {
+      const drop = [...squad].reverse().find(p => licenseOf(p) === 'EXT' && !starters.includes(p.id));
+      if (!drop) break;
+      squad = squad.filter(p => p !== drop);
+      const add = out().find(p => licenseOf(p) !== 'EXT' && p !== drop);
+      if (add) squad.push(add);
+    }
+    // Mínimo de jugadores de formación
+    const need = Math.min(MIN_HOMEGROWN, players.filter(p => licenseOf(p) === 'JFL').length);
+    while (squad.filter(p => licenseOf(p) === 'JFL').length < need) {
+      const add = out().find(p => licenseOf(p) === 'JFL');
+      if (!add) break;
+      const drop = [...squad].reverse().find(p => licenseOf(p) !== 'JFL' && !starters.includes(p.id));
+      if (drop) squad = squad.filter(p => p !== drop);
+      if (squad.length >= MATCHDAY_SQUAD) break;
+      squad.push(add);
+    }
+  }
   return { id: club.id, name: club.name, short: club.short, players: squad, starters, tactic: club.tactic };
 }
 
@@ -232,6 +300,7 @@ export function addNews(w: World, kind: World['news'][number]['kind'], title: st
 }
 
 export function addFinance(w: World, clubId: string, concept: string, amount: number): void {
+  if (!w.clubs[clubId]) return;
   w.clubs[clubId].balance += amount;
   if (clubId !== w.userClubId) return;
   const list = (w.finances[clubId] ??= []);

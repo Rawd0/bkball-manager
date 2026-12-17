@@ -1,8 +1,8 @@
 // Mercado: agentes libres, ofertas, despidos e IA de fichajes.
 import { overall } from '../engine/engine.js';
 import type { Position } from '../engine/types.js';
-import { ROSTER_MAX, ROSTER_MIN, type PlayerRecord, type World } from './model.js';
-import { addFinance, addNews, autoStarters, fmtMoney, freeAgents, makeRng, marketSalary, payroll, roster, roundMoney } from './world.js';
+import { MAX_NON_EU, ROSTER_MAX, ROSTER_MIN, type PlayerRecord, type World } from './model.js';
+import { addFinance, addNews, autoStarters, fmtMoney, freeAgents, licenseOf, makeRng, marketSalary, nonEuCount, payroll, roster, roundMoney } from './world.js';
 
 export interface OfferResult {
   ok: boolean;
@@ -25,6 +25,9 @@ export function makeOffer(w: World, clubId: string, playerId: string, salary: nu
   if (w.phase === 'playoffs') return { ok: false, message: 'El mercado está cerrado durante los playoffs.' };
   const size = roster(w, clubId).length;
   if (size >= ROSTER_MAX) return { ok: false, message: `La plantilla ya tiene ${ROSTER_MAX} jugadores. Da de baja a alguno antes.` };
+  if (licenseOf(p) === 'EXT' && nonEuCount(w, clubId) >= MAX_NON_EU) {
+    return { ok: false, message: `Ya tienes ${MAX_NON_EU} extracomunitarios, el máximo que permite la liga. Da de baja a uno antes de fichar a ${p.name}.` };
+  }
   years = Math.max(1, Math.min(4, Math.round(years)));
   salary = roundMoney(salary);
   const club = w.clubs[clubId];
@@ -80,7 +83,9 @@ export function aiMarket(w: World, intensity: 'light' | 'full'): void {
       const count = (pos: Position) => players.filter(p => p.position === pos).length;
       const needPos = ([1, 2, 3, 4, 5] as Position[]).sort((a, b) => count(a) - count(b))[0];
       const room = club.salaryBudget - payroll(w, club.id);
+      const extFull = nonEuCount(w, club.id) >= MAX_NON_EU;
       const options = freeAgents(w)
+        .filter(p => !(extFull && licenseOf(p) === 'EXT'))
         .filter(p => Math.abs(p.position - needPos) <= (rng.chance(0.7) ? 0 : 1))
         .map(p => ({ p, ask: askingSalary(w, p, club.id) }))
         .filter(o => o.ask <= room)
@@ -88,7 +93,8 @@ export function aiMarket(w: World, intensity: 'light' | 'full'): void {
       let pick = options[0];
       if (!pick && size < ROSTER_MIN) {
         // Por debajo del mínimo: el más barato disponible aunque se pase del presupuesto
-        const cheap = freeAgents(w).map(p => ({ p, ask: askingSalary(w, p, club.id) })).sort((a, b) => a.ask - b.ask);
+        const cheap = freeAgents(w).filter(p => !(extFull && licenseOf(p) === 'EXT'))
+          .map(p => ({ p, ask: askingSalary(w, p, club.id) })).sort((a, b) => a.ask - b.ask);
         pick = cheap.find(o => o.p.position === needPos) ?? cheap[0];
       }
       if (!pick) break;

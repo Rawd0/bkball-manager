@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { shortDate, type FixtureView } from '../api';
+import { fixtureLabel, shortDate, type FixtureView } from '../api';
 import { useGame } from '../App';
-import { Loading, useLoad } from './shared';
+import { ClubLink, Loading, useLoad } from './shared';
+
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const CHIP: Record<string, string> = { liga: 'Liga', copa: 'Copa', EL: 'Euroliga', EC: 'Eurocup', BCL: 'BCL' };
 
 export function Calendar() {
   const { saveId, state } = useGame();
   const [all, setAll] = useState(false);
-  const { data, error } = useLoad<FixtureView[]>(`/api/saves/${saveId}/fixtures${all ? '?all=1' : ''}`, [state.date]);
+  const { data, error } = useLoad<FixtureView[]>(`/api/saves/${saveId}/fixtures${all ? '?all=1&comp=liga' : ''}`, [state.date, all]);
   const club = state.club!;
   if (!data) return <Loading error={error} />;
   const rounds = new Map<string, FixtureView[]>();
@@ -14,6 +17,28 @@ export function Calendar() {
     const key = f.phase === 'playoff' ? `Playoffs, ${shortDate(f.date)}` : `Jornada ${f.round}`;
     rounds.set(key, [...(rounds.get(key) ?? []), f]);
   }
+  const row = (f: FixtureView) => {
+    const mine = f.home.id === club.id || f.away.id === club.id;
+    const r = f.result;
+    let outcome = '';
+    if (r && mine) {
+      const us = f.home.id === club.id ? r.home : r.away;
+      const them = f.home.id === club.id ? r.away : r.home;
+      outcome = us > them ? 'win' : 'loss';
+    }
+    return (
+      <tr key={f.id} className={mine && all ? 'starter' : ''}>
+        {!all && <td className="l"><span className={'chip c-' + f.comp} title={fixtureLabel(f)}>{CHIP[f.comp]}</span></td>}
+        {!all && <td className="l muted">{shortDate(f.date)}</td>}
+        <td className="r"><ClubLink club={f.home} /></td>
+        <td className="c score">
+          {r ? <a href={'#/partido/' + r.gameId} className={'res ' + outcome}>{r.home} – {r.away}{r.ot ? ' (pr.)' : ''}</a> : <span className="muted">vs</span>}
+        </td>
+        <td className="l"><ClubLink club={f.away} /></td>
+        {!all && <td className="l muted small hide-sm">{cap(fixtureLabel(f).replace(/^(Euroliga|Eurocup|Basketball Champions League|Copa del Rey), /, ''))}{f.neutral ? ' (pista neutral)' : ''}</td>}
+      </tr>
+    );
+  };
   return (
     <div>
       <div className="page-head row-between">
@@ -23,38 +48,20 @@ export function Calendar() {
           <button role="tab" aria-selected={all} className={all ? 'on' : ''} onClick={() => setAll(true)}>Toda la liga</button>
         </div>
       </div>
-      <div className="fixtures">
-        {[...rounds].map(([label, list]) => (
-          <section key={label} className={all ? 'panel' : 'fx-flat'}>
-            {all && <h2>{label} <small className="muted">{shortDate(list[0].date)}</small></h2>}
-            <table className="grid fx">
-              <tbody>
-                {list.map(f => {
-                  const mine = f.home.id === club.id || f.away.id === club.id;
-                  const r = f.result;
-                  let outcome = '';
-                  if (r && mine) {
-                    const us = f.home.id === club.id ? r.home : r.away;
-                    const them = f.home.id === club.id ? r.away : r.home;
-                    outcome = us > them ? 'win' : 'loss';
-                  }
-                  return (
-                    <tr key={f.id} className={mine && all ? 'starter' : ''}>
-                      {!all && <td className="l muted">{f.phase === 'playoff' ? 'PO' : `J${f.round}`}</td>}
-                      {!all && <td className="l muted">{shortDate(f.date)}</td>}
-                      <td className="r"><a href={'#/club/' + f.home.id}>{f.home.name}</a></td>
-                      <td className="c score">
-                        {r ? <a href={'#/partido/' + r.gameId} className={'res ' + outcome}>{r.home} – {r.away}{r.ot ? ' (pr.)' : ''}</a> : <span className="muted">vs</span>}
-                      </td>
-                      <td className="l"><a href={'#/club/' + f.away.id}>{f.away.name}</a></td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </section>
-        ))}
-      </div>
+      {!all ? (
+        <section className="fx-flat">
+          <table className="grid fx mine"><tbody>{data.map(row)}</tbody></table>
+        </section>
+      ) : (
+        <div className="fixtures">
+          {[...rounds].map(([label, list]) => (
+            <section key={label} className="panel">
+              <h2>{label} <small className="muted">{shortDate(list[0].date)}</small></h2>
+              <table className="grid fx"><tbody>{list.map(row)}</tbody></table>
+            </section>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

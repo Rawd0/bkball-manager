@@ -1,9 +1,12 @@
 // Calendario, jornadas, clasificación y playoffs.
 import { pir, simulateGame } from '../engine/engine.js';
-import type { GameResult, PlayerLine } from '../engine/types.js';
-import type { Fixture, Series, World } from './model.js';
+import type { PlayerLine } from '../engine/types.js';
+import type { GameResult, Team } from '../engine/types.js';
+import { defaultTactic } from '../engine/generator.js';
+import type { CompId, Fixture, Series, World } from './model.js';
 import { afterGame, matchTeamWithState, recover } from './dynamics.js';
-import { pressAfterDay } from './press.js';
+import { pressAfterDay, pressCompetition } from './press.js';
+import { COMP_INFO, clubInfo, compGameMoney, competitionsAfterDay, copaThursday, isForeign, quickResult } from './competitions.js';
 import { addFinance, addNews, makeRng, nextId, roster } from './world.js';
 
 // ---------- Fechas ----------
@@ -44,12 +47,14 @@ export function buildSchedule(w: World): void {
   const second = rounds.map(pairs => pairs.map(([h, a]) => [a, h] as [string, string]));
   const all = [...rounds, ...second];
   let date = nextSaturday(`${w.season}-09-26`);
+  // Fines de semana sin liga: ventana FIBA de noviembre, Copa del Rey y ventana FIBA de febrero
+  const copaSat = addDays(copaThursday(w.season), 2);
+  const blocked = new Set([nextSaturday(`${w.season}-11-24`), copaSat, addDays(copaSat, 7)]);
   w.fixtures = [];
   all.forEach((pairs, idx) => {
-    // parón de Navidad no; ventanas FIBA: semanas sin liga a finales de noviembre y febrero
-    if (idx === 8 || idx === 21) date = addDays(date, 7);
+    while (blocked.has(date)) date = addDays(date, 7);
     for (const [h, a] of pairs) {
-      w.fixtures.push({ id: nextId(w, 'f'), round: idx + 1, date, homeId: h, awayId: a, phase: 'regular' });
+      w.fixtures.push({ id: nextId(w, 'f'), comp: 'liga', round: idx + 1, date, homeId: h, awayId: a, phase: 'regular' });
     }
     date = addDays(date, 7);
   });
@@ -67,7 +72,7 @@ export function standings(w: World): StandingRow[] {
   for (const c of Object.values(w.clubs)) {
     rows.set(c.id, { clubId: c.id, name: c.name, short: c.short, color: c.color, gp: 0, w: 0, l: 0, pf: 0, pa: 0, diff: 0, streak: '', last5: '', results: [] });
   }
-  const played = w.fixtures.filter(f => f.phase === 'regular' && f.result).sort((a, b) => a.date.localeCompare(b.date));
+  const played = w.fixtures.filter(f => f.phase === 'regular' && (f.comp ?? 'liga') === 'liga' && f.result).sort((a, b) => a.date.localeCompare(b.date));
   for (const f of played) {
     const h = rows.get(f.homeId)!, a = rows.get(f.awayId)!;
     const r = f.result!;
@@ -111,29 +116,59 @@ function gateIncome(w: World, f: Fixture) {
   addFinance(w, club.id, `Taquilla vs ${w.clubs[f.awayId].short} (${attendance.toLocaleString('es-ES')} espectadores)`, attendance * club.ticketPrice);
 }
 
-export function playFixture(w: World, f: Fixture): GameResult {
-  const home = matchTeamWithState(w, f.homeId);
-  const away = matchTeamWithState(w, f.awayId);
+/** Equipo de un club extranjero para el motor */
+function foreignTeam(w: World, id: string): Team {
+  const c = clubInfo(w, id);
+  const players = w.foreign.rosters[id] ?? [];
+  return { id, name: c.name, short: c.short, players, starters: players.slice(0, 5).map(p => p.id), tactic: defaultTactic() };
+}
+
+export const compOf = (f: Fixture): CompId => f.comp ?? 'liga';
+
+export function playFixture(w: World, f: Fixture): GameResult | null {
+  const comp = compOf(f);
   const isUser = f.homeId === w.userClubId || f.awayId === w.userClubId;
+  // Dos clubes extranjeros: resultado rápido, sin motor ni estadísticas
+  if (isForeign(f.homeId) && isForeign(f.awayId)) {
+    const r = quickResult(w, f);
+    f.result = { home: r.home, away: r.away, gameId: '', ot: r.ot };
+    return null;
+  }
+  const quotas = comp === 'liga' || comp === 'copa';
+  const home = isForeign(f.homeId) ? foreignTeam(w, f.homeId) : matchTeamWithState(w, f.homeId, quotas);
+  const away = isForeign(f.awayId) ? foreignTeam(w, f.awayId) : matchTeamWithState(w, f.awayId, quotas);
   const rng = makeRng(w);
   const seed = Math.floor(rng.next() * 2 ** 31);
   const game = simulateGame(home, away, seed, { events: isUser });
   const gameId = nextId(w, 'g');
   f.result = { home: game.home.pts, away: game.away.pts, gameId, ot: game.periods > 4 };
-  const { events, ...box } = game;
+  const { events, ...rest } = game;
+  // Se guarda la ficha sin los minutos por pareja (solo sirven para la química) y el jugada a jugada
+  // solo de los últimos partidos del jugador, para que la partida guardada no crezca demasiado
+  const { pairSeconds: _h, ...homeLine } = rest.home;
+  const { pairSeconds: _a, ...awayLine } = rest.away;
+  const box = { ...rest, home: homeLine, away: awayLine };
   w.games[gameId] = { id: gameId, date: f.date, homeId: f.homeId, awayId: f.awayId, box, events: isUser ? events : undefined };
-  accumulateStats(w, game.home.players);
-  accumulateStats(w, game.away.players);
+  if (isUser) {
+    const withEvents = Object.values(w.games).filter(g => g.events).sort((a, b) => b.date.localeCompare(a.date));
+    for (const g of withEvents.slice(20)) delete g.events;
+  }
+  if (comp === 'liga') {
+    accumulateStats(w, game.home.players);
+    accumulateStats(w, game.away.players);
+  }
   afterGame(w, game, f.homeId, f.awayId);
-  gateIncome(w, f);
+  if (comp === 'liga') gateIncome(w, f); else compGameMoney(w, f);
   if (isUser) {
     const userHome = f.homeId === w.userClubId;
     const us = userHome ? game.home : game.away;
     const them = userHome ? game.away : game.home;
     const won = us.pts > them.pts;
-    const opp = w.clubs[userHome ? f.awayId : f.homeId];
+    const opp = clubInfo(w, userHome ? f.awayId : f.homeId);
     const top = [...us.players].sort((a, b) => pir(b) - pir(a))[0];
-    addNews(w, 'match', `${won ? 'Victoria' : 'Derrota'} ${userHome ? 'ante' : 'en la pista de'} ${opp.name} (${us.pts}-${them.pts})`,
+    const where = f.neutral ? 'ante' : userHome ? 'ante' : 'en la pista de';
+    const compText = comp === 'liga' ? '' : ` (${f.label ?? COMP_INFO[comp].name})`;
+    addNews(w, 'match', `${won ? 'Victoria' : 'Derrota'} ${where} ${opp.name} (${us.pts}-${them.pts})${compText}`,
       `${top.name} fue el mejor de tu equipo con ${top.pts} puntos y ${pir(top)} de valoración.`);
   }
   return game;
@@ -149,7 +184,7 @@ export function startPlayoffs(w: World): void {
     id: nextId(w, 's'), stage: 'QF', highSeed: table[a], lowSeed: table[b], bestOf: BEST_OF.QF, winsHigh: 0, winsLow: 0,
   }));
   w.phase = 'playoffs';
-  const lastDate = w.fixtures.filter(f => f.phase === 'regular').map(f => f.date).sort().at(-1)!;
+  const lastDate = w.fixtures.filter(f => f.phase === 'regular' && compOf(f) === 'liga').map(f => f.date).sort().at(-1)!;
   w.date = addDays(lastDate, 4);
   scheduleNextGames(w);
   const user = w.userClubId!;
@@ -171,7 +206,7 @@ function scheduleNextGames(w: World) {
     if (pending) continue;
     const n = s.winsHigh + s.winsLow + 1;
     const [h, a] = seriesHome(s, n);
-    w.fixtures.push({ id: nextId(w, 'f'), round: n, date: w.date, homeId: h, awayId: a, phase: 'playoff', seriesId: s.id });
+    w.fixtures.push({ id: nextId(w, 'f'), comp: 'liga', round: n, date: w.date, homeId: h, awayId: a, phase: 'playoff', seriesId: s.id });
   }
 }
 
@@ -228,11 +263,13 @@ export function playNextDay(w: World, weeklyHook: (w: World) => void): AdvanceRe
   weeklyHook(w);
   const res: AdvanceResult = { played: [], phase: w.phase };
   const played: Parameters<typeof pressAfterDay>[1] = [];
+  const compPlayed: { f: Fixture; game: GameResult | null }[] = [];
   for (const f of today) {
     const game = playFixture(w, f);
-    played.push({ game, homeId: f.homeId, awayId: f.awayId, round: f.round, playoff: f.phase === 'playoff' });
     res.played.push(f.id);
-    if (f.homeId === w.userClubId || f.awayId === w.userClubId) res.userGameId = f.result!.gameId;
+    if (f.homeId === w.userClubId || f.awayId === w.userClubId) res.userGameId = f.result!.gameId || undefined;
+    if (compOf(f) !== 'liga') { compPlayed.push({ f, game }); continue; }
+    if (game) played.push({ game, homeId: f.homeId, awayId: f.awayId, round: f.round, playoff: f.phase === 'playoff' });
     if (f.seriesId) {
       const s = w.series.find(x => x.id === f.seriesId)!;
       const winner = f.result!.home > f.result!.away ? f.homeId : f.awayId;
@@ -240,9 +277,11 @@ export function playNextDay(w: World, weeklyHook: (w: World) => void): AdvanceRe
     }
   }
   pressAfterDay(w, played);
-  if (w.phase === 'regular' && w.fixtures.every(f => f.phase !== 'regular' || f.result)) {
+  if (compPlayed.length) pressCompetition(w, compPlayed);
+  competitionsAfterDay(w, today.filter(f => compOf(f) !== 'liga'));
+  if (w.phase === 'regular' && w.fixtures.every(f => f.phase !== 'regular' || compOf(f) !== 'liga' || f.result)) {
     startPlayoffs(w);
-  } else if (w.phase === 'playoffs') {
+  } else if (w.phase === 'playoffs' && today.some(f => compOf(f) === 'liga')) {
     advanceSeries(w);
     if (!champion(w)) {
       w.date = addDays(day, 2);

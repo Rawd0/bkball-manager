@@ -23,6 +23,8 @@ export interface PlayerRecord extends Player {
   contract: Contract | null;
   morale: number;             // 0–100
   condition: number;          // estado físico entre partidos, 0–100 (100 = fresco)
+  fatigue: number;            // cansancio acumulado por jugar mucho y seguido, 0–100: limita el estado físico máximo
+  passport?: boolean;         // extracomunitario con pasaporte comunitario o Cotonou (no ocupa plaza de extracomunitario)
   form: number;               // racha de rendimiento, −10 (muy mala) a +10 (excelente)
   rapport: number;            // relación con el entrenador, 0–100
   recentPir: number[];        // valoración de los últimos partidos (máx. 5)
@@ -53,6 +55,7 @@ export interface ClubRecord {
   boardConfidence: number;    // 0–100
   objective: Objective;
   familiarity: number;        // dominio del sistema de juego actual, 0–100
+  autoRest?: boolean;         // dar descanso automático a los titulares muy cansados
   pairMinutes: Record<string, number>; // minutos jugados juntos por cada pareja de jugadores ("idA|idB")
 }
 
@@ -65,14 +68,22 @@ export interface GameScore {
   ot: boolean;
 }
 
+/** Competición de un partido: liga, Copa del Rey o competición europea */
+export type CompId = 'liga' | 'copa' | 'EL' | 'EC' | 'BCL';
+
 export interface Fixture {
   id: string;
+  comp?: CompId;              // sin valor = liga (partidas antiguas)
   round: number;              // jornada (1–34) o número de partido de serie
   date: string;               // ISO yyyy-mm-dd
   homeId: string;
   awayId: string;
-  phase: 'regular' | 'playoff';
+  phase: 'regular' | 'playoff' | 'group' | 'ko';
   seriesId?: string;
+  neutral?: boolean;          // sede neutral (Copa, Final Four)
+  group?: string;             // grupo en competiciones con fase de grupos
+  stage?: number;             // fase de la competición a la que pertenece
+  label?: string;             // "Grupo B, jornada 3", "Cuartos de final, partido 2"
   result?: GameScore;
 }
 
@@ -85,6 +96,50 @@ export interface Series {
   winsHigh: number;
   winsLow: number;
   winner?: string;
+}
+
+/** Club extranjero de una competición europea (la plantilla se genera cada temporada) */
+export interface ForeignClub {
+  id: string;
+  name: string;
+  short: string;
+  country: string;
+  color: string;
+  level: number;              // nivel deportivo (misma escala que los clubes de la liga)
+}
+
+export interface CompGroup {
+  name: string;               // "A", "B"… o "Fase regular"
+  clubIds: string[];
+}
+
+export interface CompSeries {
+  id: string;
+  round: string;              // "Cuartos de final"
+  a: string;                  // mejor clasificado (factor cancha)
+  b: string;
+  bestOf: number;
+  winsA: number;
+  winsB: number;
+  winner?: string;
+  neutral?: boolean;
+}
+
+export interface Competition {
+  id: Exclude<CompId, 'liga'>;
+  name: string;
+  short: string;
+  prestige: number;
+  stage: string;              // fase actual, texto para la interfaz
+  stageIndex: number;         // índice interno de la fase
+  groups: CompGroup[];        // fase de grupos actual (vacía en eliminatorias)
+  pastGroups: { stage: string; groups: CompGroup[] }[];
+  series: CompSeries[];
+  koDates: string[];          // fechas reservadas para las eliminatorias
+  koCursor: number;
+  champion?: string;
+  runnerUp?: string;
+  eliminated: Record<string, string>; // club → ronda en la que cayó
 }
 
 export interface NewsItem {
@@ -144,6 +199,16 @@ export interface World {
   finances: Record<string, FinanceEntry[]>; // solo se guarda el detalle del club del jugador
   games: Record<string, StoredGame>;
   champions: { season: number; clubId: string; name: string }[];
+  /** Clasificación final de la liga regular de la temporada anterior (ids), para repartir plazas europeas */
+  lastTable?: string[];
+  /** Copa del Rey y competiciones europeas de la temporada en curso */
+  comps: Competition[];
+  /** Clubes extranjeros y sus plantillas de esta temporada */
+  foreign: { clubs: Record<string, ForeignClub>; rosters: Record<string, Player[]> };
+  /** Clubes españoles con licencia de Euroliga (se mantienen de una temporada a otra) */
+  euroleagueLicenses: string[];
+  /** Palmarés de copa y Europa */
+  titles: { season: number; comp: CompId; clubId: string; name: string }[];
   /** Equipos de segunda división que pueden ascender (nombres para generar) */
   secondDivision: { city: string; name: string; short: string; color: string }[];
 }
@@ -151,3 +216,6 @@ export interface World {
 export const ROSTER_MAX = 18;
 export const ROSTER_MIN = 10;
 export const MATCHDAY_SQUAD = 12;
+/** Cupos en liga y copa: mínimo de jugadores de formación en la convocatoria y máximo de extracomunitarios en la plantilla */
+export const MIN_HOMEGROWN = 4;
+export const MAX_NON_EU = 2;

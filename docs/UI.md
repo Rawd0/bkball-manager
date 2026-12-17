@@ -33,7 +33,7 @@ Usa `clubVars(color)` de `web/src/api.ts` para fijar `--club` y `--club-ink` en 
 
 ## Pantallas
 
-Inicio (bandeja de entrada, próximo partido, estado del equipo, junta), Prensa, Plantilla, Jugador, Táctica,
+Inicio (bandeja de entrada, próximo partido, estado del equipo, Copa y Europa, junta), Prensa, Copa y Europa (grupos, eliminatorias y palmarés), Plantilla, Jugador, Táctica,
 Calendario, Clasificación (tabla, playoffs, líderes), Partido (marcador, estadísticas, jugada a jugada), Mercado,
 Finanzas, Club rival, Partidas guardadas y Elegir club. La navegación usa rutas con `#/` (por ejemplo `#/jugador/r12`).
 
@@ -44,5 +44,7 @@ Finanzas, Club rival, Partidas guardadas y Elegir club. La navegación usa rutas
 - Errores: explican qué pasó y qué hacer, sin disculpas.
 - Sin etiquetas en mayúsculas, sin separadores «·» decorativos, sin animaciones de entrada en cada bloque.
 - Una sola cosa llamativa por pantalla; el resto, tranquilo.
-- Escudos: círculo con el color del club y sus siglas (`.crest-badge`). Nada de logotipos oficiales.
+- Escudos: círculo con el color del club y sus siglas (`Crest` en `shared.tsx`). Nada de logotipos oficiales.
+- Competiciones: cada una tiene su color de etiqueta (`.chip.c-EL`, `.c-EC`, `.c-BCL`, `.c-copa`; la liga usa el color del club).
+- Clubes extranjeros: se muestran con nombre y escudo genérico, sin enlace (`ClubLink`).
 - Móvil: la barra superior se reduce a fecha + Continuar y el menú se abre con ☰.

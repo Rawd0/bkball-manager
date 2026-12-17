@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api, clubVars, longDate, money, PHASE, type ClubSummary, type DatabaseInfo, type State } from './api';
 import { Calendar } from './pages/Calendar';
+import { Competitions } from './pages/Competitions';
 import { ClubView } from './pages/ClubView';
 import { Finances } from './pages/Finances';
 import { GamePage } from './pages/GamePage';
@@ -85,7 +86,7 @@ export function App() {
 // ---------- Estructura con marcador superior y menú lateral ----------
 const NAV: [string, string][] = [
   ['inicio', 'Inicio'], ['prensa', 'Prensa'], ['plantilla', 'Plantilla'], ['tactica', 'Táctica'], ['calendario', 'Calendario'],
-  ['clasificacion', 'Clasificación'], ['mercado', 'Mercado'], ['finanzas', 'Finanzas'],
+  ['clasificacion', 'Clasificación'], ['competiciones', 'Copa y Europa'], ['mercado', 'Mercado'], ['finanzas', 'Finanzas'],
 ];
 
 function Shell({ onExit }: { onExit: () => void }) {
@@ -104,7 +105,9 @@ function Shell({ onExit }: { onExit: () => void }) {
       if (r.userGameId && last?.result) {
         const us = last.home.id === club.id;
         const [a, b] = us ? [last.result.home, last.result.away] : [last.result.away, last.result.home];
-        notify(`${a > b ? 'Victoria' : 'Derrota'} ${a}-${b} ${us ? 'ante' : 'en'} ${us ? last.away.name : last.home.name}.`,
+        const where = last.neutral ? 'ante' : us ? 'ante' : 'en';
+        const comp = last.comp === 'liga' ? '' : ` (${last.compName})`;
+        notify(`${a > b ? 'Victoria' : 'Derrota'} ${a}-${b} ${where} ${us ? last.away.name : last.home.name}${comp}.`,
           { label: 'Ver partido', to: `partido/${r.userGameId}` });
       } else notify(r.message);
     } catch (e) {
@@ -120,6 +123,7 @@ function Shell({ onExit }: { onExit: () => void }) {
     case 'tactica': content = <TacticPage />; break;
     case 'calendario': content = <Calendar />; break;
     case 'clasificacion': content = <Standings />; break;
+    case 'competiciones': content = <Competitions id={route[1]} />; break;
     case 'partido': content = <GamePage id={route[1]} />; break;
     case 'mercado': content = <Market />; break;
     case 'prensa': content = <Press />; break;

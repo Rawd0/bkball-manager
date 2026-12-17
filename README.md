@@ -10,6 +10,12 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
   de la real con todos los nombres regenerados.
 - Liga regular a doble vuelta (34 jornadas) y playoffs de los 8 primeros: cuartos al mejor de 3, semifinales y final al mejor de 5.
   Descienden los 2 últimos y suben 2 de segunda.
+- **Copa del Rey** (los 8 primeros de la primera vuelta, en febrero) y **competiciones europeas** entre semana: Euroliga,
+  Eurocup y Basketball Champions League, con los participantes y grupos reales de 2026-27 y sus formatos (play-in, playoffs,
+  Final Four). Los clubes extranjeros llevan nombre real y plantilla generada. Las plazas de las temporadas siguientes
+  salen de la clasificación de liga y de las licencias de Euroliga (el campeón de la Eurocup puede subir).
+- **Doble calendario**: el cansancio acumulado limita el estado físico de quien juega mucho y seguido; rotación automática opcional.
+- **Cupos**: mínimo de 4 jugadores de formación por convocatoria y máximo de 2 extracomunitarios.
 - Motor de partido posesión a posesión, calibrado con medias de la ACB, con estadísticas completas y jugada a jugada.
 - **Dinámicas que afectan al rendimiento**: estado físico entre partidos, forma (rachas), moral, relación con el
   entrenador, química entre jugadores (minutos juntos), ambiente del vestuario y dominio del sistema de juego.
@@ -77,8 +83,7 @@ npm run demo             # partida de ejemplo con 12 jornadas jugadas
 
 ## Pendiente (próximas versiones)
 
-- Competiciones europeas (Euroliga, Eurocup, BCL) y Copa del Rey.
-- Cupos de formación y extracomunitarios en las convocatorias.
+- Supercopa, ventanas FIBA con convocatorias de selecciones y lesiones.
 - Traspasos entre clubes y cláusulas de rescisión; lesiones; entrenamientos; instalaciones.
 - Minutos objetivo por jugador, tiempos muertos y gestión de finales.
 - Ajuste de atributos con prensa especializada (con poco peso) y editor de bases de datos.

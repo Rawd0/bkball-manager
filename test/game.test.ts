@@ -29,7 +29,7 @@ describe('temporada', () => {
       for (const c of Object.values(w.clubs)) {
         if (c.id !== w.userClubId) expect(roster(w, c.id).length).toBeGreaterThanOrEqual(ROSTER_MIN);
       }
-      expect(w.fixtures).toHaveLength(306);
+      expect(w.fixtures.filter(f => (f.comp ?? 'liga') === 'liga')).toHaveLength(306);
     }
   });
 

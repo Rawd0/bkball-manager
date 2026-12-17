@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, attrClass, money, type PlayerRow } from '../api';
+import { api, attrClass, clubVars, LICENSE, money, type PlayerRow, type TeamStatus } from '../api';
 
 /** Carga datos de la API y los recarga cuando cambia la clave */
 export function useLoad<T>(url: string | null, deps: unknown[] = []) {
@@ -23,15 +23,31 @@ export function Morale({ v }: { v: number }) {
   return <span className={'morale m' + Math.min(4, Math.floor(v / 20))} title={`Moral ${Math.round(v)}/100`}>{label}</span>;
 }
 
-/** Estado físico como barra corta */
-export function Condition({ v }: { v: number }) {
+/** Estado físico como barra corta; la parte rayada es lo que bloquea el cansancio acumulado */
+export function Condition({ v, fatigue = 0, label }: { v: number; fatigue?: number; label?: string }) {
   const cls = v >= 85 ? 'good' : v >= 65 ? 'mid' : 'bad';
+  const cap = Math.round(fatigue * 0.6);
+  const title = `Estado físico ${v}%` + (fatigue >= 10 ? `. Cansancio acumulado: ${label ?? fatigue} (no pasa del ${100 - cap}% hasta que descanse)` : '');
   return (
-    <span className="cond" title={`Estado físico ${v}%`}>
-      <span className="cond-bar"><i className={cls} style={{ width: v + '%' }} /></span>
+    <span className="cond" title={title}>
+      <span className="cond-bar">
+        <i className={cls} style={{ width: v + '%' }} />
+        {cap >= 6 && <s style={{ width: cap + '%' }} />}
+      </span>
       <span className="cond-v">{v}%</span>
     </span>
   );
+}
+
+/** Escudo genérico: círculo con el color y las siglas del club */
+export function Crest({ club, size }: { club: { short: string; color: string }; size?: 'sm' }) {
+  const ink = clubVars(club.color)['--club-ink'];
+  return <span className={'crest-badge' + (size ? ' ' + size : '')} style={{ background: club.color, color: ink }}>{club.short}</span>;
+}
+
+/** Enlace a un club: los extranjeros no tienen ficha */
+export function ClubLink({ club }: { club: { id: string; name: string; foreign?: boolean } }) {
+  return club.foreign ? <span>{club.name}</span> : <a href={'#/club/' + club.id}>{club.name}</a>;
 }
 
 /** Tendencia de forma: flecha y texto */
@@ -54,14 +70,25 @@ export function Gauge({ label, v, hint }: { label: string; v: number; hint: stri
   );
 }
 
-export function TeamStatusPanel({ status }: { status: { familiarity: number; starterChemistry: number; lockerRoom: number; condition: number } }) {
+export function TeamStatusPanel({ status }: { status: TeamStatus }) {
+  const q = status.quotas;
   return (
-    <div className="status-row">
-      <Gauge label="Dominio del sistema" v={status.familiarity} hint="Sube con cada partido; baja si cambias mucho la táctica" />
-      <Gauge label="Química del quinteto" v={status.starterChemistry} hint="Minutos que los titulares han jugado juntos" />
-      <Gauge label="Vestuario" v={status.lockerRoom} hint="Moral del grupo; los descontentos restan" />
-      <Gauge label="Estado físico" v={status.condition} hint="Media de la plantilla; se recupera con los días de descanso" />
-    </div>
+    <>
+      <div className="status-row">
+        <Gauge label="Dominio del sistema" v={status.familiarity} hint="Sube con cada partido; baja si cambias mucho la táctica" />
+        <Gauge label="Química del quinteto" v={status.starterChemistry} hint="Minutos que los titulares han jugado juntos" />
+        <Gauge label="Vestuario" v={status.lockerRoom} hint="Moral del grupo; los descontentos restan" />
+        <Gauge label="Estado físico" v={status.condition} hint={(status.fatigue ?? 0) >= 15
+          ? `Cansancio acumulado medio ${status.fatigue}: con dos partidos por semana hay que rotar`
+          : 'Media de la plantilla; se recupera con los días de descanso'} />
+      </div>
+      {q && (
+        <p className="quotas">
+          <span className={q.homegrown < q.minHomegrown ? 'neg' : ''}>Formación: {q.homegrown} (mínimo {q.minHomegrown} por convocatoria)</span>
+          <span className={q.nonEu > q.maxNonEu ? 'neg' : ''}>Extracomunitarios: {q.nonEu} de {q.maxNonEu}</span>
+        </p>
+      )}
+    </>
   );
 }
 
@@ -121,13 +148,15 @@ export function PlayerTable({ players, starters, extra, showTeam }: {
           {rows.map(p => (
             <tr key={p.id} className={starters?.includes(p.id) ? 'starter' : ''}>
               <td className="c"><span className="pos">{p.pos}</span></td>
-              <td className="l"><a className="strong" href={'#/jugador/' + p.id}>{p.name}</a>{p.homegrown && <span className="tag" title="Jugador de formación">F</span>}</td>
+              <td className="l"><a className="strong" href={'#/jugador/' + p.id}>{p.name}</a>
+                {p.license === 'JFL' && <span className="tag" title="Jugador de formación: cuenta para el cupo de la convocatoria">F</span>}
+                {p.license === 'EXT' && <span className="tag ext" title="Extracomunitario: máximo 2 por plantilla">EXT</span>}</td>
               {showTeam && <td className="l">{p.teamShort ?? 'Libre'}</td>}
               <td className="r">{p.age}</td>
               <td className="r">{(p.heightCm / 100).toFixed(2)}</td>
-              <td className="l">{p.nationality}</td>
+              <td className="l" title={LICENSE[p.license]}>{p.nationality}</td>
               <td className="r"><Attr v={p.rating} /></td>
-              <td className="l"><Condition v={p.condition} /></td>
+              <td className="l"><Condition v={p.condition} fatigue={p.fatigue} label={p.fatigueLabel} /></td>
               <td className="l"><Trend v={p.form} label={p.formLabel} /></td>
               <td className="l"><Morale v={p.morale} /></td>
               <td className="r">{p.gp}</td>

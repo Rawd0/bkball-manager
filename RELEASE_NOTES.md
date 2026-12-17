@@ -1,4 +1,8 @@
-Corrige el arranque en Umbrel.
+Copa del Rey, Europa y doble calendario.
 
-- La app no abría porque la carpeta de datos se había creado sin permisos de escritura. Ahora el juego arregla los permisos al arrancar, también en instalaciones ya hechas.
-- Incluye todo lo de la 0.2.0: Liga Endesa 2026-27 real, estado físico, forma, moral, química, vestuario, dominio del sistema y sección de Prensa.
+- Euroliga, Eurocup y Basketball Champions League con los participantes y grupos reales de 2026-27. Los rivales extranjeros llevan su nombre real con plantillas generadas. Se juegan entre semana, con ingresos de taquilla, viajes, premios y prestigio.
+- Copa del Rey en febrero (Roig Arena) para los ocho primeros de la primera vuelta.
+- Cansancio acumulado: con dos partidos por semana los titulares se cargan y rinden menos. Hay rotación automática opcional en Táctica.
+- Cupos de la Liga Endesa: mínimo de 4 jugadores de formación en la convocatoria y máximo de 2 extracomunitarios en la plantilla.
+- Nueva sección Copa y Europa con grupos, eliminatorias y palmarés. El calendario muestra todas las competiciones.
+- Las partidas anteriores siguen funcionando y estrenan Europa la temporada siguiente.

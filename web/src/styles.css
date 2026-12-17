@@ -319,3 +319,59 @@ input[type=range] { width: 100%; accent-color: var(--club); }
 .press-item { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
 .press-item h3 { font-size: 19px; margin: 4px 0 6px; }
 .press-item p { color: #36424f; margin: 0; font-size: 14.5px; }
+
+/* ---------- 0.3: competiciones, cansancio y cupos ---------- */
+.cond-bar { position: relative; }
+.cond-bar s { position: absolute; right: 0; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgba(23,32,43,.28) 0 2px, transparent 2px 4px); }
+.crest-badge.sm { width: 26px; height: 26px; font-size: 10.5px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); }
+.tag.ext { color: var(--ink-2); }
+.quotas { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; font-size: 13px; color: var(--ink-2); }
+.chip { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 1px 7px; border-radius: 10px; background: #e6eaee; color: var(--ink); white-space: nowrap; }
+.chip.c-liga { background: var(--club); color: var(--club-ink, #fff); }
+.chip.c-EL { background: #f26522; color: #fff; }
+.chip.c-EC { background: #1f4fa3; color: #fff; }
+.chip.c-BCL { background: #0c2340; color: #fff; }
+.chip.c-copa { background: var(--amber); color: #17202b; }
+.fx.mine td { width: auto; }
+.small { font-size: 12.5px; }
+.comps-mini li { display: flex; flex-direction: column; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.comps-mini li:last-child { border-bottom: 0; }
+.tabs a.tab { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; font-weight: 500; color: var(--ink); }
+.tabs a.tab + a.tab { border-left: 1px solid var(--line); }
+.tabs a.tab.on { background: var(--board); color: #fff; }
+.tabs a.tab:hover { text-decoration: none; }
+.tabs .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
+.comp-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin: 4px 0 16px; }
+.comp-head h2 { font-family: var(--cond); font-size: 28px; margin: 0; }
+.comp-head p { margin: 2px 0 0; }
+.champ { display: flex; align-items: center; gap: 10px; background: var(--board); color: #fff; padding: 8px 14px 8px 8px; border-radius: 30px; }
+.champ span { font-size: 12px; color: #c9d2dc; display: flex; flex-direction: column; }
+.champ strong { color: var(--amber); font-family: var(--cond); font-size: 18px; }
+.groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; margin-bottom: 10px; }
+.groups.one { grid-template-columns: minmax(0, 640px); }
+.group h3 { margin: 0 0 6px; font-family: var(--cond); font-size: 17px; }
+.group table { width: 100%; }
+.standings tr.z-q td:first-child { box-shadow: inset 3px 0 0 var(--win); }
+.standings tr.z-pi td:first-child { box-shadow: inset 3px 0 0 var(--amber); }
+.standings tr.cut td { border-bottom: 2px solid var(--ink-2); }
+.legend .key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-left: 8px; }
+.legend .key.q { background: var(--win); } .legend .key.pi { background: var(--amber); }
+.rounds { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.round { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0 12px; }
+.round h3 { grid-column: 1 / -1; }
+.round h3 { font-family: var(--cond); font-size: 16px; margin: 0 0 8px; color: var(--ink-2); }
+.series { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 10px; margin-bottom: 8px; column-gap: 10px; }
+.series.mine { border-color: var(--club); box-shadow: inset 3px 0 0 var(--club); }
+.series span { display: flex; align-items: center; gap: 8px; font-size: 13.5px; padding: 2px 0; grid-column: 1; }
+.series span.w { font-weight: 700; } .series span.l { color: var(--ink-2); }
+.series b { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-family: var(--cond); font-size: 20px; }
+h3.sub { font-family: var(--cond); margin: 14px 0 8px; }
+label.check { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; padding: 10px 12px; background: var(--bg); border-radius: var(--radius); cursor: pointer; }
+label.check input { margin-top: 3px; accent-color: var(--club); }
+label.check span { display: flex; flex-direction: column; gap: 2px; }
+label.check small { color: var(--ink-2); }
+.lineup li .cond { margin-left: 8px; }
+@media (max-width: 720px) {
+  .hide-sm { display: none; }
+  .comp-head { flex-direction: column; align-items: flex-start; }
+}

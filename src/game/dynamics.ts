@@ -2,6 +2,7 @@
 // Todo se actualiza tras cada partido y modifica el rendimiento del siguiente.
 //
 // Efecto en el partido:
+//  - Cansancio acumulado → con dos partidos por semana sube y limita el estado físico máximo (hay que rotar).
 //  - Estado físico → energía con la que el jugador empieza el partido (se cansa antes y rinde menos).
 //  - Forma, moral y relación con el entrenador → bonus o penalización en todos sus atributos (máx. ±7 en escala interna).
 //  - Dominio del sistema, química entre los cinco en pista y ambiente del vestuario → cohesión del equipo en el motor:
@@ -53,8 +54,8 @@ export function starterChemistry(w: World, clubId: string): number {
 }
 
 /** Equipo para el motor con el estado actual: atributos ajustados, energía inicial y cohesión */
-export function matchTeamWithState(w: World, clubId: string): Team {
-  const base = matchTeam(w, clubId);
+export function matchTeamWithState(w: World, clubId: string, quotas = false): Team {
+  const base = matchTeam(w, clubId, quotas);
   const club = w.clubs[clubId];
   const players: Player[] = base.players.map(p => {
     const rec = w.players[p.id];
@@ -99,6 +100,8 @@ export function afterGame(w: World, game: GameResult, homeId: string, awayId: st
       const minutes = l.seconds / 60;
       // Estado físico: el desgaste depende de los minutos y de la resistencia
       p.condition = clamp(p.condition - minutes * 0.75 * (1.35 - p.attrs.stamina / 100), 20, 100);
+      // Cansancio acumulado: se recupera despacio, así que jugar mucho y seguido pasa factura
+      p.fatigue = clamp((p.fatigue ?? 0) + minutes * 0.7 * (1.4 - p.attrs.stamina / 100), 0, 100);
       // Forma: valoración por minuto frente a lo esperado
       if (minutes >= 6) {
         const perf = (pir(l) / minutes) * 30;
@@ -124,10 +127,20 @@ export function afterGame(w: World, game: GameResult, homeId: string, awayId: st
 export function recover(w: World, days: number): void {
   if (days <= 0) return;
   for (const p of Object.values(w.players)) {
-    if (!p.teamId) { p.condition = 100; continue; }
+    if (!p.teamId) { p.condition = 100; p.fatigue = 0; continue; }
     const rate = 6 + p.attrs.stamina / 25; // 8–10 puntos por día
-    p.condition = clamp(p.condition + days * rate, 0, 100);
+    let f = p.fatigue ?? 0;
+    for (let d = 0; d < days; d++) f = Math.max(0, f - (2 + f * 0.06));
+    p.fatigue = f;
+    p.condition = clamp(p.condition + days * rate, 0, maxCondition(p));
   }
+}
+
+/** Estado físico máximo que permite el cansancio acumulado */
+export const maxCondition = (p: PlayerRecord) => 100 - (p.fatigue ?? 0) * 0.6;
+
+export function fatigueLabel(f: number): string {
+  return f >= 45 ? 'Agotado' : f >= 25 ? 'Cargado' : f >= 10 ? 'Algo cargado' : 'Descansado';
 }
 
 /** Distancia entre dos tácticas: cambiar mucho el sistema hace perder dominio */
@@ -157,6 +170,7 @@ export function newSeasonReset(w: World): void {
   }
   for (const p of Object.values(w.players)) {
     p.condition = 100;
+    p.fatigue = 0;
     p.form = 0;
     p.recentPir = [];
   }

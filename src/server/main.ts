@@ -16,6 +16,7 @@ import { DEFAULT_DATABASE, listDatabases, loadDatabase } from '../data/registry.
 import { Storage } from './storage.js';
 import {
   clubSummary, clubsForChoice, fixturesView, teamStatus, freeAgentsView, gameView, leadersView, playerDetail, playerRow, seriesView, stateView,
+  competitionView, competitionsView,
 } from './views.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -148,10 +149,10 @@ export function buildServer(dataDir = DATA_DIR) {
   app.get<{ Params: { id: string } }>('/api/saves/:id/tactic', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
       const club = w.clubs[userClub(w)];
-      return { tactic: club.tactic, starters: club.starters, familiarity: Math.round(club.familiarity) };
+      return { tactic: club.tactic, starters: club.starters, familiarity: Math.round(club.familiarity), autoRest: !!club.autoRest };
     }));
 
-  app.put<{ Params: { id: string }; Body: { tactic?: Tactic; starters?: string[] } }>('/api/saves/:id/tactic', async (req, reply) =>
+  app.put<{ Params: { id: string }; Body: { tactic?: Tactic; starters?: string[]; autoRest?: boolean } }>('/api/saves/:id/tactic', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
       const club = w.clubs[userClub(w)];
       const t = req.body.tactic;
@@ -177,15 +178,26 @@ export function buildServer(dataDir = DATA_DIR) {
         if (ids.length !== 5 || !ids.every(id => own.has(id))) throw new Error('El quinteto debe tener 5 jugadores de tu plantilla.');
         club.starters = ids;
       }
-      return { tactic: club.tactic, starters: club.starters, familiarity: Math.round(club.familiarity), familiarityLoss };
+      if (typeof req.body.autoRest === 'boolean') club.autoRest = req.body.autoRest;
+      return { tactic: club.tactic, starters: club.starters, familiarity: Math.round(club.familiarity), familiarityLoss, autoRest: !!club.autoRest };
     }, true));
 
   // ---------- Competición ----------
   app.get<{ Params: { id: string } }>('/api/saves/:id/standings', async (req, reply) =>
     withWorld(req.params.id, reply, w => ({ table: standings(w), series: seriesView(w), userClubId: w.userClubId, champions: w.champions })));
 
-  app.get<{ Params: { id: string }; Querystring: { club?: string; all?: string } }>('/api/saves/:id/fixtures', async (req, reply) =>
-    withWorld(req.params.id, reply, w => fixturesView(w, req.query.all ? undefined : req.query.club ?? w.userClubId ?? undefined)));
+  app.get<{ Params: { id: string }; Querystring: { club?: string; all?: string; comp?: string } }>('/api/saves/:id/fixtures', async (req, reply) =>
+    withWorld(req.params.id, reply, w => fixturesView(w, req.query.all ? undefined : req.query.club ?? w.userClubId ?? undefined, req.query.comp)));
+
+  app.get<{ Params: { id: string } }>('/api/saves/:id/competitions', async (req, reply) =>
+    withWorld(req.params.id, reply, w => competitionsView(w)));
+
+  app.get<{ Params: { id: string; cid: string } }>('/api/saves/:id/competitions/:cid', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      const c = competitionView(w, req.params.cid);
+      if (!c) throw new Error('Esa competición no se juega esta temporada (la Copa del Rey aparece al terminar la primera vuelta).');
+      return c;
+    }));
 
   app.get<{ Params: { id: string; gid: string } }>('/api/saves/:id/games/:gid', async (req, reply) =>
     withWorld(req.params.id, reply, w => {

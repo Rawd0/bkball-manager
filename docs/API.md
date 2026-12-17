@@ -35,9 +35,11 @@ Escalas que conviene conocer:
 | `GET /squad?club=xxx` | `{ club: ClubSummary, status: TeamStatus, starters: string[], players: PlayerRow[] }` |
 | `GET /players/:pid` | `PlayerDetail` |
 | `GET /tactic` | `{ tactic: Tactic, starters, familiarity }` |
-| `PUT /tactic` | Cuerpo `{ tactic?, starters? }`. Devuelve `{ tactic, starters, familiarity, familiarityLoss }` |
+| `PUT /tactic` | Cuerpo `{ tactic?, starters?, autoRest? }`. Devuelve `{ tactic, starters, familiarity, familiarityLoss, autoRest }` |
 | `GET /standings` | `{ table: StandingRow[], series: Series[], userClubId, champions }` |
-| `GET /fixtures?club=xxx` o `?all=1` | `FixtureView[]` |
+| `GET /fixtures?club=xxx` o `?all=1`, opcional `&comp=liga\|copa\|EL\|EC\|BCL` | `FixtureView[]` (todas las competiciones del club) |
+| `GET /competitions` | `{ season, comps: CompSummary[] (con mine), titles: { season, comp, compName, clubId, name }[] }` |
+| `GET /competitions/:cid` | `CompDetail`: fase actual, `groups` con su clasificación, `pastGroups`, `rounds` (eliminatorias con sus series), `fixtures` y `userClubId` |
 | `GET /games/:gid` | Partido: marcador por cuartos, estadísticas de cada jugador y `events` (jugada a jugada, solo partidos del usuario) |
 | `GET /leaders` | Líderes por partido: `{ pts, reb, ast, pir }`, cada uno `{ id, name, team, value }[]` |
 | `GET /free-agents` | `PlayerRow + asking` (lo que pide a tu club) |
@@ -60,16 +62,24 @@ nextFixture, lastFixture: FixtureView | null, unread, champions: { season, clubI
 ticketPrice, fanBase, boardConfidence, objective, position, rosterSize`
 
 **TeamStatus**: `familiarity` (dominio del sistema), `starterChemistry` (química del quinteto), `lockerRoom` (vestuario),
-`condition` (estado físico medio). Todos 0–100.
+`condition` (estado físico medio), `fatigue` (cansancio acumulado medio). Todos 0–100. Además
+`quotas: { homegrown, minHomegrown, nonEu, maxNonEu }` (cupos de liga y Copa).
 
 **PlayerRow**: `id, name, pos ('B'|'E'|'A'|'AP'|'P'), position (1–5), age, heightCm, nationality ('ESP'|'UE'|'EXT'), homegrown,
-rating (1–20), ratingRaw, morale, condition, form, formLabel, rapport, teamId, teamShort, salary, years,
+rating (1–20), ratingRaw, morale, condition, fatigue, fatigueLabel, license ('JFL' formación | 'COM' comunitario | 'EXT' extracomunitario), form, formLabel, rapport, teamId, teamShort, salary, years,
 gp, min, pts, reb, ast, pir` (promedios de la temporada) y `attrs` (20 atributos en 1–20).
 
 **PlayerDetail** = PlayerRow + `positionLong, potential (texto), marketSalary, askingSalary, country, dorsal,
 recentPir (últimas valoraciones), history[], shooting { fg2, fg3, ft }, groups` (atributos agrupados con su nombre en español).
 
-**FixtureView**: `id, date, round, phase ('regular'|'playoff'), seriesId, home { id, name, short }, away, result { home, away, gameId, ot } | null`
+**FixtureView**: `id, date, round, phase ('regular'|'playoff'|'group'|'ko'), seriesId, comp ('liga'|'copa'|'EL'|'EC'|'BCL'), compName,
+label ("Fase regular, grupo B, jornada 3"), neutral, home { id, name, short, color, foreign }, away, result { home, away, gameId, ot } | null`.
+Los clubes extranjeros (`foreign: true`, ids que empiezan por `x-`) no tienen ficha ni plantilla consultable: no enlaces a ellos.
+
+**CompSummary**: `id, name, short, prestige, stage, champion { id, name, short, color } | null, eliminatedIn`
+
+El estado (`GET /state`) incluye `comps: CompSummary[]` con las competiciones del club del jugador. La ficha de partido
+(`GET /games/:gid`) incluye `compName, label, neutral` y `club.foreign` en cada lado.
 
 **Tactic**: `pace (0–1), shotBias (−1 a 1), offRebFocus (0–1), defPressure (0–1), plays { pickAndRoll, post, isolation, offScreen, cutsMotion, drive }` (pesos 0–100).
 

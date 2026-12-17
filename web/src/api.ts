@@ -49,21 +49,47 @@ export interface ClubSummary {
   salaryBudget: number; payroll: number; balance: number; arenaCapacity: number; ticketPrice: number; fanBase: number;
   boardConfidence: number; objective: string; position: number; rosterSize: number; strength?: number; arenaName?: string | null;
 }
-export interface TeamStatus { familiarity: number; starterChemistry: number; lockerRoom: number; condition: number }
+export interface TeamStatus {
+  familiarity: number; starterChemistry: number; lockerRoom: number; condition: number; fatigue?: number;
+  quotas?: { homegrown: number; minHomegrown: number; nonEu: number; maxNonEu: number };
+}
+export type CompId = 'liga' | 'copa' | 'EL' | 'EC' | 'BCL';
+export interface FixtureSide { id: string; name: string; short: string; color: string; foreign: boolean }
 export interface FixtureView {
-  id: string; date: string; round: number; phase: 'regular' | 'playoff'; seriesId?: string | null;
-  home: { id: string; name: string; short: string }; away: { id: string; name: string; short: string };
+  id: string; date: string; round: number; phase: 'regular' | 'playoff' | 'group' | 'ko'; seriesId?: string | null;
+  comp: CompId; compName: string; label: string | null; neutral: boolean;
+  home: FixtureSide; away: FixtureSide;
   result: { home: number; away: number; gameId: string; ot: boolean } | null;
 }
+export interface CompSummary {
+  id: Exclude<CompId, 'liga'>; name: string; short: string; prestige: number; stage: string;
+  champion: { id: string; name: string; short: string; color: string } | null; eliminatedIn: string | null; mine?: boolean;
+}
+export interface GroupRow { clubId: string; name: string; short: string; color: string; gp: number; w: number; l: number; pf: number; pa: number; diff: number }
+export interface CompDetail extends CompSummary {
+  groups: { name: string; table: GroupRow[] }[];
+  pastGroups: { stage: string; groups: { name: string; table: GroupRow[] }[] }[];
+  rounds: { name: string; series: { round: string; a: FixtureSide; b: FixtureSide; winsA: number; winsB: number; bestOf: number; winner: string | null }[] }[];
+  fixtures: FixtureView[];
+  userClubId: string | null;
+}
+
+/** Fecha y competición de un partido en texto corto: "Euroliga, jornada 12" */
+export const fixtureLabel = (f: FixtureView) =>
+  f.comp === 'liga' ? (f.phase === 'playoff' ? `Playoffs, partido ${f.round}` : `Jornada ${f.round}`) : (f.label ?? f.compName);
+
+export const LICENSE: Record<string, string> = { JFL: 'Formación', COM: 'Comunitario', EXT: 'Extracomunitario' };
 export interface State {
   id: string; managerName: string; season: number; date: string; phase: string;
   club: ClubSummary | null; status: TeamStatus | null; database: { id: string; name: string; real: boolean };
   nextFixture: FixtureView | null; lastFixture: FixtureView | null; unread: number;
   champions: { season: number; clubId: string; name: string }[];
+  comps: CompSummary[];
 }
 export interface PlayerRow {
   id: string; name: string; pos: string; position: number; age: number; heightCm: number; nationality: string; homegrown: boolean;
   rating: number; ratingRaw: number; morale: number; condition: number; form: number; formLabel: string; rapport: number;
+  fatigue: number; fatigueLabel: string; license: 'JFL' | 'COM' | 'EXT';
   teamId: string | null; teamShort: string | null;
   salary: number | null; years: number | null; gp: number; min: number; pts: number; reb: number; ast: number; pir: number;
   attrs: Record<string, number>; asking?: number;

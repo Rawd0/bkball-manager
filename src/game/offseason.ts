@@ -6,6 +6,7 @@ import { ROSTER_MAX } from './model.js';
 import { newSeasonReset } from './dynamics.js';
 import { aiMarket, refillFreeAgents } from './market.js';
 import { buildSchedule, champion, standings } from './season.js';
+import { setupCompetitions } from './competitions.js';
 import {
   addNews, autoStarters, createClub, createPlayerRecord, emptyStats, fmtMoney, makeRng, marketSalary, payroll, rankClubs, roster, roundMoney,
 } from './world.js';
@@ -50,6 +51,7 @@ export function endSeason(w: World): void {
   w.champions.push({ season: w.season, clubId: champId, name: w.clubs[champId].name });
   const positions = finalPositions(w);
   const table = standings(w);
+  w.lastTable = table.map(r => r.clubId);
   const relegated = table.slice(-2).map(r => r.clubId);
   const user = w.userClubId!;
   const uClub = w.clubs[user];
@@ -227,7 +229,7 @@ export function startNewSeason(w: World): NewSeasonOutcome {
     if (c.id !== user) c.boardConfidence = 70;
   }
   buildSchedule(w);
-  w.fixtures = w.fixtures.filter(f => f.phase === 'regular');
+  setupCompetitions(w);
   // Partidos guardados de la temporada anterior: se borran para no crecer sin límite
   w.games = {};
   const fired = relegatedUser || userConfidence < 25;
