@@ -34,3 +34,11 @@
   .intro .save-list td:last-child { grid-column: 2; grid-row: 1 / 4; }
   .save-list button { min-height: 44px; }
 }
+@media (max-width: 760px) {
+  .shell #sections.open { top: 72px; }
+  .shell .board-date { padding-inline: 8px; }
+  .shell .board-date .board-v { font-size: 19px; }
+  .shell .continue { padding-inline: 12px; font-size: 20px; }
+  .shell .inbox-head .tabs { flex-wrap: wrap; }
+  .shell .inbox-head .tabs button { flex: auto; }
+}

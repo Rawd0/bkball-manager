@@ -20,7 +20,13 @@ explicarle qué es un rebote ofensivo, pero sí qué efecto tiene cada decisión
 
 ## Prioridades (por orden)
 
-1. **Partido en directo** (`Live.tsx`, ruta `#/directo`). Es la pantalla estrella: marcador, pista 2D,
+0. **El ciclo de juego** (versión 0.9): Continuar avanza día a día con un calendario semanal animado (`Advance.tsx`,
+   panel `AdvancePanel` y componente `Week`), se detiene con mensajes importantes, lleva a la **previa del partido**
+   (`Prematch.tsx`, `#/previa`: rival, convocatoria, ataque, defensa e instrucciones, y «Confirmar y jugar») y de ahí al
+   directo. El **Buzón** (`Home.tsx` + `Inbox.tsx`, `#/buzon`) sustituye a Inicio y Prensa: mensajes con remitente,
+   importantes y con decisiones (botones de opción). Estas tres piezas tienen que sentirse como un solo flujo.
+1. **Partido en directo** (`Live.tsx`, ruta `#/directo`). Es la pantalla estrella: marcador, pista 2D (`LiveCourt.tsx`,
+   con el modo **Inmersivo**: sube el balón, se monta la jugada y se resuelve, con narración),
    estadísticas (comparativa de equipos y cuadro por jugador de ambos equipos), jugada a jugada, cambios,
    tiempos muertos, táctica en vivo, avisos del asistente y velocidades. En móvil hoy es una columna muy larga:
    propón pestañas o una disposición que deje marcador y controles siempre a mano.
@@ -39,11 +45,12 @@ Capturas actuales (escritorio y móvil, con una partida de ejemplo) en [docs/cap
 | Ruta | Archivo | Qué resuelve | Datos (API) |
 | --- | --- | --- | --- |
 | `#/directo` | `Live.tsx`, `Live.css`, `Replay.tsx` (pista), `BoxScore.tsx` | Jugar el partido decidiendo | `GET /live`, `POST /live/step`, `/live/action`, `/live/finish` |
-| `#/inicio` | `Home.tsx` | Resumen del día | `GET /state`, `/news` |
-| `#/prensa` | `Press.tsx` | Noticias de la liga | `GET /press` |
+| `#/buzon` | `Home.tsx`, `Inbox.tsx`, `Advance.tsx` (`WeekStrip`) | Buzón con decisiones, semana, próximo partido, estado | `GET /state`, `/inbox`, `/week`, `POST /inbox/:nid/decide` |
+| `#/previa` | `Prematch.tsx` (usa los editores de `TacticPage.tsx`) | Preparar y confirmar el partido | `GET /prematch`, `GET/PUT /tactic`, `POST /prematch/confirm` |
+| (panel) | `Advance.tsx` (`AdvancePanel`) | Avance de días con parada | `POST /continue { mode: 'day' }`, `GET /week` |
 | `#/plantilla` | `Squad.tsx` + `PlayerTable` | Plantilla y cupos | `GET /squad` |
 | `#/jugador/:id` | `PlayerPage.tsx` | Ficha: atributos, posiciones, contrato, ofertas | `GET /players/:pid` |
-| `#/tactica` | `TacticPage.tsx` | Quinteto, convocatoria, estilo y sistemas | `GET/PUT /tactic` |
+| `#/tactica` | `TacticPage.tsx` (`LineupEditor`, `SquadPanel`, `AttackEditor`, `DefenseEditor`, `InstructionsEditor`) | Quinteto por puestos, convocatoria, ataque (9 sistemas), defensa (base, bloqueo directo, presión) e instrucciones individuales | `GET/PUT /tactic` |
 | `#/entrenamiento` | `Training.tsx` | Plan del equipo y planes individuales | `GET/PUT /training` |
 | `#/calendario` | `Calendar.tsx` | Partidos de todas las competiciones | `GET /fixtures` |
 | `#/clasificacion` | `Standings.tsx` | Tabla, playoffs, líderes | `GET /standings`, `/leaders` |
