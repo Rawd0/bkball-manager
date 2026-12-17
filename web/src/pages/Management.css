@@ -1,0 +1,31 @@
+.club-summary {
+  margin: 0 0 16px; padding: 14px; display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+  color: white; background: var(--board); border-radius: 7px; border-left: 5px solid var(--club);
+}
+.club-summary dt { color: #d3deeb; font-size: 13px; }
+.club-summary dd { margin: 0; color: var(--amber); font: 600 26px/1.2 var(--cond); font-variant-numeric: tabular-nums; }
+.management .filters { padding: 12px; background: white; border-radius: 6px; border: 1px solid var(--line); }
+.management .tabs { max-width: 100%; flex-wrap: wrap; }
+.management .tabs button { flex: 1 1 auto; min-height: 44px; }
+.management .offers .panel, .management .loan-box { border-left: 4px solid var(--club); }
+.management .sc-list li { padding: 12px 8px; }
+.management .sc-list li:nth-child(odd), .management .sc-clubs li:nth-child(odd) { background: #f1f5f8; }
+.management .sc-task { padding: 8px; background: white; border-left: 3px solid var(--club); }
+.management .sc-reports a { text-decoration: underline; text-underline-offset: 3px; }
+.management .sc-idle { font-weight: 600; color: var(--win); }
+.management .fac-grid, .management .fin-board { align-items: stretch; }
+.management :is(.fac,.fin-board > .panel) { border-top: 4px solid var(--club); margin-bottom: 0; }
+.management .fac-level { padding: 10px; background: var(--bg); border-radius: 5px; }
+.management .big-num { font-variant-numeric: tabular-nums; }
+.management .bars.fin li { padding-block: 6px; }
+.management .with-crest { padding: 16px; background: white; border-left: 5px solid var(--club); border-radius: 6px; }
+@media (max-width: 600px) {
+  .club-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px; }
+  .club-summary dd { font-size: 22px; overflow-wrap: anywhere; }
+  .management .sc-list li { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .management :is(.panel,.field,select) { min-width: 0; max-width: 100%; }
+  .management .bars.fin li { grid-template-columns: minmax(0, 1fr) auto; }
+  .management .bars.fin li > div { grid-row: 2; grid-column: 1 / -1; }
+  .management .tabs button { padding: 7px; font-size: 14px; }
+}

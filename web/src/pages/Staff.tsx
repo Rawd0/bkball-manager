@@ -1,3 +1,4 @@
+import { ClubSummaryBar } from './ClubSummary';
 import { api, money } from '../api';
 import { useGame } from '../App';
 import { Loading, useLoad } from './shared';
@@ -26,11 +27,12 @@ export function Staff() {
     catch (e) { notify((e as Error).message); }
   };
   return (
-    <div>
+    <div className="management">
       <div className="page-head">
         <h1>Cuerpo técnico</h1>
         <p className="muted">Tus técnicos deciden cuánto rinde el entrenamiento, cómo se recuperan los jugadores y cuántas lesiones hay. El plan de trabajo está en <a href="#/entrenamiento">Entrenamiento</a>.</p>
       </div>
+      <ClubSummaryBar items={[['Puestos cubiertos', data.staff.filter(s => s.member).length], ['Vacantes', data.staff.filter(s => !s.member).length], ['Candidatos', data.pool.length]]} />
       <div className="club-grid">
         <div className="stack">
           <section className="panel">

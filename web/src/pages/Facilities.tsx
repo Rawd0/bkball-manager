@@ -1,3 +1,4 @@
+import { ClubSummaryBar } from './ClubSummary';
 import { api, longDate, money } from '../api';
 import { useGame } from '../App';
 import { Loading, useLoad } from './shared';
@@ -31,11 +32,12 @@ export function Facilities() {
     catch (e) { notify((e as Error).message); }
   };
   return (
-    <div>
+    <div className="management">
       <div className="page-head">
         <h1>Instalaciones</h1>
         <p className="muted">Las obras las aprueba la junta según la caja ({money(data.balance)}) y su confianza en el proyecto ({data.confidence}/100). Se pagan de la caja, no del presupuesto de fichajes.</p>
       </div>
+      <ClubSummaryBar items={[['Caja', money(data.balance)], ['Confianza', data.confidence + '/100'], ['Obras en curso', data.projects.length], ['Pendiente de pago', money(data.projects.reduce((sum, p) => sum + p.cost - p.paid, 0))]]} />
       {data.projects.length > 0 && (
         <section className="panel">
           <h2>Obras en marcha</h2>

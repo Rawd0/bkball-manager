@@ -1,3 +1,4 @@
+import { ClubSummaryBar } from './ClubSummary';
 import { useState } from 'react';
 import { api } from '../api';
 import { useGame } from '../App';
@@ -47,7 +48,7 @@ export function Youth() {
   };
   const loanBtn = (p: Row) => p.age <= data.loanMaxAge && <button className="link" onClick={() => openLoan(p)}>Ceder</button>;
   return (
-    <div>
+    <div className="management">
       <div className="page-head">
         <h1>Cantera y filial</h1>
         <p className="muted">
@@ -55,6 +56,7 @@ export function Youth() {
           Cada verano llegan juveniles nuevos; cuántos y lo buenos que son depende de las instalaciones de cantera (nivel {data.facility} de 5) y del director de cantera (calidad {data.director}/20).
         </p>
       </div>
+      <ClubSummaryBar items={[['En el filial', data.youth.length], ['Cedidos', data.loans.length], ['Nivel de cantera', data.facility + ' de 5']]} />
       {loanFor && (
         <section className="panel loan-box">
           <div className="row-between"><h2>Ceder a {loanFor.name}</h2><button className="link" onClick={() => setLoanFor(null)}>Cerrar</button></div>

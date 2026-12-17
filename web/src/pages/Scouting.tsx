@@ -1,3 +1,4 @@
+import { ClubSummaryBar } from './ClubSummary';
 import { useState } from 'react';
 import { api, longDate, money } from '../api';
 import { useGame } from '../App';
@@ -30,7 +31,7 @@ export function Scouting() {
   const free = data.scouts.filter(s => !s.assignment).length;
 
   return (
-    <div className="scouting">
+    <div className="management scouting">
       <div className="page-head">
         <h1>Ojeo</h1>
         <p className="muted">
@@ -38,6 +39,7 @@ export function Scouting() {
           cambia lo que sabes de ellos. Se aprende jugando contra ellos y, sobre todo, con los informes de tus ojeadores.
         </p>
       </div>
+      <ClubSummaryBar items={[['Ojeadores libres', data.scouts.filter(s => !s.assignment).length], ['Misiones activas', data.scouts.filter(s => s.assignment).length], ['Informes', data.reports.length]]} />
 
       <div className="sc-grid">
         <section className="panel">

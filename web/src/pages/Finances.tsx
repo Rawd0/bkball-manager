@@ -1,3 +1,4 @@
+import { ClubSummaryBar } from './ClubSummary';
 import { useState } from 'react';
 import { api, money, shortDate, type ClubSummary } from '../api';
 import { useGame } from '../App';
@@ -36,11 +37,12 @@ export function Finances() {
   };
 
   return (
-    <div>
+    <div className="management">
       <div className="page-head">
         <h1>Finanzas</h1>
         <p className="muted">Caja actual <strong className={b.balance < 0 ? 'neg' : ''}>{money(b.balance)}</strong>. La junta revisa los presupuestos en verano y en enero según lo que entra: taquilla, abonos, patrocinio y premios.</p>
       </div>
+      <ClubSummaryBar items={[['Caja', money(b.balance)], ['Margen salarial', money(room)], ['Para fichajes', money(b.transferBudget)]]} />
 
       <div className="fin-board">
         <section className="panel">
