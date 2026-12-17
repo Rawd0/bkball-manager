@@ -5,8 +5,9 @@ import { randomUUID } from 'node:crypto';
 import { chownSync, existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Tactic } from '../engine/types.js';
-import { advance, chooseClub, finishLive, renewContract } from '../game/game.js';
+import type { PlayerInstructions, Tactic } from '../engine/types.js';
+import { advance, advanceDay, chooseClub, confirmPrematch, finishLive, renewContract } from '../game/game.js';
+import { decide } from '../game/inbox.js';
 import { liveAction, liveStep, liveView } from '../game/live.js';
 import { setPrices } from '../game/economy.js';
 import { FOCUS_LABEL, INTENSITY_LABEL, LOAD_LABEL, hireStaff, releaseStaff, requestFacility, trainingOf } from '../game/club.js';
@@ -26,7 +27,7 @@ import {
   scoutingView,
   financesView, offersView, transferListView,
   facilitiesView, staffView, youthView,
-  tacticView, trainingView, validateSquad,
+  PLAY_KEYS, cleanInstructions, inboxView, prematchView, tacticView, trainingView, validateSquad, weekView,
 } from './views.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -116,11 +117,33 @@ export function buildServer(dataDir = DATA_DIR) {
   app.post<{ Params: { id: string }; Body: { clubId: string } }>('/api/saves/:id/club', async (req, reply) =>
     withWorld(req.params.id, reply, w => { chooseClub(w, req.body.clubId); return stateView(w); }, true));
 
-  app.post<{ Params: { id: string } }>('/api/saves/:id/continue', async (req, reply) =>
+  app.post<{ Params: { id: string }; Body: { mode?: 'day' | 'event' } }>('/api/saves/:id/continue', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
-      const r = advance(w, { live: w.liveMode !== 'off' });
-      return { ...r, state: stateView(w) };
+      const opts = { live: w.liveMode !== 'off' };
+      const r = req.body?.mode === 'day' ? advanceDay(w, opts) : advance(w, opts);
+      return { ...r, date: w.date, state: stateView(w) };
     }, true));
+
+  app.get<{ Params: { id: string } }>('/api/saves/:id/week', async (req, reply) =>
+    withWorld(req.params.id, reply, w => weekView(w)));
+
+  // ---------- Previa del partido ----------
+  app.get<{ Params: { id: string } }>('/api/saves/:id/prematch', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); return prematchView(w); }));
+  app.post<{ Params: { id: string } }>('/api/saves/:id/prematch/confirm', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); confirmPrematch(w); return { ok: true }; }, true));
+
+  // ---------- Buzón ----------
+  app.get<{ Params: { id: string } }>('/api/saves/:id/inbox', async (req, reply) =>
+    withWorld(req.params.id, reply, w => inboxView(w)));
+  app.post<{ Params: { id: string; nid: string }; Body: { option: string } }>('/api/saves/:id/inbox/:nid/decide', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      const r = decide(w, req.params.nid, String(req.body?.option ?? ''));
+      if (!r.ok) throw new Error(r.message);
+      return { ...r, inbox: inboxView(w), state: stateView(w) };
+    }, true));
+  app.post<{ Params: { id: string; nid: string } }>('/api/saves/:id/inbox/:nid/read', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { const n = w.news.find(x => x.id === req.params.nid); if (n) n.read = true; return { ok: true }; }, true));
 
   // ---------- Partido en directo ----------
   app.get<{ Params: { id: string } }>('/api/saves/:id/live', async (req, reply) =>
@@ -147,10 +170,13 @@ export function buildServer(dataDir = DATA_DIR) {
         m = liveAction(w, { type: 'tactic', tactic: {
           pace: c01(t.pace, cur.pace), offRebFocus: c01(t.offRebFocus, cur.offRebFocus), defPressure: c01(t.defPressure, cur.defPressure),
           shotBias: typeof t.shotBias === 'number' ? Math.max(-1, Math.min(1, t.shotBias)) : cur.shotBias,
-          plays: Object.fromEntries(Object.entries(cur.plays).map(([k, v]) => {
+          plays: Object.fromEntries(PLAY_KEYS.map(k => {
             const nv = (t.plays as Record<string, unknown> | undefined)?.[k];
-            return [k, typeof nv === 'number' && isFinite(nv) ? Math.max(0, Math.min(100, nv)) : v];
+            return [k, typeof nv === 'number' && isFinite(nv) ? Math.max(0, Math.min(100, nv)) : cur.plays[k] ?? 0];
           })) as Tactic['plays'],
+          defense: (['individual', 'zona23', 'zona32', 'zona131'] as const).find(x => x === t.defense) ?? cur.defense,
+          pnrCoverage: (['drop', 'hedge', 'switch', 'blitz'] as const).find(x => x === t.pnrCoverage) ?? cur.pnrCoverage,
+          fullCourt: c01(t.fullCourt, cur.fullCourt ?? 0),
         } });
       } else throw new Error('Decisión no válida.');
       return liveView(w, m);
@@ -233,7 +259,7 @@ export function buildServer(dataDir = DATA_DIR) {
       return tacticView(w);
     }));
 
-  app.put<{ Params: { id: string }; Body: { tactic?: Tactic; starters?: string[]; autoRest?: boolean; squad?: string[] | null } }>('/api/saves/:id/tactic', async (req, reply) =>
+  app.put<{ Params: { id: string }; Body: { tactic?: Tactic; starters?: string[]; autoRest?: boolean; squad?: string[] | null; instructions?: Record<string, PlayerInstructions> } }>('/api/saves/:id/tactic', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
       const club = w.clubs[userClub(w)];
       const t = req.body.tactic;
@@ -245,10 +271,13 @@ export function buildServer(dataDir = DATA_DIR) {
           shotBias: typeof t.shotBias === 'number' ? Math.max(-1, Math.min(1, t.shotBias)) : club.tactic.shotBias,
           offRebFocus: c01(t.offRebFocus, club.tactic.offRebFocus),
           defPressure: c01(t.defPressure, club.tactic.defPressure),
-          plays: Object.fromEntries(Object.entries(club.tactic.plays).map(([k, v]) => {
+          plays: Object.fromEntries(PLAY_KEYS.map(k => {
             const nv = (t.plays as Record<string, unknown> | undefined)?.[k];
-            return [k, typeof nv === 'number' && isFinite(nv) ? Math.max(0, Math.min(100, nv)) : v];
+            return [k, typeof nv === 'number' && isFinite(nv) ? Math.max(0, Math.min(100, nv)) : club.tactic.plays[k] ?? 0];
           })) as Tactic['plays'],
+          defense: (['individual', 'zona23', 'zona32', 'zona131'] as const).find(x => x === t.defense) ?? club.tactic.defense ?? 'individual',
+          pnrCoverage: (['drop', 'hedge', 'switch', 'blitz'] as const).find(x => x === t.pnrCoverage) ?? club.tactic.pnrCoverage ?? 'drop',
+          fullCourt: c01(t.fullCourt, club.tactic.fullCourt ?? 0),
         };
         familiarityLoss = applyTacticChange(club, next);
         club.tactic = next;
@@ -260,6 +289,7 @@ export function buildServer(dataDir = DATA_DIR) {
         club.starters = ids;
       }
       if (typeof req.body.autoRest === 'boolean') club.autoRest = req.body.autoRest;
+      if (req.body.instructions) club.instructions = cleanInstructions(w, club.id, req.body.instructions);
       if (req.body.squad === null) delete club.squad;
       else if (Array.isArray(req.body.squad)) club.squad = validateSquad(w, club.id, req.body.squad);
       // Si hay convocatoria manual, los titulares tienen que estar en ella

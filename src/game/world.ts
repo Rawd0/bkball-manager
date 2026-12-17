@@ -1,4 +1,5 @@
 // Creación de una partida nueva y utilidades comunes.
+import { positionFitAll } from './positions.js';
 import { overall } from '../engine/engine.js';
 import { defaultTactic, generatePlayer, resetNames } from '../engine/generator.js';
 import type { DatabaseFile, DbPlayer } from '../data/schema.js';
@@ -9,10 +10,10 @@ import { initialStaff } from './club.js';
 import { youthIntake } from './youth.js';
 import type { Position, Team } from '../engine/types.js';
 import {
-  MATCHDAY_SQUAD, MAX_NON_EU, MIN_HOMEGROWN, type ClubRecord, type Nationality, type Objective, type PlayerRecord, type SeasonStats, type World,
+  MATCHDAY_SQUAD, MAX_NON_EU, MIN_HOMEGROWN, type ClubRecord, type Decision, type Nationality, type NewsItem, type Objective, type PlayerRecord, type SeasonStats, type World,
 } from './model.js';
 
-export const SCHEMA = 7;
+export const SCHEMA = 8;
 
 export function emptyStats(): SeasonStats {
   return { gp: 0, min: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, fg2m: 0, fg2a: 0, fg3m: 0, fg3a: 0, ftm: 0, fta: 0, pir: 0 };
@@ -334,12 +335,44 @@ export function matchTeam(w: World, clubId: string, quotas = false): Team {
       squad.push(add);
     }
   }
-  return { id: club.id, name: club.name, short: club.short, players: squad, starters, tactic: club.tactic };
+  // Orden del quinteto = puesto en pista. El usuario decide los puestos; la IA pone a cada uno en el suyo
+  const fits = new Map(squad.map(p => [p.id, positionFitAll(p)]));
+  let ordered: string[];
+  if (isUser) {
+    ordered = Array(5).fill('');
+    club.starters.forEach((id, i) => { if (i < 5 && starters.includes(id)) ordered[i] = id; });
+    for (const id of starters.filter(x => !ordered.includes(x))) {
+      // El que entra de nuevo ocupa el hueco libre en el que está más cómodo
+      const free = ordered.map((x, i) => (x ? -1 : i)).filter(i => i >= 0);
+      const best = free.sort((a, b) => (fits.get(id)?.[b + 1] ?? 0) - (fits.get(id)?.[a + 1] ?? 0))[0];
+      ordered[best] = id;
+    }
+  } else {
+    ordered = [...starters].sort((a, b) => squad.find(p => p.id === a)!.position - squad.find(p => p.id === b)!.position);
+  }
+  const instructions = isUser && club.instructions
+    ? Object.fromEntries(Object.entries(club.instructions).filter(([id]) => squad.some(p => p.id === id))) : undefined;
+  return {
+    id: club.id, name: club.name, short: club.short,
+    players: squad.map(p => ({ ...p, posFit: fits.get(p.id) })),
+    starters: ordered, tactic: club.tactic, instructions,
+  };
 }
 
-export function addNews(w: World, kind: World['news'][number]['kind'], title: string, body: string): void {
-  w.news.unshift({ id: nextId(w, 'n'), date: w.date, title, body, kind, read: false });
-  if (w.news.length > 200) w.news.length = 200;
+const DEFAULT_FROM: Partial<Record<NewsItem['kind'], string>> = {
+  board: 'Junta directiva', medical: 'Servicios médicos', staff: 'Cuerpo técnico', transfer: 'Dirección deportiva', match: 'Crónica', player: 'Vestuario',
+};
+export function addNews(w: World, kind: NewsItem['kind'], title: string, body: string,
+  extra: { from?: string; important?: boolean; decision?: Decision } = {}): NewsItem {
+  const item: NewsItem = {
+    id: nextId(w, 'n'), date: w.date, title, body, kind, read: false,
+    from: extra.from ?? DEFAULT_FROM[kind],
+    important: extra.important ?? (!!extra.decision || kind === 'board' || kind === 'medical'),
+    ...(extra.decision ? { decision: extra.decision } : {}),
+  };
+  w.news.unshift(item);
+  if (w.news.length > 250) w.news.length = 250;
+  return item;
 }
 
 export function addFinance(w: World, clubId: string, concept: string, amount: number): void {

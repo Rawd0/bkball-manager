@@ -1,8 +1,9 @@
-Estadísticas en directo, convocatoria, entrenamiento y posiciones.
+Día a día, previa del partido, táctica a fondo y buzón.
 
-- Partido en directo: nuevo cuadro de estadísticas con la comparativa de los dos equipos (tiros, rebotes, asistencias, pérdidas, banquillo, valoración…) y el cuadro individual de cada equipo, con quién está en pista. El acta del partido también tiene la comparativa.
-- Táctica: convocatoria del partido. Puedes dejarla automática o elegir tú a los 12 (o menos, desde 8), con los cupos a la vista: formación y extracomunitarios. Los titulares van siempre. Si un convocado se lesiona antes del partido, entra el mejor disponible.
-- Táctica: aviso cuando pones a un titular fuera de su puesto, con lo cómodo que está ahí.
-- Entrenamiento: sección propia en el menú, con el plan del equipo (enfoque e intensidad), lo que influye (ciudad deportiva y técnicos) y planes individuales: enfoque propio por jugador y carga de trabajo (descanso activo o trabajo extra). Se ve la evolución de cada jugador en la temporada y qué atributos suben o bajan.
-- Ficha del jugador: cuadro de posiciones con lo cómodo que se siente en los puestos que puede ocupar (solo los lógicos).
-- Para el rediseño de la interfaz: encargo en docs/REDISENO.md, capturas de todas las pantallas y partida de ejemplo con partido en directo.
+- Avance día a día: Continuar mueve un calendario semanal (entrenamientos, partidos, ventanas FIBA) día a día. Puedes detenerlo cuando quieras y se para solo con lo importante: lesiones (también en los entrenamientos), avisos del cuerpo técnico, ofertas por tus jugadores o mensajes de la junta.
+- Previa del partido: antes de cada partido tuyo hay que confirmar. Incluye informe del rival (su sistema favorito, sus puntos fuertes frente a los tuyos, bajas), sus jugadores con lo que sabes de ellos, convocatoria, quinteto, ataque, defensa e instrucciones individuales con marcajes.
+- Táctica más profunda: nueve sistemas de ataque (nuevos: cuernos, mano a mano y flex), defensa base (individual, zonas 2-3, 3-2 y 1-3-1), cómo defender el bloqueo directo (hundirse, flash, cambiar o trampa) y presión a toda pista. Cambiar de defensa también cuesta dominio del sistema.
+- Instrucciones individuales: volumen de tiro, zona preferida, organizador, ir al rebote ofensivo, intensidad defensiva y marcaje a un rival concreto (en la previa).
+- Jugar fuera de posición penaliza: cada titular juega en el puesto en el que lo pones y rinde menos en tiro, defensa y manejo cuanto menos cómodo esté ahí. En el directo se ve quién juega fuera de su puesto.
+- Partido inmersivo: nueva velocidad (la de por defecto) en la que cada jugada se ve en la pista 2D por fases (sube el balón, se monta la jugada, se resuelve) con narración; el marcador cambia cuando acaba la jugada. En el directo también se puede cambiar la defensa.
+- Buzón: sustituye a Inicio y Prensa. Mensajes con remitente (junta, servicios médicos, preparador físico, jugadores, prensa), filtros y decisiones: aceptar o rechazar ofertas, dar descanso a un jugador agotado, prometer minutos a uno descontento (si no cumples, se enfada) o negociar contratos que acaban.
