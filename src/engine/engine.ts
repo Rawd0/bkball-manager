@@ -1,0 +1,439 @@
+// Motor de partido posesión a posesión de BKBALL MANAGER.
+// Cada posesión: (transición) → jugada → ejecutor → pérdida / falta / tiro → rebote.
+import { PARAMS, type ShotType } from './params.js';
+import { Rng } from './rng.js';
+import type {
+  GameEvent, GameResult, PlayType, Player, PlayerLine, Position, Team, TeamLine,
+} from './types.js';
+
+// ---------- Definición de las jugadas ----------
+
+/** Reparto de tipos de tiro que genera cada sistema */
+const PLAY_SHOTS: Record<PlayType, Record<ShotType, number>> = {
+  pickAndRoll: { rim: 0.36, post: 0.00, mid: 0.20, three: 0.44 },
+  post:        { rim: 0.10, post: 0.62, mid: 0.08, three: 0.20 },
+  isolation:   { rim: 0.34, post: 0.04, mid: 0.32, three: 0.30 },
+  offScreen:   { rim: 0.05, post: 0.00, mid: 0.33, three: 0.62 },
+  cutsMotion:  { rim: 0.45, post: 0.02, mid: 0.08, three: 0.45 },
+  drive:       { rim: 0.66, post: 0.00, mid: 0.12, three: 0.22 },
+};
+
+/** Peso de cada posición como ejecutor en cada sistema */
+const PLAY_ROLE: Record<PlayType, Record<Position, number>> = {
+  pickAndRoll: { 1: 1.6, 2: 1.2, 3: 0.8, 4: 0.9, 5: 1.1 },
+  post:        { 1: 0.3, 2: 0.5, 3: 0.9, 4: 1.4, 5: 1.7 },
+  isolation:   { 1: 1.3, 2: 1.4, 3: 1.2, 4: 0.7, 5: 0.5 },
+  offScreen:   { 1: 0.9, 2: 1.5, 3: 1.3, 4: 0.7, 5: 0.3 },
+  cutsMotion:  { 1: 1.0, 2: 1.0, 3: 1.1, 4: 1.0, 5: 0.9 },
+  drive:       { 1: 1.4, 2: 1.3, 3: 1.2, 4: 0.7, 5: 0.4 },
+};
+
+const PLAY_NAMES: Record<PlayType, string> = {
+  pickAndRoll: 'pick and roll', post: 'juego de poste', isolation: 'aislamiento',
+  offScreen: 'salida de bloqueo', cutsMotion: 'cortes', drive: 'penetración',
+};
+
+// ---------- Estado del partido ----------
+
+interface PState {
+  p: Player;
+  energy: number;
+  fouls: number;
+  line: PlayerLine;
+}
+
+interface TState {
+  team: Team;
+  players: Map<string, PState>;
+  onCourt: string[];
+  teamFouls: number;
+  line: TeamLine;
+}
+
+const shotAttr = (p: Player, t: ShotType) =>
+  t === 'three' ? p.attrs.three :
+  t === 'mid' ? p.attrs.midRange :
+  t === 'post' ? (p.attrs.post * 0.6 + p.attrs.strength * 0.4) :
+  (p.attrs.finishing * 0.7 + p.attrs.jumping * 0.15 + p.attrs.strength * 0.15);
+
+const defAttr = (d: Player, t: ShotType) =>
+  t === 'three' || t === 'mid' ? d.attrs.perimeterDef :
+  t === 'post' ? (d.attrs.interiorDef * 0.6 + d.attrs.strength * 0.4) :
+  d.attrs.interiorDef;
+
+/** Valoración global sencilla por posición, para decidir rotaciones */
+export function overall(p: Player): number {
+  const a = p.attrs;
+  switch (p.position) {
+    case 1: return (a.passing + a.ballHandling + a.vision + a.three + a.perimeterDef + a.iq + a.speed) / 7;
+    case 2: return (a.three + a.midRange + a.finishing + a.ballHandling + a.perimeterDef + a.speed) / 6;
+    case 3: return (a.three + a.finishing + a.perimeterDef + a.defReb + a.iq + a.jumping) / 6;
+    case 4: return (a.finishing + a.post + a.interiorDef + a.defReb + a.offReb + a.strength) / 6;
+    case 5: return (a.finishing + a.post + a.interiorDef + a.block + a.defReb + a.offReb + a.strength) / 7;
+  }
+}
+
+function newLine(p: Player, started: boolean): PlayerLine {
+  return {
+    playerId: p.id, name: p.name, seconds: 0, pts: 0, fg2m: 0, fg2a: 0, fg3m: 0, fg3a: 0, ftm: 0, fta: 0,
+    oreb: 0, dreb: 0, ast: 0, stl: 0, blk: 0, tov: 0, pf: 0, fd: 0, blkAgainst: 0, plusMinus: 0, started,
+  };
+}
+
+function initTeam(team: Team): TState {
+  const players = new Map<string, PState>();
+  for (const p of team.players) {
+    players.set(p.id, { p, energy: 1, fouls: 0, line: newLine(p, team.starters.includes(p.id)) });
+  }
+  return {
+    team, players, onCourt: [...team.starters], teamFouls: 0,
+    line: { teamId: team.id, name: team.name, pts: 0, possessions: 0, quarters: [], players: [] },
+  };
+}
+
+export interface SimOptions {
+  /** Guardar el play-by-play (desactivar en calibración para ir más rápido) */
+  events?: boolean;
+}
+
+export function simulateGame(home: Team, away: Team, seed: number, opts: SimOptions = {}): GameResult {
+  const rng = new Rng(seed);
+  const teams: [TState, TState] = [initTeam(home), initTeam(away)];
+  const events: GameEvent[] = [];
+  const logEvents = opts.events ?? true;
+  let period = 1;
+  let clock = 600;
+
+  const score = (): [number, number] => [teams[0].line.pts, teams[1].line.pts];
+  const log = (t: TState, text: string) => {
+    if (logEvents) events.push({ period, clock: Math.max(0, Math.round(clock)), teamId: t.team.id, text, score: score() });
+  };
+  const ps = (t: TState, id: string) => t.players.get(id)!;
+  const court = (t: TState) => t.onCourt.map(id => ps(t, id));
+  const other = (t: TState) => (t === teams[0] ? teams[1] : teams[0]);
+
+  // ----- Tiempo y cansancio -----
+  const runClock = (seconds: number) => {
+    const s = Math.min(seconds, clock);
+    clock -= s;
+    for (const t of teams) {
+      const pace = t.team.tactic.pace;
+      for (const st of t.players.values()) {
+        if (t.onCourt.includes(st.p.id)) {
+          st.line.seconds += s;
+          const drain = PARAMS.drainPerSecond * (1.35 - st.p.attrs.stamina / 100) * (0.8 + 0.4 * pace);
+          st.energy = Math.max(0, st.energy - drain * s);
+        } else {
+          st.energy = Math.min(1, st.energy + PARAMS.recoverPerSecond * s);
+        }
+      }
+    }
+  };
+
+  // ----- Puntos y +/- -----
+  const addPoints = (t: TState, shooter: PState, pts: number) => {
+    shooter.line.pts += pts;
+    t.line.pts += pts;
+    for (const st of court(t)) st.line.plusMinus += pts;
+    for (const st of court(other(t))) st.line.plusMinus -= pts;
+  };
+
+  // ----- Rotaciones: en cada balón muerto -----
+  const available = (t: TState, st: PState) => st.fouls < PARAMS.foulOut;
+  const foulTrouble = (st: PState) => period < 4 && st.fouls >= period + 1;
+
+  const substitutions = (t: TState) => {
+    for (let i = 0; i < t.onCourt.length; i++) {
+      const cur = ps(t, t.onCourt[i]);
+      const mustLeave = !available(t, cur);
+      const shouldLeave = mustLeave || cur.energy < PARAMS.subOutEnergy || foulTrouble(cur);
+      // Los titulares descansados vuelven a por los suplentes
+      const benchStarters = [...t.players.values()].filter(s =>
+        !t.onCourt.includes(s.p.id) && s.line.started && available(t, s) && !foulTrouble(s) && s.energy > 0.93);
+      if (!shouldLeave && !cur.line.started) {
+        const back = benchStarters.find(s => Math.abs(s.p.position - cur.p.position) <= 1);
+        if (back) { swap(t, i, back, cur); continue; }
+      }
+      if (!shouldLeave) continue;
+      const bench = [...t.players.values()].filter(s =>
+        !t.onCourt.includes(s.p.id) && available(t, s) && (s.energy > PARAMS.subInEnergy || mustLeave));
+      if (!bench.length) continue;
+      const pick = bench.reduce((best, s) => {
+        const score = overall(s.p) * s.energy - Math.abs(s.p.position - cur.p.position) * 12 - (foulTrouble(s) ? 20 : 0);
+        return !best || score > best.score ? { s, score } : best;
+      }, null as null | { s: PState; score: number })!;
+      if (mustLeave || pick.s.energy > cur.energy + 0.1 || foulTrouble(cur)) swap(t, i, pick.s, cur);
+    }
+  };
+  const swap = (t: TState, idx: number, inP: PState, outP: PState) => {
+    t.onCourt[idx] = inP.p.id;
+    log(t, `Cambio en ${t.team.short}: entra ${inP.p.name}, sale ${outP.p.name}`);
+  };
+
+  // ----- Faltas -----
+  const commitFoul = (def: TState, fouler: PState, fouled: PState | null) => {
+    fouler.fouls++;
+    fouler.line.pf++;
+    if (fouled) fouled.line.fd++;
+    def.teamFouls++;
+    if (fouler.fouls >= PARAMS.foulOut) {
+      log(def, `${fouler.p.name} queda eliminado por faltas`);
+      if (def.onCourt.includes(fouler.p.id)) substitutions(def);
+    }
+  };
+
+  const freeThrows = (off: TState, shooter: PState, n: number): boolean => {
+    let lastMade = false;
+    let made = 0;
+    for (let i = 0; i < n; i++) {
+      shooter.line.fta++;
+      const p = PARAMS.ftBase + PARAMS.ftSlope * shooter.p.attrs.freeThrow / 100 - (1 - shooter.energy) * 0.05;
+      lastMade = rng.chance(p);
+      if (lastMade) { shooter.line.ftm++; addPoints(off, shooter, 1); made++; }
+    }
+    log(off, `${shooter.p.name} anota ${made} de ${n} tiros libres`);
+    return lastMade;
+  };
+
+  // ----- Rebote -----
+  /** Devuelve true si el rebote es ofensivo */
+  const rebound = (off: TState, def: TState, afterFt: boolean): boolean => {
+    const offPow = court(off).reduce((s, st) => s + st.p.attrs.offReb + (st.p.heightCm - 200) * 0.8, 0);
+    const defPow = court(def).reduce((s, st) => s + st.p.attrs.defReb + (st.p.heightCm - 200) * 0.8, 0);
+    const base = afterFt ? PARAMS.offRebAfterFt : PARAMS.offRebBase;
+    const focus = 0.75 + 0.5 * off.team.tactic.offRebFocus;
+    const p = base * focus * Math.pow(Math.max(offPow, 1) / Math.max(defPow, 1), 1.2);
+    const isOff = rng.chance(Math.min(0.6, p));
+    const t = isOff ? off : def;
+    const who = rng.weighted(court(t), court(t).map(st =>
+      Math.pow(isOff ? st.p.attrs.offReb : st.p.attrs.defReb, 2) * (1 + (st.p.heightCm - 195) / 40)));
+    if (isOff) { who.line.oreb++; log(off, `Rebote ofensivo de ${who.p.name}`); }
+    else { who.line.dreb++; log(def, `Rebote defensivo de ${who.p.name}`); }
+    lastRebounder = who;
+    return isOff;
+  };
+  let lastRebounder: PState | null = null;
+
+  // ----- Una acción de ataque (puede repetirse tras rebote ofensivo) -----
+  type Outcome = 'score' | 'defReb' | 'turnover' | 'steal' | 'endPeriod';
+
+  const attack = (off: TState, def: TState, transition: boolean, putback: PState | null): Outcome => {
+    const tac = off.team.tactic;
+    const offCourt = court(off);
+    let defCourt = court(def);
+
+    // Duración
+    let dur: number;
+    if (putback) dur = rng.range(2, 5);
+    else if (transition) dur = Math.max(3, rng.normal(PARAMS.transitionSeconds, 2));
+    else {
+      const paceFactor = 1 + PARAMS.paceSpread * (0.5 - (tac.pace + def.team.tactic.pace) / 2) * 2;
+      dur = Math.max(5, Math.min(24, rng.normal(PARAMS.possessionSeconds * paceFactor, 4)));
+    }
+    if (dur >= clock) {
+      // Último ataque del periodo: se lanza igualmente si da tiempo
+      if (clock < 1.5) { runClock(clock); return 'endPeriod'; }
+      dur = clock - 0.5;
+    }
+    runClock(dur);
+
+    // 1. Pérdida
+    if (!putback) {
+      const handler = rng.weighted(offCourt, offCourt.map(st => Math.pow(st.p.attrs.ballHandling, 2)));
+      const press = 0.85 + 0.3 * def.team.tactic.defPressure;
+      const skill = (handler.p.attrs.ballHandling + handler.p.attrs.iq) / 2;
+      const defSteal = defCourt.reduce((s, st) => s + st.p.attrs.steal, 0) / 5;
+      const pTO = PARAMS.turnoverBase * press * (1 + (defSteal - skill) / 120) * (transition ? 1.1 : 1);
+      if (rng.chance(pTO)) {
+        const loser = rng.weighted(offCourt, offCourt.map(st => st === handler ? 3 : 1 + st.p.attrs.ballHandling / 100));
+        loser.line.tov++;
+        const r = rng.next();
+        if (r < PARAMS.stealShareOfTurnovers) {
+          const stealer = rng.weighted(defCourt, defCourt.map(st => Math.pow(st.p.attrs.steal, 2)));
+          stealer.line.stl++;
+          log(off, `Pérdida de ${loser.p.name}, robo de ${stealer.p.name}`);
+          return 'steal';
+        }
+        if (r < PARAMS.stealShareOfTurnovers + PARAMS.offensiveFoulShare) {
+          commitFoul(off, loser, null);
+          off.teamFouls--; // la falta en ataque no suma a las de equipo en este prototipo
+          log(off, `Falta en ataque de ${loser.p.name}`);
+          return 'turnover';
+        }
+        log(off, `Pérdida de ${loser.p.name}`);
+        return 'turnover';
+      }
+
+      // 2. Falta sin tiro
+      const pFoul = PARAMS.nonShootingFoulBase * (0.8 + 0.4 * def.team.tactic.defPressure);
+      if (rng.chance(pFoul)) {
+        const fouler = rng.pick(defCourt);
+        const fouled = rng.weighted(offCourt, offCourt.map(st => st.p.attrs.ballHandling));
+        commitFoul(def, fouler, fouled);
+        if (def.teamFouls > PARAMS.teamFoulBonus) {
+          log(def, `Falta de ${fouler.p.name} (bonus)`);
+          const last = freeThrows(off, fouled, 2);
+          if (last) return 'score';
+          return rebound(off, def, true) ? attack(off, def, false, lastRebounder) : 'defReb';
+        }
+        log(def, `Falta de ${fouler.p.name}`);
+        defCourt = court(def); // por si alguien fue eliminado
+        // El ataque sigue con algo menos de reloj
+        runClock(Math.min(clock, rng.range(2, 6)));
+        if (clock <= 0) return 'endPeriod';
+      }
+    }
+
+    // 3. Jugada y tipo de tiro
+    let shotType: ShotType;
+    let play: PlayType | 'transition' | 'putback';
+    if (putback) { play = 'putback'; shotType = 'rim'; }
+    else if (transition) {
+      play = 'transition';
+      shotType = rng.weighted<ShotType>(['rim', 'mid', 'three'], [0.6, 0.1, 0.3]);
+    } else {
+      const plays = Object.keys(tac.plays) as PlayType[];
+      play = rng.weighted(plays, plays.map(k => tac.plays[k]));
+      const dist = { ...PLAY_SHOTS[play] };
+      dist.three *= PARAMS.threeShare * (1 + 0.5 * tac.shotBias);
+      dist.rim *= 1 - 0.25 * tac.shotBias;
+      dist.post *= 1 - 0.25 * tac.shotBias;
+      const types: ShotType[] = ['rim', 'post', 'mid', 'three'];
+      shotType = rng.weighted(types, types.map(k => dist[k]));
+    }
+
+    // 4. Ejecutor y defensor
+    const shooter = putback ?? rng.weighted(offCourt, offCourt.map(st => {
+      const role = play === 'transition' ? 1 + st.p.attrs.speed / 100 : PLAY_ROLE[play as PlayType][st.p.position];
+      return role * Math.pow(shotAttr(st.p, shotType), 2.2) * (0.6 + 0.4 * st.energy);
+    }));
+    const defender = defCourt.reduce((best, st) =>
+      Math.abs(st.p.position - shooter.p.position) < Math.abs(best.p.position - shooter.p.position) ? st : best);
+    const helpers = defCourt.filter(st => st !== defender);
+    let defQuality = defAttr(defender.p, shotType);
+    if (shotType === 'rim') {
+      const help = Math.max(...helpers.map(st => st.p.attrs.interiorDef + st.p.attrs.block * 0.5)) / 1.5;
+      defQuality = defQuality * 0.6 + help * 0.4;
+    }
+    defQuality *= 0.85 + 0.15 * defender.energy;
+
+    // Probabilidad de acierto
+    let pMake = PARAMS.baseMake[shotType]
+      + PARAMS.attrSlope[shotType] * (shotAttr(shooter.p, shotType) - defQuality) / 100
+      - PARAMS.fatiguePenalty * (1 - shooter.energy);
+    if (transition && shotType === 'rim') pMake += PARAMS.transitionRimBonus;
+    if (putback) pMake += 0.03;
+    pMake = Math.max(0.05, Math.min(0.85, pMake));
+    const is3 = shotType === 'three';
+    const pts = is3 ? 3 : 2;
+    const shotName = shotType === 'three' ? 'triple' : shotType === 'mid' ? 'tiro de media distancia'
+      : shotType === 'post' ? 'tiro desde el poste' : 'bandeja';
+    const playText = play === 'transition' ? ' en contraataque' : play === 'putback' ? ' tras rebote'
+      : play === 'post' && shotType !== 'post' ? ' tras pase desde el poste' : ` (${PLAY_NAMES[play as PlayType]})`;
+
+    // 5. Falta en el tiro
+    const pShootFoul = PARAMS.shootingFoul[shotType] * (0.8 + 0.4 * def.team.tactic.defPressure)
+      * (1 + (shooter.p.attrs.strength - defender.p.attrs.strength) / 200);
+    if (rng.chance(pShootFoul)) {
+      commitFoul(def, defender, shooter);
+      if (rng.chance(pMake * PARAMS.andOneFactor)) {
+        if (is3) { shooter.line.fg3a++; shooter.line.fg3m++; } else { shooter.line.fg2a++; shooter.line.fg2m++; }
+        addPoints(off, shooter, pts);
+        log(off, `${shooter.p.name} anota ${shotName}${playText} con falta de ${defender.p.name}`);
+        const last = freeThrows(off, shooter, 1);
+        if (last) return 'score';
+        return rebound(off, def, true) ? attack(off, def, false, lastRebounder) : 'defReb';
+      }
+      log(off, `Falta de ${defender.p.name} sobre ${shooter.p.name} en el tiro`);
+      const last = freeThrows(off, shooter, pts);
+      if (last) return 'score';
+      return rebound(off, def, true) ? attack(off, def, false, lastRebounder) : 'defReb';
+    }
+
+    // 6. Tapón
+    if (is3) shooter.line.fg3a++; else shooter.line.fg2a++;
+    const pBlock = PARAMS.blockRate[shotType] * Math.pow(Math.max(...defCourt.map(st => st.p.attrs.block)) / 60, 1.5);
+    if (rng.chance(pBlock)) {
+      const blocker = rng.weighted(defCourt, defCourt.map(st => Math.pow(st.p.attrs.block, 2)));
+      blocker.line.blk++;
+      shooter.line.blkAgainst++;
+      log(def, `Tapón de ${blocker.p.name} a ${shooter.p.name}`);
+      return rebound(off, def, false) ? attack(off, def, false, rng.chance(PARAMS.putbackShare) ? lastRebounder : null) : 'defReb';
+    }
+
+    // 7. Tiro
+    if (rng.chance(pMake)) {
+      if (is3) shooter.line.fg3m++; else shooter.line.fg2m++;
+      addPoints(off, shooter, pts);
+      let text = `${shooter.p.name} anota ${shotName}${playText}`;
+      if (!putback && rng.chance(PARAMS.assistRate[shotType] * (play === 'isolation' ? 0.4 : 1))) {
+        const mates = offCourt.filter(st => st !== shooter);
+        const passer = rng.weighted(mates, mates.map(st => Math.pow((st.p.attrs.passing + st.p.attrs.vision) / 2, 2.5)));
+        passer.line.ast++;
+        text += `, asistencia de ${passer.p.name}`;
+      }
+      log(off, text);
+      return 'score';
+    }
+    log(off, `${shooter.p.name} falla ${shotName}${playText}`);
+    if (rebound(off, def, false)) {
+      return attack(off, def, false, rng.chance(PARAMS.putbackShare) ? lastRebounder : null);
+    }
+    return 'defReb';
+  };
+
+  // ----- Bucle principal -----
+  let possessionTeam = rng.chance(0.5) ? 0 : 1;
+  const firstPossession = possessionTeam;
+  let transitionNext = false;
+
+  const playPeriod = (length: number) => {
+    clock = length;
+    for (const t of teams) t.teamFouls = 0;
+    const startPts = [teams[0].line.pts, teams[1].line.pts];
+    transitionNext = false;
+    while (clock > 0) {
+      const off = teams[possessionTeam];
+      const def = teams[1 - possessionTeam];
+      off.line.possessions++;
+      const outcome = attack(off, def, transitionNext, null);
+      if (outcome === 'endPeriod') break;
+      // Cambio de posesión
+      const speed = court(def).reduce((s, st) => s + st.p.attrs.speed, 0) / 500;
+      if (outcome === 'steal') transitionNext = rng.chance(PARAMS.transitionAfterSteal * (0.6 + 0.8 * speed));
+      else if (outcome === 'defReb') transitionNext = rng.chance(PARAMS.transitionBase * (0.5 + def.team.tactic.pace) * (0.6 + 0.8 * speed));
+      else transitionNext = false;
+      if (!transitionNext) { substitutions(teams[0]); substitutions(teams[1]); }
+      possessionTeam = 1 - possessionTeam;
+    }
+    teams[0].line.quarters.push(teams[0].line.pts - startPts[0]);
+    teams[1].line.quarters.push(teams[1].line.pts - startPts[1]);
+  };
+
+  for (period = 1; period <= 4; period++) {
+    // Alternancia simplificada del saque inicial de cada cuarto
+    possessionTeam = (period === 1 || period === 4) ? firstPossession : 1 - firstPossession;
+    playPeriod(600);
+    for (const t of teams) { substitutions(t); }
+    // Descanso entre cuartos
+    for (const t of teams) for (const st of t.players.values()) st.energy = Math.min(1, st.energy + (period === 2 ? 0.25 : 0.06));
+  }
+  while (teams[0].line.pts === teams[1].line.pts) {
+    possessionTeam = rng.chance(0.5) ? 0 : 1;
+    playPeriod(300);
+    period++;
+  }
+
+  for (const t of teams) {
+    t.line.players = t.team.players.map(p => ps(t, p.id).line);
+  }
+  return { seed, home: teams[0].line, away: teams[1].line, events, periods: period - 1 };
+}
+
+/** Valoración PIR (la de la Euroliga y la ACB) */
+export function pir(l: PlayerLine): number {
+  const missedFg = (l.fg2a - l.fg2m) + (l.fg3a - l.fg3m);
+  const missedFt = l.fta - l.ftm;
+  return l.pts + l.oreb + l.dreb + l.ast + l.stl + l.blk + l.fd
+    - missedFg - missedFt - l.tov - l.blkAgainst - l.pf;
+}

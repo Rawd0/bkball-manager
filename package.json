@@ -1,0 +1,22 @@
+{
+  "name": "bkball-manager",
+  "version": "0.0.1",
+  "description": "BKBALL MANAGER - motor de partido (fase 0)",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "sim": "tsx src/cli/simulate.ts",
+    "calibrate": "tsx src/cli/calibrate.ts",
+    "test": "vitest run",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "type": "module",
+  "private": true
+}
