@@ -1,38 +1,22 @@
-import { useEffect } from 'react';
-import { api, fixtureLabel, longDate, money, type NewsItem } from '../api';
+import { fixtureLabel, longDate, money } from '../api';
+import { Inbox } from './Inbox';
+import { WeekStrip } from './Advance';
 import { useGame } from '../App';
 import { TeamStatusPanel, useLoad } from './shared';
 
 export function Home() {
-  const { saveId, state, refresh } = useGame();
-  const { data: news } = useLoad<NewsItem[]>(`/api/saves/${saveId}/news`, [state.date, state.phase]);
+  const { state } = useGame();
   const club = state.club!;
-  useEffect(() => {
-    if (state.unread > 0) {
-      const t = window.setTimeout(() => { api.post(`/api/saves/${saveId}/news/read`).then(refresh); }, 2500);
-      return () => window.clearTimeout(t);
-    }
-  }, [state.unread, saveId, refresh]);
 
   const next = state.nextFixture;
   const last = state.lastFixture;
   const confidence = club.boardConfidence;
   return (
     <div className="home">
-      <section className="panel news">
-        <h2>Bandeja de entrada</h2>
-        {!news && <p className="muted">Cargando…</p>}
-        {news?.length === 0 && <p className="muted">Sin mensajes.</p>}
-        <ul>
-          {news?.map(n => (
-            <li key={n.id} className={(n.read ? '' : 'unread ') + 'k-' + n.kind}>
-              <time>{longDate(n.date)}</time>
-              <strong>{n.title}</strong>
-              <p>{n.body}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="home-main">
+        <WeekStrip />
+        <Inbox />
+      </div>
       <aside className="home-side">
         <section className="panel">
           <h2>Próximo partido</h2>

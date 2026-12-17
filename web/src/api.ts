@@ -87,6 +87,7 @@ export interface State {
   comps: CompSummary[];
   live: boolean;
   liveMode: 'all' | 'off';
+  prematch: boolean; pending: number;
 }
 export interface Injury { type: string; severity: 'leve' | 'moderada' | 'grave'; daysLeft: number }
 /** Valor de un atributo tal como se conoce: exacto, horquilla [mín, máx] o desconocido (null) */
@@ -113,6 +114,23 @@ export interface PlayerDetail extends PlayerRow {
 }
 export interface Tactic {
   pace: number; shotBias: number; offRebFocus: number; defPressure: number; plays: Record<string, number>;
+  defense?: 'individual' | 'zona23' | 'zona32' | 'zona131'; pnrCoverage?: 'drop' | 'hedge' | 'switch' | 'blitz'; fullCourt?: number;
+}
+/** Instrucciones individuales de un jugador */
+export interface PlayerInstructions {
+  shots?: -1 | 0 | 1; zone?: 'auto' | 'dentro' | 'triple'; creator?: boolean; crash?: boolean;
+  defense?: 'conservadora' | 'normal' | 'agresiva'; mark?: string | null;
+}
+export interface TacticOptions {
+  plays: { key: string; label: string; text: string }[];
+  defense: { key: string; label: string; text: string }[];
+  pnrCoverage: { key: string; label: string; text: string }[];
+}
+export interface TacticData {
+  tactic: Tactic; starters: string[]; familiarity: number; autoRest: boolean;
+  instructions: Record<string, PlayerInstructions>; options: TacticOptions;
+  squad: string[] | null; matchSquad: string[]; matchStarters: string[];
+  rules: { size: number; min: number; maxNonEu: number; minHomegrown: number };
 }
 export interface PressItem { id: string; date: string; headline: string; body: string; tag: string; clubShort: string | null; clubColor: string | null; playerId?: string }
 export interface DatabaseInfo { id: string; name: string; description: string; real: boolean; clubs: number; players: number; source: string }

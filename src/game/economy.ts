@@ -127,7 +127,7 @@ export function seasonTicketCampaign(w: World): void {
     addFinance(w, c.id, `Abonos de la temporada (${c.seasonTickets.toLocaleString('es-ES')} abonados)`, income);
     if (c.id === w.userClubId) {
       addNews(w, 'board', 'Campaña de abonos',
-        `${c.seasonTickets.toLocaleString('es-ES')} abonados a ${c.seasonTicketPrice} € (${fmtMoney(income)}). El pabellón tiene ${c.arenaCapacity.toLocaleString('es-ES')} asientos.`);
+        `${c.seasonTickets.toLocaleString('es-ES')} abonados a ${c.seasonTicketPrice} € (${fmtMoney(income)}). El pabellón tiene ${c.arenaCapacity.toLocaleString('es-ES')} asientos.`, { important: false });
     }
   }
 }

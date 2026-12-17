@@ -1,10 +1,12 @@
 // Conversión del estado interno a lo que ve la interfaz (escala 1–20, sin datos ocultos).
 import { overall, pir } from '../engine/engine.js';
-import type { Attributes, GameResult, PlayerLine } from '../engine/types.js';
+import type { Attributes, GameResult, PlayerInstructions, PlayerLine } from '../engine/types.js';
 import { askingSalary } from '../game/market.js';
 import { MATCHDAY_SQUAD, MAX_NON_EU, MIN_HOMEGROWN, type ClubRecord, type Competition, type Fixture, type PlayerRecord, type World } from '../game/model.js';
 import { objectiveText } from '../game/offseason.js';
-import { compOf, standings } from '../game/season.js';
+import { addDays, compOf, foreignTeam, nextDay, standings } from '../game/season.js';
+import { fibaWindows } from '../game/national.js';
+import { userFixtureOn } from '../game/game.js';
 import { fatigueLabel, formLabel, lockerRoom, starterChemistry } from '../game/dynamics.js';
 import { COMP_INFO, clubComps, clubInfo, groupTable } from '../game/competitions.js';
 import { freeAgents, licenseOf, matchTeam, marketSalary, payroll, roster, youthSquad } from '../game/world.js';
@@ -173,6 +175,9 @@ export function stateView(w: World) {
     comps: user ? clubComps(w, user.id).map(c => compSummary(w, c, user.id)) : [],
     live: !!w.live,
     liveMode: w.liveMode ?? 'all',
+    /** Previa pendiente de confirmar (el próximo partido es hoy) */
+    prematch: !!w.prematch && !w.prematch.confirmed && w.fixtures.some(f => f.id === w.prematch!.fixtureId && !f.result && f.date === w.date),
+    pending: w.news.filter(n => n.decision && !n.decision.resolved).length,
   };
 }
 
@@ -406,13 +411,66 @@ export function validateSquad(w: World, clubId: string, ids: string[]): string[]
   return set;
 }
 
+export const PLAY_KEYS = ['pickAndRoll', 'horns', 'handoff', 'post', 'isolation', 'offScreen', 'cutsMotion', 'flex', 'drive'] as const;
+
+/** Sistemas, defensas e instrucciones con sus textos (los usan Táctica y la previa) */
+export const TACTIC_OPTIONS = {
+  plays: [
+    { key: 'pickAndRoll', label: 'Pick and roll', text: 'Bloqueo directo del pívot al base: triple, penetración o continuación.' },
+    { key: 'horns', label: 'Cuernos', text: 'Dos interiores en los codos; el base elige lado. Lee bien las ayudas.' },
+    { key: 'handoff', label: 'Mano a mano', text: 'Entrega y bloqueo para los escoltas: tiros liberados tras bote.' },
+    { key: 'post', label: 'Juego de poste', text: 'Balón dentro para los interiores, de espaldas al aro.' },
+    { key: 'isolation', label: 'Aislamiento', text: 'Uno contra uno de tu mejor creador; pocas asistencias.' },
+    { key: 'offScreen', label: 'Salida de bloqueos', text: 'Bloqueos indirectos para que los tiradores reciban liberados.' },
+    { key: 'cutsMotion', label: 'Cortes y movimiento', text: 'Circulación y cortes: muchas asistencias, buen tiro.' },
+    { key: 'flex', label: 'Flex', text: 'Bloqueos ciegos y cortes de lado a lado: canastas cerca del aro para aleros y ala-pívots.' },
+    { key: 'drive', label: 'Penetración', text: 'Ataques directos al aro: bandejas y faltas.' },
+  ],
+  defense: [
+    { key: 'individual', label: 'Individual', text: 'Cada uno con su par. La base de todo.' },
+    { key: 'zona23', label: 'Zona 2-3', text: 'Cierra la zona y protege el rebote, pero concede triples.' },
+    { key: 'zona32', label: 'Zona 3-2', text: 'Presiona el perímetro; sufre en la pintura y el poste.' },
+    { key: 'zona131', label: 'Zona 1-3-1', text: 'Busca pérdidas y trampas en las esquinas; arriesga el rebote.' },
+  ],
+  pnrCoverage: [
+    { key: 'drop', label: 'Hundirse', text: 'El grande protege el aro y concede el tiro de media distancia.' },
+    { key: 'hedge', label: 'Flash', text: 'El grande sale un momento al bote: incomoda pero puede dejar libre al que continúa.' },
+    { key: 'switch', label: 'Cambiar', text: 'Se cambia en todos los bloqueos: sin ventajas claras, pero con emparejamientos raros.' },
+    { key: 'blitz', label: 'Trampa', text: 'Dos al balón: provoca pérdidas, pero si el pase sale hay tiro abierto.' },
+  ],
+  shots: [{ key: -1, label: 'Menos' }, { key: 0, label: 'Normal' }, { key: 1, label: 'Más' }],
+  zone: [{ key: 'auto', label: 'Lo que salga' }, { key: 'dentro', label: 'Cerca del aro' }, { key: 'triple', label: 'Triple' }],
+  defenseStyle: [{ key: 'conservadora', label: 'Conservadora' }, { key: 'normal', label: 'Normal' }, { key: 'agresiva', label: 'Agresiva' }],
+};
+
+/** Limpia las instrucciones que llegan de la interfaz: solo jugadores propios y valores válidos */
+export function cleanInstructions(w: World, clubId: string, raw: Record<string, PlayerInstructions>): Record<string, PlayerInstructions> {
+  const own = new Set(roster(w, clubId).map(p => p.id));
+  const out: Record<string, PlayerInstructions> = {};
+  for (const [id, r] of Object.entries(raw ?? {})) {
+    if (!own.has(id) || !r) continue;
+    const i: PlayerInstructions = {};
+    if (r.shots === 1 || r.shots === -1) i.shots = r.shots;
+    if (r.zone === 'dentro' || r.zone === 'triple') i.zone = r.zone;
+    if (r.creator) i.creator = true;
+    if (r.crash) i.crash = true;
+    if (r.defense === 'agresiva' || r.defense === 'conservadora') i.defense = r.defense;
+    if (typeof r.mark === 'string' && w.players[r.mark] && !own.has(r.mark)) i.mark = r.mark;
+    if (Object.keys(i).length) out[id] = i;
+  }
+  return out;
+}
+
 export function tacticView(w: World) {
   const club = w.clubs[w.userClubId!];
   const own = roster(w, club.id);
   const team = matchTeam(w, club.id, true);
   const squad = club.squad?.filter(id => own.some(p => p.id === id)) ?? null;
   return {
-    tactic: club.tactic, starters: club.starters, familiarity: Math.round(club.familiarity), autoRest: !!club.autoRest,
+    tactic: { ...club.tactic, plays: Object.fromEntries(PLAY_KEYS.map(k => [k, club.tactic.plays[k] ?? 0])), defense: club.tactic.defense ?? 'individual', pnrCoverage: club.tactic.pnrCoverage ?? 'drop', fullCourt: club.tactic.fullCourt ?? 0 },
+    starters: club.starters, familiarity: Math.round(club.familiarity), autoRest: !!club.autoRest,
+    instructions: club.instructions ?? {},
+    options: TACTIC_OPTIONS,
     /** Convocatoria manual (null = automática) */
     squad,
     /** Los que irían convocados al próximo partido tal y como está todo ahora */
@@ -471,4 +529,109 @@ export function trainingView(w: World) {
     },
     players,
   };
+}
+
+// ---------- Previa del partido ----------
+export function prematchView(w: World) {
+  const user = w.userClubId!;
+  const next = nextDay(w);
+  const f = next ? userFixtureOn(w, next.day) : undefined;
+  if (!f) return null;
+  const rivalId = f.homeId === user ? f.awayId : f.homeId;
+  const info = clubInfo(w, rivalId);
+  const foreign = !w.clubs[rivalId];
+  const table = standings(w);
+  const row = (id: string) => table.find(r => r.clubId === id) ?? null;
+  // Jugadores del rival: con lo que sabemos de ellos (ojeo)
+  let rivals: { id: string; name: string; pos: string; position: number; rating: Shown; pts: number; reb: number; ast: number; knowledge: number; injury: boolean }[];
+  let likelyStarters: string[] = [];
+  if (foreign) {
+    const t = foreignTeam(w, rivalId);
+    rivals = t.players.map(p => ({ id: p.id, name: p.name, pos: POS[p.position], position: p.position, rating: null, pts: 0, reb: 0, ast: 0, knowledge: 0, injury: false }));
+    likelyStarters = t.starters;
+  } else {
+    const t = matchTeam(w, rivalId, true);
+    likelyStarters = t.starters;
+    rivals = roster(w, rivalId).map(p => {
+      const r = playerRow(w, p);
+      return { id: p.id, name: p.name, pos: POS[p.position], position: p.position, rating: r.rating, pts: r.pts, reb: r.reb, ast: r.ast, knowledge: r.knowledge, injury: !!p.injury };
+    }).sort((a, b) => Number(likelyStarters.includes(b.id)) - Number(likelyStarters.includes(a.id)) || b.pts - a.pts);
+  }
+  // Informe del cuerpo técnico sobre el rival (más detallado cuanto mejor se le conoce)
+  const report: string[] = [];
+  const known = rivals.length ? rivals.reduce((a, r) => a + r.knowledge, 0) / rivals.length : 0;
+  if (!foreign) {
+    const rc = w.clubs[rivalId];
+    const plays = Object.entries(rc.tactic.plays).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0));
+    const playName = (k: string) => TACTIC_OPTIONS.plays.find(x => x.key === k)?.label.toLowerCase() ?? k;
+    const ps = roster(w, rivalId);
+    const avg = (k: keyof Attributes) => ps.reduce((a, p) => a + p.attrs[k], 0) / Math.max(1, ps.length);
+    const mineAvg = (k: keyof Attributes) => roster(w, user).reduce((a, p) => a + p.attrs[k], 0) / Math.max(1, roster(w, user).length);
+    if (known >= 25) report.push(`Su sistema favorito es el ${playName(plays[0][0])}, seguido del ${playName(plays[1][0])}.`);
+    if (known >= 25 && rc.tactic.pace > 0.6) report.push('Les gusta correr: cuidado con las pérdidas y el balance defensivo.');
+    if (known >= 25 && rc.tactic.pace < 0.35) report.push('Juegan posesiones largas: un ritmo alto puede sacarles de su sitio.');
+    if (avg('three') > mineAvg('three') + 4) report.push('Tiran mejor de tres que nosotros: una zona les daría tiros que meten.');
+    if (avg('defReb') + avg('offReb') > mineAvg('defReb') + mineAvg('offReb') + 6) report.push('Nos superan en el rebote: cerrar el rebote defensivo será clave.');
+    if (avg('interiorDef') > mineAvg('interiorDef') + 4) report.push('Defienden bien la pintura: conviene mover el balón y buscar el tiro exterior.');
+    if (avg('perimeterDef') > mineAvg('perimeterDef') + 4) report.push('Su defensa exterior es buena: el juego interior puede ser la vía.');
+    if (avg('speed') > mineAvg('speed') + 4) report.push('Son más rápidos que nosotros: una presión a toda pista nos costaría cara.');
+    const injured = ps.filter(p => p.injury).map(p => p.name);
+    if (injured.length) report.push(`Bajas por lesión: ${injured.join(', ')}.`);
+    if (known < 25) report.push('Apenas tenemos informes de este equipo: manda un ojeador para saber cómo juegan.');
+  } else {
+    report.push('Equipo extranjero: no tenemos informes de ojeo; sus jugadores se ven sin valoración.');
+  }
+  const h2h = w.fixtures.filter(x => x.result && x.date.slice(0, 4) >= String(w.season) &&
+    ((x.homeId === user && x.awayId === rivalId) || (x.awayId === user && x.homeId === rivalId)))
+    .map(x => ({ date: x.date, home: clubInfo(w, x.homeId).short, away: clubInfo(w, x.awayId).short, score: `${x.result!.home}-${x.result!.away}`, gameId: x.result!.gameId || null }));
+  return {
+    fixture: fixtureView(w, f),
+    confirmed: w.prematch?.fixtureId === f.id && w.prematch.confirmed,
+    rival: { ...info, foreign, standing: row(rivalId), likelyStarters },
+    me: { standing: row(user) },
+    rivals, report, h2h, live: w.liveMode !== 'off',
+  };
+}
+
+// ---------- Buzón ----------
+/** Buzón: mensajes del club y noticias de prensa juntos, del más reciente al más antiguo */
+export function inboxView(w: World) {
+  const club = w.news.slice(0, 150).map(n => ({
+    id: n.id, date: n.date, source: 'club' as const, kind: n.kind, from: n.from ?? null, title: n.title, body: n.body,
+    important: !!n.important, read: n.read, decision: n.decision ?? null, clubShort: null as string | null, clubColor: null as string | null, mine: true,
+  }));
+  const press = w.press.slice(0, 120).map(p => ({
+    id: p.id, date: p.date, source: 'prensa' as const, kind: p.tag, from: 'Prensa', title: p.headline, body: p.body,
+    important: false, read: true, decision: null, mine: p.clubId === w.userClubId,
+    clubShort: p.clubId ? clubInfo(w, p.clubId).short : null, clubColor: p.clubId ? clubInfo(w, p.clubId).color : null,
+  }));
+  const items = [...club, ...press].sort((a, b) => b.date.localeCompare(a.date) || Number(b.source === 'club') - Number(a.source === 'club'));
+  return {
+    items,
+    unread: club.filter(n => !n.read).length,
+    pending: club.filter(n => n.decision && !n.decision.resolved).length,
+  };
+}
+
+// ---------- Semana (para el avance día a día) ----------
+export function weekView(w: World) {
+  const d = new Date(w.date + 'T12:00:00Z');
+  const monday = addDays(w.date, -((d.getUTCDay() + 6) % 7));
+  const fiba = fibaWindows(w.season);
+  const focus = trainingOf(w.userClubId ? w.clubs[w.userClubId] : undefined).focus;
+  const days = Array.from({ length: 14 }, (_, i) => addDays(monday, i)).map(day => {
+    const events: { kind: string; label: string; comp?: string; fixtureId?: string; home?: boolean }[] = [];
+    for (const f of w.fixtures.filter(x => x.date === day && (x.homeId === w.userClubId || x.awayId === w.userClubId))) {
+      const home = f.homeId === w.userClubId;
+      const rival = clubInfo(w, home ? f.awayId : f.homeId);
+      events.push({ kind: 'match', comp: compOf(f), fixtureId: f.id, home, label: `${home ? 'vs' : 'en'} ${rival.short}${f.result ? ` ${home ? f.result.home : f.result.away}-${home ? f.result.away : f.result.home}` : ''}` });
+    }
+    const others = w.fixtures.filter(x => x.date === day && x.homeId !== w.userClubId && x.awayId !== w.userClubId && compOf(x) === 'liga').length;
+    if (others && !events.length) events.push({ kind: 'league', label: 'Jornada de liga' });
+    if (fiba.some(e => day > addDays(e, -7) && day <= e)) events.push({ kind: 'fiba', label: 'Ventana FIBA' });
+    if (day.endsWith('-01')) events.push({ kind: 'month', label: 'Informe mensual' });
+    if (!events.some(e => e.kind === 'match')) events.push({ kind: 'training', label: focus === 'equilibrado' ? 'Entreno general' : `Entreno de ${FOCUS_LABEL[focus].toLowerCase()}` });
+    return { date: day, today: day === w.date, past: day < w.date, events };
+  });
+  return { date: w.date, days };
 }

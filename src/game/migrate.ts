@@ -57,6 +57,14 @@ export function migrate(w: World): World {
     // 0.8: médico en el cuerpo técnico
     if (w.staff && !w.staff.some(s => s.role === 'doctor')) w.staff.push({ id: 'st-doc', name: 'Doctor del club', age: 45, role: 'doctor', quality: 9, salary: 70_000 });
   }
+  if ((w.schema ?? 1) < 8) {
+    // v8: buzón con remitentes. Los avisos antiguos de lesiones pasan a servicios médicos
+    for (const n of w.news) {
+      if (/^(Lesión|Alta médica)/.test(n.title)) { n.kind = 'medical'; n.from = 'Servicios médicos'; }
+      if (n.kind === 'board') n.from ??= 'Junta directiva';
+      if (n.kind === 'transfer') n.from ??= 'Dirección deportiva';
+    }
+  }
   w.schema = SCHEMA;
   return w;
 }

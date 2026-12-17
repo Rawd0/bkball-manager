@@ -28,14 +28,20 @@ Escalas que conviene conocer:
 | `GET /state` | Estado general (ver abajo) |
 | `GET /clubs` | Clubes para elegir: `ClubSummary + strength` |
 | `POST /club` | Elige club `{ clubId }` (solo en fase `chooseClub`) |
-| `POST /continue` | Avanza hasta el siguiente día con partidos. `{ phase, message, userGameId?, state }` |
-| `GET /news` | Bandeja de entrada: `{ id, date, title, body, kind, read }[]` |
+| `POST /continue` | Cuerpo `{ mode?: 'day' \| 'event' }`. Con `day` (lo que usa la interfaz) avanza **un día**: `{ phase, message, date, userGameId?, live?, stop?, alerts?, state }`. `stop`: `'preview'` (hay que confirmar la previa), `'live'` (partido en directo), `'game'` (se jugó tu partido), `'news'` (mensajes importantes en `alerts [{ id, title, from }]`), `'phase'` (cambio de fase). Sin `mode` avanza hasta el siguiente día con partidos, sin previa (compatibilidad) |
+| `GET /week` | Dos semanas desde el lunes de la actual: `{ date, days [{ date, today, past, events [{ kind: 'match'\|'league'\|'fiba'\|'month'\|'training', label, comp?, fixtureId?, home? }] }] }` |
+| `GET /prematch` | Previa del próximo partido (o `null`): `{ fixture, confirmed, live, rival { id, name, short, color, foreign, standing, likelyStarters }, me { standing }, rivals [{ id, name, pos, position, rating (Shown), pts, reb, ast, knowledge, injury }], report: string[], h2h [] }` |
+| `POST /prematch/confirm` | Confirma la previa; el siguiente `POST /continue` con `mode: 'day'` juega el partido |
+| `GET /inbox` | Buzón (club + prensa): `{ items [{ id, date, source: 'club'\|'prensa', kind, from, title, body, important, read, decision, clubShort, clubColor, mine }], unread, pending }`. `decision`: `{ type, options [{ key, label, hint?, link? }], resolved?, expires? }` |
+| `POST /inbox/:nid/decide` | `{ option }` → `{ message, link?, inbox, state }`. Las opciones con `link` solo navegan (por ejemplo `jugador/r12`) |
+| `POST /inbox/:nid/read` | Marca un mensaje como leído |
+| `GET /news` | Mensajes del club (formato interno; la interfaz usa `/inbox`) |
 | `POST /news/read` | Marca todo como leído |
 | `GET /press?mine=1` | Prensa: `{ id, date, headline, body, tag, clubShort, clubColor, playerId? }[]` (`tag`: jugador, equipo, liga, vestuario) |
 | `GET /squad?club=xxx` | `{ club: ClubSummary, status: TeamStatus, starters: string[], players: PlayerRow[] }` |
 | `GET /players/:pid` | `PlayerDetail` |
-| `GET /tactic` | `TacticView`: `{ tactic, starters, familiarity, autoRest, squad (ids de la convocatoria manual o null = automática), matchSquad (ids que irían al próximo partido), matchStarters, rules { size: 12, min: 8, maxNonEu, minHomegrown } }` |
-| `PUT /tactic` | Cuerpo `{ tactic?, starters?, autoRest?, squad?: string[] \| null }` (`null` vuelve a la convocatoria automática; con lista, 8–12 jugadores propios respetando cupos, y los titulares se añaden solos). Devuelve `TacticView` + `familiarityLoss`. Error 400 con mensaje si la convocatoria no cumple |
+| `GET /tactic` | `TacticView`: `{ tactic (con `defense`: individual\|zona23\|zona32\|zona131, `pnrCoverage`: drop\|hedge\|switch\|blitz, `fullCourt` 0–1, y `plays` con los nueve sistemas), instructions { [id]: { shots -1\|0\|1, zone auto\|dentro\|triple, creator, crash, defense conservadora\|normal\|agresiva, mark (id rival) } }, options { plays, defense, pnrCoverage } (textos), starters (por puesto: base, escolta, alero, ala-pívot, pívot), familiarity, autoRest, squad (ids de la convocatoria manual o null = automática), matchSquad (ids que irían al próximo partido), matchStarters, rules { size: 12, min: 8, maxNonEu, minHomegrown } }` |
+| `PUT /tactic` | Cuerpo `{ tactic?, starters?, autoRest?, squad?: string[] \| null, instructions? }` (`null` vuelve a la convocatoria automática; con lista, 8–12 jugadores propios respetando cupos, y los titulares se añaden solos). Devuelve `TacticView` + `familiarityLoss`. Error 400 con mensaje si la convocatoria no cumple |
 | `GET /standings` | `{ table: StandingRow[], series: Series[], userClubId, champions }` |
 | `GET /fixtures?club=xxx` o `?all=1`, opcional `&comp=liga\|copa\|EL\|EC\|BCL` | `FixtureView[]` (todas las competiciones del club) |
 | `GET /competitions` | `{ season, comps: CompSummary[] (con mine), titles: { season, comp, compName, clubId, name }[] }` |
@@ -114,7 +120,8 @@ sigue la misma regla. Nada de esto afecta al rendimiento real, que usa siempre l
 ```
 id, managerName, season, date, phase ('chooseClub' | 'preseason' | 'regular' | 'playoffs' | 'offseason'),
 club: ClubSummary | null, status: TeamStatus | null, database: { id, name, real },
-nextFixture, lastFixture: FixtureView | null, unread, champions: { season, clubId, name }[]
+nextFixture, lastFixture: FixtureView | null, unread, pending (decisiones del buzón sin responder),
+live (partido en directo a medias), liveMode, prematch (hay una previa por confirmar hoy), champions: { season, clubId, name }[]
 ```
 
 **ClubSummary**: `id, name, short, city, color, prestige, salaryBudget, payroll, balance, arenaCapacity, arenaName,
