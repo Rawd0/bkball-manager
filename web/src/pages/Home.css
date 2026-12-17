@@ -1,23 +1,58 @@
-.today .today-game {
-  grid-column: 1 / -1; padding: 18px; border-radius: 8px; text-align: center;
-  background: linear-gradient(110deg, var(--board), var(--board-2));
-  color: white; border-top: 4px solid var(--club);
+.home .day-plan, .prematch .pm-head {
+  color: white; background: radial-gradient(circle at 90% 140%, #374e65 0 24%, transparent 24.3%),
+    linear-gradient(110deg, var(--board), var(--board-2));
+  border-radius: 9px; padding: 18px 22px; border-left: 5px solid var(--club);
 }
-.today-game h2 { margin: 0 0 4px; }
-.today-game p, .today-game small { color: #d3deeb; font-size: 14px; }
-.today-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 16px auto; max-width: 700px; }
-.today-pair > div { display: grid; justify-items: center; align-content: start; gap: 7px; padding: 0 5px; }
-.today-pair > div + div { border-left: 1px solid #54677b; }
-.today-pair strong { font: 600 clamp(20px, 2vw, 29px)/1.1 var(--cond); overflow-wrap: anywhere; }
-.today-pair i { display: inline-block; font: 600 13px var(--text); background: white; color: var(--board); width: 21px; margin: 1px; border-radius: 3px; }
-.today-pair i[title="Victoria"] { background: #8be0bb; }
-.today-game a { display: inline-block; padding: 11px 20px; font-weight: 600; background: var(--amber); color: var(--board); border-radius: 5px; }
-.today-game a:focus-visible { outline-color: white; }
-.today .news h3 { margin-top: 14px; color: var(--ink-2); }
-.today .news li:has(time b) { background: #fff7e8; border-bottom-color: #efdbb9; }
-.today .news time b { margin-right: 10px; color: #814900; }
-.today .news li { padding-right: 10px; }
-@media (max-width: 600px) {
-  .today .today-game { padding: 12px 6px; }
-  .today.home { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.home .day-plan, .week-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.day-plan h1, .prematch .pm-head h1, .week-heading h2 { margin: 0; }
+.day-plan small, .advance h2 { color: var(--amber); font-weight: 600; }
+.day-plan a { background: var(--amber); color: var(--board); padding: 11px 16px; border-radius: 5px; font-weight: 600; }
+.day-plan a:focus-visible, .pm-head button:focus-visible { outline: 3px solid white; }
+.week-heading { margin-bottom: 12px; }
+.week-heading a { font-size: 14px; text-decoration: underline; }
+.week-panel .week > li, .advance .week > li { opacity: 1; border-top: 3px solid var(--line); }
+.week-panel .week > .past { background: #edf1f5; }
+.week-panel .week > .has-match, .advance .week > .has-match { border-top-color: var(--club); }
+.week-panel .week > .today, .advance .week > .today { background: var(--board); color: white; outline-offset: -2px; }
+.week .today .wk-day { color: var(--amber); }
+.week .today :is(small,.wk-ev) { color: white; }
+.week .wk-day { justify-content: space-between; }
+.week .wk-day b { font-size: 24px; }
+.main .advance { max-height: 65dvh; overflow-y: auto; z-index: 18; top: 76px; }
+.advance .adv-alerts a { text-decoration: underline; font-weight: 600; }
+.home .inbox-head { align-items: center; }
+.inbox .inbox-count { font-size: 14px; font-weight: 600; }
+.inbox .tabs { flex-wrap: wrap; }
+.inbox .tabs button { flex: auto; min-height: 40px; }
+.inbox .ib.pending { border-radius: 5px; background: #fff3d9; box-shadow: inset 4px 0 #b46504; margin: 10px 0; }
+.inbox .ib-flag, .inbox .ib-expiry { color: #854000; font-weight: 600; }
+.inbox .ib.pending .ib-head strong { font: 600 21px/1.1 var(--cond); }
+.inbox .ib-options .btn { flex: 1 1 170px; background: white; color: var(--ink); border-color: #9daaba; min-height: 44px; }
+.inbox .ib-options .btn:hover { border-color: var(--ink); }
+.inbox button:focus-visible, .prematch .page-tabs button:focus-visible { outline: 3px solid #3376c2; outline-offset: -3px; }
+.prematch .pm-head { text-align: center; }
+.prematch .pm-teams { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); margin: 6px 0; }
+.prematch .pm-team { display: flex; flex-direction: column; gap: 5px; min-width: 0; overflow-wrap: anywhere; }
+.pm-team .pm-record { color: white; }
+.pm-record span { display: flex; gap: 3px; margin-top: 5px; justify-content: center; }
+.pm-record i { background: #fee1d8; color: var(--ink); font-style: normal; font-weight: 600; width: 20px; border-radius: 3px; }
+.pm-record i.won { background: #95e9c3; }
+.prematch .pm-play { justify-self: center; }
+.prematch .pm-grid .panel { min-width: 0; }
+.prematch .pm-report { list-style: none; padding: 0; }
+.pm-report li { background: var(--bg); padding: 10px; border-left: 3px solid var(--club); }
+.prematch .page-tabs button { flex: auto; min-height: 44px; }
+@media (max-width: 800px) {
+  .home:has(.day-plan), .prematch .pm-grid { grid-template-columns: minmax(0,1fr); }
+  .home .day-plan, .prematch .pm-head { padding: 14px; }
+  .prematch .pm-teams { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .prematch .pm-team strong { font-size: 19px; }
+  .home-main .panel { padding: 12px; }
+  .week-panel .week, .advance .week { gap: 4px; grid-template-columns: repeat(7,minmax(0,1fr)); }
+  .week .wk-day { flex-direction: column; align-items: center; gap: 0; }
+  .week .wk-day b { font-size: 19px; }
+  .week .wk-ev .chip { font-size: 10px; white-space: normal; padding: 1px; }
+  .advance .adv-alerts li { grid-template-columns: 1fr; }
+  .inbox .ib-head { grid-template-areas: "from time" "title title" "flag flag"; }
+  .inbox .ib-options .btn { max-width: none; }
 }

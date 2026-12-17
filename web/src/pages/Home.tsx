@@ -1,74 +1,46 @@
-import { useEffect } from 'react';
-import { api, fixtureLabel, longDate, money, type NewsItem } from '../api';
-import { useGame } from '../App';
 import './Home.css';
-import { Crest, TeamStatusPanel, useLoad } from './shared';
+import { fixtureLabel, longDate, money } from '../api';
+import { Inbox } from './Inbox';
+import { WeekStrip } from './Advance';
+import { useGame } from '../App';
+import { TeamStatusPanel, useLoad } from './shared';
 
 export function Home() {
-  const { saveId, state, refresh } = useGame();
-  const { data: news } = useLoad<NewsItem[]>(`/api/saves/${saveId}/news`, [state.date, state.phase]);
-  const { data: standings } = useLoad<{ table: { clubId: string; last5: string }[] }>(
-    `/api/saves/${saveId}/standings`, [state.date, state.phase]);
+  const { state } = useGame();
   const club = state.club!;
-  useEffect(() => {
-    if (state.unread > 0) {
-      const t = window.setTimeout(() => { api.post(`/api/saves/${saveId}/news/read`).then(refresh); }, 2500);
-      return () => window.clearTimeout(t);
-    }
-  }, [state.unread, saveId, refresh]);
 
   const next = state.nextFixture;
   const last = state.lastFixture;
   const confidence = club.boardConfidence;
-  const priority = (n: NewsItem) =>
-    /lesi[oó]n|lesionad|baja médica|oferta|contrato|renovaci[oó]n|junta|injury|offer|contract|board/i.test(n.kind + ' ' + n.title);
-  const ordered = news?.slice().sort((a, b) => Number(priority(b)) - Number(priority(a)));
   return (
-    <div className="home today">
-      <section className="today-game">
-        {next ? (
-          <>
-            <h2>{state.live ? 'Partido en directo' : 'Próximo partido'}</h2>
-            <p>{next.comp === 'liga' ? 'Liga Endesa, ' : ''}{fixtureLabel(next)}. {longDate(next.date)}{next.neutral ? ', pista neutral' : ''}</p>
-            <div className="today-pair">
-              {[next.home, next.away].map(side => {
-                const form = standings?.table.find(row => row.clubId === side.id)?.last5;
-                return (
-                  <div key={side.id}>
-                    <Crest club={side} />
-                    <strong>{side.name}</strong>
-                    {form ? <span aria-label="Últimos resultados en liga">{[...form].map((c, i) =>
-                      <i key={i} title={c === 'V' ? 'Victoria' : 'Derrota'}>{c}</i>)}</span>
-                      : <small>Sin forma de liga disponible</small>}
-                  </div>
-                );
-              })}
-            </div>
-          </>
-        ) : <h2>{state.phase === 'offseason' ? 'Fin de temporada' : 'Sin partidos pendientes'}</h2>}
-        <a href={state.live ? '#/directo' : next ? '#/tactica' : '#/plantilla'}>
-          {state.live ? 'Volver al partido' : next ? 'Preparar el partido' : 'Revisar contratos'}
-        </a>
-        {state.phase === 'offseason' && <p>Renueva contratos y pulsa Continuar para empezar la siguiente temporada.</p>}
-      </section>
-      <section className="panel news">
-        <h2>Hoy en el club</h2>
-        {confidence < 35 && <p className="neg">La confianza de la junta es baja ({confidence}/100). Objetivo: {club.objective}.</p>}
-        {club.payroll > club.salaryBudget && <a className="neg" href="#/finanzas">Revisar exceso salarial de {money(club.payroll - club.salaryBudget)}</a>}
-        <h3>Bandeja de entrada</h3>
-        {!news && <p className="muted">Cargando…</p>}
-        {news?.length === 0 && <p className="muted">Sin mensajes.</p>}
-        <ul>
-          {ordered?.map(n => (
-            <li key={n.id} className={(n.read ? '' : 'unread ') + 'k-' + n.kind}>
-              <time>{priority(n) && <b>Destacado</b>}{longDate(n.date)}</time>
-              <strong>{n.title}</strong>
-              <p>{n.body}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
+    <div className="home">
+      <div className="home-main">
+        <header className="day-plan">
+          <div>
+            <small>{longDate(state.date)}</small>
+            <h1>{state.live ? 'Partido en directo' : state.prematch ? 'Día de partido' : club.name}</h1>
+            {next && <span>{next.home.name} contra {next.away.name}</span>}
+          </div>
+          <a href={state.live ? '#/directo' : state.prematch ? '#/previa' : '#/calendario'}>
+            {state.live ? 'Volver a la pista' : state.prematch ? 'Preparar partido' : 'Ver calendario'}
+          </a>
+        </header>
+        <WeekStrip />
+        <Inbox />
+      </div>
       <aside className="home-side">
+        <section className="panel">
+          <h2>Próximo partido</h2>
+          {next ? (
+            <div className="match-card">
+              <span>{next.comp === 'liga' ? `Liga Endesa, ${fixtureLabel(next).toLowerCase()}` : fixtureLabel(next)}</span>
+              <strong>{next.home.name}</strong>
+              <em>contra</em>
+              <strong>{next.away.name}</strong>
+              <time>{longDate(next.date)}{next.neutral ? ', pista neutral' : ''}</time>
+            </div>
+          ) : <p className="muted">{state.phase === 'offseason' ? 'La temporada ha terminado. Renueva contratos y pulsa Continuar para empezar la siguiente.' : 'Sin partidos pendientes.'}</p>}
+        </section>
         {state.status && (
           <section className="panel">
             <h2>Estado del equipo</h2>

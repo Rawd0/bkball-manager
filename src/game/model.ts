@@ -1,5 +1,5 @@
 // Modelo de una partida de BKBALL MANAGER. Todo es JSON serializable.
-import type { Attributes, Player, Tactic, Team } from '../engine/types.js';
+import type { Attributes, Player, PlayerInstructions, Tactic, Team } from '../engine/types.js';
 
 export type Nationality = 'ESP' | 'UE' | 'EXT'; // español, comunitario, extracomunitario
 
@@ -30,7 +30,9 @@ export interface PlayerRecord extends Player {
   /** Atributos al empezar la temporada, para ver la evolución en Entrenamiento */
   attrsSeasonStart?: Attributes;
   /** Plan individual: enfoque propio (sin él, el del equipo) y carga de trabajo */
-  plan?: { focus?: TrainingFocus; load?: TrainingLoad };
+  plan?: { focus?: TrainingFocus; load?: TrainingLoad; restUntil?: string };
+  /** Último aviso del cuerpo técnico sobre este jugador (para no repetirlo) */
+  lastNotice?: string;
   loan?: { from: string; until: number }; // cedido por otro club hasta el final de esa temporada
   youth?: boolean;            // en la cantera o el filial (no cuenta en la plantilla del primer equipo)
   injury?: import('./injuries.js').Injury;
@@ -46,6 +48,8 @@ export interface PlayerRecord extends Player {
 }
 
 export interface ClubRecord {
+  /** Instrucciones individuales de los jugadores del usuario */
+  instructions?: Record<string, PlayerInstructions>;
   /** Convocatoria elegida a mano por el usuario (ids, hasta 12); sin ella, automática */
   squad?: string[];
   id: string;
@@ -203,8 +207,23 @@ export interface NewsItem {
   date: string;
   title: string;
   body: string;
-  kind: 'match' | 'board' | 'transfer' | 'season' | 'info';
+  kind: 'match' | 'board' | 'transfer' | 'season' | 'info' | 'medical' | 'staff' | 'player';
   read: boolean;
+  /** Quién lo envía (junta, cuerpo médico, segundo entrenador...) */
+  from?: string;
+  /** Detiene el avance de días y se destaca en el buzón */
+  important?: boolean;
+  /** Decisión que tomar desde el buzón */
+  decision?: Decision;
+}
+
+export interface Decision {
+  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch';
+  options: { key: string; label: string; hint?: string; link?: string }[];
+  payload?: Record<string, string>;
+  /** Opción elegida (o 'expired' si caducó) */
+  resolved?: string;
+  expires?: string;
 }
 
 export interface FinanceEntry {
@@ -270,6 +289,10 @@ export interface World {
   live?: LiveState;
   /** Último día para el que ya se aplicaron recuperación y pagos */
   preparedDay?: string;
+  /** Previa del próximo partido del usuario: se confirma antes de jugarlo */
+  prematch?: { fixtureId: string; confirmed: boolean };
+  /** Promesas de minutos hechas a jugadores (se revisan a los 30 días) */
+  promises?: { playerId: string; date: string; minutes: number }[];
   /** Jugar en directo los partidos del jugador ('all') o simularlos ('off') */
   liveMode?: 'all' | 'off';
   /** Clasificación final de la liga regular de la temporada anterior (ids), para repartir plazas europeas */

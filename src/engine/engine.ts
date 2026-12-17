@@ -3,7 +3,7 @@
 import { PARAMS, type ShotType } from './params.js';
 import { Rng } from './rng.js';
 import {
-  pairKey, type GameEvent, type GameResult, type PlayType, type Player, type PlayerLine, type Position, type Team, type TeamLine,
+  pairKey, type DefenseScheme, type GameEvent, type GameResult, type PlayerInstructions, type PlayType, type Player, type PlayerLine, type Position, type Team, type TeamLine,
 } from './types.js';
 
 // ---------- Definición de las jugadas ----------
@@ -16,6 +16,9 @@ const PLAY_SHOTS: Record<PlayType, Record<ShotType, number>> = {
   offScreen:   { rim: 0.05, post: 0.00, mid: 0.33, three: 0.62 },
   cutsMotion:  { rim: 0.45, post: 0.02, mid: 0.08, three: 0.45 },
   drive:       { rim: 0.66, post: 0.00, mid: 0.12, three: 0.22 },
+  horns:       { rim: 0.32, post: 0.10, mid: 0.22, three: 0.36 },
+  handoff:     { rim: 0.28, post: 0.00, mid: 0.24, three: 0.48 },
+  flex:        { rim: 0.52, post: 0.08, mid: 0.16, three: 0.24 },
 };
 
 /** Peso de cada posición como ejecutor en cada sistema */
@@ -26,11 +29,32 @@ const PLAY_ROLE: Record<PlayType, Record<Position, number>> = {
   offScreen:   { 1: 0.9, 2: 1.5, 3: 1.3, 4: 0.7, 5: 0.3 },
   cutsMotion:  { 1: 1.0, 2: 1.0, 3: 1.1, 4: 1.0, 5: 0.9 },
   drive:       { 1: 1.4, 2: 1.3, 3: 1.2, 4: 0.7, 5: 0.4 },
+  horns:       { 1: 1.4, 2: 0.9, 3: 0.8, 4: 1.2, 5: 1.2 },
+  handoff:     { 1: 1.1, 2: 1.5, 3: 1.2, 4: 0.8, 5: 0.9 },
+  flex:        { 1: 0.8, 2: 1.0, 3: 1.2, 4: 1.3, 5: 1.0 },
 };
+const PNR_PLAYS = new Set<PlayType>(['pickAndRoll', 'horns', 'handoff']);
 
 const PLAY_NAMES: Record<PlayType, string> = {
   pickAndRoll: 'pick and roll', post: 'juego de poste', isolation: 'aislamiento',
   offScreen: 'salida de bloqueo', cutsMotion: 'cortes', drive: 'penetración',
+  horns: 'cuernos', handoff: 'mano a mano', flex: 'flex',
+};
+
+/** Efecto de cada defensa base sobre la calidad defensiva por tipo de tiro y el reparto de tiros del rival */
+const SCHEME: Record<DefenseScheme, { def: Record<ShotType, number>; dist: Record<ShotType, number>; to: number; foul: number; offReb: number }> = {
+  individual: { def: { rim: 0, post: 0, mid: 0, three: 0 }, dist: { rim: 1, post: 1, mid: 1, three: 1 }, to: 1, foul: 1, offReb: 1 },
+  zona23:     { def: { rim: 6, post: 6, mid: -2, three: -6 }, dist: { rim: 0.88, post: 0.85, mid: 1.05, three: 1.18 }, to: 0.96, foul: 0.88, offReb: 1.1 },
+  zona32:     { def: { rim: -4, post: -5, mid: 1, three: 3 }, dist: { rim: 1.1, post: 1.15, mid: 1, three: 0.9 }, to: 1.04, foul: 0.92, offReb: 1.12 },
+  zona131:    { def: { rim: 1, post: -3, mid: -1, three: -3 }, dist: { rim: 1, post: 1.05, mid: 1, three: 1.08 }, to: 1.12, foul: 0.95, offReb: 1.15 },
+};
+
+/** Comodidad 0–1 de un jugador en un puesto: la que trae calculada o una estimación por distancia */
+const fitIn = (p: Player, slot: Position) => {
+  const v = p.posFit?.[slot];
+  if (v != null) return v / 100;
+  const d = Math.abs(p.position - slot);
+  return d === 0 ? 1 : d === 1 ? 0.85 : d === 2 ? 0.6 : 0.35;
 };
 
 // ---------- Estado del partido ----------
@@ -130,7 +154,7 @@ export interface SimOptions {
 export type Side = 0 | 1;
 
 /** Estado visible de un jugador durante el partido */
-export interface LivePlayer { id: string; energy: number; fouls: number; onCourt: boolean; line: PlayerLine; protectedTicks: number }
+export interface LivePlayer { id: string; energy: number; fouls: number; onCourt: boolean; line: PlayerLine; protectedTicks: number; slot: Position | null; fit: number | null }
 
 /** Partido que avanza posesión a posesión y admite decisiones de los entrenadores */
 export interface Match {
@@ -178,6 +202,13 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
   const ps = (t: TState, id: string) => t.players.get(id)!;
   const court = (t: TState) => t.onCourt.map(id => ps(t, id));
   const other = (t: TState) => (t === teams[0] ? teams[1] : teams[0]);
+  // Puesto que ocupa en pista (orden del quinteto) y lo que le cuesta jugar ahí
+  const slotOf = (t: TState, st: PState) => (Math.max(0, t.onCourt.indexOf(st.p.id)) + 1) as Position;
+  const pen = (t: TState, st: PState) => 1 - fitIn(st.p, slotOf(t, st));
+  const ins = (t: TState, st: PState): PlayerInstructions => t.team.instructions?.[st.p.id] ?? {};
+  const scheme = (t: TState) => SCHEME[t.team.tactic.defense ?? 'individual'];
+  const fullCourt = (t: TState) => t.team.tactic.fullCourt ?? 0;
+  const defStyle = (t: TState, st: PState) => ins(t, st).defense ?? 'normal';
 
   // ----- Tiempo y cansancio -----
   const runClock = (seconds: number) => {
@@ -193,7 +224,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       for (const st of t.players.values()) {
         if (t.onCourt.includes(st.p.id)) {
           st.line.seconds += s;
-          const drain = PARAMS.drainPerSecond * (1.35 - st.p.attrs.stamina / 100) * (0.8 + 0.4 * pace);
+          const drain = PARAMS.drainPerSecond * (1.35 - st.p.attrs.stamina / 100) * (0.8 + 0.4 * pace) * (1 + 0.25 * fullCourt(t));
           st.energy = Math.max(0, st.energy - drain * s);
         } else {
           st.energy = Math.min(1, st.energy + PARAMS.recoverPerSecond * s);
@@ -276,15 +307,15 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
   // ----- Rebote -----
   /** Devuelve true si el rebote es ofensivo */
   const rebound = (off: TState, def: TState, afterFt: boolean): boolean => {
-    const offPow = court(off).reduce((s, st) => s + st.p.attrs.offReb + (st.p.heightCm - 200) * 0.8, 0);
+    const offPow = court(off).reduce((s, st) => s + (st.p.attrs.offReb + (st.p.heightCm - 200) * 0.8) * (ins(off, st).crash ? 1.3 : 1), 0);
     const defPow = court(def).reduce((s, st) => s + st.p.attrs.defReb + (st.p.heightCm - 200) * 0.8, 0);
     const base = afterFt ? PARAMS.offRebAfterFt : PARAMS.offRebBase;
     const focus = 0.75 + 0.5 * off.team.tactic.offRebFocus;
-    const p = base * focus * Math.pow(Math.max(offPow, 1) / Math.max(defPow, 1), 1.2);
+    const p = base * focus * scheme(def).offReb * Math.pow(Math.max(offPow, 1) / Math.max(defPow, 1), 1.2);
     const isOff = rng.chance(Math.min(0.6, p));
     const t = isOff ? off : def;
     const who = rng.weighted(court(t), court(t).map(st =>
-      Math.pow(isOff ? st.p.attrs.offReb : st.p.attrs.defReb, 2) * (1 + (st.p.heightCm - 195) / 40)));
+      Math.pow(isOff ? st.p.attrs.offReb : st.p.attrs.defReb, 2) * (1 + (st.p.heightCm - 195) / 40) * (isOff && ins(t, st).crash ? 1.5 : 1)));
     if (isOff) { who.line.oreb++; log(off, `Rebote ofensivo de ${who.p.name}`); }
     else { who.line.dreb++; log(def, `Rebote defensivo de ${who.p.name}`); }
     lastRebounder = who;
@@ -317,18 +348,23 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
 
     // 1. Pérdida
     if (!putback) {
-      const handler = rng.weighted(offCourt, offCourt.map(st => Math.pow(st.p.attrs.ballHandling, 2)));
-      const press = 0.85 + 0.3 * def.team.tactic.defPressure;
-      const skill = (handler.p.attrs.ballHandling + handler.p.attrs.iq) / 2;
+      const handler = rng.weighted(offCourt, offCourt.map(st => Math.pow(st.p.attrs.ballHandling, 2) * (ins(off, st).creator ? 2.2 : 1)));
+      const dt = def.team.tactic;
+      const playsTotal = Object.values(tac.plays).reduce((a, b) => a + (b ?? 0), 0) || 1;
+      const pnrShare = [...PNR_PLAYS].reduce((a, k) => a + (tac.plays[k] ?? 0), 0) / playsTotal;
+      const trap = dt.pnrCoverage === 'blitz' ? 0.3 : dt.pnrCoverage === 'hedge' ? 0.12 : 0;
+      const press = (0.85 + 0.3 * dt.defPressure) * scheme(def).to * (1 + 0.25 * fullCourt(def)) * (1 + pnrShare * trap);
+      const skill = (handler.p.attrs.ballHandling + handler.p.attrs.iq) / 2 - pen(off, handler) * 12;
       const defSteal = defCourt.reduce((s, st) => s + st.p.attrs.steal, 0) / 5;
+      const outOfPos = offCourt.reduce((a, st) => a + pen(off, st), 0) / 5;
       const pTO = PARAMS.turnoverBase * press * (1 + (defSteal - skill) / 120) * (transition ? 1.1 : 1)
-        * (1 + (PARAMS.cohesionNeutral - cohesion(off)) * PARAMS.cohesionTurnover);
+        * (1 + (PARAMS.cohesionNeutral - cohesion(off)) * PARAMS.cohesionTurnover) * (1 + outOfPos * 0.35);
       if (rng.chance(pTO)) {
         const loser = rng.weighted(offCourt, offCourt.map(st => st === handler ? 3 : 1 + st.p.attrs.ballHandling / 100));
         loser.line.tov++;
         const r = rng.next();
         if (r < PARAMS.stealShareOfTurnovers) {
-          const stealer = rng.weighted(defCourt, defCourt.map(st => Math.pow(st.p.attrs.steal, 2)));
+          const stealer = rng.weighted(defCourt, defCourt.map(st => Math.pow(st.p.attrs.steal, 2) * (defStyle(def, st) === 'agresiva' ? 1.6 : defStyle(def, st) === 'conservadora' ? 0.6 : 1)));
           stealer.line.stl++;
           log(off, `Pérdida de ${loser.p.name}, robo de ${stealer.p.name}`);
           return 'steal';
@@ -344,9 +380,9 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       }
 
       // 2. Falta sin tiro
-      const pFoul = PARAMS.nonShootingFoulBase * (0.8 + 0.4 * def.team.tactic.defPressure);
+      const pFoul = PARAMS.nonShootingFoulBase * (0.8 + 0.4 * def.team.tactic.defPressure) * scheme(def).foul * (1 + 0.2 * fullCourt(def));
       if (rng.chance(pFoul)) {
-        const fouler = rng.pick(defCourt);
+        const fouler = rng.weighted(defCourt, defCourt.map(st => (defStyle(def, st) === 'agresiva' ? 1.5 : defStyle(def, st) === 'conservadora' ? 0.6 : 1)));
         const fouled = rng.weighted(offCourt, offCourt.map(st => st.p.attrs.ballHandling));
         commitFoul(def, fouler, fouled);
         if (def.teamFouls > PARAMS.teamFoulBonus) {
@@ -371,9 +407,12 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       play = 'transition';
       shotType = rng.weighted<ShotType>(['rim', 'mid', 'three'], [0.6, 0.1, 0.3]);
     } else {
-      const plays = Object.keys(tac.plays) as PlayType[];
-      play = rng.weighted(plays, plays.map(k => tac.plays[k]));
+      const plays = (Object.keys(tac.plays) as PlayType[]).filter(k => PLAY_SHOTS[k] && (tac.plays[k] ?? 0) > 0);
+      play = plays.length ? rng.weighted(plays, plays.map(k => tac.plays[k] ?? 0)) : 'pickAndRoll';
       const dist = { ...PLAY_SHOTS[play] };
+      const sd = scheme(def).dist;
+      for (const k of Object.keys(dist) as ShotType[]) dist[k] *= sd[k];
+      if (PNR_PLAYS.has(play) && def.team.tactic.pnrCoverage === 'drop') { dist.mid *= 1.3; dist.rim *= 0.85; }
       dist.three *= PARAMS.threeShare * (1 + 0.5 * tac.shotBias);
       dist.rim *= 1 - 0.25 * tac.shotBias;
       dist.post *= 1 - 0.25 * tac.shotBias;
@@ -382,14 +421,29 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
     }
 
     // 4. Ejecutor y defensor
+    const effShot = (st: PState) => Math.max(1, shotAttr(st.p, shotType) - pen(off, st) * 18);
     const shooter = putback ?? rng.weighted(offCourt, offCourt.map(st => {
-      const role = play === 'transition' ? 1 + st.p.attrs.speed / 100 : PLAY_ROLE[play as PlayType][st.p.position];
-      return role * Math.pow(shotAttr(st.p, shotType), 2.2) * (0.6 + 0.4 * st.energy);
+      const role = play === 'transition' ? 1 + st.p.attrs.speed / 100 : PLAY_ROLE[play as PlayType][slotOf(off, st)];
+      const i = ins(off, st);
+      const vol = i.shots === 1 ? 1.6 : i.shots === -1 ? 0.55 : 1;
+      const zone = !i.zone || i.zone === 'auto' ? 1
+        : (i.zone === 'triple') === (shotType === 'three') ? 1.5 : i.zone === 'dentro' && (shotType === 'rim' || shotType === 'post') ? 1.5 : 0.75;
+      const create = i.creator && (play === 'pickAndRoll' || play === 'isolation' || play === 'handoff' || play === 'horns') ? 1.3 : 1;
+      return role * vol * zone * create * Math.pow(effShot(st), 2.2) * (0.6 + 0.4 * st.energy);
     }));
-    const defender = defCourt.reduce((best, st) =>
-      Math.abs(st.p.position - shooter.p.position) < Math.abs(best.p.position - shooter.p.position) ? st : best);
+    // Defensor: el que tiene el marcaje asignado; si se cambia en el bloqueo, cualquiera; si no, el de su puesto
+    const marked = defCourt.find(st => ins(def, st).mark === shooter.p.id);
+    const isPnr = PNR_PLAYS.has(play as PlayType);
+    const cov = def.team.tactic.pnrCoverage ?? 'drop';
+    const defender = marked ?? (isPnr && cov === 'switch' && rng.chance(0.45) ? rng.pick(defCourt) : defCourt[slotOf(off, shooter) - 1] ?? defCourt[0]);
     const helpers = defCourt.filter(st => st !== defender);
-    let defQuality = defAttr(defender.p, shotType);
+    let defQuality = defAttr(defender.p, shotType) - pen(def, defender) * 20 + scheme(def).def[shotType]
+      + (defStyle(def, defender) === 'agresiva' ? 3 : defStyle(def, defender) === 'conservadora' ? -2 : 0);
+    if (isPnr) {
+      if (cov === 'drop') defQuality += shotType === 'rim' || shotType === 'post' ? 4 : shotType === 'mid' ? -4 : 0;
+      else if (cov === 'hedge') defQuality += shotType === 'rim' ? -2 : 1;
+      else if (cov === 'blitz') defQuality += shotType === 'three' ? -6 : shotType === 'mid' ? -3 : 0;
+    }
     if (shotType === 'rim') {
       const help = Math.max(...helpers.map(st => st.p.attrs.interiorDef + st.p.attrs.block * 0.5)) / 1.5;
       defQuality = defQuality * 0.6 + help * 0.4;
@@ -398,10 +452,12 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
 
     // Probabilidad de acierto
     let pMake = PARAMS.baseMake[shotType]
-      + PARAMS.attrSlope[shotType] * (shotAttr(shooter.p, shotType) - defQuality) / 100
+      + PARAMS.attrSlope[shotType] * (effShot(shooter) - defQuality) / 100
       - PARAMS.fatiguePenalty * (1 - shooter.energy);
     if (transition && shotType === 'rim') pMake += PARAMS.transitionRimBonus;
     if (putback) pMake += 0.03;
+    // Si se supera la presión a toda pista, el ataque llega con ventaja
+    if (!putback && !transition) pMake += 0.035 * fullCourt(def);
     pMake += (cohesion(off) - PARAMS.cohesionNeutral) * PARAMS.cohesionShot - (cohesion(def) - PARAMS.cohesionNeutral) * PARAMS.cohesionShot * 0.5;
     pMake = Math.max(0.05, Math.min(0.85, pMake));
     const is3 = shotType === 'three';
@@ -412,7 +468,8 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       : play === 'post' && shotType !== 'post' ? ' tras pase desde el poste' : ` (${PLAY_NAMES[play as PlayType]})`;
 
     // 5. Falta en el tiro
-    const pShootFoul = PARAMS.shootingFoul[shotType] * (0.8 + 0.4 * def.team.tactic.defPressure)
+    const pShootFoul = PARAMS.shootingFoul[shotType] * (0.8 + 0.4 * def.team.tactic.defPressure) * scheme(def).foul
+      * (defStyle(def, defender) === 'agresiva' ? 1.35 : defStyle(def, defender) === 'conservadora' ? 0.7 : 1)
       * (1 + (shooter.p.attrs.strength - defender.p.attrs.strength) / 200);
     if (rng.chance(pShootFoul)) {
       commitFoul(def, defender, shooter);
@@ -446,9 +503,9 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       if (is3) shooter.line.fg3m++; else shooter.line.fg2m++;
       addPoints(off, shooter, pts);
       let text = `${shooter.p.name} anota ${shotName}${playText}`;
-      if (!putback && rng.chance(PARAMS.assistRate[shotType] * (play === 'isolation' ? 0.4 : 1) * (1 + (cohesion(off) - PARAMS.cohesionNeutral) * 0.3))) {
+      if (!putback && rng.chance(PARAMS.assistRate[shotType] * (play === 'isolation' ? 0.4 : 1) * (isPnr && cov === 'blitz' ? 1.15 : 1) * (1 + (cohesion(off) - PARAMS.cohesionNeutral) * 0.3))) {
         const mates = offCourt.filter(st => st !== shooter);
-        const passer = rng.weighted(mates, mates.map(st => Math.pow((st.p.attrs.passing + st.p.attrs.vision) / 2, 2.5)));
+        const passer = rng.weighted(mates, mates.map(st => Math.pow((st.p.attrs.passing + st.p.attrs.vision) / 2, 2.5) * (ins(off, st).creator ? 1.6 : 1)));
         passer.line.ast++;
         text += `, asistencia de ${passer.p.name}`;
       }
@@ -568,7 +625,11 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       const t = sideOf(side);
       return t.team.players.map(p => {
         const st = ps(t, p.id);
-        return { id: p.id, energy: st.energy, fouls: st.fouls, onCourt: t.onCourt.includes(p.id), line: st.line, protectedTicks: Math.max(0, (t.protect.get(p.id) ?? 0) - ticks) };
+        const slot = t.onCourt.indexOf(p.id);
+        return {
+          id: p.id, energy: st.energy, fouls: st.fouls, onCourt: slot >= 0, line: st.line, protectedTicks: Math.max(0, (t.protect.get(p.id) ?? 0) - ticks),
+          slot: slot >= 0 ? (slot + 1) as Position : null, fit: slot >= 0 ? Math.round(fitIn(p, (slot + 1) as Position) * 100) : null,
+        };
       });
     },
     tactic: side => sideOf(side).team.tactic,

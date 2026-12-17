@@ -39,3 +39,16 @@ export function positionFit(p: PlayerRecord): { position: number; name: string; 
   // Solo se muestran las posiciones en las que puede jugar con cierta soltura, además de la suya
   return out.filter(x => x.natural || x.value >= 45);
 }
+
+/** Comodidad 0–100 en los cinco puestos, para el motor */
+export function positionFitAll(p: PlayerRecord): Record<number, number> {
+  const nat = p.position;
+  const base = fitScore(p, nat);
+  const out: Record<number, number> = {};
+  for (let pos = 1; pos <= 5; pos++) {
+    const dist = Math.abs(pos - nat);
+    out[pos] = pos === nat ? 100 : dist >= 3 ? 25
+      : Math.round(Math.max(0, Math.min(97, 100 - dist * (dist === 1 ? 9 : 26) - Math.max(0, base - fitScore(p, pos)) * 1.6 + Math.max(0, fitScore(p, pos) - base) * 0.5)));
+  }
+  return out;
+}
