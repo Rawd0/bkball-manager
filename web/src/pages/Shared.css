@@ -1,0 +1,42 @@
+/* Indicadores de equipo y comparativa del acta y el directo */
+.status-row:has(.gauge) { gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
+.panel .status-row:has(.gauge) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.status-row .gauge {
+  padding: 12px; align-content: start; gap: 6px;
+  background: var(--board-2); color: white; border-radius: var(--radius);
+  grid-template-rows: 1fr auto auto;
+}
+.gauge .gauge-v { font-size: 26px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--amber); }
+.status-row .gauge small { color: #d3deeb; }
+.gauge .meter { background: #44566b; height: 6px; border-radius: 2px; }
+.gauge .meter .good { background: #65deb0; }
+.gauge .meter .bad { background: #ff938c; }
+.gauge .meter { mask: repeating-linear-gradient(90deg, black 0 calc(10% - 2px), transparent 0 10%); }
+.crest-badge { box-shadow: inset 0 0 0 2px #ffffff80, 0 0 0 1px #17202b42; }
+.players, .grid.box { background: white; }
+.grid:is(.players,.box) th { background: var(--board); color: white; padding-block: 10px; }
+.players .sortable button { background: none; border: 0; padding: 0; cursor: pointer; }
+.players .sortable[aria-sort]::after { color: var(--amber); }
+.players .sortable button:focus-visible { outline: 2px solid white; }
+.grid:is(.players,.box) tbody tr:nth-child(even):not(.starter,.totals):not(:hover) { background: #f4f7fa; }
+.grid.players .pos { padding: 2px 6px; color: var(--ink); background: #e2e8ef; border-radius: 4px; }
+.grid.players :is(td,th):nth-child(2), .grid.box :is(td,th):first-child {
+  position: sticky; left: 0; box-shadow: 1px 0 var(--line); z-index: 1;
+  min-width: min(150px, 38vw); max-width: 42vw; white-space: normal; overflow-wrap: anywhere;
+}
+.grid.players td:nth-child(2), .grid.box td:first-child { background: var(--paper); }
+.grid.players .starter td:nth-child(2), .grid.box .starter td:first-child { box-shadow: inset 3px 0 var(--club), 1px 0 var(--line); }
+.tc .tc-head { background: var(--board); color: white; border-radius: 5px; padding: 8px 12px; align-items: center; }
+.tc-head span { text-align: center; font-size: 13px; color: #d3deeb; }
+.tc .tc-row { padding: 6px 8px; gap: 5px; }
+.tc .tc-row:nth-child(odd) { background: #f4f7fa; }
+.tc .tc-mid small { text-align: center; color: var(--ink); }
+.tc .tc-bar { outline: 1px solid #17202b38; height: 7px; }
+.tc .tc-bar .a { background-image: repeating-linear-gradient(125deg, #17202b44 0 2px, #ffffff40 2px 5px); }
+.tc .tc-v.lead { font-weight: 700; text-decoration: underline 2px #66849d; text-underline-offset: 3px; }
+@media (max-width: 600px) {
+  .status-row:has(.gauge) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .status-row .gauge { padding: 9px; grid-template-columns: 1fr; grid-template-rows: auto auto auto 1fr; }
+  .gauge .gauge-v { grid-row: 1; }
+  .tc .tc-row { padding-inline: 1px; font-size: 13px; }
+}

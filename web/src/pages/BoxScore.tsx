@@ -1,3 +1,4 @@
+import './Shared.css';
 import { clubVars } from '../api';
 
 /** Línea de estadísticas de un jugador, igual en directo y en el acta final */
@@ -95,16 +96,17 @@ export function TeamCompare({ home, away }: { home: BoxSide; away: BoxSide }) {
   ];
   return (
     <div className="tc" style={{ ['--home' as string]: home.color, ['--away' as string]: away.color }}>
-      <div className="tc-head"><b>{home.short}</b><span /><b>{away.short}</b></div>
+      <div className="tc-head"><b>{home.short}</b><span>Comparativa</span><b>{away.short}</b></div>
       {rows.map(r => {
-        const total = Math.max(0.0001, Math.abs(r.h) + Math.abs(r.v));
+        const offset = Math.min(0, r.h, r.v);
+        const total = r.h + r.v - 2 * offset;
         const better = r.h === r.v ? 0 : (r.h > r.v) !== !!r.lowerIsBetter ? -1 : 1;
         return (
           <div className="tc-row" key={r.label}>
             <span className={'tc-v' + (better === -1 ? ' lead' : '')}>{r.hText ?? r.h}</span>
             <span className="tc-mid">
               <small>{r.label}</small>
-              <span className="tc-bar"><i className="h" style={{ width: (r.h / total) * 100 + '%' }} /><i className="a" style={{ width: (r.v / total) * 100 + '%' }} /></span>
+              <span className="tc-bar"><i className="h" style={{ width: (total ? (r.h - offset) / total : 0) * 100 + '%' }} /><i className="a" style={{ width: (total ? (r.v - offset) / total : 0) * 100 + '%' }} /></span>
             </span>
             <span className={'tc-v r' + (better === 1 ? ' lead' : '')}>{r.vText ?? r.v}</span>
           </div>
