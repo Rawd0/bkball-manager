@@ -12,6 +12,7 @@ import { COMP_INFO, clubComps, clubInfo, groupTable } from '../game/competitions
 import { freeAgents, licenseOf, matchTeam, marketSalary, payroll, roster, youthSquad } from '../game/world.js';
 import { ROLES, LOAD_LABEL, focusAttrs, staffQuality as sq, ARENA_MAX_EXTRA, FACILITY_NAME, FOCUS_LABEL, INTENSITY_LABEL, ROLE_NAME, facilityOptions, staffQuality, trainingOf } from '../game/club.js';
 import { positionFit } from '../game/positions.js';
+import { abroadByClub } from '../game/abroad.js';
 import { LOAN_MAX_AGE, YOUTH_MAX, loanedOut } from '../game/youth.js';
 import { CAT_LABEL, estimateSeasonTickets, ledgerTotals, projection, refPrice, type FinCat } from '../game/economy.js';
 import { releaseClause, transferValue } from '../game/market.js';
@@ -87,7 +88,9 @@ export function playerRow(w: World, p: PlayerRecord) {
     form: Math.round(p.form * 10) / 10,
     formLabel: formLabel(p.form),
     rapport: Math.round(p.rapport),
-    teamId: p.teamId, teamShort: p.teamId ? w.clubs[p.teamId]?.short ?? null : null,
+    teamId: p.teamId, teamShort: p.teamId ? w.clubs[p.teamId]?.short ?? null : p.abroad ? clubInfo(w, p.abroad.clubId).short : null,
+    /** Club extranjero en el que juega (si juega fuera de la liga) */
+    abroad: p.abroad ? { clubId: p.abroad.clubId, name: clubInfo(w, p.abroad.clubId).name, country: clubInfo(w, p.abroad.clubId).country ?? null } : null,
     salary: p.contract?.salary ?? null, years: p.contract?.years ?? null,
     gp: s.gp, min: per(s.min), pts: per(s.pts), reb: per(s.reb), ast: per(s.ast), pir: per(s.pir),
     attrs: known.attrs,
@@ -292,7 +295,7 @@ export function leadersView(w: World) {
 // ---------- Ojeo ----------
 export function scoutingView(w: World) {
   const targetName = (kind: 'player' | 'club', id: string) =>
-    kind === 'player' ? (w.players[id]?.name ?? 'Jugador retirado') : (w.clubs[id]?.name ?? 'Club desaparecido');
+    kind === 'player' ? (w.players[id]?.name ?? 'Jugador retirado') : (w.clubs[id]?.name ?? w.foreign?.clubs[id]?.name ?? 'Club desaparecido');
   return {
     max: MAX_SCOUTS,
     scouts: (w.scouts ?? []).map(s => {
@@ -306,6 +309,12 @@ export function scoutingView(w: World) {
       const avg = players.length ? Math.round(players.reduce((s, p) => s + knowledgeOf(w, p), 0) / players.length) : 0;
       return { id: c.id, name: c.name, short: c.short, color: c.color, knowledge: avg };
     }).sort((a, b) => a.name.localeCompare(b.name)),
+    /** Clubes de otras ligas europeas, agrupables por país */
+    abroad: [...abroadByClub(w)].map(([id, players]) => {
+      const c = clubInfo(w, id);
+      const avg = players.length ? Math.round(players.reduce((s, p) => s + knowledgeOf(w, p), 0) / players.length) : 0;
+      return { id, name: c.name, short: c.short, color: c.color, country: c.country ?? 'Otros', knowledge: avg };
+    }).sort((a, b) => a.country.localeCompare(b.country) || a.name.localeCompare(b.name)),
   };
 }
 
@@ -341,14 +350,16 @@ export function financesView(w: World, id: string) {
 
 // ---------- Traspasos ----------
 export function transferInfo(w: World, p: PlayerRecord) {
-  if (!p.teamId || p.teamId === w.userClubId) return null;
+  if ((!p.teamId && !p.abroad) || p.teamId === w.userClubId) return null;
   const k = knowledgeOf(w, p);
-  return { clause: releaseClause(p), value: k >= 60 ? transferValue(p) : null, onLoan: !!p.loan };
+  return { clause: releaseClause(p), value: k >= 60 ? transferValue(p) : null, onLoan: !!p.loan, abroad: !!p.abroad };
 }
 
-export function transferListView(w: World, pos?: number) {
+export function transferListView(w: World, pos?: number, where: 'liga' | 'europa' | 'todos' = 'liga', country?: string) {
   return Object.values(w.players)
-    .filter(p => p.teamId && p.teamId !== w.userClubId && !p.youth && (!pos || p.position === pos))
+    .filter(p => (where === 'liga' ? !!p.teamId : where === 'europa' ? !!p.abroad : !!(p.teamId || p.abroad)))
+    .filter(p => p.teamId !== w.userClubId && !p.youth && (!pos || p.position === pos))
+    .filter(p => !country || (p.abroad && clubInfo(w, p.abroad.clubId).country === country))
     .map(p => ({ ...playerRow(w, p), transfer: transferInfo(w, p) }))
     .sort((a, b) => b.ratingRaw - a.ratingRaw)
     .slice(0, 150);
@@ -545,14 +556,11 @@ export function prematchView(w: World) {
   // Jugadores del rival: con lo que sabemos de ellos (ojeo)
   let rivals: { id: string; name: string; pos: string; position: number; rating: Shown; pts: number; reb: number; ast: number; knowledge: number; injury: boolean }[];
   let likelyStarters: string[] = [];
-  if (foreign) {
-    const t = foreignTeam(w, rivalId);
-    rivals = t.players.map(p => ({ id: p.id, name: p.name, pos: POS[p.position], position: p.position, rating: null, pts: 0, reb: 0, ast: 0, knowledge: 0, injury: false }));
+  {
+    const t = foreign ? foreignTeam(w, rivalId) : matchTeam(w, rivalId, true);
     likelyStarters = t.starters;
-  } else {
-    const t = matchTeam(w, rivalId, true);
-    likelyStarters = t.starters;
-    rivals = roster(w, rivalId).map(p => {
+    const pool = foreign ? Object.values(w.players).filter(p => p.abroad?.clubId === rivalId) : roster(w, rivalId);
+    rivals = pool.map(p => {
       const r = playerRow(w, p);
       return { id: p.id, name: p.name, pos: POS[p.position], position: p.position, rating: r.rating, pts: r.pts, reb: r.reb, ast: r.ast, knowledge: r.knowledge, injury: !!p.injury };
     }).sort((a, b) => Number(likelyStarters.includes(b.id)) - Number(likelyStarters.includes(a.id)) || b.pts - a.pts);
@@ -579,7 +587,12 @@ export function prematchView(w: World) {
     if (injured.length) report.push(`Bajas por lesión: ${injured.join(', ')}.`);
     if (known < 25) report.push('Apenas tenemos informes de este equipo: manda un ojeador para saber cómo juegan.');
   } else {
-    report.push('Equipo extranjero: no tenemos informes de ojeo; sus jugadores se ven sin valoración.');
+    const known = rivals.length ? rivals.reduce((a, r) => a + r.knowledge, 0) / rivals.length : 0;
+    report.push(known < 40
+      ? 'Equipo extranjero del que sabemos poco: puedes mandar un ojeador a ver a su plantilla desde Ojeo.'
+      : 'Tenemos informes de su plantilla: las valoraciones de sus jugadores son fiables.');
+    const injured = rivals.filter(r => r.injury).map(r => r.name);
+    if (injured.length) report.push(`Bajas por lesión: ${injured.join(', ')}.`);
   }
   const h2h = w.fixtures.filter(x => x.result && x.date.slice(0, 4) >= String(w.season) &&
     ((x.homeId === user && x.awayId === rivalId) || (x.awayId === user && x.homeId === rivalId)))
@@ -634,4 +647,17 @@ export function weekView(w: World) {
     return { date: day, today: day === w.date, past: day < w.date, events };
   });
   return { date: w.date, days };
+}
+
+/** Ligas europeas con clubes y jugadores fichables, para filtrar el mercado */
+export function abroadCountries(w: World): { country: string; clubs: number; players: number }[] {
+  const m = new Map<string, { clubs: Set<string>; players: number }>();
+  for (const p of Object.values(w.players)) {
+    if (!p.abroad) continue;
+    const c = clubInfo(w, p.abroad.clubId).country ?? 'Otros';
+    const e = m.get(c) ?? { clubs: new Set<string>(), players: 0 };
+    e.clubs.add(p.abroad.clubId); e.players++;
+    m.set(c, e);
+  }
+  return [...m].map(([country, e]) => ({ country, clubs: e.clubs.size, players: e.players })).sort((a, b) => b.players - a.players);
 }

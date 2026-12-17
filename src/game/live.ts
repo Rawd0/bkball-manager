@@ -2,7 +2,7 @@
 // No se guarda el estado interno del motor: se guardan la semilla, los equipos y las decisiones (con el momento en
 // que se tomaron) y el partido se reconstruye jugando de nuevo desde el principio, que es determinista y muy rápido.
 import { createMatch, overall, pir, type Match, type Side } from '../engine/engine.js';
-import type { Tactic } from '../engine/types.js';
+import type { Tactic, Team } from '../engine/types.js';
 import { COMP_INFO, clubInfo } from './competitions.js';
 import type { LiveAction, LiveState, World } from './model.js';
 import { compOf, fixtureTeams, nextDay, prepareDay } from './season.js';
@@ -14,6 +14,7 @@ export function rebuildLive(live: LiveState): Match {
   const apply = (a: LiveAction) => {
     try {
       if (a.type === 'sub') m.substitute(a.side, a.outId, a.inId);
+      else if (a.type === 'swap') m.swapSlots(a.side, a.aId, a.bId);
       else if (a.type === 'timeout') m.timeout(a.side);
       else if (a.type === 'tactic') m.setTactic(a.side, a.tactic);
       else m.setAutoSubs(a.side, a.on);
@@ -66,11 +67,12 @@ export function liveStep(w: World, mode: number | 'period' | 'end'): Match {
 }
 
 /** Decisión del entrenador del jugador */
-export function liveAction(w: World, a: { type: 'sub'; outId: string; inId: string } | { type: 'timeout' } | { type: 'tactic'; tactic: Tactic } | { type: 'auto'; on: boolean }): Match {
+export function liveAction(w: World, a: { type: 'sub'; outId: string; inId: string } | { type: 'swap'; aId: string; bId: string } | { type: 'timeout' } | { type: 'tactic'; tactic: Tactic } | { type: 'auto'; on: boolean }): Match {
   const live = requireLive(w);
   const m = rebuildLive(live);
   const side = live.userSide;
   if (a.type === 'sub') m.substitute(side, a.outId, a.inId);
+  else if (a.type === 'swap') m.swapSlots(side, a.aId, a.bId);
   else if (a.type === 'timeout') m.timeout(side);
   else if (a.type === 'tactic') m.setTactic(side, a.tactic);
   else m.setAutoSubs(side, a.on);
@@ -81,15 +83,21 @@ export function liveAction(w: World, a: { type: 'sub'; outId: string; inId: stri
 const POS = ['', 'B', 'E', 'A', 'AP', 'P'];
 
 /** Avisos del asistente para el equipo del jugador */
-function advice(m: Match, side: Side): string[] {
+function advice(m: Match, side: Side, team?: Team): string[] {
   const out: string[] = [];
   const mine = m.players(side);
-  const team = side === 0 ? 'home' : 'away';
-  void team;
+  const info = new Map((team?.players ?? []).map(p => [p.id, p]));
+  // Mejor relevo para un puesto: el del banquillo que más aporta ahí ahora
+  const relief = (slot: number) => mine.filter(x => !x.onCourt && x.fouls < 5 && x.energy > 0.8)
+    .map(x => ({ x, v: (info.get(x.id)?.posFit?.[slot as 1] ?? 50) / 100 * (info.get(x.id) ? overall(info.get(x.id)!) : 50) * x.energy }))
+    .sort((a, b) => b.v - a.v)[0]?.x;
   for (const p of mine.filter(x => x.onCourt)) {
-    if (p.energy < 0.62) out.push(`${p.line.name} está muy cansado (${Math.round(p.energy * 100)} %).`);
-    if (p.fouls >= 4) out.push(`${p.line.name} tiene ${p.fouls} faltas: una más y queda eliminado.`);
+    const r = p.slot ? relief(p.slot) : undefined;
+    const tip = r ? ` Relevo natural: ${r.line.name}.` : '';
+    if (p.energy < 0.62) out.push(`${p.line.name} está muy cansado (${Math.round(p.energy * 100)} %).${tip}`);
+    if (p.fouls >= 4) out.push(`${p.line.name} tiene ${p.fouls} faltas: una más y queda eliminado.${tip}`);
     else if (m.period <= 3 && p.fouls >= m.period + 1) out.push(`${p.line.name} está cargado de faltas (${p.fouls}).`);
+    if (p.fit != null && p.fit < 70) out.push(`${p.line.name} juega muy fuera de su puesto: rinde menos.${tip}`);
   }
   const run = m.run();
   if (run && run.side !== side && run.pts >= 7 && m.timeoutsLeft(side) > 0) out.push(`El rival lleva un parcial de ${run.pts}-0. Un tiempo muerto puede cortarlo.`);
@@ -113,6 +121,7 @@ export function liveView(w: World, m?: Match) {
         const pl = byId.get(p.id)!;
         return {
           id: p.id, name: pl.name, pos: POS[pl.position], position: pl.position, onCourt: p.onCourt, slot: p.slot, fit: p.fit,
+          posFit: pl.posFit ?? null,
           energy: Math.round(p.energy * 100), fouls: p.fouls, starter: team.starters.includes(p.id),
           min: Math.round(p.line.seconds / 60), pts: p.line.pts, reb: p.line.oreb + p.line.dreb, ast: p.line.ast, pir: pir(p.line),
           rating: Math.max(1, Math.min(20, Math.round(overall(pl) / 5))),
@@ -136,7 +145,7 @@ export function liveView(w: World, m?: Match) {
     home: side(0), away: side(1),
     tactic: m.tactic(live.userSide), autoSubs: m.autoSubs(live.userSide),
     run: m.run(),
-    advice: m.done ? [] : advice(m, live.userSide),
+    advice: m.done ? [] : advice(m, live.userSide, live.userSide === 0 ? live.home : live.away),
     events: m.events.slice(-60).reverse(),
     allEvents: m.events.length,
   };

@@ -1,4 +1,6 @@
 // Mercado: agentes libres, ofertas, despidos e IA de fichajes.
+import { abroadRoster } from './abroad.js';
+import { clubInfo } from './competitions.js';
 import { overall } from '../engine/engine.js';
 import type { Position } from '../engine/types.js';
 import { MAX_NON_EU, ROSTER_MAX, ROSTER_MIN, type PlayerRecord, type World } from './model.js';
@@ -180,6 +182,12 @@ export const releaseClause = (p: PlayerRecord) => p.contract?.clause ?? defaultC
 
 /** Lo que pide el club vendedor: más cuanto más importante es el jugador en su plantilla */
 export function sellerAsk(w: World, p: PlayerRecord): number | null {
+  if (p.abroad) {
+    // Club extranjero: vende si le pagan bien; por sus mejores pide más
+    const mates = abroadRoster(w, p.abroad.clubId).sort((a, b) => overall(b) - overall(a));
+    const rank = mates.findIndex(x => x.id === p.id);
+    return roundMoney(transferValue(p) * (rank < 3 ? 1.6 : rank < 7 ? 1.25 : 1));
+  }
   if (!p.teamId) return null;
   const players = roster(w, p.teamId).sort((a, b) => overall(b) - overall(a));
   if (players.length <= ROSTER_MIN + 1) return null; // no vende si se queda corto
@@ -189,26 +197,33 @@ export function sellerAsk(w: World, p: PlayerRecord): number | null {
 }
 
 function executeTransfer(w: World, buyerId: string, p: PlayerRecord, fee: number, salary: number, years: number): void {
-  const sellerId = p.teamId!;
-  const buyer = w.clubs[buyerId], seller = w.clubs[sellerId];
-  addFinance(w, buyerId, `Traspaso de ${p.name} desde ${seller.short}`, -fee);
+  const buyer = w.clubs[buyerId];
+  const fromAbroad = p.abroad ? clubInfo(w, p.abroad.clubId) : null;
+  const sellerId = fromAbroad ? null : p.teamId!;
+  const seller = sellerId ? w.clubs[sellerId] : null;
+  const fromName = fromAbroad?.name ?? seller!.name;
+  addFinance(w, buyerId, `Traspaso de ${p.name} desde ${fromAbroad ? fromAbroad.name : seller!.short}`, -fee);
   buyer.transferBudget = Math.max(0, buyer.transferBudget - fee);
-  addFinance(w, sellerId, `Venta de ${p.name} a ${buyer.short}`, fee);
-  seller.transferBudget += roundMoney(fee * 0.5);
-  seller.starters = seller.starters.filter(id => id !== p.id);
+  if (seller && sellerId) {
+    addFinance(w, sellerId, `Venta de ${p.name} a ${buyer.short}`, fee);
+    seller.transferBudget += roundMoney(fee * 0.5);
+    seller.starters = seller.starters.filter(id => id !== p.id);
+  }
+  delete p.abroad;
   p.teamId = buyerId;
   p.contract = { salary, years, clause: defaultClause(p, salary, years) };
   p.morale = 75;
-  if (seller.starters.length < 5) seller.starters = autoStarters(w, sellerId);
+  if (seller && sellerId && seller.starters.length < 5) seller.starters = autoStarters(w, sellerId);
   if (buyer.starters.length < 5) buyer.starters = autoStarters(w, buyerId);
-  if (buyerId === w.userClubId) addNews(w, 'transfer', `Fichaje: ${p.name}`, `${p.name} llega desde ${seller.name} por ${fmtMoney(fee)}.`);
+  if (buyerId === w.userClubId) addNews(w, 'transfer', `Fichaje: ${p.name}`, `${p.name} llega desde ${fromName}${fromAbroad ? ` (${fromAbroad.country ?? 'extranjero'})` : ''} por ${fmtMoney(fee)}.`);
+  else if (fromAbroad && w.userClubId) addNews(w, 'transfer', `${buyer.name} ficha a ${p.name}`, `Llega desde ${fromAbroad.name} (${fromAbroad.country ?? 'extranjero'}).`, { important: false });
   if (sellerId === w.userClubId) addNews(w, 'transfer', `Venta: ${p.name}`, `${p.name} se marcha a ${buyer.name} por ${fmtMoney(fee)}. La junta deja la mitad para fichajes.`);
 }
 
 /** Oferta del usuario por un jugador con contrato en otro club */
 export function makeTransferOffer(w: World, buyerId: string, playerId: string, fee: number, salary: number, years: number): OfferResult {
   const p = w.players[playerId];
-  if (!p || !p.teamId) return { ok: false, message: 'Ese jugador no tiene club: haz una oferta de agente libre.' };
+  if (!p || (!p.teamId && !p.abroad)) return { ok: false, message: 'Ese jugador no tiene club: haz una oferta de agente libre.' };
   if (p.teamId === buyerId) return { ok: false, message: 'Ya es de tu plantilla.' };
   if (p.loan) return { ok: false, message: `${p.name} está cedido y no se puede traspasar ahora.` };
   if (p.youth) return { ok: false, message: `${p.name} es de la cantera de su club y no está en venta.` };
@@ -221,7 +236,7 @@ export function makeTransferOffer(w: World, buyerId: string, playerId: string, f
   if (payroll(w, buyerId) + salary > buyer.salaryBudget) return { ok: false, message: `El sueldo no cabe en la masa salarial que permite la junta (${fmtMoney(buyer.salaryBudget)}).` };
   const clause = releaseClause(p);
   const ask = sellerAsk(w, p);
-  const seller = w.clubs[p.teamId];
+  const seller = p.abroad ? { name: clubInfo(w, p.abroad.clubId).name, prestige: Math.round((w.foreign?.clubs[p.abroad.clubId]?.level ?? 60) * 1.2) } : w.clubs[p.teamId!];
   if (fee < clause) {
     if (ask == null) return { ok: false, message: `${seller.name} no quiere vender: se quedaría sin jugadores. Solo queda pagar la cláusula (${fmtMoney(clause)}).` };
     if (fee < ask) return { ok: false, message: `${seller.name} rechaza la oferta. Pide unos ${fmtMoney(ask)} (cláusula: ${fmtMoney(clause)}).` };
@@ -292,7 +307,7 @@ export function aiTransfers(w: World): void {
       const bar = overall(mine[4] ?? mine[mine.length - 1]) + 2;
       const room = c.salaryBudget - payroll(w, c.id);
       const best = Object.values(w.players)
-        .filter(p => p.teamId && p.teamId !== c.id && p.teamId !== w.userClubId && !p.loan && !p.youth && overall(p) > bar && p.age <= 31)
+        .filter(p => (p.teamId || p.abroad) && p.teamId !== c.id && p.teamId !== w.userClubId && !p.loan && !p.youth && overall(p) > bar && p.age <= 31)
         .map(p => ({ p, ask: sellerAsk(w, p), salary: Math.max(marketSalary(p), p.contract?.salary ?? 0) }))
         .filter(o => o.ask != null && o.ask <= c.transferBudget * 0.9 && o.salary <= room)
         .filter(o => !(licenseOf(o.p) === 'EXT' && nonEuCount(w, c.id) >= MAX_NON_EU))

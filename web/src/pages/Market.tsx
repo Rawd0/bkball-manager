@@ -5,17 +5,23 @@ import { useGame } from '../App';
 import { Loading, PlayerTable, useLoad } from './shared';
 
 const POS = ['Todos', 'B', 'E', 'A', 'AP', 'P'];
-type Row = PlayerRow & { transfer?: { clause: number; value: number | null; onLoan: boolean } | null };
+type Row = PlayerRow & { transfer?: { clause: number; value: number | null; onLoan: boolean; abroad?: boolean } | null };
 interface Offer { id: string; fee: number; expires: string; player: PlayerRow; club: { id: string; name: string; short: string; color: string } | null }
 
 export function Market() {
   const { saveId, state, notify, refresh } = useGame();
-  const [tab, setTab] = useState<'free' | 'contract' | 'offers'>('free');
+  const [tab, setTab] = useState<'free' | 'contract' | 'europe' | 'offers'>('free');
+  const [country, setCountry] = useState('');
+  const { data: countries } = useLoad<{ country: string; clubs: number; players: number }[]>(`/api/saves/${saveId}/abroad-countries`, [state.date]);
   const [pos, setPos] = useState('Todos');
   const [maxAge, setMaxAge] = useState(40);
   const [affordable, setAffordable] = useState(false);
-  const url = tab === 'free' ? `/api/saves/${saveId}/free-agents` : tab === 'contract' ? `/api/saves/${saveId}/transfer-list` : `/api/saves/${saveId}/offers`;
-  const { data, error, reload } = useLoad<Row[] | Offer[]>(url, [state.date, tab]);
+  const posIdx = POS.indexOf(pos);
+  const url = tab === 'free' ? `/api/saves/${saveId}/free-agents`
+    : tab === 'contract' ? `/api/saves/${saveId}/transfer-list`
+    : tab === 'europe' ? `/api/saves/${saveId}/transfer-list?where=europa${posIdx > 0 ? `&pos=${posIdx}` : ''}${country ? `&country=${encodeURIComponent(country)}` : ''}`
+    : `/api/saves/${saveId}/offers`;
+  const { data, error, reload } = useLoad<Row[] | Offer[]>(url, [state.date, tab, country, tab === 'europe' ? pos : '']);
   const club = state.club!;
   const room = club.salaryBudget - club.payroll;
 
@@ -42,7 +48,8 @@ export function Market() {
         </div>
         <div className="tabs" role="tablist">
           <button role="tab" aria-selected={tab === 'free'} className={tab === 'free' ? 'on' : ''} onClick={() => setTab('free')}>Agentes libres</button>
-          <button role="tab" aria-selected={tab === 'contract'} className={tab === 'contract' ? 'on' : ''} onClick={() => setTab('contract')}>Con contrato</button>
+          <button role="tab" aria-selected={tab === 'contract'} className={tab === 'contract' ? 'on' : ''} onClick={() => setTab('contract')}>Liga Endesa</button>
+          <button role="tab" aria-selected={tab === 'europe'} className={tab === 'europe' ? 'on' : ''} onClick={() => setTab('europe')}>Ligas europeas</button>
           <button role="tab" aria-selected={tab === 'offers'} className={tab === 'offers' ? 'on' : ''} onClick={() => setTab('offers')}>Ofertas recibidas</button>
         </div>
       </div>
@@ -68,12 +75,22 @@ export function Market() {
         <>
           <p className="muted">{tab === 'free'
             ? 'Sin traspaso: solo sueldo y una prima de fichaje (15 % del primer año) que sale del presupuesto de fichajes.'
-            : 'Hay que pagar traspaso a su club (o su cláusula) y convencer al jugador. Abre su ficha para hacer la oferta. Sin informe de ojeo no sabrás cuánto vale de verdad.'}</p>
+            : tab === 'europe'
+              ? `Jugadores de ${countries?.reduce((a, c) => a + c.clubs, 0) ?? 'los'} clubes de otras ligas europeas. Su club pide traspaso (o su cláusula) y el jugador, sueldo. Fíjate en la licencia: los extracomunitarios ocupan una de tus dos plazas. Para conocerlos bien, manda un ojeador a ver a su club.`
+              : 'Hay que pagar traspaso a su club (o su cláusula) y convencer al jugador. Abre su ficha para hacer la oferta. Sin informe de ojeo no sabrás cuánto vale de verdad.'}</p>
           <div className="filters">
             <div className="tabs">{POS.map(p => <button key={p} className={pos === p ? 'on' : ''} onClick={() => setPos(p)}>{p}</button>)}</div>
             <label className="field inline"><span>Edad máxima</span>
               <select value={maxAge} onChange={e => setMaxAge(Number(e.target.value))}>{[21, 24, 27, 30, 33, 40].map(a => <option key={a} value={a}>{a === 40 ? 'Cualquiera' : a}</option>)}</select>
             </label>
+            {tab === 'europe' && (
+              <label className="field inline"><span>País</span>
+                <select value={country} onChange={e => setCountry(e.target.value)}>
+                  <option value="">Todos ({countries?.reduce((a, c) => a + c.players, 0) ?? 0} jugadores)</option>
+                  {countries?.map(c => <option key={c.country} value={c.country}>{c.country} ({c.clubs} clubes)</option>)}
+                </select>
+              </label>
+            )}
             <label className="check"><input type="checkbox" checked={affordable} onChange={e => setAffordable(e.target.checked)} /> Solo sueldos que caben en la masa salarial</label>
           </div>
           {players.length === 0 ? <p className="muted">Ningún jugador cumple los filtros.</p> : tab === 'free' ? (

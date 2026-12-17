@@ -54,7 +54,8 @@ Escalas que conviene conocer:
 | `POST /release` | `{ playerId }` → `{ ok, message }` |
 | `GET /finances` | `{ club, board { salaryBudget, payroll, transferBudget, balance, confidence }, season [{ key, label, real, forecast }], totals, fans { fanBase, seasonTickets, capacity, mood, avgAttendance }, prices { ticket, seasonTicket, reference, seasonTicketLocked, estimatedSeasonTickets }, ownerSupport, entries }` |
 | `PUT /prices` | `{ ticketPrice?, seasonTicketPrice? }` (el abono solo antes de la campaña de abonos) → como `GET /finances` |
-| `GET /transfer-list?pos=1..5` | Jugadores con contrato en otros clubes: `PlayerRow + transfer { clause, value (null sin informe), onLoan }` |
+| `GET /transfer-list?pos=&where=liga\|europa\|todos&country=` | Jugadores con contrato fichables: de la liga (por defecto) o de clubes de otras ligas europeas (`where=europa`, filtrable por `country`). `PlayerRow + transfer { clause, value, onLoan, abroad }` |
+| `GET /abroad-countries` | Países con clubes y jugadores fichables: `[{ country, clubs, players }]` |
 | `POST /transfer` | `{ playerId, fee, salary, years }` → `{ ok, message }` (traspaso o cláusula + sueldo) |
 | `GET /offers` | Ofertas recibidas por jugadores propios: `{ id, fee, expires, player, club }[]` |
 | `POST /offers/answer` | `{ offerId, accept }` → `{ ok, message }` |
@@ -68,7 +69,7 @@ Escalas que conviene conocer:
 | --- | --- |
 | `GET /live` | `LiveView` (ver abajo) |
 | `POST /live/step` | Cuerpo `{ mode: número de posesiones (1–40) \| 'period' \| 'end' }`. Devuelve `LiveView` |
-| `POST /live/action` | `{ type: 'sub', outId, inId }`, `{ type: 'timeout' }`, `{ type: 'tactic', tactic }` o `{ type: 'auto', on }`. Devuelve `LiveView` |
+| `POST /live/action` | `{ type: 'sub', outId, inId }`, `{ type: 'swap', aId, bId }` (intercambia los puestos de dos jugadores en pista), `{ type: 'timeout' }`, `{ type: 'tactic', tactic }` o `{ type: 'auto', on }`. Devuelve `LiveView` |
 | `POST /live/finish` | Simula lo que quede, guarda el partido y juega el resto del día: `{ phase, message, gameId, state }` |
 | `PUT /settings` | `{ liveMode: 'all' \| 'off' }` para jugar en directo o simular los partidos del jugador |
 
@@ -132,7 +133,7 @@ ticketPrice, fanBase, boardConfidence, objective, position, rosterSize`
 `quotas: { homegrown, minHomegrown, nonEu, maxNonEu }` (cupos de liga y Copa).
 
 **PlayerRow**: `id, name, pos ('B'|'E'|'A'|'AP'|'P'), position (1–5), age, heightCm, nationality ('ESP'|'UE'|'EXT'), homegrown,
-rating (1–20, horquilla o null según el conocimiento), ratingRaw (para ordenar), knowledge, own, morale, condition, fatigue, fatigueLabel, license ('JFL' formación | 'COM' comunitario | 'EXT' extracomunitario), form, formLabel, rapport, posFit (solo tuyos: `{ [1-5]: { value, label } }`), injury (`{ type, severity: 'leve'|'moderada'|'grave', daysLeft }` o null), teamId, teamShort, salary, years,
+rating (1–20, horquilla o null según el conocimiento), ratingRaw (para ordenar), knowledge, own, morale, condition, fatigue, fatigueLabel, license ('JFL' formación | 'COM' comunitario | 'EXT' extracomunitario), form, formLabel, rapport, abroad (`{ clubId, name, country }` si juega en un club extranjero), posFit (solo tuyos: `{ [1-5]: { value, label } }`), injury (`{ type, severity: 'leve'|'moderada'|'grave', daysLeft }` o null), teamId, teamShort, salary, years,
 gp, min, pts, reb, ast, pir` (promedios de la temporada) y `attrs` (20 atributos en 1–20).
 
 **PlayerDetail** = PlayerRow + `positions ([{ position 1–5, name, value 0–100, label: 'Natural'|'Muy cómodo'|'Competente'|'Aceptable'|'Forzado', natural }] solo de los puestos en los que puede jugar; null si no se le conoce bien), positionLong, potential (texto, o "Sin informe de ojeo"), marketSalary (null sin informe), askingSalary,

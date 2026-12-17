@@ -10,6 +10,8 @@ interface LivePlayer {
   id: string; name: string; pos: string; position: number; onCourt: boolean; energy: number; fouls: number; starter: boolean;
   /** Puesto que ocupa en pista (1–5) y comodidad en él (0–100) */
   slot: number | null; fit: number | null;
+  /** Comodidad 0–100 en cada puesto (1–5) */
+  posFit: Record<number, number> | null;
   min: number; pts: number; reb: number; ast: number; pir: number; rating: number;
   line: {
     fg2m: number; fg2a: number; fg3m: number; fg3a: number; ftm: number; fta: number; oreb: number; dreb: number;
@@ -67,6 +69,7 @@ function LiveStats({ v }: { v: LiveView }) {
 
 const SLOT_SHORT = ['', 'B', 'E', 'A', 'AP', 'P'];
 const SLOT_NAME = ['', 'base', 'escolta', 'alero', 'ala-pívot', 'pívot'];
+const comfort = (v: number) => (v >= 96 ? 'su puesto' : v >= 84 ? 'muy cómodo' : v >= 70 ? 'competente' : v >= 56 ? 'aceptable' : 'forzado');
 
 const clockText = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const periodName = (p: number) => (p <= 4 ? `${p}.º cuarto` : `Prórroga ${p - 4}`);
@@ -308,12 +311,16 @@ export function Live() {
 
         <aside className="lv-side">
           <section className="panel lv-squad" data-pick={!!selected}>
-            <div className="row-between"><h2>En pista</h2><span className="muted small">{selected ? 'Elige quién entra' : 'Toca a un jugador para cambiarlo'}</span></div>
+            <div className="row-between"><h2>En pista</h2><span className="muted small">{selected ? 'Elige quién entra, o toca a otro de pista para intercambiar sus puestos' : 'Toca a un jugador para cambiarlo o moverlo de puesto'}</span></div>
             {selected && <button className="btn lv-cancel" onClick={() => setOutSel(null)}>Cancelar cambio</button>}
             <ul>
               {onCourt.map(p => (
                 <li key={p.id}>
-                  <button className={'lv-p' + (outSel === p.id ? ' sel' : '')} aria-pressed={outSel === p.id} onClick={() => { setPlaying(false); setOutSel(outSel === p.id ? null : p.id); }} disabled={v.done}>
+                  <button className={'lv-p' + (outSel === p.id ? ' sel' : '')} aria-pressed={outSel === p.id} onClick={() => {
+                    setPlaying(false);
+                    if (outSel && outSel !== p.id) { const o = outSel; setOutSel(null); act({ type: 'swap', aId: o, bId: p.id }); return; }
+                    setOutSel(outSel === p.id ? null : p.id);
+                  }} disabled={v.done}>
                     <span className="pos" title={p.slot && p.slot !== p.position ? `Juega de ${SLOT_NAME[p.slot]} (su puesto: ${p.pos})` : undefined}>{p.slot ? SLOT_SHORT[p.slot] : p.pos}</span>
                     <span className="nm">{p.name}<small>{p.slot && p.slot !== p.position ? <b className={'lv-oop' + ((p.fit ?? 100) < 70 ? ' bad' : '')}>Fuera de puesto. </b> : null}{p.pts} pts, {p.reb} reb, {p.ast} ast, {p.min} min</small></span>
                     <Fouls n={p.fouls} />
@@ -322,16 +329,18 @@ export function Live() {
                 </li>
               ))}
             </ul>
-            <h3>Banquillo{selected && ' — sale ' + selected.name}</h3>
+            <h3>Banquillo{selected && `: sale ${selected.name}`}</h3>
             <ul>
-              {bench.map(p => {
+              {(selected?.slot ? [...bench].sort((a, b) => (b.posFit?.[selected.slot!] ?? 0) * b.rating * (0.5 + b.energy / 200) - (a.posFit?.[selected.slot!] ?? 0) * a.rating * (0.5 + a.energy / 200)) : bench).map(p => {
                 const out = p.fouls >= 5;
                 return (
                   <li key={p.id}>
                     <button className={'lv-p bench' + (outSel ? ' pick' : '')} disabled={!selected || out || v.done}
                       onClick={() => { const o = outSel!; setOutSel(null); act({ type: 'sub', outId: o, inId: p.id }); }}>
                       <span className="pos">{p.pos}</span>
-                      <span className="nm">{p.name}<small>{out ? 'Eliminado por faltas' : `Media ${p.rating}, ${p.pts} pts, ${p.min} min`}</small></span>
+                      <span className="nm">{p.name}<small>{out ? 'Eliminado por faltas'
+                        : selected?.slot && p.posFit ? `Media ${p.rating}. Como ${SLOT_NAME[selected.slot]}: ${comfort(p.posFit[selected.slot] ?? 0)}`
+                        : `Media ${p.rating}, ${p.pts} pts, ${p.min} min`}</small></span>
                       <Fouls n={p.fouls} />
                       <Energy v={p.energy} />
                     </button>

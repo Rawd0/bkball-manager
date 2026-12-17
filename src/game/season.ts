@@ -1,4 +1,5 @@
 // Calendario, jornadas, clasificación y playoffs.
+import { abroadTeam } from './abroad.js';
 import { pir, simulateGame } from '../engine/engine.js';
 import type { PlayerLine } from '../engine/types.js';
 import type { GameResult, Team } from '../engine/types.js';
@@ -123,7 +124,9 @@ function gateIncome(w: World, f: Fixture) {
 /** Equipo de un club extranjero para el motor */
 export function foreignTeam(w: World, id: string): Team {
   const c = clubInfo(w, id);
-  const players = w.foreign.rosters[id] ?? [];
+  const team = abroadTeam(w, id, c.name, c.short, defaultTactic());
+  if (team) return team;
+  const players = w.foreign.rosters?.[id] ?? [];
   return { id, name: c.name, short: c.short, players, starters: players.slice(0, 5).map(p => p.id), tactic: defaultTactic() };
 }
 

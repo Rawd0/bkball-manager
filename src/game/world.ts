@@ -13,7 +13,7 @@ import {
   MATCHDAY_SQUAD, MAX_NON_EU, MIN_HOMEGROWN, type ClubRecord, type Decision, type Nationality, type NewsItem, type Objective, type PlayerRecord, type SeasonStats, type World,
 } from './model.js';
 
-export const SCHEMA = 8;
+export const SCHEMA = 9;
 
 export function emptyStats(): SeasonStats {
   return { gp: 0, min: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, fg2m: 0, fg2a: 0, fg3m: 0, fg3a: 0, ftm: 0, fta: 0, pir: 0 };
@@ -223,7 +223,7 @@ export function youthSquad(w: World, clubId: string): PlayerRecord[] {
 }
 
 export function freeAgents(w: World): PlayerRecord[] {
-  return Object.values(w.players).filter(p => p.teamId === null);
+  return Object.values(w.players).filter(p => p.teamId === null && !p.abroad);
 }
 
 export function payroll(w: World, clubId: string): number {

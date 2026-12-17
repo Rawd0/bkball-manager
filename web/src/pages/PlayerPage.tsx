@@ -12,7 +12,7 @@ export function PlayerPage({ id }: { id: string }) {
   const [fee, setFee] = useState<number | ''>('');
   if (!p) return <Loading error={error} />;
   const mine = p.teamId === state.club!.id;
-  const free = p.teamId === null;
+  const free = p.teamId === null && !p.abroad;
   const ask = p.askingSalary ?? p.marketSalary ?? 0;
   const scout = async () => {
     try {
@@ -43,7 +43,7 @@ export function PlayerPage({ id }: { id: string }) {
         <h1>{p.name}</h1>
         <p className="muted">
           {p.dorsal != null ? `#${p.dorsal}. ` : ''}{p.positionLong}, {p.age} años, {(p.heightCm / 100).toFixed(2)} m. {p.country ?? NAT[p.nationality]}{p.nationality !== 'ESP' ? ` (${NAT[p.nationality].toLowerCase()})` : ''}{p.homegrown ? ', jugador de formación' : ''}.
-          {' '}{p.teamShort ? <a href={'#/club/' + p.teamId}>{p.teamShort}</a> : 'Agente libre'}.
+          {' '}{p.abroad ? <>{p.abroad.name} ({p.abroad.country})</> : p.teamShort ? <a href={'#/club/' + p.teamId}>{p.teamShort}</a> : 'Agente libre'}.
         </p>
       </div>
       <div className="player-grid">

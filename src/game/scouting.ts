@@ -106,7 +106,7 @@ export function assignScout(w: World, scoutId: string, kind: 'player' | 'club', 
     if (!p) throw new Error('Jugador no encontrado.');
     if (p.teamId === w.userClubId) throw new Error('Es un jugador de tu plantilla: ya lo conoces.');
   } else {
-    if (!w.clubs[targetId]) throw new Error('Club no encontrado.');
+    if (!w.clubs[targetId] && !w.foreign?.clubs[targetId]) throw new Error('Club no encontrado.');
     if (targetId === w.userClubId) throw new Error('Es tu propio club.');
   }
   const a: ScoutAssignment = { id: nextId(w, 'as'), scoutId, kind, targetId, days: durationDays(kind, scout.judging), done: 0 };
@@ -158,9 +158,10 @@ export function scoutingDays(w: World, days: number): void {
       raiseKnowledge(w, p.id, Math.min(100, 72 + quality * 1.4));
       addNews(w, 'info', `Informe de ojeo: ${p.name}`, `${scout.name} ha terminado su informe. Los atributos de ${p.name} ya se ven con más detalle en su ficha.`);
     } else {
-      const club = w.clubs[a.targetId];
+      const club = w.clubs[a.targetId] ?? w.foreign?.clubs[a.targetId];
       if (!club) continue;
-      for (const p of roster(w, club.id)) raiseKnowledge(w, p.id, Math.min(92, 50 + quality * 1.6));
+      const players = w.clubs[a.targetId] ? roster(w, club.id) : Object.values(w.players).filter(p => p.abroad?.clubId === club.id);
+      for (const p of players) raiseKnowledge(w, p.id, Math.min(92, 50 + quality * 1.6));
       addNews(w, 'info', `Informe de ojeo: ${club.name}`, `${scout.name} ha visto a toda la plantilla de ${club.name}. Los datos de sus jugadores ya se ven con más detalle.`);
     }
     (w.scoutReports ??= []).unshift({ id: nextId(w, 'rp'), date: w.date, kind: a.kind, targetId: a.targetId, scoutName: scout.name });

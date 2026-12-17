@@ -1,4 +1,5 @@
 // Fin de temporada: balance de la junta, desarrollo, retiradas, contratos, ascensos y cantera.
+import { abroadOffseason } from './abroad.js';
 import { overall } from '../engine/engine.js';
 import type { Position } from '../engine/types.js';
 import type { ClubRecord, Objective, World } from './model.js';
@@ -200,6 +201,7 @@ export function startNewSeason(w: World): NewSeasonOutcome {
   retirements(w);
   returnLoans(w);
   contracts(w);
+  abroadOffseason(w);
   const down = promotionRelegation(w);
   const relegatedUser = down.includes(user);
   w.season++;

@@ -9,6 +9,7 @@
 //   BCL: 8 grupos de 4; primeros a octavos, 2.º y 3.º a un play-in al mejor de 3; octavos en 4 grupos de 4;
 //        cuartos al mejor de 3 y Final Four.
 //   Copa del Rey: los 8 primeros al final de la primera vuelta, partido único en sede neutral (jueves a domingo).
+import { ensureAbroad } from './abroad.js';
 import { generatePlayer } from '../engine/generator.js';
 import { Rng } from '../engine/rng.js';
 import type { Player, Position } from '../engine/types.js';
@@ -100,15 +101,6 @@ function spread(dates: string[], n: number): string[] {
 }
 
 // ---------- Plantillas de los clubes extranjeros ----------
-function generateForeignRoster(w: World, clubId: string, level: number, rng: Rng): Player[] {
-  const positions: Position[] = [1, 2, 3, 4, 5, 1, 2, 3, 4, 5, 3, 4];
-  return positions.map((pos, i) => {
-    const tier = i < 5 ? 5 : i < 10 ? -1 : -7;
-    const p = generatePlayer(rng, pos, level + tier + rng.normal(0, 3));
-    return { ...p, id: `${clubId}-${w.season % 100}-${i}`, age: rng.int(20, 34) };
-  });
-}
-
 function prepareForeign(w: World, ids: string[]): void {
   w.foreign ??= { clubs: {}, rosters: {} };
   w.foreign.rosters = {};
@@ -121,8 +113,9 @@ function prepareForeign(w: World, ids: string[]): void {
     const prev = w.foreign.clubs[id]?.level ?? def.level;
     const level = Math.round((prev * 0.7 + def.level * 0.3 + rng.normal(0, 1.2)) * 10) / 10;
     w.foreign.clubs[id] = { ...def, level };
-    w.foreign.rosters[id] = generateForeignRoster(w, id, level, rng);
   }
+  // Las plantillas son jugadores del mundo (ver abroad.ts); se completan si a algún club le faltan
+  ensureAbroad(w);
 }
 
 // ---------- Participantes ----------

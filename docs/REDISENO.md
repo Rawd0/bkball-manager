@@ -55,7 +55,7 @@ Capturas actuales (escritorio y móvil, con una partida de ejemplo) en [docs/cap
 | `#/calendario` | `Calendar.tsx` | Partidos de todas las competiciones | `GET /fixtures` |
 | `#/clasificacion` | `Standings.tsx` | Tabla, playoffs, líderes | `GET /standings`, `/leaders` |
 | `#/competiciones` | `Competitions.tsx` | Supercopa, Copa, Euroliga, Eurocup, BCL | `GET /competitions`, `/competitions/:cid` |
-| `#/mercado` | `Market.tsx` | Agentes libres, traspasos, ofertas | `GET /free-agents`, `/transfer-list`, `/offers` |
+| `#/mercado` | `Market.tsx` (pestaña «Ligas europeas» con filtro por país) | Agentes libres, traspasos, ofertas | `GET /free-agents`, `/transfer-list`, `/offers` |
 | `#/ojeo` | `Scouting.tsx` | Ojeadores y conocimiento | `GET /scouting` |
 | `#/cantera` | `Youth.tsx` | Juveniles, filial y cesiones | `GET /youth` |
 | `#/cuerpo-tecnico` | `Staff.tsx` | Técnicos (segundo, físico, médico, cantera) | `GET /staff` |

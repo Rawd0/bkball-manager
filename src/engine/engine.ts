@@ -77,6 +77,8 @@ interface TState {
   autoSubs: boolean;
   /** Jugadores que el entrenador ha metido a mano: no se cambian por cansancio hasta este tick */
   protect: Map<string, number>;
+  /** Tick en el que entró cada jugador en pista (para no hacer cambios cada balón muerto) */
+  entered: Map<string, number>;
   timeoutsUsed: { h1: number; h2: number; ot: Record<number, number> };
   lastTimeoutTick: number;
 }
@@ -118,7 +120,7 @@ function initTeam(team: Team): TState {
     players.set(p.id, { p, energy, fouls: 0, line: newLine(p, team.starters.includes(p.id)) });
   }
   return {
-    team, players, onCourt: [...team.starters], teamFouls: 0, focus: 0, autoSubs: true, protect: new Map(),
+    team, players, onCourt: [...team.starters], teamFouls: 0, focus: 0, autoSubs: true, protect: new Map(), entered: new Map(),
     timeoutsUsed: { h1: 0, h2: 0, ot: {} }, lastTimeoutTick: -100,
     line: { teamId: team.id, name: team.name, pts: 0, possessions: 0, quarters: [], players: [], pairSeconds: {} },
   };
@@ -177,6 +179,8 @@ export interface Match {
   autoSubs(side: Side): boolean;
   /** Decisiones del entrenador (lanzan un error con el motivo si no se pueden aplicar) */
   substitute(side: Side, outId: string, inId: string): void;
+  /** Intercambia los puestos de dos jugadores que están en pista */
+  swapSlots(side: Side, aId: string, bId: string): void;
   timeout(side: Side): void;
   setTactic(side: Side, tactic: Team['tactic']): void;
   setAutoSubs(side: Side, on: boolean): void;
@@ -249,33 +253,52 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
   const available = (t: TState, st: PState) => st.fouls < PARAMS.foulOut;
   const foulTrouble = (st: PState) => period < 4 && st.fouls >= period + 1;
 
+  // Valoración que lleva en el partido por minuto: quien está en racha aguanta más en pista
+  const hot = (st: PState) => {
+    const min = st.line.seconds / 60;
+    return min >= 3 && (pir(st.line) / min >= 0.7 || st.line.pts / min >= 0.75);
+  };
+  const stint = (t: TState, st: PState) => ticks - (t.entered.get(st.p.id) ?? -100);
+  /** Lo que aporta un jugador en un puesto ahora mismo (calidad, comodidad en el puesto y energía) */
+  const value = (st: PState, slot: Position) => overall(st.p) * Math.pow(fitIn(st.p, slot), 2) * (0.55 + 0.45 * st.energy);
+
   const substitutions = (t: TState) => {
     for (let i = 0; i < t.onCourt.length; i++) {
+      const slot = (i + 1) as Position;
       const cur = ps(t, t.onCourt[i]);
       const mustLeave = !available(t, cur);
       if (!t.autoSubs && !mustLeave) continue;
       const guarded = (t.protect.get(cur.p.id) ?? -1) > ticks && cur.energy > 0.45;
-      const shouldLeave = mustLeave || (!guarded && (cur.energy < PARAMS.subOutEnergy || foulTrouble(cur)));
-      // Los titulares descansados vuelven a por los suplentes
-      const benchStarters = [...t.players.values()].filter(s =>
-        !t.onCourt.includes(s.p.id) && s.line.started && available(t, s) && !foulTrouble(s) && s.energy > 0.93);
-      if (!shouldLeave && !cur.line.started && !guarded) {
-        const back = benchStarters.find(s => Math.abs(s.p.position - cur.p.position) <= 1);
-        if (back) { swap(t, i, back, cur); continue; }
+      const onFire = hot(cur);
+      // Cargado de faltas: 2 en el primer cuarto, 3 en el segundo... (uno más si está en racha)
+      const trouble = period < 4 && cur.fouls >= period + 1 + (onFire ? 1 : 0);
+      const tiredAt = onFire ? PARAMS.subOutEnergy - 0.14 : PARAMS.subOutEnergy;
+      // Nadie sale antes de un par de minutos en pista, salvo que esté fundido
+      const settled = stint(t, cur) >= 14 || cur.energy < 0.55;
+      const shouldLeave = mustLeave || (!guarded && settled && (cur.energy < tiredAt || trouble));
+      const bench = [...t.players.values()].filter(s => !t.onCourt.includes(s.p.id) && available(t, s));
+      // Los titulares descansados vuelven, si el que está no va en racha y el titular encaja en el puesto
+      if (!shouldLeave && !cur.line.started && !guarded && !onFire && settled) {
+        const back = bench
+          .filter(s => s.line.started && !foulTrouble(s) && s.energy > 0.93 && fitIn(s.p, slot) >= 0.8)
+          .sort((a, b) => value(b, slot) - value(a, slot))[0];
+        if (back && value(back, slot) > value(cur, slot) * 1.05) { swap(t, i, back, cur); continue; }
       }
       if (!shouldLeave) continue;
-      const bench = [...t.players.values()].filter(s =>
-        !t.onCourt.includes(s.p.id) && available(t, s) && (s.energy > PARAMS.subInEnergy || mustLeave));
-      if (!bench.length) continue;
-      const pick = bench.reduce((best, s) => {
-        const score = overall(s.p) * s.energy - Math.abs(s.p.position - cur.p.position) * 12 - (foulTrouble(s) ? 20 : 0);
-        return !best || score > best.score ? { s, score } : best;
-      }, null as null | { s: PState; score: number })!;
-      if (mustLeave || pick.s.energy > cur.energy + 0.1 || foulTrouble(cur)) swap(t, i, pick.s, cur);
+      const fresh = bench.filter(s => s.energy > PARAMS.subInEnergy || mustLeave);
+      if (!fresh.length) continue;
+      // El sustituto: el que más aporta en ESE puesto; evita sacar a alguien fuera de su sitio si hay otra opción
+      const ranked = fresh
+        .map(s => ({ s, score: value(s, slot) - (foulTrouble(s) ? 20 : 0), fit: fitIn(s.p, slot) }))
+        .sort((a, b) => b.score - a.score);
+      const pick = ranked.find(r => r.fit >= 0.7) ?? ranked[0];
+      if (!mustLeave && pick.fit < 0.6 && cur.energy > 0.5) continue;
+      if (mustLeave || trouble || pick.score > value(cur, slot) * 0.92 || cur.energy < 0.5) swap(t, i, pick.s, cur);
     }
   };
   const swap = (t: TState, idx: number, inP: PState, outP: PState) => {
     t.onCourt[idx] = inP.p.id;
+    t.entered.set(inP.p.id, ticks);
     log(t, `Cambio en ${t.team.short}: entra ${inP.p.name}, sale ${outP.p.name}`);
   };
 
@@ -645,7 +668,17 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       const outP = ps(t, outId);
       t.onCourt[idx] = inId;
       t.protect.set(inId, ticks + 12);
+      t.entered.set(inId, ticks);
       log(t, `Cambio en ${t.team.short}: entra ${inP.p.name}, sale ${outP.p.name}`);
+    },
+    swapSlots(side, aId, bId) {
+      if (phase === 'done') throw new Error('El partido ha terminado.');
+      const t = sideOf(side);
+      const a = t.onCourt.indexOf(aId), b = t.onCourt.indexOf(bId);
+      if (a < 0 || b < 0 || a === b) throw new Error('Los dos jugadores tienen que estar en pista.');
+      [t.onCourt[a], t.onCourt[b]] = [t.onCourt[b], t.onCourt[a]];
+      const names = ['', 'base', 'escolta', 'alero', 'ala-pívot', 'pívot'];
+      log(t, `${t.team.short} reorganiza: ${ps(t, bId).p.name} pasa a ${names[a + 1]} y ${ps(t, aId).p.name} a ${names[b + 1]}`);
     },
     timeout: callTimeout,
     setTactic(side, tactic) { const t = sideOf(side); t.team = { ...t.team, tactic }; },

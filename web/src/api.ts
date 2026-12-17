@@ -98,6 +98,8 @@ export interface PlayerRow {
   rating: Shown; ratingRaw: number; knowledge: number; own: boolean; morale: number; condition: number; form: number; formLabel: string; rapport: number;
   fatigue: number; fatigueLabel: string; license: 'JFL' | 'COM' | 'EXT'; injury?: Injury | null;
   posFit?: Record<number, { value: number; label: string }> | null;
+  /** Club extranjero en el que juega */
+  abroad?: { clubId: string; name: string; country: string | null } | null;
   teamId: string | null; teamShort: string | null;
   salary: number | null; years: number | null; gp: number; min: number; pts: number; reb: number; ast: number; pir: number;
   attrs: Record<string, Shown>; asking?: number;

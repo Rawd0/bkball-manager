@@ -11,6 +11,7 @@ interface ScoutingView {
   pool: Scout[];
   reports: { id: string; date: string; kind: 'player' | 'club'; targetId: string; targetName: string; scoutName: string }[];
   clubs: { id: string; name: string; short: string; color: string; knowledge: number }[];
+  abroad: { id: string; name: string; short: string; color: string; country: string; knowledge: number }[];
 }
 
 const judgingText = (j: number) => (j >= 16 ? 'Excelente' : j >= 12 ? 'Bueno' : j >= 8 ? 'Correcto' : 'Flojo');
@@ -74,7 +75,14 @@ export function Scouting() {
             <span>Ver a toda la plantilla de</span>
             <select value={club} onChange={e => setClub(e.target.value)}>
               <option value="">Elige un club</option>
-              {data.clubs.map(c => <option key={c.id} value={c.id}>{c.name} (conocimiento {c.knowledge} %)</option>)}
+              <optgroup label="Liga Endesa">
+                {data.clubs.map(c => <option key={c.id} value={c.id}>{c.name} (conocimiento {c.knowledge} %)</option>)}
+              </optgroup>
+              {[...new Set(data.abroad.map(c => c.country))].map(country => (
+                <optgroup key={country} label={country}>
+                  {data.abroad.filter(c => c.country === country).map(c => <option key={c.id} value={c.id}>{c.name} (conocimiento {c.knowledge} %)</option>)}
+                </optgroup>
+              ))}
             </select>
           </label>
           <button className="btn primary" disabled={!club || free === 0} onClick={() => { call('assign', { kind: 'club', targetId: club }); setClub(''); }}>

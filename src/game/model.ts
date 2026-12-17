@@ -42,6 +42,8 @@ export interface PlayerRecord extends Player {
   rapport: number;            // relación con el entrenador, 0–100
   recentPir: number[];        // valoración de los últimos partidos (máx. 5)
   country?: string;           // país tal como figura en la base de datos
+  /** Juega en un club extranjero (id x-...): no tiene club en la liga, pero tampoco es agente libre */
+  abroad?: { clubId: string };
   dorsal?: number;
   stats: SeasonStats;         // temporada actual
   history: { season: number; teamShort: string; gp: number; pts: number; reb: number; ast: number; pir: number }[];
@@ -187,6 +189,7 @@ export interface Competition {
 /** Decisión tomada durante un partido en directo, en el momento (tick) en que se tomó */
 export type LiveAction =
   | { at: number; type: 'sub'; side: 0 | 1; outId: string; inId: string }
+  | { at: number; type: 'swap'; side: 0 | 1; aId: string; bId: string }
   | { at: number; type: 'timeout'; side: 0 | 1 }
   | { at: number; type: 'tactic'; side: 0 | 1; tactic: Tactic }
   | { at: number; type: 'auto'; side: 0 | 1; on: boolean };

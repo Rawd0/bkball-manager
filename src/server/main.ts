@@ -27,7 +27,7 @@ import {
   scoutingView,
   financesView, offersView, transferListView,
   facilitiesView, staffView, youthView,
-  PLAY_KEYS, cleanInstructions, inboxView, prematchView, tacticView, trainingView, validateSquad, weekView,
+  PLAY_KEYS, abroadCountries, cleanInstructions, inboxView, prematchView, tacticView, trainingView, validateSquad, weekView,
 } from './views.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -156,11 +156,12 @@ export function buildServer(dataDir = DATA_DIR) {
       return liveView(w, m);
     }, true));
 
-  app.post<{ Params: { id: string }; Body: { type: 'sub' | 'timeout' | 'tactic' | 'auto'; outId?: string; inId?: string; tactic?: Tactic; on?: boolean } }>('/api/saves/:id/live/action', async (req, reply) =>
+  app.post<{ Params: { id: string }; Body: { type: 'sub' | 'swap' | 'timeout' | 'tactic' | 'auto'; outId?: string; inId?: string; aId?: string; bId?: string; tactic?: Tactic; on?: boolean } }>('/api/saves/:id/live/action', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
       const b = req.body ?? ({} as never);
       let m;
       if (b.type === 'sub') m = liveAction(w, { type: 'sub', outId: String(b.outId), inId: String(b.inId) });
+      else if (b.type === 'swap') m = liveAction(w, { type: 'swap', aId: String(b.aId), bId: String(b.bId) });
       else if (b.type === 'timeout') m = liveAction(w, { type: 'timeout' });
       else if (b.type === 'auto') m = liveAction(w, { type: 'auto', on: !!b.on });
       else if (b.type === 'tactic' && b.tactic) {
@@ -405,8 +406,10 @@ export function buildServer(dataDir = DATA_DIR) {
     }, true));
 
   // ---------- Traspasos ----------
-  app.get<{ Params: { id: string }; Querystring: { pos?: string } }>('/api/saves/:id/transfer-list', async (req, reply) =>
-    withWorld(req.params.id, reply, w => transferListView(w, req.query.pos ? Number(req.query.pos) : undefined)));
+  app.get<{ Params: { id: string }; Querystring: { pos?: string; where?: 'liga' | 'europa' | 'todos'; country?: string } }>('/api/saves/:id/transfer-list', async (req, reply) =>
+    withWorld(req.params.id, reply, w => transferListView(w, req.query.pos ? Number(req.query.pos) : undefined, req.query.where ?? 'liga', req.query.country || undefined)));
+  app.get<{ Params: { id: string } }>('/api/saves/:id/abroad-countries', async (req, reply) =>
+    withWorld(req.params.id, reply, w => abroadCountries(w)));
 
   app.post<{ Params: { id: string }; Body: { playerId: string; fee: number; salary: number; years: number } }>('/api/saves/:id/transfer', async (req, reply) =>
     withWorld(req.params.id, reply, w => makeTransferOffer(w, userClub(w), String(req.body.playerId), Number(req.body.fee), Number(req.body.salary), Number(req.body.years)), true));

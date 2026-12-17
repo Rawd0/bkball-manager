@@ -1,4 +1,5 @@
 // Actualiza partidas guardadas con versiones anteriores al formato actual.
+import { ensureAbroad } from './abroad.js';
 import type { World } from './model.js';
 import { SCHEMA, capNonEu, facilityLevel } from './world.js';
 import { estimateSeasonTickets, initEconomy } from './economy.js';
@@ -64,6 +65,12 @@ export function migrate(w: World): World {
       if (n.kind === 'board') n.from ??= 'Junta directiva';
       if (n.kind === 'transfer') n.from ??= 'Dirección deportiva';
     }
+  }
+  if ((w.schema ?? 1) < 9) {
+    // v9: los clubes extranjeros pasan a tener jugadores de verdad del mundo (fichables)
+    w.foreign ??= { clubs: {}, rosters: {} };
+    w.foreign.rosters = {};
+    ensureAbroad(w);
   }
   w.schema = SCHEMA;
   return w;
