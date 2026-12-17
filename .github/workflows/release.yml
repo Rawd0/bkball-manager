@@ -3,6 +3,7 @@ name: Publicar versión
 # Dos formas de publicar:
 #  1. Cambiar el número del archivo VERSION (y las notas en RELEASE_NOTES.md) y subirlo a main.
 #     La acción crea la etiqueta vX.Y.Z y el Release de GitHub automáticamente.
+#  (También se lanza si cambia este archivo, o a mano desde la pestaña Actions.)
 #  2. Crear un Release desde GitHub ("Releases → Draft a new release") con una etiqueta vX.Y.Z.
 on:
   workflow_dispatch:
