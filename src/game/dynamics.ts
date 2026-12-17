@@ -152,12 +152,16 @@ export function fatigueLabel(f: number): string {
 export function tacticDistance(a: Tactic, b: Tactic): number {
   const sliders = Math.abs(a.pace - b.pace) + Math.abs(a.shotBias - b.shotBias) / 2 + Math.abs(a.offRebFocus - b.offRebFocus) + Math.abs(a.defPressure - b.defPressure);
   const share = (t: Tactic) => {
-    const tot = Object.values(t.plays).reduce((s, v) => s + v, 0) || 1;
-    return Object.fromEntries(Object.entries(t.plays).map(([k, v]) => [k, v / tot]));
+    const tot = Object.values(t.plays).reduce((s, v) => s + (v ?? 0), 0) || 1;
+    return Object.fromEntries(Object.entries(t.plays).map(([k, v]) => [k, (v ?? 0) / tot])) as Record<string, number>;
   };
   const sa = share(a), sb = share(b);
-  const plays = Object.keys(sa).reduce((s, k) => s + Math.abs(sa[k] - (sb[k] ?? 0)), 0);
-  return sliders / 4 + plays / 2; // 0–1 aprox.
+  const keys = new Set([...Object.keys(sa), ...Object.keys(sb)]);
+  const plays = [...keys].reduce((s, k) => s + Math.abs((sa[k] ?? 0) - (sb[k] ?? 0)), 0);
+  // Cambiar la defensa base o la del bloqueo también hay que entrenarlo
+  const defense = ((a.defense ?? 'individual') !== (b.defense ?? 'individual') ? 0.25 : 0)
+    + ((a.pnrCoverage ?? 'drop') !== (b.pnrCoverage ?? 'drop') ? 0.1 : 0) + Math.abs((a.fullCourt ?? 0) - (b.fullCourt ?? 0)) * 0.1;
+  return sliders / 4 + plays / 2 + defense; // 0–1 aprox.
 }
 
 export function applyTacticChange(club: ClubRecord, next: Tactic): number {

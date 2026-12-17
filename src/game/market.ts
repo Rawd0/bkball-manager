@@ -251,8 +251,18 @@ export function aiBids(w: World, months: number): void {
     const buyer = rng.pick(buyers);
     const fee = roundMoney(Math.min(buyer.transferBudget, value * rng.range(1, 1.6)));
     const expires = new Date(Date.parse(w.date + 'T12:00:00Z') + 10 * 864e5).toISOString().slice(0, 10);
-    (w.offers ??= []).push({ id: nextId(w, 'of'), playerId: p.id, clubId: buyer.id, fee, date: w.date, expires });
-    addNews(w, 'transfer', `Oferta de ${buyer.name} por ${p.name}`, `${buyer.name} ofrece ${fmtMoney(fee)} por ${p.name}. Tienes hasta el ${expires.slice(8, 10)}/${expires.slice(5, 7)} para responder en el Mercado.`);
+    const offerId = nextId(w, 'of');
+    (w.offers ??= []).push({ id: offerId, playerId: p.id, clubId: buyer.id, fee, date: w.date, expires });
+    addNews(w, 'transfer', `Oferta de ${buyer.name} por ${p.name}`,
+      `${buyer.name} ofrece ${fmtMoney(fee)} por ${p.name} (valor estimado ${fmtMoney(value)}). Tienes hasta el ${expires.slice(8, 10)}/${expires.slice(5, 7)} para responder.`,
+      { decision: {
+        type: 'bid', payload: { offerId, playerId: p.id }, expires,
+        options: [
+          { key: 'accept', label: 'Aceptar la oferta', hint: `${p.name} se marcha y cobras ${fmtMoney(fee)}.` },
+          { key: 'reject', label: 'Rechazarla', hint: 'Se queda; puede molestarle un poco.' },
+          { key: 'player', label: 'Ver su ficha', link: 'jugador/' + p.id },
+        ],
+      } });
   }
 }
 

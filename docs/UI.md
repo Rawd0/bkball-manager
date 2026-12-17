@@ -36,7 +36,7 @@ a dos colores).
 
 ## Pantallas
 
-Partido en directo (`Live.tsx`: marcador, pista 2D, jugada a jugada, quinteto y banquillo con cambios, tiempos muertos, táctica, velocidades y avisos del asistente), Inicio (bandeja de entrada, próximo partido, estado del equipo, Copa y Europa, junta), Prensa, Copa y Europa (grupos, eliminatorias y palmarés), Plantilla, Jugador (con posiciones), Táctica (quinteto, convocatoria, estilo),
+Partido en directo (`Live.tsx`: marcador, pista 2D animada con modo inmersivo (`LiveCourt.tsx`), jugada a jugada, quinteto y banquillo con cambios, tiempos muertos, táctica, velocidades y avisos del asistente), Buzón (mensajes del club con remitente y decisiones, prensa, semana, próximo partido, estado del equipo, Copa y Europa, junta), Previa del partido, avance de días (panel con calendario semanal), Copa y Europa (grupos, eliminatorias y palmarés), Plantilla, Jugador (con posiciones), Táctica (quinteto, convocatoria, estilo),
 Entrenamiento (plan del equipo y planes individuales),
 Calendario, Clasificación (tabla, playoffs, líderes), Partido (marcador, estadísticas, jugada a jugada), Mercado,
 Finanzas, Club rival, Partidas guardadas y Elegir club. La navegación usa rutas con `#/` (por ejemplo `#/jugador/r12`).

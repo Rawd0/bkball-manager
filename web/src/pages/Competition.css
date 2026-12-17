@@ -20,10 +20,6 @@
 .game .sb-q { margin: auto; }
 .game .sb-q .period-won { background: var(--board-2); color: var(--amber); font-weight: 700; }
 .game .box-title { border-left: 5px solid var(--club); padding-left: 10px; }
-.press .press-lead { background: var(--board); color: white; padding: clamp(18px, 3vw, 40px); }
-.press .press-lead .press-meta { color: var(--amber); }
-.press .press-lead h2 { max-width: 34ch; font-size: clamp(29px, 3vw, 44px); line-height: 1.08; margin: 10px 0 16px; }
-.press .press-item { border-top: 3px solid var(--board-2); }
 @media (max-width: 600px) {
   .schedule .grid.fx.mine tr { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; border-bottom: 1px solid var(--line); padding: 8px; }
   .schedule .grid.fx.mine td { display: block; width: auto; white-space: normal; padding: 4px; border: 0; overflow-wrap: anywhere; }

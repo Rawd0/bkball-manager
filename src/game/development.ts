@@ -103,7 +103,7 @@ export function developAll(w: World, months: number): void {
     up.length ? `Progresan: ${up.map(fmt).join(', ')}.` : '',
     down.length ? `Pierden nivel: ${down.map(fmt).join(', ')}.` : '',
   ].filter(Boolean);
-  addNews(w, 'info', 'Informe del cuerpo técnico', parts.join(' ') + ' La evolución de cada jugador está en su ficha.');
+  addNews(w, 'staff', 'Informe del cuerpo técnico', parts.join(' ') + ' La evolución de cada jugador está en Entrenamiento.', { from: 'Segundo entrenador', important: false });
 }
 
 /** Número de meses que se cruzan al pasar de una fecha a otra (cambios de mes) */

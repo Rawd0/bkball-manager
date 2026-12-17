@@ -47,7 +47,7 @@ function playWindow(w: World, end: string): void {
       if (rng.chance(injuryRisk(w, p, minutes) * 2)) {
         const days = rng.int(5, 25);
         p.injury = { type: 'Lesión con la selección', severity: days > 14 ? 'moderada' : 'leve', daysLeft: days, total: days };
-        if (p.teamId === w.userClubId) addNews(w, 'info', `Lesión con la selección: ${p.name}`, `${p.name} vuelve lesionado de la ventana FIBA. Baja estimada: ${days} días.`);
+        if (p.teamId === w.userClubId) addNews(w, 'medical', `Lesión con la selección: ${p.name}`, `${p.name} vuelve lesionado de la ventana FIBA. Baja estimada: ${days} días.`);
       }
       if (p.teamId === w.userClubId) mine.push(`${p.name} (${country})`);
     });
@@ -64,6 +64,6 @@ function playWindow(w: World, end: string): void {
     }
   }
   if (mine.length) {
-    addNews(w, 'info', 'Vuelven los internacionales', `Han jugado con su selección: ${mine.join(', ')}. Vuelven con más moral, pero algo cargados.`);
+    addNews(w, 'staff', 'Vuelven los internacionales', `Han jugado con su selección: ${mine.join(', ')}. Vuelven con más moral, pero algo cargados.`);
   }
 }

@@ -13,16 +13,14 @@ import { developAll, monthsBetween } from './development.js';
 import { boardBudgets, fanMoodAfterGame, homeGate, monthlyEconomy, seasonTicketCampaign } from './economy.js';
 import { aiBids } from './market.js';
 import { monthlyFacilities } from './club.js';
-import { healDays, injuriesAfterGame } from './injuries.js';
+import { healDays, injuriesAfterGame, trainingInjuries } from './injuries.js';
+import { inboxDaily } from './inbox.js';
 import { fibaWindowsBetween } from './national.js';
 import { knowledgeFromGame, scoutingDays } from './scouting.js';
 
 // ---------- Fechas ----------
-export const addDays = (iso: string, days: number) => {
-  const d = new Date(iso + 'T12:00:00Z');
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-};
+import { addDays } from './dates.js';
+export { addDays };
 
 /** Primer sábado en o después de la fecha */
 const nextSaturday = (iso: string) => {
@@ -123,7 +121,7 @@ function gateIncome(w: World, f: Fixture) {
 }
 
 /** Equipo de un club extranjero para el motor */
-function foreignTeam(w: World, id: string): Team {
+export function foreignTeam(w: World, id: string): Team {
   const c = clubInfo(w, id);
   const players = w.foreign.rosters[id] ?? [];
   return { id, name: c.name, short: c.short, players, starters: players.slice(0, 5).map(p => p.id), tactic: defaultTactic() };
@@ -156,7 +154,10 @@ export function prepareDay(w: World, day: string, weeklyHook: (w: World) => void
   const before = w.date;
   recover(w, days);
   healDays(w, days);
+  // Los días sin partido hay sesión de entrenamiento (y algún riesgo de lesión)
+  trainingInjuries(w, Math.max(0, w.fixtures.some(f => f.date === day) ? days - 1 : days));
   w.date = day;
+  inboxDaily(w);
   developAll(w, months);
   fibaWindowsBetween(w, before, day);
   monthlyEconomy(w, months);
