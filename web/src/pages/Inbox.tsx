@@ -1,0 +1,113 @@
+import { useEffect, useState } from 'react';
+import { api, longDate } from '../api';
+import { go, useGame } from '../App';
+import { useLoad } from './shared';
+
+interface Option { key: string; label: string; hint?: string; link?: string }
+interface Decision { type: string; options: Option[]; resolved?: string; expires?: string }
+export interface InboxItem {
+  id: string; date: string; source: 'club' | 'prensa'; kind: string; from: string | null; title: string; body: string;
+  important: boolean; read: boolean; decision: Decision | null; clubShort: string | null; clubColor: string | null; mine: boolean;
+}
+interface InboxData { items: InboxItem[]; unread: number; pending: number }
+
+const FILTERS = [
+  ['todo', 'Todo'], ['pendiente', 'Por decidir'], ['club', 'Club'], ['equipo', 'Equipo'], ['prensa', 'Prensa'],
+] as const;
+type Filter = (typeof FILTERS)[number][0];
+
+const match = (f: Filter, n: InboxItem) =>
+  f === 'todo' ? true
+  : f === 'pendiente' ? !!n.decision && !n.decision.resolved
+  : f === 'club' ? n.source === 'club' && ['board', 'transfer', 'season', 'info'].includes(n.kind)
+  : f === 'equipo' ? n.source === 'club' && ['medical', 'staff', 'player', 'match'].includes(n.kind)
+  : n.source === 'prensa';
+
+/** Buzón: lo que pasa en el club y en la liga, con las decisiones que hay que tomar */
+export function Inbox() {
+  const { saveId, state, refresh, notify } = useGame();
+  const initial = (location.hash.split('?')[1] ?? '').replace('filtro=', '') as Filter;
+  const [filter, setFilter] = useState<Filter>(FILTERS.some(f => f[0] === initial) ? initial : 'todo');
+  const [pressMine, setPressMine] = useState(false);
+  const { data, reload } = useLoad<InboxData>(`/api/saves/${saveId}/inbox`, [state.date, state.phase]);
+  const [open, setOpen] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  // Los mensajes se dan por leídos al rato de verlos (las decisiones, no hasta resolverlas)
+  useEffect(() => {
+    if (state.unread > 0) {
+      const t = window.setTimeout(() => { api.post(`/api/saves/${saveId}/news/read`).then(refresh); }, 4000);
+      return () => window.clearTimeout(t);
+    }
+  }, [state.unread, saveId, refresh]);
+
+  const choose = async (n: InboxItem, o: Option) => {
+    if (o.link) { go(o.link); return; }
+    setBusy(true);
+    try {
+      const r = await api.post<{ message: string; link?: string }>(`/api/saves/${saveId}/inbox/${n.id}/decide`, { option: o.key });
+      if (r.message) notify(r.message);
+      if (r.link) go(r.link);
+      reload(); refresh();
+    } catch (e) { notify((e as Error).message); }
+    finally { setBusy(false); }
+  };
+
+  const items = (data?.items ?? []).filter(n => match(filter, n) && (!pressMine || n.source !== 'prensa' || n.mine));
+  const pending = data?.pending ?? 0;
+
+  return (
+    <section className="panel inbox">
+      <div className="row-between inbox-head">
+        <h2>Buzón</h2>
+        <div className="tabs" role="tablist" aria-label="Filtrar mensajes">
+          {FILTERS.map(([k, label]) => (
+            <button key={k} role="tab" aria-selected={filter === k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>
+              {label}{k === 'pendiente' && pending > 0 && <em className="count">{pending}</em>}
+            </button>
+          ))}
+        </div>
+      </div>
+      {filter === 'prensa' && (
+        <label className="check inline"><input type="checkbox" checked={pressMine} onChange={e => setPressMine(e.target.checked)} /> <span>Solo noticias de mi equipo</span></label>
+      )}
+      {!data && <p className="muted">Cargando…</p>}
+      {data && items.length === 0 && <p className="muted">{filter === 'pendiente' ? 'No hay nada pendiente de decidir.' : 'Sin mensajes.'}</p>}
+      <ul className="inbox-list">
+        {items.slice(0, 120).map(n => {
+          const pendingHere = !!n.decision && !n.decision.resolved;
+          const expanded = open === n.id || pendingHere || (n.important && !n.read);
+          return (
+            <li key={n.id} className={['ib', 'k-' + n.kind, n.source, n.read ? '' : 'unread', n.important ? 'important' : '', pendingHere ? 'pending' : ''].join(' ')}
+              style={n.clubColor ? { ['--club' as string]: n.clubColor } : undefined}>
+              <button className="ib-head" onClick={() => setOpen(open === n.id ? null : n.id)} aria-expanded={expanded}>
+                <span className="ib-from">{n.from ?? (n.source === 'prensa' ? 'Prensa' : 'Club')}{n.clubShort && n.source === 'prensa' ? `, ${n.clubShort}` : ''}</span>
+                <time>{longDate(n.date)}</time>
+                <strong>{n.title}</strong>
+                {pendingHere && <em className="ib-flag">Decisión</em>}
+              </button>
+              {expanded && (
+                <div className="ib-body">
+                  <p>{n.body}</p>
+                  {n.decision && (
+                    n.decision.resolved && n.decision.type !== 'contracts' ? (
+                      <p className="ib-resolved">{n.decision.resolved === 'expired' ? 'Caducó sin respuesta.' : `Decidiste: ${n.decision.options.find(o => o.key === n.decision!.resolved)?.label ?? n.decision.resolved}.`}</p>
+                    ) : (
+                      <div className="ib-options">
+                        {n.decision.options.map(o => (
+                          <button key={o.key} className={'btn' + (o.link ? ' link-btn' : '')} disabled={busy} onClick={() => choose(n, o)}>
+                            <strong>{o.label}</strong>{o.hint && <small>{o.hint}</small>}
+                          </button>
+                        ))}
+                      </div>
+                    )
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

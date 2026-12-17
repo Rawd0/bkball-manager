@@ -112,7 +112,7 @@ export function liveView(w: World, m?: Match) {
       players: m!.players(s).map(p => {
         const pl = byId.get(p.id)!;
         return {
-          id: p.id, name: pl.name, pos: POS[pl.position], position: pl.position, onCourt: p.onCourt,
+          id: p.id, name: pl.name, pos: POS[pl.position], position: pl.position, onCourt: p.onCourt, slot: p.slot, fit: p.fit,
           energy: Math.round(p.energy * 100), fouls: p.fouls, starter: team.starters.includes(p.id),
           min: Math.round(p.line.seconds / 60), pts: p.line.pts, reb: p.line.oreb + p.line.dreb, ast: p.line.ast, pir: pir(p.line),
           rating: Math.max(1, Math.min(20, Math.round(overall(pl) / 5))),

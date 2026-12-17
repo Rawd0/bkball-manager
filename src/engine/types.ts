@@ -33,6 +33,8 @@ export interface Player {
   heightCm: number;
   age: number;
   attrs: Attributes;
+  /** Comodidad 0–100 en cada puesto (índices 1–5). Sin datos, el motor la estima por la distancia a su posición */
+  posFit?: Partial<Record<Position, number>>;
 }
 
 export type PlayType =
@@ -41,7 +43,29 @@ export type PlayType =
   | 'isolation'
   | 'offScreen'     // salida de bloqueos para tiradores
   | 'cutsMotion'    // cortes y movimiento de balón
-  | 'drive';        // ataque a la zona
+  | 'drive'         // ataque a la zona
+  | 'horns'         // cuernos: dos bloqueadores en los codos
+  | 'handoff'       // mano a mano (entrega y bloqueo)
+  | 'flex';         // flex: bloqueos ciegos y cortes de lado a lado
+
+export type DefenseScheme = 'individual' | 'zona23' | 'zona32' | 'zona131';
+export type PnrCoverage = 'drop' | 'hedge' | 'switch' | 'blitz';
+
+/** Instrucciones de un jugador. Todo opcional: sin instrucciones juega lo que le pide su papel */
+export interface PlayerInstructions {
+  /** Volumen de tiro: -1 tirar menos, 0 normal, 1 tirar más */
+  shots?: -1 | 0 | 1;
+  /** Zona de tiro preferida */
+  zone?: 'auto' | 'dentro' | 'triple';
+  /** Organizador: lleva más el balón y reparte más */
+  creator?: boolean;
+  /** Ir al rebote ofensivo */
+  crash?: boolean;
+  /** Intensidad defensiva */
+  defense?: 'conservadora' | 'normal' | 'agresiva';
+  /** Rival al que defiende siempre (id) */
+  mark?: string | null;
+}
 
 export interface Tactic {
   /** 0 = juego muy estático, 1 = transición constante */
@@ -49,11 +73,17 @@ export interface Tactic {
   /** -1 = buscar dentro, 0 = equilibrado, 1 = buscar el triple */
   shotBias: number;
   /** Frecuencia relativa de cada sistema de ataque */
-  plays: Record<PlayType, number>;
+  plays: Partial<Record<PlayType, number>>;
   /** 0 = todo a balance defensivo, 1 = todos al rebote ofensivo */
   offRebFocus: number;
   /** 0 = defensa conservadora, 1 = presión agresiva (más robos, más faltas) */
   defPressure: number;
+  /** Defensa base (individual por defecto) */
+  defense?: DefenseScheme;
+  /** Cómo se defiende el bloqueo directo */
+  pnrCoverage?: PnrCoverage;
+  /** Presión a toda pista, 0–1 */
+  fullCourt?: number;
 }
 
 /** Estado del equipo antes del partido. Todo es opcional: sin datos, el motor usa valores neutros. */
@@ -76,6 +106,8 @@ export interface Team {
   starters: string[];         // ids de los 5 titulares
   tactic: Tactic;
   mods?: TeamMods;
+  /** Instrucciones individuales por id de jugador */
+  instructions?: Record<string, PlayerInstructions>;
 }
 
 export const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);

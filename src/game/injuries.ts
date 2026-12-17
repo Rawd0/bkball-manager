@@ -52,7 +52,7 @@ export function injuriesAfterGame(w: World, game: GameResult, homeId: string, aw
         for (const k of ['speed', 'jumping', 'stamina'] as const) p.attrs[k] = Math.max(1, p.attrs[k] - rng.range(0.5, 2.5));
       }
       if (clubId === w.userClubId) {
-        addNews(w, 'info', `Lesión: ${p.name}`, `${t.type} (${t.severity}). Baja estimada: ${days < 14 ? `${days} días` : `${Math.round(days / 7)} semanas`}.`);
+        addNews(w, 'medical', `Lesión: ${p.name}`, `${t.type} (${t.severity}) en el partido. Baja estimada: ${days < 14 ? `${days} días` : `${Math.round(days / 7)} semanas`}.`);
       }
     }
   }
@@ -65,8 +65,28 @@ export function healDays(w: World, days: number): void {
     if (!p.injury) continue;
     p.injury.daysLeft -= days;
     if (p.injury.daysLeft <= 0) {
-      if (p.teamId === w.userClubId) addNews(w, 'info', `Alta médica: ${p.name}`, `${p.name} se ha recuperado de su ${p.injury.type.toLowerCase()} y ya puede jugar.`);
+      if (p.teamId === w.userClubId) addNews(w, 'medical', `Alta médica: ${p.name}`, `${p.name} se ha recuperado de su ${p.injury.type.toLowerCase()} y ya puede jugar.`, { important: false });
       delete p.injury;
+    }
+  }
+}
+
+/** Lesiones en los entrenamientos: riesgo pequeño cada día, mayor con cargas altas y cansancio */
+export function trainingInjuries(w: World, days: number): void {
+  if (days <= 0 || w.phase === 'offseason') return;
+  const rng = makeRng(w);
+  const light = TYPES.filter(t => t.severity !== 'grave');
+  for (const p of Object.values(w.players)) {
+    if (!p.teamId || p.youth || isInjured(p) || p.callUp) continue;
+    const risk = injuryRisk(w, p, 28) * 0.06 * days;
+    if (!rng.chance(risk)) continue;
+    const t = rng.weighted(light, light.map(x => x.weight));
+    const doctor = staffQuality(w, p.teamId, 'doctor');
+    const d = Math.max(1, Math.round(rng.int(t.days[0], t.days[1]) * 0.7 * (1.15 - doctor / 70)));
+    p.injury = { type: t.type, severity: t.severity, daysLeft: d, total: d };
+    if (p.teamId === w.userClubId) {
+      addNews(w, 'medical', `Lesión en el entrenamiento: ${p.name}`,
+        `${t.type} (${t.severity}) durante la sesión de hoy. Baja estimada: ${d < 14 ? `${d} días` : `${Math.round(d / 7)} semanas`}.`);
     }
   }
 }
