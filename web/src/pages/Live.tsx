@@ -80,7 +80,7 @@ const SLIDERS: { key: 'pace' | 'shotBias' | 'defPressure' | 'offRebFocus'; label
 
 function Energy({ v }: { v: number }) {
   const cls = v >= 80 ? 'good' : v >= 65 ? 'mid' : 'bad';
-  return <span className="lv-energy" title={`Energía ${v} %`}><i className={cls} style={{ width: v + '%' }} /></span>;
+  return <span className="lv-energy" role="meter" aria-label="Energía" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100} title={`Energía ${v} %`}><i className={cls} style={{ width: v + '%' }} /></span>;
 }
 function Fouls({ n }: { n: number }) {
   return (
@@ -89,6 +89,8 @@ function Fouls({ n }: { n: number }) {
     </span>
   );
 }
+
+const views = ['Pista', 'Cambios', 'Datos', 'Táctica', 'Relato'] as const;
 
 export function Live() {
   const { saveId, state, refresh, notify } = useGame();
@@ -106,6 +108,8 @@ export function Live() {
   const [tactic, setTactic] = useState<Tactic | null>(null);
   const [showTactic, setShowTactic] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [view, setView] = useState<typeof views[number]>('Pista');
+  const dock = useRef<HTMLDivElement>(null);
   const seen = useRef<Set<string>>(new Set());
   const playingRef = useRef(false);
   const shownRef = useRef<number | null>(null);
@@ -200,6 +204,7 @@ export function Live() {
   // En el modo inmersivo se ocultan las acciones que aún no se han animado (también en el marcador)
   const hidden = playing && shown != null && speed === 'immersive' ? Math.max(0, v.allEvents - shown) : 0;
   const visible = v.events.slice(hidden);
+  const selected = onCourt.find(p => p.id === outSel);
   const chrono = visible.slice().reverse();
   const score: [number, number] = hidden && visible[0] ? visible[0].score : [v.home.pts, v.away.pts];
   const status = v.done ? 'Final' : v.between ? (v.period === 3 ? 'Descanso' : v.period > 4 ? 'Final del tiempo reglamentario' : `Final del ${v.period - 1}.º cuarto`) : periodName(v.period);
@@ -207,7 +212,8 @@ export function Live() {
   const won = v.done && me.pts > rival.pts;
 
   return (
-    <div className="live" style={clubVars(state.club!.color)}>
+    <div className="live" data-view={view} style={clubVars(state.club!.color)}>
+      <div className="lv-dock" ref={dock}>
       <section className="lv-board" aria-live="polite">
         <p className="lv-comp">{v.label && v.comp !== 'liga' ? v.label : `${v.compName}${v.label ? ', ' + v.label.toLowerCase() : ''}`}{v.neutral ? '. Pista neutral' : ''}</p>
         {[v.home, v.away].map((s, i) => (
@@ -238,24 +244,48 @@ export function Live() {
         </section>
       ) : (
         <section className="lv-controls">
-          <button className={'lv-play' + (playing ? ' on' : '')} onClick={() => setPlaying(p => !p)}>
-            {playing ? 'Pausa' : v.between ? 'Empezar el siguiente periodo' : chrono.length === 0 ? 'Empezar el partido' : 'Reanudar'}
+          <button className={'lv-play' + (playing ? ' on' : '')} onClick={() => { setOutSel(null); setPlaying(p => !p); }}>
+            {playing ? 'Pausa' : v.between ? 'Siguiente periodo' : chrono.length === 0 ? 'Empezar el partido' : 'Reanudar'}
           </button>
+          <button className="btn lv-timeout" disabled={me.timeoutsLeft === 0} onClick={() => { setPlaying(false); act({ type: 'timeout' }, 'Tiempo muerto: el equipo recupera aire y sale más concentrado.'); }}>
+            Tiempo muerto ({me.timeoutsLeft})
+          </button>
+
+        </section>
+      )}
+
+      <nav className="lv-views" aria-label="Vistas del partido">
+        {views.map(name => (
+          <button key={name} aria-pressed={view === name} onClick={() => {
+            setView(name);
+            if (name !== 'Cambios') setOutSel(null);
+            if (name === 'Cambios' || name === 'Táctica') setPlaying(false);
+            if (name === 'Táctica') setShowTactic(true);
+            dock.current?.parentElement?.scrollIntoView({ block: 'start' });
+          }}>{name}</button>
+        ))}
+      </nav>
+      </div>
+      {(!v.done || hidden > 0) && (
+        <div className="lv-options">
           <div className="tabs" role="radiogroup" aria-label="Velocidad">
             {SPEEDS.map(s => <button key={s.key} role="radio" aria-checked={speed === s.key} className={speed === s.key ? 'on' : ''} onClick={() => setSpeed(s.key)}>{s.label}</button>)}
           </div>
           <button className="btn" onClick={() => { setPlaying(false); step('period'); }}>Hasta el final del periodo</button>
-          <button className="btn" disabled={me.timeoutsLeft === 0} onClick={() => { setPlaying(false); act({ type: 'timeout' }, 'Tiempo muerto: el equipo recupera aire y sale más concentrado.'); }}>
-            Tiempo muerto ({me.timeoutsLeft})
-          </button>
           <button className="btn link-btn" onClick={() => { if (confirm('¿Simular lo que queda de partido? Tus cambios automáticos y la táctica actual se mantienen.')) { setPlaying(false); step('end'); } }}>Simular el resto</button>
-        </section>
+        </div>
       )}
-
+          {v.advice.length > 0 && !selected && (
+            <section className="lv-advice" role="status">
+              <h2>Tu asistente</h2>
+              <ul>{v.advice.map(a => <li key={a}>{a}</li>)}</ul>
+            </section>
+          )}
       <div className="lv-grid">
         <div className="lv-main">
           {chrono.length > 0 ? (
             <section className={'panel lv-court' + (speed === 'immersive' ? ' immersive' : '')}>
+              <div className="lv-key"><span>● {v.home.short}</span><small>Posiciones aproximadas</small><span>■ {v.away.short}</span></div>
               <LiveCourt event={chrono[chrono.length - 1]} prev={chrono[chrono.length - 2]} home={v.home} away={v.away} immersive={speed === 'immersive' && playing} />
             </section>
           ) : (
@@ -277,18 +307,13 @@ export function Live() {
         </div>
 
         <aside className="lv-side">
-          {v.advice.length > 0 && (
-            <section className="lv-advice" role="status">
-              <h2>Tu asistente</h2>
-              <ul>{v.advice.map(a => <li key={a}>{a}</li>)}</ul>
-            </section>
-          )}
-          <section className="panel lv-squad">
-            <div className="row-between"><h2>En pista</h2><span className="muted small">{outSel ? 'Elige quién entra' : 'Toca a un jugador para cambiarlo'}</span></div>
+          <section className="panel lv-squad" data-pick={!!selected}>
+            <div className="row-between"><h2>En pista</h2><span className="muted small">{selected ? 'Elige quién entra' : 'Toca a un jugador para cambiarlo'}</span></div>
+            {selected && <button className="btn lv-cancel" onClick={() => setOutSel(null)}>Cancelar cambio</button>}
             <ul>
               {onCourt.map(p => (
                 <li key={p.id}>
-                  <button className={'lv-p' + (outSel === p.id ? ' sel' : '')} onClick={() => setOutSel(outSel === p.id ? null : p.id)} disabled={v.done}>
+                  <button className={'lv-p' + (outSel === p.id ? ' sel' : '')} aria-pressed={outSel === p.id} onClick={() => { setPlaying(false); setOutSel(outSel === p.id ? null : p.id); }} disabled={v.done}>
                     <span className="pos" title={p.slot && p.slot !== p.position ? `Juega de ${SLOT_NAME[p.slot]} (su puesto: ${p.pos})` : undefined}>{p.slot ? SLOT_SHORT[p.slot] : p.pos}</span>
                     <span className="nm">{p.name}<small>{p.slot && p.slot !== p.position ? <b className={'lv-oop' + ((p.fit ?? 100) < 70 ? ' bad' : '')}>Fuera de puesto. </b> : null}{p.pts} pts, {p.reb} reb, {p.ast} ast, {p.min} min</small></span>
                     <Fouls n={p.fouls} />
@@ -297,13 +322,13 @@ export function Live() {
                 </li>
               ))}
             </ul>
-            <h3>Banquillo</h3>
+            <h3>Banquillo{selected && ' — sale ' + selected.name}</h3>
             <ul>
               {bench.map(p => {
                 const out = p.fouls >= 5;
                 return (
                   <li key={p.id}>
-                    <button className={'lv-p bench' + (outSel ? ' pick' : '')} disabled={!outSel || out || v.done}
+                    <button className={'lv-p bench' + (outSel ? ' pick' : '')} disabled={!selected || out || v.done}
                       onClick={() => { const o = outSel!; setOutSel(null); act({ type: 'sub', outId: o, inId: p.id }); }}>
                       <span className="pos">{p.pos}</span>
                       <span className="nm">{p.name}<small>{out ? 'Eliminado por faltas' : `Media ${p.rating}, ${p.pts} pts, ${p.min} min`}</small></span>
@@ -324,7 +349,7 @@ export function Live() {
             </label>
           </section>
 
-          <section className="panel">
+          <section className="panel lv-strategy">
             <button className="row-between lv-toggle" onClick={() => setShowTactic(s => !s)} aria-expanded={showTactic}>
               <h2>Táctica del partido</h2><span>{showTactic ? 'Cerrar' : 'Cambiar'}</span>
             </button>
