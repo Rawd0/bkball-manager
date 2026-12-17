@@ -1,0 +1,147 @@
+// Buzón: mensajes del club con decisiones (ofertas, descansos, quejas por minutos, contratos que acaban)
+// y los avisos diarios del cuerpo técnico. Las decisiones se responden desde el buzón.
+import { overall } from '../engine/engine.js';
+import type { NewsItem, World } from './model.js';
+import { answerBid } from './market.js';
+import { addDays } from './dates.js';
+import { addNews, roster } from './world.js';
+
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+
+/** Avisos que genera el día: se llama una vez por día de juego */
+export function inboxDaily(w: World): void {
+  const user = w.userClubId;
+  if (!user || w.phase === 'chooseClub') return;
+  const mine = roster(w, user);
+
+  // Caducan las decisiones vencidas (ofertas retiradas, etc.)
+  for (const n of w.news) {
+    const d = n.decision;
+    if (!d || d.resolved) continue;
+    if (d.type === 'bid' && !(w.offers ?? []).some(o => o.id === d.payload?.offerId)) d.resolved = 'expired';
+    else if (d.expires && d.expires < w.date) d.resolved = 'expired';
+  }
+
+  // Fin de los descansos pactados
+  for (const p of mine) {
+    if (p.plan?.restUntil && p.plan.restUntil <= w.date) {
+      delete p.plan.restUntil;
+      if (p.plan.load === 'descanso') delete p.plan.load;
+      if (!p.plan.focus && !p.plan.load) delete p.plan;
+      addNews(w, 'staff', `${p.name} vuelve al trabajo normal`, `Termina su semana de descanso activo. Cansancio acumulado: ${Math.round(p.fatigue ?? 0)}.`, { from: 'Preparador físico', important: false });
+    }
+  }
+
+  const recent = (date?: string, days = 21) => !!date && daysBetween(date, w.date) < days;
+
+  // El preparador físico propone descanso a los agotados
+  for (const p of mine) {
+    if ((p.fatigue ?? 0) < 42 || p.injury || p.plan?.load === 'descanso' || recent(p.lastNotice)) continue;
+    p.lastNotice = w.date;
+    addNews(w, 'staff', `${p.name} está agotado`,
+      `${p.name} arrastra mucho cansancio (${Math.round(p.fatigue ?? 0)}). Con esta carga rinde menos y se arriesga a lesionarse. Propongo una semana de descanso activo.`,
+      { from: 'Preparador físico', decision: {
+        type: 'rest', payload: { playerId: p.id }, expires: addDays(w.date, 5),
+        options: [
+          { key: 'rest', label: 'Una semana de descanso activo', hint: 'Recupera mucho antes, progresa menos estos días.' },
+          { key: 'keep', label: 'Que siga entrenando normal' },
+        ],
+      } });
+  }
+
+  // Jugadores descontentos que piden minutos
+  const ranked = [...mine].sort((a, b) => overall(b) - overall(a));
+  for (const p of mine) {
+    if (p.morale >= 35 || p.injury || recent(p.lastNotice, 30) || (w.promises ?? []).some(x => x.playerId === p.id)) continue;
+    const rank = ranked.indexOf(p);
+    const mpg = p.stats.gp ? p.stats.min / p.stats.gp : 0;
+    if (rank > 9 || p.stats.gp < 4 || mpg > 22) continue;
+    p.lastNotice = w.date;
+    const want = Math.round(Math.min(26, mpg + 6));
+    addNews(w, 'player', `${p.name} quiere hablar contigo`,
+      `${p.name} no está contento: juega ${mpg.toFixed(1).replace('.', ',')} minutos por partido y cree que merece más. Pide unos ${want} minutos.`,
+      { from: p.name, decision: {
+        type: 'minutes', payload: { playerId: p.id, minutes: String(want) }, expires: addDays(w.date, 7),
+        options: [
+          { key: 'promise', label: `Prometerle ${want} minutos`, hint: 'Sube su moral; si no lo cumples en un mes, se enfadará más.' },
+          { key: 'earn', label: 'Que se lo gane en los entrenamientos', hint: 'Baja algo su moral.' },
+        ],
+      } });
+  }
+
+  // Promesas vencidas: se mira la media de minutos desde la promesa
+  for (const pr of [...(w.promises ?? [])]) {
+    if (daysBetween(pr.date, w.date) < 30) continue;
+    w.promises = (w.promises ?? []).filter(x => x !== pr);
+    const p = w.players[pr.playerId];
+    if (!p || p.teamId !== user) continue;
+    const mpg = p.stats.gp ? p.stats.min / p.stats.gp : 0;
+    if (mpg >= pr.minutes - 3) {
+      p.morale = Math.min(100, p.morale + 5);
+      addNews(w, 'player', `${p.name} está satisfecho`, `Has cumplido lo que le prometiste: ahora juega ${mpg.toFixed(1).replace('.', ',')} minutos.`, { from: p.name, important: false });
+    } else {
+      p.morale = Math.max(0, p.morale - 15);
+      addNews(w, 'player', `${p.name} se siente engañado`, `Le prometiste ${pr.minutes} minutos y juega ${mpg.toFixed(1).replace('.', ',')}. Su moral cae y el vestuario lo nota.`, { from: p.name, important: true });
+    }
+  }
+
+  // 1 de febrero: contratos que terminan en junio
+  if (w.date === `${w.season + 1}-02-01`) {
+    const ending = mine.filter(p => p.contract?.years === 1);
+    if (ending.length) {
+      addNews(w, 'transfer', 'Contratos que terminan en junio',
+        `Acaban contrato: ${ending.map(p => p.name).join(', ')}. Si quieres seguir con alguno, renuévalo desde su ficha antes del verano.`,
+        { decision: {
+          type: 'contracts', options: [
+            ...ending.slice(0, 4).map(p => ({ key: 'p:' + p.id, label: `Negociar con ${p.name}`, link: 'jugador/' + p.id })),
+            { key: 'ok', label: 'Entendido' },
+          ],
+        } });
+    }
+  }
+}
+
+/** Responde a una decisión del buzón */
+export function decide(w: World, newsId: string, option: string): { ok: boolean; message: string; link?: string } {
+  const n: NewsItem | undefined = w.news.find(x => x.id === newsId);
+  const d = n?.decision;
+  if (!n || !d) return { ok: false, message: 'Ese mensaje no tiene ninguna decisión pendiente.' };
+  const opt = d.options.find(o => o.key === option);
+  if (!opt) return { ok: false, message: 'Opción no válida.' };
+  n.read = true;
+  if (opt.link) {
+    if (d.type === 'contracts') return { ok: true, message: '', link: opt.link };
+    return { ok: true, message: '', link: opt.link };
+  }
+  if (d.resolved) return { ok: false, message: d.resolved === 'expired' ? 'Llegas tarde: ya ha caducado.' : 'Ya lo decidiste.' };
+  const p = d.payload?.playerId ? w.players[d.payload.playerId] : undefined;
+  let message = 'Hecho.';
+  switch (d.type) {
+    case 'bid': {
+      const r = answerBid(w, d.payload!.offerId, option === 'accept');
+      if (!r.ok) return r;
+      message = r.message;
+      break;
+    }
+    case 'rest':
+      if (p && option === 'rest') {
+        p.plan = { ...p.plan, load: 'descanso', restUntil: addDays(w.date, 7) };
+        message = `${p.name} hará descanso activo hasta el ${addDays(w.date, 7).slice(8, 10)}/${addDays(w.date, 7).slice(5, 7)}.`;
+      } else message = 'Sigue con la carga normal.';
+      break;
+    case 'minutes':
+      if (p && option === 'promise') {
+        p.morale = Math.min(100, p.morale + 10);
+        (w.promises ??= []).push({ playerId: p.id, date: w.date, minutes: Number(d.payload!.minutes) });
+        message = `${p.name} se va contento. Tienes un mes para darle esos minutos.`;
+      } else if (p) {
+        p.morale = Math.max(0, p.morale - 5);
+        message = `${p.name} acepta, pero no le ha gustado.`;
+      }
+      break;
+    default:
+      message = 'Anotado.';
+  }
+  d.resolved = option;
+  return { ok: true, message };
+}

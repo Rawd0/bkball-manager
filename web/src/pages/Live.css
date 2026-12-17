@@ -85,3 +85,14 @@
   .lv-controls .link-btn { margin-left: 0; }
   .lv-feed li { grid-template-columns: 60px 50px 1fr; font-size: 13px; }
 }
+
+/* Modo inmersivo y narración */
+.lc { position: relative; }
+.lc-text { margin: 0; padding: 10px 14px; font-weight: 600; font-size: 15px; min-height: 2.6em; animation: lc-in .35s ease; }
+.lc-text.stage-0, .lc-text.stage-1 { color: var(--ink-2); font-style: italic; }
+@keyframes lc-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .lc-text { animation: none; } }
+.lv-select { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.lv-select span { font-size: 13px; color: var(--ink-2); }
+.lv-oop { color: #8a6a12; font-weight: 600; }
+.lv-oop.bad { color: #b3261e; }

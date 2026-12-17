@@ -2,7 +2,7 @@
 import { ROSTER_MIN, type World } from './model.js';
 import { aiMarket } from './market.js';
 import { endSeason, objectiveText, startNewSeason } from './offseason.js';
-import { buildSchedule, champion, compOf, playNextDay } from './season.js';
+import { addDays, buildSchedule, champion, compOf, nextDay, playNextDay, prepareDay } from './season.js';
 import { setupCompetitions } from './competitions.js';
 import { liveStep, startLiveIfNeeded } from './live.js';
 import { payScouts } from './scouting.js';
@@ -45,6 +45,63 @@ export interface ContinueResult {
   userGameId?: string;
   /** Hay un partido en directo esperando al jugador */
   live?: boolean;
+  /** Avance día a día: por qué se detiene (si se detiene) */
+  stop?: 'preview' | 'live' | 'game' | 'news' | 'phase';
+  /** Mensajes importantes nuevos que han detenido el avance */
+  alerts?: { id: string; title: string; from?: string }[];
+}
+
+/** Partido del usuario en una fecha, si lo hay */
+export function userFixtureOn(w: World, day: string) {
+  return w.fixtures.find(f => f.date === day && !f.result && (f.homeId === w.userClubId || f.awayId === w.userClubId));
+}
+
+/**
+ * Avanza un solo día. Los días sin partido son de entrenamiento; el día que juega el usuario se detiene primero
+ * en la previa (hay que confirmarla) y después juega en directo o simulado. Se detiene también con mensajes importantes.
+ */
+export function advanceDay(w: World, opts: { live?: boolean } = {}): ContinueResult {
+  const before = new Set(w.news.map(n => n.id));
+  const withAlerts = (r: ContinueResult): ContinueResult => {
+    const fresh = w.news.filter(n => !before.has(n.id) && n.important);
+    if (!fresh.length) return r;
+    return { ...r, stop: r.stop ?? 'news', alerts: fresh.map(n => ({ id: n.id, title: n.title, from: n.from })) };
+  };
+  if (w.phase !== 'preseason' && w.phase !== 'regular' && w.phase !== 'playoffs') {
+    return withAlerts({ ...advance(w, opts), stop: 'phase' });
+  }
+  if (w.live) return { phase: w.phase, message: 'Tienes un partido en directo a medias.', live: true, stop: 'live' };
+  if (w.userClubId && roster(w, w.userClubId).length < ROSTER_MIN) {
+    throw new Error(`Necesitas al menos ${ROSTER_MIN} jugadores en la plantilla para continuar. Ficha agentes libres.`);
+  }
+  const next = nextDay(w);
+  if (!next) return withAlerts({ ...advance(w, opts), stop: 'phase' });
+  const tomorrow = addDays(w.date, 1);
+  // Día sin partidos: entrenamiento
+  if (next.day > tomorrow && w.preparedDay !== next.day) {
+    prepareDay(w, tomorrow, weekly);
+    return withAlerts({ phase: w.phase, message: 'Día de entrenamiento.' });
+  }
+  // Día de partidos
+  if (w.phase === 'preseason') { aiMarket(w, 'full'); w.phase = 'regular'; addNews(w, 'season', 'Arranca la liga regular', 'Empieza la temporada.', { important: false }); }
+  const mine = userFixtureOn(w, next.day);
+  if (mine && !(w.prematch?.fixtureId === mine.id && w.prematch.confirmed)) {
+    prepareDay(w, next.day, weekly);
+    w.prematch = { fixtureId: mine.id, confirmed: false };
+    return withAlerts({ phase: w.phase, message: 'Previa del partido.', stop: 'preview' });
+  }
+  const r = advance(w, opts);
+  if (r.live) return { ...r, stop: 'live' };
+  if (w.phase !== 'regular' && w.phase !== 'playoffs') return withAlerts({ ...r, stop: 'phase' });
+  return withAlerts(r.userGameId ? { ...r, stop: 'game' } : r);
+}
+
+/** Confirma la previa del próximo partido del usuario */
+export function confirmPrematch(w: World): void {
+  const next = nextDay(w);
+  const mine = next && userFixtureOn(w, next.day);
+  if (!mine) throw new Error('No hay ningún partido tuyo pendiente.');
+  w.prematch = { fixtureId: mine.id, confirmed: true };
 }
 
 function playDay(w: World): ContinueResult {

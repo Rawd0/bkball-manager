@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, clubVars, longDate, money, PHASE, type ClubSummary, type DatabaseInfo, type State } from './api';
 import { Calendar } from './pages/Calendar';
 import { Competitions } from './pages/Competitions';
@@ -13,7 +13,8 @@ import { Finances } from './pages/Finances';
 import { GamePage } from './pages/GamePage';
 import { Home } from './pages/Home';
 import { Market } from './pages/Market';
-import { Press } from './pages/Press';
+import { Prematch } from './pages/Prematch';
+import { AdvancePanel, type AdvanceState, type WeekData } from './pages/Advance';
 import { PlayerPage } from './pages/PlayerPage';
 import { Squad } from './pages/Squad';
 import { Standings } from './pages/Standings';
@@ -26,13 +27,19 @@ interface Ctx {
   refresh: () => Promise<void>;
   notify: (text: string, link?: { label: string; to: string }) => void;
   version: string;
+  /** Sustituye el estado con el que devuelve la API (para no pedirlo otra vez) */
+  setGameState: (s: State) => void;
+}
+export interface ContinueResponse {
+  message: string; userGameId?: string; phase: string; state: State; live?: boolean;
+  stop?: 'preview' | 'live' | 'game' | 'news' | 'phase'; alerts?: { id: string; title: string; from?: string }[];
 }
 const GameCtx = createContext<Ctx | null>(null);
 export const useGame = () => useContext(GameCtx)!;
 
 // ---------- Rutas por hash: #/plantilla, #/jugador/ID ----------
 function useRoute(): [string[], (to: string) => void] {
-  const parse = () => (location.hash.replace(/^#\/?/, '') || 'inicio').split('/');
+  const parse = () => (location.hash.replace(/^#\/?/, '').split('?')[0] || 'buzon').split('/');
   const [route, setRoute] = useState(parse);
   useEffect(() => {
     const on = () => { setRoute(parse()); window.scrollTo(0, 0); };
@@ -63,7 +70,7 @@ export function App() {
   }, [saveId]);
   useEffect(() => { refresh(); }, [refresh]);
 
-  const open = (id: string | null) => { store.set(id); setSaveId(id); setState(null); go('inicio'); };
+  const open = (id: string | null) => { store.set(id); setSaveId(id); setState(null); go('buzon'); };
   const notify = (text: string, link?: { label: string; to: string }) => {
     setToast({ text, link });
     window.clearTimeout((notify as unknown as { t?: number }).t);
@@ -76,7 +83,7 @@ export function App() {
     return <ChooseClub saveId={saveId} state={state} onDone={refresh} onExit={() => open(null)} />;
   }
   return (
-    <GameCtx.Provider value={{ saveId, state, refresh, notify, version }}>
+    <GameCtx.Provider value={{ saveId, state, refresh, notify, version, setGameState: setState }}>
       <Shell onExit={() => open(null)} />
       {toast && (
         <div className="toast" role="status">
@@ -91,36 +98,64 @@ export function App() {
 
 // ---------- Estructura con marcador superior y menú lateral ----------
 const NAV: [string, string][] = [
-  ['inicio', 'Inicio'], ['prensa', 'Prensa'], ['plantilla', 'Plantilla'], ['tactica', 'Táctica'], ['entrenamiento', 'Entrenamiento'], ['calendario', 'Calendario'],
+  ['buzon', 'Buzón'], ['plantilla', 'Plantilla'], ['tactica', 'Táctica'], ['entrenamiento', 'Entrenamiento'], ['calendario', 'Calendario'],
   ['clasificacion', 'Clasificación'], ['competiciones', 'Copa y Europa'], ['mercado', 'Mercado'], ['ojeo', 'Ojeo'], ['cantera', 'Cantera'], ['cuerpo-tecnico', 'Cuerpo técnico'], ['instalaciones', 'Instalaciones'], ['finanzas', 'Finanzas'],
 ];
 
 function Shell({ onExit }: { onExit: () => void }) {
-  const { state, saveId, refresh, notify, version } = useGame();
+  const { state, saveId, refresh, notify, version, setGameState } = useGame();
   const [route] = useRoute();
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState(false);
   const club = state.club!;
 
-  const cont = async () => {
-    if (state.live) { go('directo'); return; }
+  // ----- Avance día a día: el calendario se mueve hasta que pasa algo o el jugador lo detiene -----
+  const [adv, setAdv] = useState<AdvanceState | null>(null);
+  const stopRef = useRef(false);
+  const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const resultText = (r: ContinueResponse) => {
+    const last = r.state.lastFixture;
+    if (!r.userGameId || !last?.result) return null;
+    const us = last.home.id === club.id;
+    const [a, b] = us ? [last.result.home, last.result.away] : [last.result.away, last.result.home];
+    const comp = last.comp === 'liga' ? '' : ` (${last.compName})`;
+    return `${a > b ? 'Victoria' : 'Derrota'} ${a}-${b} ${us ? 'ante' : 'en'} ${us ? last.away.name : last.home.name}${comp}.`;
+  };
+  const runAdvance = async () => {
+    stopRef.current = false;
     setBusy(true);
+    const week = await api.get<WeekData>(`/api/saves/${saveId}/week`).catch(() => null);
+    setAdv({ running: true, week, message: 'Avanzando…', alerts: [] });
     try {
-      const r = await api.post<{ message: string; userGameId?: string; phase: string; state: State; live?: boolean }>(`/api/saves/${saveId}/continue`);
-      await refresh();
-      if (r.live) { go('directo'); return; }
-      const last = r.state.lastFixture;
-      if (r.userGameId && last?.result) {
-        const us = last.home.id === club.id;
-        const [a, b] = us ? [last.result.home, last.result.away] : [last.result.away, last.result.home];
-        const where = last.neutral ? 'ante' : us ? 'ante' : 'en';
-        const comp = last.comp === 'liga' ? '' : ` (${last.compName})`;
-        notify(`${a > b ? 'Victoria' : 'Derrota'} ${a}-${b} ${where} ${us ? last.away.name : last.home.name}${comp}.`,
-          { label: 'Ver partido', to: `partido/${r.userGameId}` });
-      } else notify(r.message);
+      for (;;) {
+        const t0 = Date.now();
+        const r = await api.post<ContinueResponse>(`/api/saves/${saveId}/continue`, { mode: 'day' });
+        setGameState(r.state);
+        const wk = await api.get<WeekData>(`/api/saves/${saveId}/week`).catch(() => null);
+        setAdv(a => a && { ...a, week: wk ?? a.week, message: r.message });
+        if (r.stop === 'preview') { setAdv(null); go('previa'); return; }
+        if (r.stop === 'live') { setAdv(null); go('directo'); return; }
+        if (r.stop === 'game') {
+          setAdv(null);
+          notify(resultText(r) ?? r.message, r.userGameId ? { label: 'Ver partido', to: `partido/${r.userGameId}` } : undefined);
+          if (r.alerts?.length) notify(`${resultText(r) ?? ''} Tienes mensajes nuevos en el buzón.`, { label: 'Abrir el buzón', to: 'buzon' });
+          return;
+        }
+        if (r.stop === 'news') { setAdv(a => a && { ...a, running: false, message: 'Te esperan mensajes importantes.', alerts: r.alerts ?? [] }); return; }
+        if (r.stop === 'phase') { setAdv(null); notify(r.message); go('buzon'); return; }
+        if (stopRef.current) { setAdv(a => a && { ...a, running: false, message: 'Avance detenido.' }); return; }
+        await new Promise(res => setTimeout(res, Math.max(0, (reduced ? 120 : 650) - (Date.now() - t0))));
+        if (stopRef.current) { setAdv(a => a && { ...a, running: false, message: 'Avance detenido.' }); return; }
+      }
     } catch (e) {
+      setAdv(null);
       notify((e as Error).message);
-    } finally { setBusy(false); }
+    } finally { setBusy(false); refresh(); }
+  };
+  const cont = () => {
+    if (state.live) { go('directo'); return; }
+    if (state.prematch) { go('previa'); return; }
+    runAdvance();
   };
 
   const page = route[0];
@@ -138,9 +173,10 @@ function Shell({ onExit }: { onExit: () => void }) {
     case 'entrenamiento': content = <Training />; break;
     case 'instalaciones': content = <Facilities />; break;
     case 'directo': content = <Live key={state.date} />; break;
+    case 'previa': content = <Prematch />; break;
     case 'partido': content = <GamePage id={route[1]} />; break;
     case 'mercado': content = <Market />; break;
-    case 'prensa': content = <Press />; break;
+    case 'prensa': go('buzon?filtro=prensa'); content = null; break;
     case 'finanzas': content = <Finances />; break;
     case 'club': content = <ClubView id={route[1]} />; break;
     default: content = <Home />;
@@ -166,7 +202,7 @@ function Shell({ onExit }: { onExit: () => void }) {
           <span className="board-k">Puesto</span>
           <span className="board-v">{club.position}º</span>
         </div>
-        <button className="continue" onClick={cont} disabled={busy}>{busy ? 'Jugando…' : state.live ? 'Al partido' : 'Continuar'}</button>
+        <button className="continue" onClick={cont} disabled={busy}>{busy ? 'Avanzando…' : state.live ? 'Al partido' : state.prematch ? 'Previa del partido' : 'Continuar'}</button>
       </header>
       <nav className={'side' + (menu ? ' open' : '')} onClick={() => setMenu(false)}>
         <div className="crest">
@@ -177,9 +213,10 @@ function Shell({ onExit }: { onExit: () => void }) {
           </div>
         </div>
         {state.live && <a href="#/directo" className={'live-link' + (page === 'directo' ? ' on' : '')}>Partido en directo<em>●</em></a>}
+        {!state.live && state.prematch && <a href="#/previa" className={'live-link' + (page === 'previa' ? ' on' : '')}>Previa del partido<em>●</em></a>}
         {NAV.map(([k, label]) => (
-          <a key={k} href={'#/' + k} className={page === k || (page === '' && k === 'inicio') ? 'on' : ''}>
-            {label}{k === 'inicio' && state.unread > 0 && <em>{state.unread}</em>}
+          <a key={k} href={'#/' + k} className={page === k || (k === 'buzon' && (page === 'inicio' || page === '')) ? 'on' : ''}>
+            {label}{k === 'buzon' && (state.pending + state.unread) > 0 && <em>{state.pending || state.unread}</em>}
           </a>
         ))}
         <div className="side-foot">
@@ -188,7 +225,10 @@ function Shell({ onExit }: { onExit: () => void }) {
           <span className="ver">BKBALL MANAGER v{version}</span>
         </div>
       </nav>
-      <main className="main">{content}</main>
+      <main className="main">
+        {adv && <AdvancePanel adv={adv} onStop={() => { stopRef.current = true; }} onResume={runAdvance} onClose={() => setAdv(null)} />}
+        {content}
+      </main>
     </div>
   );
 }
