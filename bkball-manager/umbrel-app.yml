@@ -4,7 +4,7 @@ name: BKBALL MANAGER
 tagline: Juego de gestión de baloncesto europeo, en tu propio servidor
 icon: https://raw.githubusercontent.com/Rawd0/bkball-manager/main/web/public/icon.svg
 category: Gaming
-version: "0.2.1"
+version: "0.3.0"
 port: 8742
 description: >-
   Dirige un club de la Liga Endesa como entrenador y director deportivo: plantilla,
@@ -24,10 +24,14 @@ repo: https://github.com/Rawd0/bkball-manager
 support: https://github.com/Rawd0/bkball-manager/issues
 gallery: []
 releaseNotes: >-
-  Corrige el arranque en Umbrel.
+  Copa del Rey, Europa y doble calendario.
 
-  - La app no abría porque la carpeta de datos se había creado sin permisos de escritura. Ahora el juego arregla los permisos al arrancar, también en instalaciones ya hechas.
-  - Incluye todo lo de la 0.2.0: Liga Endesa 2026-27 real, estado físico, forma, moral, química, vestuario, dominio del sistema y sección de Prensa.
+  - Euroliga, Eurocup y Basketball Champions League con los participantes y grupos reales de 2026-27. Los rivales extranjeros llevan su nombre real con plantillas generadas. Se juegan entre semana, con ingresos de taquilla, viajes, premios y prestigio.
+  - Copa del Rey en febrero (Roig Arena) para los ocho primeros de la primera vuelta.
+  - Cansancio acumulado: con dos partidos por semana los titulares se cargan y rinden menos. Hay rotación automática opcional en Táctica.
+  - Cupos de la Liga Endesa: mínimo de 4 jugadores de formación en la convocatoria y máximo de 2 extracomunitarios en la plantilla.
+  - Nueva sección Copa y Europa con grupos, eliminatorias y palmarés. El calendario muestra todas las competiciones.
+  - Las partidas anteriores siguen funcionando y estrenan Europa la temporada siguiente.
 dependencies: []
 path: ""
 defaultUsername: ""
