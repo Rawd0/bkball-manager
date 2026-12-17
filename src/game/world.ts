@@ -3,12 +3,13 @@ import { overall } from '../engine/engine.js';
 import { defaultTactic, generatePlayer, resetNames } from '../engine/generator.js';
 import type { DatabaseFile, DbPlayer } from '../data/schema.js';
 import { Rng } from '../engine/rng.js';
+import { initialKnowledge, initialScouts } from './scouting.js';
 import type { Position, Team } from '../engine/types.js';
 import {
   MATCHDAY_SQUAD, MAX_NON_EU, MIN_HOMEGROWN, type ClubRecord, type Nationality, type Objective, type PlayerRecord, type SeasonStats, type World,
 } from './model.js';
 
-export const SCHEMA = 3;
+export const SCHEMA = 4;
 
 export function emptyStats(): SeasonStats {
   return { gp: 0, min: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, fg2m: 0, fg2a: 0, fg3m: 0, fg3a: 0, ftm: 0, fta: 0, pir: 0 };
@@ -185,6 +186,7 @@ export function createWorld(seed: number, managerName: string, id: string, db: D
   }
   // Objetivos según la calidad de plantilla
   rankClubs(w).forEach((c, i) => { c.objective = objectiveFor(i + 1); });
+  for (const p of Object.values(w.players)) p.ovrSeasonStart = overall(p);
   // Agentes libres generados (sin nombres reales)
   const free = db.players.filter(p => !p.clubId).length;
   for (let i = free; i < 70; i++) {
@@ -192,6 +194,8 @@ export function createWorld(seed: number, managerName: string, id: string, db: D
     const p = createPlayerRecord(w, rng, pos, rng.range(44, 60), null);
     w.players[p.id] = p;
   }
+  initialKnowledge(w);
+  initialScouts(w);
   return w;
 }
 

@@ -8,6 +8,7 @@ import { compOf, standings } from '../game/season.js';
 import { fatigueLabel, formLabel, lockerRoom, starterChemistry } from '../game/dynamics.js';
 import { COMP_INFO, clubComps, clubInfo, groupTable } from '../game/competitions.js';
 import { freeAgents, licenseOf, marketSalary, payroll, roster } from '../game/world.js';
+import { MAX_SCOUTS, VISIBLE, knowledgeOf, overallShown, potentialKnown, shownValue, type Shown } from '../game/scouting.js';
 
 const COMP_NAME = (f: Fixture) => (compOf(f) === 'liga' ? 'Liga Endesa' : COMP_INFO[compOf(f) as Exclude<ReturnType<typeof compOf>, 'liga'>].name);
 
@@ -48,13 +49,25 @@ function potentialText(p: PlayerRecord): string {
   return 'Gran proyección';
 }
 
+/** Atributos y media tal como los conoce el jugador de BKBALL (exactos, en horquilla o desconocidos) */
+function knownAttrs(w: World, p: PlayerRecord) {
+  const k = knowledgeOf(w, p);
+  const exact = k >= 90;
+  const attrs = Object.fromEntries(Object.entries(p.attrs).map(([key, v]) => [key,
+    exact ? to20(v) : shownValue(to20(v), k, `${p.id}:${key}`, VISIBLE.includes(key as keyof Attributes))])) as Record<keyof Attributes, Shown>;
+  const rating = exact ? to20(overall(p)) : overallShown(p, k);
+  const mid = (v: Shown) => (v == null ? 0 : typeof v === 'number' ? v : (v[0] + v[1]) / 2);
+  return { k, attrs, rating, sortRating: exact ? Math.round(overall(p) * 10) / 10 : mid(rating) * 5 };
+}
+
 export function playerRow(w: World, p: PlayerRecord) {
   const s = p.stats;
   const per = (v: number) => (s.gp ? Math.round((v / s.gp) * 10) / 10 : 0);
+  const known = knownAttrs(w, p);
   return {
     id: p.id, name: p.name, pos: POS[p.position], position: p.position, age: p.age, heightCm: p.heightCm,
     nationality: p.nationality, homegrown: p.homegrown,
-    rating: to20(overall(p)), ratingRaw: Math.round(overall(p) * 10) / 10,
+    rating: known.rating, ratingRaw: known.sortRating, knowledge: known.k, own: !!p.teamId && p.teamId === w.userClubId,
     morale: Math.round(p.morale),
     condition: Math.round(p.condition),
     fatigue: Math.round(p.fatigue ?? 0),
@@ -66,18 +79,24 @@ export function playerRow(w: World, p: PlayerRecord) {
     teamId: p.teamId, teamShort: p.teamId ? w.clubs[p.teamId]?.short ?? null : null,
     salary: p.contract?.salary ?? null, years: p.contract?.years ?? null,
     gp: s.gp, min: per(s.min), pts: per(s.pts), reb: per(s.reb), ast: per(s.ast), pir: per(s.pir),
-    attrs: Object.fromEntries(Object.entries(p.attrs).map(([k, v]) => [k, to20(v)])) as Record<keyof Attributes, number>,
+    attrs: known.attrs,
   };
 }
 
 export function playerDetail(w: World, p: PlayerRecord) {
   const s = p.stats;
   const pct = (m: number, a: number) => (a ? Math.round((1000 * m) / a) / 10 : null);
+  const row = playerRow(w, p);
+  const k = row.knowledge;
+  const assignment = (w.assignments ?? []).find(a => (a.kind === 'player' && a.targetId === p.id) || (a.kind === 'club' && a.targetId === p.teamId));
+  const devKnown = p.teamId === w.userClubId || k >= 60;
   return {
-    ...playerRow(w, p),
+    ...row,
     positionLong: POS_LONG[p.position],
-    potential: potentialText(p),
-    marketSalary: marketSalary(p),
+    potential: potentialKnown(k) ? potentialText(p) : 'Sin informe de ojeo',
+    marketSalary: devKnown ? marketSalary(p) : null,
+    seasonChange: devKnown && p.ovrSeasonStart != null ? Math.round((overall(p) - p.ovrSeasonStart) / 5 * 10) / 10 : null,
+    scouting: assignment ? { kind: assignment.kind, daysLeft: Math.max(0, assignment.days - assignment.done) } : null,
     askingSalary: w.userClubId ? askingSalary(w, p, w.userClubId) : null,
     history: p.history,
     country: p.country ?? null,
@@ -250,4 +269,24 @@ export function leadersView(w: World) {
     all.map(p => ({ id: p.id, name: p.name, team: w.clubs[p.teamId!]?.short, value: Math.round((p.stats[key] / p.stats.gp) * 10) / 10 }))
       .sort((a, b) => b.value - a.value).slice(0, 10);
   return { pts: top('pts'), reb: top('reb'), ast: top('ast'), pir: top('pir') };
+}
+
+// ---------- Ojeo ----------
+export function scoutingView(w: World) {
+  const targetName = (kind: 'player' | 'club', id: string) =>
+    kind === 'player' ? (w.players[id]?.name ?? 'Jugador retirado') : (w.clubs[id]?.name ?? 'Club desaparecido');
+  return {
+    max: MAX_SCOUTS,
+    scouts: (w.scouts ?? []).map(s => {
+      const a = (w.assignments ?? []).find(x => x.scoutId === s.id);
+      return { ...s, assignment: a ? { id: a.id, kind: a.kind, targetId: a.targetId, targetName: targetName(a.kind, a.targetId), days: a.days, done: Math.min(a.days, a.done) } : null };
+    }),
+    pool: w.scoutPool ?? [],
+    reports: (w.scoutReports ?? []).map(r => ({ ...r, targetName: targetName(r.kind, r.targetId) })),
+    clubs: Object.values(w.clubs).filter(c => c.id !== w.userClubId).map(c => {
+      const players = roster(w, c.id);
+      const avg = players.length ? Math.round(players.reduce((s, p) => s + knowledgeOf(w, p), 0) / players.length) : 0;
+      return { id: c.id, name: c.name, short: c.short, color: c.color, knowledge: avg };
+    }).sort((a, b) => a.name.localeCompare(b.name)),
+  };
 }

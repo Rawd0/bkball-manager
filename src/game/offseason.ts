@@ -1,12 +1,13 @@
 // Fin de temporada: balance de la junta, desarrollo, retiradas, contratos, ascensos y cantera.
 import { overall } from '../engine/engine.js';
-import type { Attributes, Position } from '../engine/types.js';
+import type { Position } from '../engine/types.js';
 import type { ClubRecord, Objective, World } from './model.js';
 import { ROSTER_MAX } from './model.js';
 import { newSeasonReset } from './dynamics.js';
 import { aiMarket, refillFreeAgents } from './market.js';
 import { buildSchedule, champion, standings } from './season.js';
 import { setupCompetitions } from './competitions.js';
+import { developAll } from './development.js';
 import {
   addNews, autoStarters, createClub, createPlayerRecord, emptyStats, fmtMoney, makeRng, marketSalary, payroll, rankClubs, roster, roundMoney,
 } from './world.js';
@@ -19,7 +20,6 @@ const OBJECTIVE_TEXT: Record<Objective, string> = {
 };
 export const objectiveText = (o: Objective) => OBJECTIVE_TEXT[o];
 
-const PHYSICAL: (keyof Attributes)[] = ['speed', 'jumping', 'stamina'];
 
 /** Puesto final: campeón 1, finalista 2, semifinalistas 3–4, resto por liga regular */
 function finalPositions(w: World): Map<string, number> {
@@ -77,25 +77,14 @@ export function endSeason(w: World): void {
   }
 }
 
+/** Verano: dos meses de evolución (entrenamiento de pretemporada) y un año más para todos */
 function develop(w: World) {
-  const rng = makeRng(w);
+  developAll(w, 2);
   for (const p of Object.values(w.players)) {
-    const ovr = overall(p);
-    const minutesShare = Math.min(1, p.stats.min / 600); // ~20 min × 30 partidos = plena progresión
-    let d: number;
-    if (p.age <= 21) d = rng.range(2.5, 7) * (0.6 + 0.4 * minutesShare);
-    else if (p.age <= 24) d = rng.range(0.5, 4) * (0.7 + 0.3 * minutesShare);
-    else if (p.age <= 28) d = rng.range(-0.5, 1.5);
-    else if (p.age <= 31) d = rng.range(-1.8, 0.4);
-    else d = rng.range(-4, -1);
-    if (d > 0) d = Math.min(d, Math.max(0, p.potential - ovr));
-    for (const k of Object.keys(p.attrs) as (keyof Attributes)[]) {
-      let v = p.attrs[k] + d * rng.range(0.5, 1.5);
-      if (PHYSICAL.includes(k) && p.age >= 30) v -= rng.range(0.3, 2);
-      p.attrs[k] = Math.max(1, Math.min(99, Math.round(v)));
-    }
     p.age++;
+    p.ovrSeasonStart = overall(p);
   }
+  if (w.knowledge) for (const id of Object.keys(w.knowledge)) w.knowledge[id] = Math.round(w.knowledge[id] * 0.75);
 }
 
 function archiveStats(w: World) {
@@ -136,7 +125,10 @@ function contracts(w: World) {
         continue;
       }
     }
-    if (club?.id === w.userClubId) addNews(w, 'transfer', `${p.name} termina contrato`, `${p.name} deja el club como agente libre.`);
+    if (club?.id === w.userClubId) {
+      addNews(w, 'transfer', `${p.name} termina contrato`, `${p.name} deja el club como agente libre.`);
+      (w.knowledge ??= {})[p.id] = 100;
+    }
     p.teamId = null;
     p.contract = null;
   }

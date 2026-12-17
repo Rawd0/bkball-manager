@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import type { Tactic } from '../engine/types.js';
 import { advance, chooseClub, finishLive, renewContract } from '../game/game.js';
 import { liveAction, liveStep, liveView } from '../game/live.js';
+import { assignScout, cancelAssignment, freeScout, hireScout, releaseScout } from '../game/scouting.js';
 import { makeOffer, releasePlayer } from '../game/market.js';
 import type { World } from '../game/model.js';
 import { standings } from '../game/season.js';
@@ -18,6 +19,7 @@ import { Storage } from './storage.js';
 import {
   clubSummary, clubsForChoice, fixturesView, teamStatus, freeAgentsView, gameView, leadersView, playerDetail, playerRow, seriesView, stateView,
   competitionView, competitionsView,
+  scoutingView,
 } from './views.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -160,6 +162,30 @@ export function buildServer(dataDir = DATA_DIR) {
       if (req.body?.liveMode === 'all' || req.body?.liveMode === 'off') w.liveMode = req.body.liveMode;
       return { liveMode: w.liveMode ?? 'all' };
     }, true));
+
+  // ---------- Ojeo ----------
+  app.get<{ Params: { id: string } }>('/api/saves/:id/scouting', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); return scoutingView(w); }));
+
+  app.post<{ Params: { id: string }; Body: { kind: 'player' | 'club'; targetId: string; scoutId?: string } }>('/api/saves/:id/scouting/assign', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      userClub(w);
+      const kind = req.body?.kind === 'club' ? 'club' : 'player';
+      const scoutId = req.body?.scoutId ?? freeScout(w)?.id;
+      if (!scoutId) throw new Error('Todos tus ojeadores tienen un encargo. Espera a que terminen, cancela uno o contrata otro ojeador.');
+      const a = assignScout(w, scoutId, kind, String(req.body?.targetId));
+      const s = w.scouts!.find(x => x.id === scoutId)!;
+      return { ok: true, message: `${s.name} se pone con el informe. Tardará unos ${a.days} días.`, view: scoutingView(w) };
+    }, true));
+
+  app.post<{ Params: { id: string }; Body: { assignmentId: string } }>('/api/saves/:id/scouting/cancel', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { cancelAssignment(w, String(req.body?.assignmentId)); return scoutingView(w); }, true));
+
+  app.post<{ Params: { id: string }; Body: { scoutId: string } }>('/api/saves/:id/scouting/hire', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); hireScout(w, String(req.body?.scoutId)); return scoutingView(w); }, true));
+
+  app.post<{ Params: { id: string }; Body: { scoutId: string } }>('/api/saves/:id/scouting/release', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); releaseScout(w, String(req.body?.scoutId)); return scoutingView(w); }, true));
 
   // ---------- Noticias ----------
   app.get<{ Params: { id: string } }>('/api/saves/:id/news', async (req, reply) =>

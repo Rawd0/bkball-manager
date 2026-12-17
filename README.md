@@ -25,7 +25,12 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
 - **Prensa**: noticias sobre el equipo, los jugadores y la liga, en su propia sección.
 - Táctica: quinteto, ritmo, selección de tiro, rebote ofensivo, presión defensiva y 6 sistemas de ataque.
 - Mercado de agentes libres, renovaciones y bajas; finanzas por jornada; junta directiva con objetivos y destitución.
-- Fin de temporada: desarrollo y declive, retiradas, contratos, cantera, ascensos y descensos.
+- **Evolución mensual**: los jugadores crecen hacia su potencial mientras son jóvenes (más si juegan), se estabilizan
+  hacia los 26-29 años y luego declinan, primero en lo físico; lo mental madura más tarde.
+- **Ojeo**: de los jugadores ajenos solo ves lo que sabes (horquillas de valores o atributos desconocidos). Se aprende
+  jugando contra ellos y con ojeadores (hasta 4, con distinto criterio y sueldo) que hacen informes de jugadores o de
+  plantillas enteras. No afecta al rendimiento real.
+- Fin de temporada: retiradas, contratos, cantera, ascensos y descensos.
 - Partidas guardadas en el servidor (SQLite en `/data`).
 
 ## Bases de datos y editor

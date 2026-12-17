@@ -9,6 +9,8 @@ import { pressAfterDay, pressCompetition } from './press.js';
 import { COMP_INFO, clubInfo, compGameMoney, competitionsAfterDay, copaThursday, isForeign, quickResult } from './competitions.js';
 import { addFinance, addNews, makeRng, nextId, roster } from './world.js';
 import { rebuildLive } from './live.js';
+import { developAll, monthsBetween } from './development.js';
+import { knowledgeFromGame, scoutingDays } from './scouting.js';
 
 // ---------- Fechas ----------
 export const addDays = (iso: string, days: number) => {
@@ -146,8 +148,12 @@ export function nextDay(w: World): { day: string; today: Fixture[] } | null {
 /** Recuperación, fecha y pagos de la jornada (una sola vez por día) */
 export function prepareDay(w: World, day: string, weeklyHook: (w: World) => void): void {
   if (w.preparedDay === day) return;
-  recover(w, Math.round((Date.parse(day) - Date.parse(w.date)) / 864e5));
+  const days = Math.round((Date.parse(day) - Date.parse(w.date)) / 864e5);
+  const months = monthsBetween(w.date, day);
+  recover(w, days);
   w.date = day;
+  developAll(w, months);
+  scoutingDays(w, days);
   weeklyHook(w);
   w.preparedDay = day;
 }
@@ -190,6 +196,7 @@ export function playFixture(w: World, f: Fixture): GameResult | null {
     accumulateStats(w, game.away.players);
   }
   afterGame(w, game, f.homeId, f.awayId);
+  knowledgeFromGame(w, game, f.homeId, f.awayId);
   if (comp === 'liga') gateIncome(w, f); else compGameMoney(w, f);
   if (isUser) {
     const userHome = f.homeId === w.userClubId;

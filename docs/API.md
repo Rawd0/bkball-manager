@@ -70,6 +70,21 @@ reb, ast, pir, rating (1–20)`.
 El directo no guarda el estado del motor: guarda semilla, equipos y decisiones, y se reconstruye en cada petición
 (es determinista). Un mismo partido sin decisiones da el mismo resultado que simularlo de golpe.
 
+## Ojeo
+
+| Método y ruta | Devuelve |
+| --- | --- |
+| `GET /scouting` | `{ max, scouts[] (con assignment o null), pool[] (ojeadores libres), reports[], clubs[] (con knowledge medio) }` |
+| `POST /scouting/assign` | `{ kind: 'player' \| 'club', targetId, scoutId? }` (sin scoutId elige el mejor libre) → `{ ok, message, view }` |
+| `POST /scouting/cancel` | `{ assignmentId }` → vista de ojeo |
+| `POST /scouting/hire` | `{ scoutId }` → vista de ojeo (máximo 4 ojeadores) |
+| `POST /scouting/release` | `{ scoutId }` → vista de ojeo |
+
+**Conocimiento**: cada jugador ajeno tiene un conocimiento de 0 a 100 (`knowledge`). Los propios siempre 100. Con 90 o más
+los atributos son exactos; por debajo se muestran como horquilla `[mín, máx]` (más estrecha cuanto más se sabe) o como
+`null` (desconocido) si el conocimiento es menor de 30 y el atributo no se intuye por las estadísticas. La media (`rating`)
+sigue la misma regla. Nada de esto afecta al rendimiento real, que usa siempre los valores verdaderos.
+
 ## Objetos principales
 
 **State** (`GET /state`)
@@ -88,10 +103,11 @@ ticketPrice, fanBase, boardConfidence, objective, position, rosterSize`
 `quotas: { homegrown, minHomegrown, nonEu, maxNonEu }` (cupos de liga y Copa).
 
 **PlayerRow**: `id, name, pos ('B'|'E'|'A'|'AP'|'P'), position (1–5), age, heightCm, nationality ('ESP'|'UE'|'EXT'), homegrown,
-rating (1–20), ratingRaw, morale, condition, fatigue, fatigueLabel, license ('JFL' formación | 'COM' comunitario | 'EXT' extracomunitario), form, formLabel, rapport, teamId, teamShort, salary, years,
+rating (1–20, horquilla o null según el conocimiento), ratingRaw (para ordenar), knowledge, own, morale, condition, fatigue, fatigueLabel, license ('JFL' formación | 'COM' comunitario | 'EXT' extracomunitario), form, formLabel, rapport, teamId, teamShort, salary, years,
 gp, min, pts, reb, ast, pir` (promedios de la temporada) y `attrs` (20 atributos en 1–20).
 
-**PlayerDetail** = PlayerRow + `positionLong, potential (texto), marketSalary, askingSalary, country, dorsal,
+**PlayerDetail** = PlayerRow + `positionLong, potential (texto, o "Sin informe de ojeo"), marketSalary (null sin informe), askingSalary,
+seasonChange (evolución de la media esta temporada, escala 1–20, o null), scouting { kind, daysLeft } | null, country, dorsal,
 recentPir (últimas valoraciones), history[], shooting { fg2, fg3, ft }, groups` (atributos agrupados con su nombre en español).
 
 **FixtureView**: `id, date, round, phase ('regular'|'playoff'|'group'|'ko'), seriesId, comp ('liga'|'copa'|'EL'|'EC'|'BCL'), compName,

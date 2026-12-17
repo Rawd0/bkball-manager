@@ -3,6 +3,7 @@ import { api, clubVars, longDate, money, PHASE, type ClubSummary, type DatabaseI
 import { Calendar } from './pages/Calendar';
 import { Competitions } from './pages/Competitions';
 import { Live } from './pages/Live';
+import { Scouting } from './pages/Scouting';
 import { ClubView } from './pages/ClubView';
 import { Finances } from './pages/Finances';
 import { GamePage } from './pages/GamePage';
@@ -87,7 +88,7 @@ export function App() {
 // ---------- Estructura con marcador superior y menú lateral ----------
 const NAV: [string, string][] = [
   ['inicio', 'Inicio'], ['prensa', 'Prensa'], ['plantilla', 'Plantilla'], ['tactica', 'Táctica'], ['calendario', 'Calendario'],
-  ['clasificacion', 'Clasificación'], ['competiciones', 'Copa y Europa'], ['mercado', 'Mercado'], ['finanzas', 'Finanzas'],
+  ['clasificacion', 'Clasificación'], ['competiciones', 'Copa y Europa'], ['mercado', 'Mercado'], ['ojeo', 'Ojeo'], ['finanzas', 'Finanzas'],
 ];
 
 function Shell({ onExit }: { onExit: () => void }) {
@@ -127,6 +128,7 @@ function Shell({ onExit }: { onExit: () => void }) {
     case 'calendario': content = <Calendar />; break;
     case 'clasificacion': content = <Standings />; break;
     case 'competiciones': content = <Competitions id={route[1]} />; break;
+    case 'ojeo': content = <Scouting />; break;
     case 'directo': content = <Live key={state.date} />; break;
     case 'partido': content = <GamePage id={route[1]} />; break;
     case 'mercado': content = <Market />; break;

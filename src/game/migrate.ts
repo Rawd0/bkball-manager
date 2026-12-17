@@ -1,6 +1,8 @@
 // Actualiza partidas guardadas con versiones anteriores al formato actual.
 import type { World } from './model.js';
 import { SCHEMA, capNonEu } from './world.js';
+import { initialKnowledge, initialScouts } from './scouting.js';
+import { overall } from '../engine/engine.js';
 
 export function migrate(w: World): World {
   if ((w.schema ?? 1) < 2) {
@@ -26,6 +28,12 @@ export function migrate(w: World): World {
     w.euroleagueLicenses ??= [];
     w.titles ??= [];
     for (const id of Object.keys(w.clubs)) capNonEu(w, id);
+  }
+  if ((w.schema ?? 1) < 4) {
+    // 0.5: evolución mensual y ojeo
+    if (!w.knowledge) initialKnowledge(w);
+    if (!w.scouts) initialScouts(w);
+    for (const p of Object.values(w.players)) p.ovrSeasonStart ??= overall(p);
   }
   w.schema = SCHEMA;
   return w;

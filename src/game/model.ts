@@ -24,7 +24,8 @@ export interface PlayerRecord extends Player {
   morale: number;             // 0–100
   condition: number;          // estado físico entre partidos, 0–100 (100 = fresco)
   fatigue: number;            // cansancio acumulado por jugar mucho y seguido, 0–100: limita el estado físico máximo
-  passport?: boolean;         // extracomunitario con pasaporte comunitario o Cotonou (no ocupa plaza de extracomunitario)
+  passport?: boolean;
+  ovrSeasonStart?: number;    // valoración global al empezar la temporada (para ver su evolución)         // extracomunitario con pasaporte comunitario o Cotonou (no ocupa plaza de extracomunitario)
   form: number;               // racha de rendimiento, −10 (muy mala) a +10 (excelente)
   rapport: number;            // relación con el entrenador, 0–100
   recentPir: number[];        // valoración de los últimos partidos (máx. 5)
@@ -217,6 +218,12 @@ export interface World {
   finances: Record<string, FinanceEntry[]>; // solo se guarda el detalle del club del jugador
   games: Record<string, StoredGame>;
   champions: { season: number; clubId: string; name: string }[];
+  /** Conocimiento del jugador de BKBALL sobre cada jugador ajeno, 0–100 */
+  knowledge?: Record<string, number>;
+  scouts?: import('./scouting.js').Scout[];
+  scoutPool?: import('./scouting.js').Scout[];
+  assignments?: import('./scouting.js').ScoutAssignment[];
+  scoutReports?: import('./scouting.js').ScoutReport[];
   /** Partido del jugador que se está jugando en directo */
   live?: LiveState;
   /** Último día para el que ya se aplicaron recuperación y pagos */

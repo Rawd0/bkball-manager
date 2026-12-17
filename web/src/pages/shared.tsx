@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, attrClass, clubVars, LICENSE, money, type PlayerRow, type TeamStatus } from '../api';
+import { api, attrClass, clubVars, LICENSE, money, type PlayerRow, type Shown, type TeamStatus } from '../api';
 
 /** Carga datos de la API y los recarga cuando cambia la clave */
 export function useLoad<T>(url: string | null, deps: unknown[] = []) {
@@ -14,8 +14,21 @@ export function useLoad<T>(url: string | null, deps: unknown[] = []) {
   return { data, error, reload };
 }
 
-export function Attr({ v }: { v: number }) {
-  return <span className={'attr ' + attrClass(v)}>{v}</span>;
+/** Atributo 1–20: exacto, horquilla (jugadores poco ojeados) o desconocido */
+export function Attr({ v }: { v: Shown | undefined }) {
+  if (v == null) return <span className="attr a-unknown" title="Desconocido: hace falta un informe de ojeo">?</span>;
+  if (typeof v === 'number') return <span className={'attr ' + attrClass(v)}>{v}</span>;
+  return <span className={'attr range ' + attrClass((v[0] + v[1]) / 2)} title={`Entre ${v[0]} y ${v[1]} según lo que sabemos`}>{v[0]}–{v[1]}</span>;
+}
+
+/** Cuánto sabemos de un jugador */
+export function Knowledge({ v }: { v: number }) {
+  const label = v >= 90 ? 'Muy bien conocido' : v >= 60 ? 'Bien ojeado' : v >= 30 ? 'Poco conocido' : 'Casi desconocido';
+  return (
+    <span className="know" title={`Conocimiento ${v} %`}>
+      <span className="know-bar"><i style={{ width: v + '%' }} /></span>{label}
+    </span>
+  );
 }
 
 export function Morale({ v }: { v: number }) {
@@ -158,7 +171,7 @@ export function PlayerTable({ players, starters, extra, showTeam }: {
               <td className="r"><Attr v={p.rating} /></td>
               <td className="l"><Condition v={p.condition} fatigue={p.fatigue} label={p.fatigueLabel} /></td>
               <td className="l"><Trend v={p.form} label={p.formLabel} /></td>
-              <td className="l"><Morale v={p.morale} /></td>
+              <td className="l">{p.own ? <Morale v={p.morale} /> : <span className="muted" title="Solo se conoce la moral de tus jugadores">—</span>}</td>
               <td className="r">{p.gp}</td>
               <td className="r">{p.min || '—'}</td>
               <td className="r">{p.pts || '—'}</td>

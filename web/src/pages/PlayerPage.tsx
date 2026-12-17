@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api, money, NAT, type PlayerDetail } from '../api';
 import { useGame } from '../App';
-import { Attr, Condition, Loading, Morale, Trend, useLoad } from './shared';
+import { Attr, Condition, Knowledge, Loading, Morale, Trend, useLoad } from './shared';
 
 export function PlayerPage({ id }: { id: string }) {
   const { saveId, state, refresh, notify } = useGame();
@@ -11,7 +11,14 @@ export function PlayerPage({ id }: { id: string }) {
   if (!p) return <Loading error={error} />;
   const mine = p.teamId === state.club!.id;
   const free = p.teamId === null;
-  const ask = p.askingSalary ?? p.marketSalary;
+  const ask = p.askingSalary ?? p.marketSalary ?? 0;
+  const scout = async () => {
+    try {
+      const r = await api.post<{ message: string }>(`/api/saves/${saveId}/scouting/assign`, { kind: 'player', targetId: p.id });
+      notify(r.message, { label: 'Ver ojeadores', to: 'ojeo' });
+      reload();
+    } catch (e) { notify((e as Error).message, { label: 'Ver ojeadores', to: 'ojeo' }); }
+  };
   const offerValue = salary === '' ? Math.round(ask / 5000) * 5000 : salary;
 
   const act = async (url: string, body: unknown) => {
@@ -33,7 +40,20 @@ export function PlayerPage({ id }: { id: string }) {
       </div>
       <div className="player-grid">
         <section className="panel attrs">
-          <h2>Atributos</h2>
+          <div className="row-between">
+            <h2>Atributos</h2>
+            {!p.own && <Knowledge v={p.knowledge} />}
+          </div>
+          {!p.own && p.knowledge < 90 && (
+            <div className="scout-note">
+              <p>{p.knowledge < 30
+                ? 'Apenas sabemos nada de este jugador: lo que se intuye por sus estadísticas aparece en horquillas amplias y el resto es desconocido.'
+                : 'Los valores en horquilla son una estimación: cuanto más lo conozcamos, más estrecha será.'}</p>
+              {p.scouting
+                ? <span className="muted">{p.scouting.kind === 'player' ? 'Un ojeador está siguiéndolo' : 'Un ojeador está viendo a su equipo'}: faltan unos {p.scouting.daysLeft} días.</span>
+                : <button className="btn" onClick={scout}>Enviar a un ojeador</button>}
+            </div>
+          )}
           <div className="attr-cols">
             {p.groups.map(g => (
               <div key={g.group}>
@@ -51,13 +71,14 @@ export function PlayerPage({ id }: { id: string }) {
             <dl className="facts">
               <div><dt>Media</dt><dd><Attr v={p.rating} /></dd></div>
               <div><dt>Proyección</dt><dd>{p.potential}</dd></div>
+              {p.seasonChange != null && <div><dt>Evolución esta temporada</dt><dd className={p.seasonChange > 0.05 ? 'pos-n' : p.seasonChange < -0.05 ? 'neg' : ''}>{p.seasonChange > 0 ? '+' : ''}{p.seasonChange.toLocaleString('es-ES')} de media</dd></div>}
               <div><dt>Estado físico</dt><dd><Condition v={p.condition} /></dd></div>
               <div><dt>Forma</dt><dd><Trend v={p.form} label={p.formLabel} /></dd></div>
-              <div><dt>Moral</dt><dd><Morale v={p.morale} /></dd></div>
-              <div><dt>Relación con el entrenador</dt><dd>{p.rapport >= 75 ? 'Excelente' : p.rapport >= 55 ? 'Buena' : p.rapport >= 35 ? 'Fría' : 'Mala'}</dd></div>
+              {p.own && <div><dt>Moral</dt><dd><Morale v={p.morale} /></dd></div>}
+              {p.own && <div><dt>Relación con el entrenador</dt><dd>{p.rapport >= 75 ? 'Excelente' : p.rapport >= 55 ? 'Buena' : p.rapport >= 35 ? 'Fría' : 'Mala'}</dd></div>}
               {p.recentPir.length > 0 && <div><dt>Últimas valoraciones</dt><dd className="recent">{p.recentPir.map((v, i) => <span key={i} className={v >= 15 ? 'hi' : v < 5 ? 'lo' : ''}>{v}</span>)}</dd></div>}
               <div><dt>Contrato</dt><dd>{p.salary ? `${money(p.salary)} por temporada, ${p.years} ${p.years === 1 ? 'temporada' : 'temporadas'}` : 'Sin contrato'}</dd></div>
-              <div><dt>Valor de mercado</dt><dd>{money(p.marketSalary)} al año</dd></div>
+              <div><dt>Valor de mercado</dt><dd>{p.marketSalary != null ? `${money(p.marketSalary)} al año` : 'Sin informe'}</dd></div>
             </dl>
           </section>
           {(free || (mine && p.years === 1)) && (

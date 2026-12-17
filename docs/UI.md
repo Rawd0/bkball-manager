@@ -29,7 +29,7 @@ Usa `clubVars(color)` de `web/src/api.ts` para fijar `--club` y `--club-ink` en 
 
 `PlayerTable` (tabla ordenable de jugadores), `Attr` (atributo 1–20 coloreado: gris < 9, tinta 9–12, verde 13–15, ámbar 16+),
 `Condition` (barra de estado físico), `Trend` (flecha de forma), `Morale`, `Gauge` y `TeamStatusPanel` (estado colectivo),
-`Loading`, `useLoad` (carga datos de la API y recarga al cambiar la fecha de juego).
+`Knowledge` (barra de conocimiento), `Loading`, `useLoad` (carga datos de la API y recarga al cambiar la fecha de juego).
 
 ## Pantallas
 
@@ -46,5 +46,7 @@ Finanzas, Club rival, Partidas guardadas y Elegir club. La navegación usa rutas
 - Una sola cosa llamativa por pantalla; el resto, tranquilo.
 - Escudos: círculo con el color del club y sus siglas (`Crest` en `shared.tsx`). Nada de logotipos oficiales.
 - Competiciones: cada una tiene su color de etiqueta (`.chip.c-EL`, `.c-EC`, `.c-BCL`, `.c-copa`; la liga usa el color del club).
+- Atributos de jugadores ajenos: `Attr` ya pinta horquillas (borde discontinuo) y desconocidos («?»). No muestres nunca
+  la moral ni la relación con el entrenador de jugadores que no son del usuario.
 - Clubes extranjeros: se muestran con nombre y escudo genérico, sin enlace (`ClubLink`).
 - Móvil: la barra superior se reduce a fecha + Continuar y el menú se abre con ☰.

@@ -1,0 +1,103 @@
+// Evolución de los jugadores mes a mes: crecen hacia su potencial mientras son jóvenes, se estabilizan entre los
+// 26 y los 29 años y después declinan, primero en lo físico. Lo mental (IQ, visión, concentración) madura más tarde.
+// Los atributos internos pueden tener decimales; la interfaz los redondea.
+import { overall } from '../engine/engine.js';
+import type { Attributes } from '../engine/types.js';
+import type { PlayerRecord, World } from './model.js';
+import { addNews, makeRng } from './world.js';
+
+type AttrKey = keyof Attributes;
+const PHYSICAL: AttrKey[] = ['speed', 'jumping', 'stamina', 'strength'];
+const MENTAL: AttrKey[] = ['iq', 'clutch', 'vision'];
+
+/** Ritmo de evolución según la edad: positivo = crece hacia su potencial, negativo = declive */
+export function ageCurve(age: number): number {
+  if (age <= 19) return 1;
+  if (age <= 21) return 0.85;
+  if (age <= 23) return 0.6;
+  if (age <= 25) return 0.35;
+  if (age <= 27) return 0.15;
+  if (age <= 29) return 0;
+  if (age <= 31) return -0.3;
+  if (age <= 33) return -0.6;
+  return -0.95;
+}
+
+/** Peso de cada tipo de atributo en el crecimiento y en el declive */
+function weights(k: AttrKey, age: number): { grow: number; decline: number } {
+  if (PHYSICAL.includes(k)) return { grow: age <= 23 ? 1 : age <= 26 ? 0.4 : 0, decline: 1.9 };
+  if (MENTAL.includes(k)) return { grow: 1.3, decline: age <= 32 ? -0.4 : 0.3 };
+  return { grow: 1, decline: 0.6 };
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+/** Un mes de evolución para un jugador. Devuelve el cambio de su valoración global (escala interna). */
+export function developMonth(p: PlayerRecord, rng: { range(a: number, b: number): number; normal(m?: number, s?: number): number }, minutesShare: number): number {
+  const before = overall(p);
+  const curve = ageCurve(p.age);
+  const keys = Object.keys(p.attrs) as AttrKey[];
+  if (curve > 0) {
+    const gap = Math.max(0, p.potential - before);
+    // Los minutos ayudan a crecer; sin minutos también se progresa, pero menos
+    const rate = gap * 0.05 * curve * (0.55 + 0.45 * minutesShare) * clamp(rng.normal(1, 0.35), 0.2, 2);
+    const total = keys.reduce((s, k) => s + weights(k, p.age).grow, 0);
+    for (const k of keys) {
+      const w = weights(k, p.age).grow;
+      if (!w) continue;
+      p.attrs[k] = clamp(p.attrs[k] + rate * w * (keys.length / total) * rng.range(0.4, 1.6), 1, 99);
+    }
+  } else if (curve < 0) {
+    const rate = -curve * 0.32 * clamp(rng.normal(1, 0.3), 0.3, 2);
+    for (const k of keys) {
+      const w = weights(k, p.age).decline;
+      p.attrs[k] = clamp(p.attrs[k] - rate * w * rng.range(0.5, 1.5), 1, 99);
+    }
+  } else {
+    // Meseta: pequeñas oscilaciones; lo mental aún sube un poco
+    for (const k of keys) {
+      const drift = MENTAL.includes(k) ? 0.05 : 0;
+      p.attrs[k] = clamp(p.attrs[k] + drift + rng.normal(0, 0.12), 1, 99);
+    }
+  }
+  // Nunca por encima del potencial (salvo lo que ya tuviera)
+  const after = overall(p);
+  if (after > Math.max(before, p.potential)) {
+    const excess = after - Math.max(before, p.potential);
+    for (const k of keys) p.attrs[k] = clamp(p.attrs[k] - excess, 1, 99);
+  }
+  for (const k of keys) p.attrs[k] = Math.round(p.attrs[k] * 10) / 10;
+  return overall(p) - before;
+}
+
+/** Evolución de todos los jugadores durante `months` meses, con un informe para el equipo del jugador */
+export function developAll(w: World, months: number): void {
+  if (months <= 0) return;
+  const rng = makeRng(w);
+  const changes: { p: PlayerRecord; d: number }[] = [];
+  for (const p of Object.values(w.players)) {
+    // Minutos por partido de la temporada (más de 20 = rol importante)
+    const share = p.stats.gp ? clamp(p.stats.min / p.stats.gp / 22, 0, 1) : 0.3;
+    let d = 0;
+    for (let i = 0; i < months; i++) d += developMonth(p, rng, share);
+    p.ovrSeasonStart ??= overall(p) - d;
+    if (p.teamId === w.userClubId) changes.push({ p, d });
+  }
+  if (!w.userClubId || !changes.length) return;
+  const up = changes.filter(c => c.d >= 0.6).sort((a, b) => b.d - a.d).slice(0, 3);
+  const down = changes.filter(c => c.d <= -0.6).sort((a, b) => a.d - b.d).slice(0, 3);
+  if (!up.length && !down.length) return;
+  const fmt = (c: { p: PlayerRecord; d: number }) => `${c.p.name} (${c.p.age} años)`;
+  const parts = [
+    up.length ? `Progresan: ${up.map(fmt).join(', ')}.` : '',
+    down.length ? `Pierden nivel: ${down.map(fmt).join(', ')}.` : '',
+  ].filter(Boolean);
+  addNews(w, 'info', 'Informe del cuerpo técnico', parts.join(' ') + ' La evolución de cada jugador está en su ficha.');
+}
+
+/** Número de meses que se cruzan al pasar de una fecha a otra (cambios de mes) */
+export function monthsBetween(from: string, to: string): number {
+  const [y1, m1] = from.split('-').map(Number);
+  const [y2, m2] = to.split('-').map(Number);
+  return Math.max(0, (y2 - y1) * 12 + (m2 - m1));
+}

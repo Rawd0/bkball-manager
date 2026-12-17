@@ -63,6 +63,7 @@ export function releasePlayer(w: World, clubId: string, playerId: string): Offer
   addFinance(w, clubId, `Indemnización a ${p.name}`, -cost);
   p.teamId = null;
   p.contract = null;
+  if (clubId === w.userClubId) (w.knowledge ??= {})[p.id] = 100;
   const club = w.clubs[clubId];
   club.starters = club.starters.filter(id => id !== playerId);
   if (club.starters.length < 5) club.starters = autoStarters(w, clubId);

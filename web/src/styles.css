@@ -380,3 +380,31 @@ label.check small { color: var(--ink-2); }
 .side a.live-link em { background: none; color: var(--loss); animation: blink 1.4s steps(2) infinite; }
 @keyframes blink { 50% { opacity: .2; } }
 @media (prefers-reduced-motion: reduce) { .side a.live-link em { animation: none; } }
+
+/* ---------- 0.5: ojeo ---------- */
+.attr.range { min-width: 44px; background: transparent; color: var(--ink); border: 1px dashed var(--ink-2); font-size: 12.5px; padding: 0 5px; }
+.attr.range.a-good { border: 1.5px dashed #4f8f6a; color: #2f6b49; }
+.attr.range.a-hi { border: 1.5px dashed #d99a2b; color: #8a5a00; }
+.attr.range.a-low { color: #8a95a3; }
+.attr.a-unknown { background: #e6eaee; color: var(--ink-2); }
+.know { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+.know-bar { display: inline-block; width: 70px; height: 6px; border-radius: 3px; background: #e6eaee; overflow: hidden; vertical-align: middle; }
+.know-bar i { display: block; height: 100%; background: var(--board-2); }
+.scout-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; background: var(--bg); border-radius: var(--radius); padding: 10px 12px; margin: 4px 0 14px; }
+.scout-note p { margin: 0; flex: 1 1 280px; font-size: 13.5px; }
+.sc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 14px; align-items: start; }
+.sc-list { list-style: none; margin: 0 0 8px; padding: 0; }
+.sc-list li { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.sc-list li:last-child { border-bottom: 0; }
+.sc-who { display: flex; flex-direction: column; }
+.sc-who span { font-size: 13px; }
+.sc-task { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 14px; }
+.sc-task .meter { width: 120px; }
+.sc-idle { color: var(--ink-2); font-size: 13px; }
+.link.danger { color: var(--loss); }
+.field { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; }
+.field span { font-size: 13px; color: var(--ink-2); }
+.field select { padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); font: inherit; }
+.sc-clubs { list-style: none; padding: 0; margin: 8px 0 0; }
+.sc-clubs li { display: grid; grid-template-columns: 14px 1fr 80px 40px; gap: 8px; align-items: center; padding: 4px 0; font-size: 14px; }
+.sc-reports li { padding: 5px 0; border-bottom: 1px solid var(--line); }

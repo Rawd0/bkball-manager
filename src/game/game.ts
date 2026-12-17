@@ -5,6 +5,7 @@ import { endSeason, objectiveText, startNewSeason } from './offseason.js';
 import { buildSchedule, champion, compOf, playNextDay } from './season.js';
 import { setupCompetitions } from './competitions.js';
 import { liveStep, startLiveIfNeeded } from './live.js';
+import { payScouts } from './scouting.js';
 import { addFinance, addNews, autoStarters, fmtMoney, marketSalary, payroll, roster, roundMoney } from './world.js';
 
 export function chooseClub(w: World, clubId: string): void {
@@ -35,6 +36,7 @@ function weekly(w: World): void {
     addFinance(w, c.id, 'Patrocinadores (jornada)', c.sponsorIncome / 34);
     addFinance(w, c.id, 'Derechos de televisión (jornada)', c.tvIncome / 34);
   }
+  payScouts(w);
   const round = w.fixtures.find(f => f.date === w.date && compOf(f) === 'liga')?.round ?? 0;
   if (round % 4 === 0) aiMarket(w, 'light');
 }

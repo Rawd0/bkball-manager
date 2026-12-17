@@ -75,7 +75,7 @@ export function TacticPage() {
                     next[i] = e.target.value;
                     setStarters(next); setDirty(true);
                   }}>
-                    {squad.players.map(pl => <option key={pl.id} value={pl.id}>{pl.pos} {pl.name} ({pl.rating})</option>)}
+                    {squad.players.map(pl => <option key={pl.id} value={pl.id}>{pl.pos} {pl.name} ({typeof pl.rating === 'number' ? pl.rating : '?'})</option>)}
                   </select>
                   {p && <Attr v={p.rating} />}
                   {p && <Condition v={p.condition} fatigue={p.fatigue} label={p.fatigueLabel} />}

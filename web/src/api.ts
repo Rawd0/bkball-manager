@@ -88,16 +88,20 @@ export interface State {
   live: boolean;
   liveMode: 'all' | 'off';
 }
+/** Valor de un atributo tal como se conoce: exacto, horquilla [mín, máx] o desconocido (null) */
+export type Shown = number | [number, number] | null;
+
 export interface PlayerRow {
   id: string; name: string; pos: string; position: number; age: number; heightCm: number; nationality: string; homegrown: boolean;
-  rating: number; ratingRaw: number; morale: number; condition: number; form: number; formLabel: string; rapport: number;
+  rating: Shown; ratingRaw: number; knowledge: number; own: boolean; morale: number; condition: number; form: number; formLabel: string; rapport: number;
   fatigue: number; fatigueLabel: string; license: 'JFL' | 'COM' | 'EXT';
   teamId: string | null; teamShort: string | null;
   salary: number | null; years: number | null; gp: number; min: number; pts: number; reb: number; ast: number; pir: number;
-  attrs: Record<string, number>; asking?: number;
+  attrs: Record<string, Shown>; asking?: number;
 }
 export interface PlayerDetail extends PlayerRow {
-  positionLong: string; potential: string; marketSalary: number; askingSalary: number | null;
+  positionLong: string; potential: string; marketSalary: number | null; askingSalary: number | null;
+  seasonChange: number | null; scouting: { kind: 'player' | 'club'; daysLeft: number } | null;
   country: string | null; dorsal: number | null; recentPir: number[];
   history: { season: number; teamShort: string; gp: number; pts: number; reb: number; ast: number; pir: number }[];
   shooting: { fg2: number | null; fg3: number | null; ft: number | null };
