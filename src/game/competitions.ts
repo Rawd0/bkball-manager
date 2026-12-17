@@ -16,6 +16,7 @@ import { EUROPE_2026, FOREIGN_CLUBS, SPANISH_SLOTS } from '../data/europe.js';
 import type { CompGroup, CompId, CompSeries, Competition, Fixture, World } from './model.js';
 import { addDays, standings } from './season.js';
 import { addFinance, addNews, makeRng, nextId, squadStrength } from './world.js';
+import { homeGate } from './economy.js';
 
 type EuroId = 'EL' | 'EC' | 'BCL';
 
@@ -34,7 +35,6 @@ const MONEY = {
   copa: { entry: 150_000, prizes: { SF: 100_000, F: 200_000, W: 400_000 } },
 } as const;
 
-const FILL: Record<Exclude<CompId, 'liga'>, number> = { copa: 1, EL: 1.15, EC: 0.9, BCL: 0.85 };
 
 // ---------- Utilidades de clubes ----------
 export const isForeign = (id: string) => id.startsWith('x-');
@@ -343,7 +343,10 @@ function crown(w: World, comp: Competition, champion: string, runnerUp: string):
   w.titles ??= [];
   w.titles.push({ season: w.season, comp: comp.id, clubId: champion, name: name(w, champion) });
   const bonus = comp.id === 'EL' ? 8 : comp.id === 'copa' ? 4 : 5;
-  if (w.clubs[champion]) w.clubs[champion].prestige = Math.min(98, w.clubs[champion].prestige + bonus);
+  if (w.clubs[champion]) {
+    w.clubs[champion].prestige = Math.min(98, w.clubs[champion].prestige + bonus);
+    w.clubs[champion].resultBonus = (w.clubs[champion].resultBonus ?? 0) + bonus / 80;
+  }
   if (w.clubs[runnerUp]) w.clubs[runnerUp].prestige = Math.min(98, w.clubs[runnerUp].prestige + Math.round(bonus / 3));
   if (champion === w.userClubId) {
     addNews(w, 'season', `¡Campeones de la ${comp.name}!`, `El equipo gana la final ante ${name(w, runnerUp)}.`);
@@ -611,10 +614,8 @@ export function compGameMoney(w: World, f: Fixture): void {
   const comp = f.comp;
   if (!f.neutral && w.clubs[f.homeId]) {
     const club = w.clubs[f.homeId];
-    const rng = makeRng(w);
-    const fill = Math.min(1, (club.fanBase / club.arenaCapacity) * (0.85 + club.prestige / 400) * rng.range(0.85, 1.1) * FILL[comp] * (f.phase === 'ko' ? 1.25 : 1));
-    const attendance = Math.round(club.arenaCapacity * Math.max(0.3, fill));
-    addFinance(w, club.id, `Taquilla ${COMP_INFO[comp].short} vs ${clubInfo(w, f.awayId).short} (${attendance.toLocaleString('es-ES')} espectadores)`, attendance * club.ticketPrice * (comp === 'EL' ? 1.3 : 1));
+    const { attendance, revenue } = homeGate(w, f);
+    addFinance(w, club.id, `Taquilla ${COMP_INFO[comp].short} vs ${clubInfo(w, f.awayId).short} (${attendance.toLocaleString('es-ES')} espectadores)`, revenue);
   }
   if (comp !== 'copa' && !f.neutral && w.clubs[f.awayId]) {
     addFinance(w, f.awayId, `Viaje ${COMP_INFO[comp].short} a ${clubInfo(w, f.homeId).short}`, -MONEY[comp].travel);

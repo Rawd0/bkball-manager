@@ -4,12 +4,13 @@ import { defaultTactic, generatePlayer, resetNames } from '../engine/generator.j
 import type { DatabaseFile, DbPlayer } from '../data/schema.js';
 import { Rng } from '../engine/rng.js';
 import { initialKnowledge, initialScouts } from './scouting.js';
+import { initEconomy, ledgerAdd } from './economy.js';
 import type { Position, Team } from '../engine/types.js';
 import {
   MATCHDAY_SQUAD, MAX_NON_EU, MIN_HOMEGROWN, type ClubRecord, type Nationality, type Objective, type PlayerRecord, type SeasonStats, type World,
 } from './model.js';
 
-export const SCHEMA = 4;
+export const SCHEMA = 5;
 
 export function emptyStats(): SeasonStats {
   return { gp: 0, min: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, fg2m: 0, fg2a: 0, fg3m: 0, fg3a: 0, ftm: 0, fta: 0, pir: 0 };
@@ -91,8 +92,12 @@ export function createClub(w: World, rng: Rng, def: { name: string; short: strin
   const club = clubRecord(w, { ...def, id, arenaCapacity: Math.round((5000 + (def.level - 50) * 450) / 100) * 100 }, roster);
   w.clubs[id] = club;
   capNonEu(w, id);
+  initEconomy(w, club);
   return club;
 }
+
+/** Nivel inicial de instalaciones (1–5) según el nivel del club */
+export const facilityLevel = (level: number) => Math.max(1, Math.min(5, Math.round((level - 50) / 4)));
 
 /**
  * Las plantillas de partida pueden tener más extracomunitarios de los permitidos porque la base de datos
@@ -131,6 +136,8 @@ function clubRecord(w: World, def: { id: string; name: string; short: string; ci
     objective: 'midtable',
     familiarity: 55,
     pairMinutes: {},
+    transferBudget: 0,
+    facilities: { training: facilityLevel(def.level), youth: facilityLevel(def.level), commercial: facilityLevel(def.level) },
   };
   club.starters = autoStarters(w, club.id);
   return club;
@@ -196,6 +203,7 @@ export function createWorld(seed: number, managerName: string, id: string, db: D
   }
   initialKnowledge(w);
   initialScouts(w);
+  for (const c of Object.values(w.clubs)) initEconomy(w, c);
   return w;
 }
 
@@ -306,6 +314,7 @@ export function addNews(w: World, kind: World['news'][number]['kind'], title: st
 export function addFinance(w: World, clubId: string, concept: string, amount: number): void {
   if (!w.clubs[clubId]) return;
   w.clubs[clubId].balance += amount;
+  ledgerAdd(w, w.clubs[clubId], concept, amount);
   if (clubId !== w.userClubId) return;
   const list = (w.finances[clubId] ??= []);
   list.push({ date: w.date, concept, amount: Math.round(amount) });

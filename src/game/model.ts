@@ -6,6 +6,7 @@ export type Nationality = 'ESP' | 'UE' | 'EXT'; // español, comunitario, extrac
 export interface Contract {
   salary: number;   // euros netos por temporada
   years: number;    // temporadas restantes, incluida la actual
+  clause?: number;  // cláusula de rescisión
 }
 
 export interface SeasonStats {
@@ -25,7 +26,9 @@ export interface PlayerRecord extends Player {
   condition: number;          // estado físico entre partidos, 0–100 (100 = fresco)
   fatigue: number;            // cansancio acumulado por jugar mucho y seguido, 0–100: limita el estado físico máximo
   passport?: boolean;
-  ovrSeasonStart?: number;    // valoración global al empezar la temporada (para ver su evolución)         // extracomunitario con pasaporte comunitario o Cotonou (no ocupa plaza de extracomunitario)
+  ovrSeasonStart?: number;
+  loan?: { from: string; until: number }; // cedido por otro club hasta el final de esa temporada
+  youth?: boolean;            // en la cantera o el filial (no cuenta en la plantilla del primer equipo)    // valoración global al empezar la temporada (para ver su evolución)         // extracomunitario con pasaporte comunitario o Cotonou (no ocupa plaza de extracomunitario)
   form: number;               // racha de rendimiento, −10 (muy mala) a +10 (excelente)
   rapport: number;            // relación con el entrenador, 0–100
   recentPir: number[];        // valoración de los últimos partidos (máx. 5)
@@ -57,6 +60,19 @@ export interface ClubRecord {
   objective: Objective;
   familiarity: number;        // dominio del sistema de juego actual, 0–100
   autoRest?: boolean;         // dar descanso automático a los titulares muy cansados
+  // ---- Economía (0.6) ----
+  transferBudget: number;     // presupuesto de fichajes (traspasos y primas) que permite la junta
+  seasonTickets?: number;     // abonados de la temporada
+  seasonTicketPrice?: number; // precio del abono de temporada (17 partidos de liga)
+  stSeason?: number;          // temporada en la que se hizo la campaña de abonos
+  fanMood?: number;           // ánimo de la afición, 0–1
+  ownerSupport?: number;      // aportación anual de la entidad o del propietario
+  ambition?: number;          // gasto en plantilla al que aspira el club (la entidad lo cubre si faltan ingresos)
+  ledger?: { season: number; items: Partial<Record<import('./economy.js').FinCat, number>> };
+  budgetPlan?: { season: number; income: number; fixed: number };
+  resultBonus?: number;
+  gate?: { season: number; games: number; total: number }; // asistencia acumulada en liga regular       // efecto de la última temporada en patrocinio y afición
+  facilities?: { training: number; youth: number; commercial: number };
   pairMinutes: Record<string, number>; // minutos jugados juntos por cada pareja de jugadores ("idA|idB")
 }
 
@@ -224,6 +240,8 @@ export interface World {
   scoutPool?: import('./scouting.js').Scout[];
   assignments?: import('./scouting.js').ScoutAssignment[];
   scoutReports?: import('./scouting.js').ScoutReport[];
+  /** Ofertas de otros clubes por jugadores del usuario */
+  offers?: { id: string; playerId: string; clubId: string; fee: number; date: string; expires: string }[];
   /** Partido del jugador que se está jugando en directo */
   live?: LiveState;
   /** Último día para el que ya se aplicaron recuperación y pagos */

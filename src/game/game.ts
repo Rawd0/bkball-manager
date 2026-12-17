@@ -6,6 +6,7 @@ import { buildSchedule, champion, compOf, playNextDay } from './season.js';
 import { setupCompetitions } from './competitions.js';
 import { liveStep, startLiveIfNeeded } from './live.js';
 import { payScouts } from './scouting.js';
+import { roundPayments } from './economy.js';
 import { addFinance, addNews, autoStarters, fmtMoney, marketSalary, payroll, roster, roundMoney } from './world.js';
 
 export function chooseClub(w: World, clubId: string): void {
@@ -20,7 +21,7 @@ export function chooseClub(w: World, clubId: string): void {
   }
   w.phase = w.fixtures.some(f => f.result) ? 'regular' : 'preseason';
   addNews(w, 'board', `Bienvenido a ${club.name}`,
-    `La junta espera ${objectiveText(club.objective)}. Presupuesto salarial: ${fmtMoney(club.salaryBudget)} (masa salarial actual ${fmtMoney(payroll(w, clubId))}). ` +
+    `La junta espera ${objectiveText(club.objective)}. Masa salarial permitida: ${fmtMoney(club.salaryBudget)} (ahora ${fmtMoney(payroll(w, clubId))}). Presupuesto de fichajes: ${fmtMoney(club.transferBudget)}. ` +
     'El mercado de agentes libres está abierto: revisa la plantilla y la táctica antes de empezar.');
   club.starters = autoStarters(w, clubId);
 }
@@ -30,12 +31,7 @@ function weekly(w: World): void {
   if (w.phase !== 'regular') return;
   // Solo en las jornadas de liga (entre semana se juegan Copa y Europa)
   if (!w.fixtures.some(f => f.date === w.date && compOf(f) === 'liga' && f.phase === 'regular')) return;
-  for (const c of Object.values(w.clubs)) {
-    const pay = payroll(w, c.id);
-    addFinance(w, c.id, 'Salarios de la plantilla (jornada)', -pay / 34);
-    addFinance(w, c.id, 'Patrocinadores (jornada)', c.sponsorIncome / 34);
-    addFinance(w, c.id, 'Derechos de televisión (jornada)', c.tvIncome / 34);
-  }
+  for (const c of Object.values(w.clubs)) roundPayments(w, c);
   payScouts(w);
   const round = w.fixtures.find(f => f.date === w.date && compOf(f) === 'liga')?.round ?? 0;
   if (round % 4 === 0) aiMarket(w, 'light');

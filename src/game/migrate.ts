@@ -1,6 +1,7 @@
 // Actualiza partidas guardadas con versiones anteriores al formato actual.
 import type { World } from './model.js';
-import { SCHEMA, capNonEu } from './world.js';
+import { SCHEMA, capNonEu, facilityLevel } from './world.js';
+import { estimateSeasonTickets, initEconomy } from './economy.js';
 import { initialKnowledge, initialScouts } from './scouting.js';
 import { overall } from '../engine/engine.js';
 
@@ -34,6 +35,17 @@ export function migrate(w: World): World {
     if (!w.knowledge) initialKnowledge(w);
     if (!w.scouts) initialScouts(w);
     for (const p of Object.values(w.players)) p.ovrSeasonStart ??= overall(p);
+  }
+  if ((w.schema ?? 1) < 5) {
+    // 0.6: economía. Se recalcula con los datos actuales; la campaña de abonos de esta temporada se da por hecha.
+    for (const c of Object.values(w.clubs)) {
+      const balance = c.balance;
+      c.facilities ??= { training: facilityLevel(c.level), youth: facilityLevel(c.level), commercial: facilityLevel(c.level) };
+      initEconomy(w, c);
+      c.balance = balance;
+      if (w.phase !== 'offseason' && w.phase !== 'chooseClub' && w.date >= `${w.season}-09-01`) { c.stSeason = w.season; c.seasonTickets = estimateSeasonTickets(c); }
+    }
+    w.offers ??= [];
   }
   w.schema = SCHEMA;
   return w;

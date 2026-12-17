@@ -8,6 +8,7 @@ export function PlayerPage({ id }: { id: string }) {
   const { data: p, error, reload } = useLoad<PlayerDetail>(`/api/saves/${saveId}/players/${id}`, [state.date]);
   const [salary, setSalary] = useState<number | ''>('');
   const [years, setYears] = useState(2);
+  const [fee, setFee] = useState<number | ''>('');
   if (!p) return <Loading error={error} />;
   const mine = p.teamId === state.club!.id;
   const free = p.teamId === null;
@@ -78,13 +79,14 @@ export function PlayerPage({ id }: { id: string }) {
               {p.own && <div><dt>Relación con el entrenador</dt><dd>{p.rapport >= 75 ? 'Excelente' : p.rapport >= 55 ? 'Buena' : p.rapport >= 35 ? 'Fría' : 'Mala'}</dd></div>}
               {p.recentPir.length > 0 && <div><dt>Últimas valoraciones</dt><dd className="recent">{p.recentPir.map((v, i) => <span key={i} className={v >= 15 ? 'hi' : v < 5 ? 'lo' : ''}>{v}</span>)}</dd></div>}
               <div><dt>Contrato</dt><dd>{p.salary ? `${money(p.salary)} por temporada, ${p.years} ${p.years === 1 ? 'temporada' : 'temporadas'}` : 'Sin contrato'}</dd></div>
+              {p.clause != null && <div><dt>Cláusula</dt><dd>{money(p.clause)}</dd></div>}
               <div><dt>Valor de mercado</dt><dd>{p.marketSalary != null ? `${money(p.marketSalary)} al año` : 'Sin informe'}</dd></div>
             </dl>
           </section>
           {(free || (mine && p.years === 1)) && (
             <section className="panel">
               <h2>{free ? 'Hacer una oferta' : 'Renovar contrato'}</h2>
-              <p className="muted">{free ? `Su agente pide unos ${money(ask)} por temporada.` : `Último año de contrato. Pide alrededor de ${money(ask)} por temporada.`}</p>
+              <p className="muted">{free ? `Su agente pide unos ${money(ask)} por temporada, más una prima de fichaje del 15 % que sale del presupuesto de fichajes (${money(state.club!.transferBudget)}).` : `Último año de contrato. Pide alrededor de ${money(ask)} por temporada.`}</p>
               <form className="offer" onSubmit={e => {
                 e.preventDefault();
                 act(`/api/saves/${saveId}/${free ? 'offer' : 'renew'}`, { playerId: p.id, salary: offerValue, years });
@@ -101,6 +103,35 @@ export function PlayerPage({ id }: { id: string }) {
                 </label>
                 <button className="btn primary">{free ? 'Enviar oferta' : 'Proponer renovación'}</button>
               </form>
+            </section>
+          )}
+          {!mine && !free && p.transfer && (
+            <section className="panel">
+              <h2>Oferta de traspaso</h2>
+              <p className="muted">
+                Cláusula de rescisión: <strong>{money(p.transfer.clause)}</strong>. {p.transfer.value != null ? <>Valor estimado: <strong>{money(p.transfer.value)}</strong>; su club pedirá más si es de los importantes.</> : 'Sin informe de ojeo no sabemos cuánto vale de verdad.'}
+                {' '}Tienes {money(state.club!.transferBudget)} para fichajes.
+              </p>
+              {p.transfer.onLoan ? <p className="muted">Está cedido: no se puede traspasar ahora.</p> : (
+                <form className="offer" onSubmit={e => {
+                  e.preventDefault();
+                  act(`/api/saves/${saveId}/transfer`, { playerId: p.id, fee: fee === '' ? (p.transfer?.value ?? p.transfer!.clause / 2) : fee, salary: offerValue, years });
+                }}>
+                  <label className="field">
+                    <span>Traspaso (€)</span>
+                    <input type="number" step={10000} min={0} value={fee} placeholder={String(p.transfer.value ?? Math.round(p.transfer.clause / 2))} onChange={e => setFee(e.target.value === '' ? '' : Number(e.target.value))} />
+                  </label>
+                  <label className="field">
+                    <span>Salario neto por temporada (€)</span>
+                    <input type="number" step={5000} min={0} value={offerValue} onChange={e => setSalary(e.target.value === '' ? '' : Number(e.target.value))} />
+                  </label>
+                  <label className="field">
+                    <span>Temporadas</span>
+                    <select value={years} onChange={e => setYears(Number(e.target.value))}>{[1, 2, 3, 4].map(y => <option key={y} value={y}>{y}</option>)}</select>
+                  </label>
+                  <button className="btn primary">Enviar oferta</button>
+                </form>
+              )}
             </section>
           )}
           {mine && (

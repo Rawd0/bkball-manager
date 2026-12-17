@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import type { Tactic } from '../engine/types.js';
 import { advance, chooseClub, finishLive, renewContract } from '../game/game.js';
 import { liveAction, liveStep, liveView } from '../game/live.js';
+import { setPrices } from '../game/economy.js';
+import { answerBid, makeTransferOffer } from '../game/market.js';
 import { assignScout, cancelAssignment, freeScout, hireScout, releaseScout } from '../game/scouting.js';
 import { makeOffer, releasePlayer } from '../game/market.js';
 import type { World } from '../game/model.js';
@@ -20,6 +22,7 @@ import {
   clubSummary, clubsForChoice, fixturesView, teamStatus, freeAgentsView, gameView, leadersView, playerDetail, playerRow, seriesView, stateView,
   competitionView, competitionsView,
   scoutingView,
+  financesView, offersView, transferListView,
 } from './views.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -299,16 +302,27 @@ export function buildServer(dataDir = DATA_DIR) {
 
   // ---------- Finanzas ----------
   app.get<{ Params: { id: string } }>('/api/saves/:id/finances', async (req, reply) =>
+    withWorld(req.params.id, reply, w => financesView(w, userClub(w))));
+
+  app.put<{ Params: { id: string }; Body: { ticketPrice?: number; seasonTicketPrice?: number } }>('/api/saves/:id/prices', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
-      const id = userClub(w);
-      const entries = (w.finances[id] ?? []).slice().reverse();
-      const byConcept = new Map<string, number>();
-      for (const e of w.finances[id] ?? []) {
-        const key = e.concept.replace(/ \(.*\)$/, '').replace(/ vs .*$/, '').replace(/ a .*$/, '');
-        byConcept.set(key, (byConcept.get(key) ?? 0) + e.amount);
-      }
-      return { club: clubSummary(w, w.clubs[id]), entries: entries.slice(0, 150), summary: [...byConcept].map(([concept, amount]) => ({ concept, amount: Math.round(amount) })) };
-    }));
+      const c = w.clubs[userClub(w)];
+      setPrices(w, c, req.body?.ticketPrice != null ? Number(req.body.ticketPrice) : undefined, req.body?.seasonTicketPrice != null ? Number(req.body.seasonTicketPrice) : undefined);
+      return financesView(w, c.id);
+    }, true));
+
+  // ---------- Traspasos ----------
+  app.get<{ Params: { id: string }; Querystring: { pos?: string } }>('/api/saves/:id/transfer-list', async (req, reply) =>
+    withWorld(req.params.id, reply, w => transferListView(w, req.query.pos ? Number(req.query.pos) : undefined)));
+
+  app.post<{ Params: { id: string }; Body: { playerId: string; fee: number; salary: number; years: number } }>('/api/saves/:id/transfer', async (req, reply) =>
+    withWorld(req.params.id, reply, w => makeTransferOffer(w, userClub(w), String(req.body.playerId), Number(req.body.fee), Number(req.body.salary), Number(req.body.years)), true));
+
+  app.get<{ Params: { id: string } }>('/api/saves/:id/offers', async (req, reply) =>
+    withWorld(req.params.id, reply, w => offersView(w)));
+
+  app.post<{ Params: { id: string }; Body: { offerId: string; accept: boolean } }>('/api/saves/:id/offers/answer', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); return answerBid(w, String(req.body.offerId), !!req.body.accept); }, true));
 
   // ---------- Interfaz web ----------
   const web = join(root, 'web', 'dist');

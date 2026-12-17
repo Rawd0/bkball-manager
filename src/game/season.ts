@@ -10,6 +10,8 @@ import { COMP_INFO, clubInfo, compGameMoney, competitionsAfterDay, copaThursday,
 import { addFinance, addNews, makeRng, nextId, roster } from './world.js';
 import { rebuildLive } from './live.js';
 import { developAll, monthsBetween } from './development.js';
+import { boardBudgets, fanMoodAfterGame, homeGate, monthlyEconomy, seasonTicketCampaign } from './economy.js';
+import { aiBids } from './market.js';
 import { knowledgeFromGame, scoutingDays } from './scouting.js';
 
 // ---------- Fechas ----------
@@ -113,10 +115,8 @@ function accumulateStats(w: World, lines: PlayerLine[]) {
 
 function gateIncome(w: World, f: Fixture) {
   const club = w.clubs[f.homeId];
-  const rng = makeRng(w);
-  const fill = Math.min(1, (club.fanBase / club.arenaCapacity) * (0.85 + club.prestige / 400) * rng.range(0.85, 1.1) * (f.phase === 'playoff' ? 1.3 : 1));
-  const attendance = Math.round(club.arenaCapacity * Math.max(0.35, fill));
-  addFinance(w, club.id, `Taquilla vs ${w.clubs[f.awayId].short} (${attendance.toLocaleString('es-ES')} espectadores)`, attendance * club.ticketPrice);
+  const { attendance, revenue } = homeGate(w, f);
+  addFinance(w, club.id, `Taquilla vs ${w.clubs[f.awayId].short} (${attendance.toLocaleString('es-ES')} espectadores)`, revenue);
 }
 
 /** Equipo de un club extranjero para el motor */
@@ -150,10 +150,17 @@ export function prepareDay(w: World, day: string, weeklyHook: (w: World) => void
   if (w.preparedDay === day) return;
   const days = Math.round((Date.parse(day) - Date.parse(w.date)) / 864e5);
   const months = monthsBetween(w.date, day);
+  const before = w.date;
   recover(w, days);
   w.date = day;
   developAll(w, months);
+  monthlyEconomy(w, months);
+  aiBids(w, months);
   scoutingDays(w, days);
+  // Campaña de abonos al empezar la temporada y revisión de presupuestos en enero
+  if (w.phase !== 'offseason' && day >= `${w.season}-09-01`) seasonTicketCampaign(w);
+  const jan = `${w.season + 1}-01-01`;
+  if (before < jan && day >= jan) for (const c of Object.values(w.clubs)) boardBudgets(w, c, 'january');
   weeklyHook(w);
   w.preparedDay = day;
 }
@@ -197,6 +204,9 @@ export function playFixture(w: World, f: Fixture): GameResult | null {
   }
   afterGame(w, game, f.homeId, f.awayId);
   knowledgeFromGame(w, game, f.homeId, f.awayId);
+  const margin = game.home.pts - game.away.pts;
+  fanMoodAfterGame(w, f.homeId, margin > 0, margin);
+  fanMoodAfterGame(w, f.awayId, margin < 0, -margin);
   if (comp === 'liga') gateIncome(w, f); else compGameMoney(w, f);
   if (isUser) {
     const userHome = f.homeId === w.userClubId;

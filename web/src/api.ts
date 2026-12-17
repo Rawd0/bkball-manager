@@ -47,7 +47,7 @@ export const PHASE: Record<string, string> = {
 export interface ClubSummary {
   id: string; name: string; short: string; city: string; color: string; prestige: number;
   salaryBudget: number; payroll: number; balance: number; arenaCapacity: number; ticketPrice: number; fanBase: number;
-  boardConfidence: number; objective: string; position: number; rosterSize: number; strength?: number; arenaName?: string | null;
+  boardConfidence: number; objective: string; position: number; rosterSize: number; transferBudget: number; strength?: number; arenaName?: string | null;
 }
 export interface TeamStatus {
   familiarity: number; starterChemistry: number; lockerRoom: number; condition: number; fatigue?: number;
@@ -101,7 +101,8 @@ export interface PlayerRow {
 }
 export interface PlayerDetail extends PlayerRow {
   positionLong: string; potential: string; marketSalary: number | null; askingSalary: number | null;
-  seasonChange: number | null; scouting: { kind: 'player' | 'club'; daysLeft: number } | null;
+  seasonChange: number | null; clause: number | null;
+  transfer: { clause: number; value: number | null; onLoan: boolean } | null; scouting: { kind: 'player' | 'club'; daysLeft: number } | null;
   country: string | null; dorsal: number | null; recentPir: number[];
   history: { season: number; teamShort: string; gp: number; pts: number; reb: number; ast: number; pir: number }[];
   shooting: { fg2: number | null; fg3: number | null; ft: number | null };

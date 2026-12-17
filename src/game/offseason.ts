@@ -4,10 +4,11 @@ import type { Position } from '../engine/types.js';
 import type { ClubRecord, Objective, World } from './model.js';
 import { ROSTER_MAX } from './model.js';
 import { newSeasonReset } from './dynamics.js';
-import { aiMarket, refillFreeAgents } from './market.js';
+import { aiMarket, aiTransfers, refillFreeAgents } from './market.js';
 import { buildSchedule, champion, standings } from './season.js';
 import { setupCompetitions } from './competitions.js';
 import { developAll } from './development.js';
+import { boardBudgets, summerCommercial } from './economy.js';
 import {
   addNews, autoStarters, createClub, createPlayerRecord, emptyStats, fmtMoney, makeRng, marketSalary, payroll, rankClubs, roster, roundMoney,
 } from './world.js';
@@ -50,6 +51,11 @@ export function endSeason(w: World): void {
   const champId = champion(w)!;
   w.champions.push({ season: w.season, clubId: champId, name: w.clubs[champId].name });
   const positions = finalPositions(w);
+  // Efecto de la temporada en patrocinio y afición
+  for (const c of Object.values(w.clubs)) {
+    const pos = positions.get(c.id) ?? 18;
+    c.resultBonus = (c.resultBonus ?? 0) + (pos < 1 ? 0.12 : pos < 2 ? 0.06 : pos <= 4 ? 0.03 : pos <= 8 ? 0.01 : pos >= 15 ? -0.05 : 0);
+  }
   const table = standings(w);
   w.lastTable = table.map(r => r.clubId);
   const relegated = table.slice(-2).map(r => r.clubId);
@@ -175,15 +181,13 @@ function youthIntake(w: World) {
   }
 }
 
+/** Verano: patrocinio y aportación según resultados, y presupuestos de la junta para la nueva temporada */
 function budgets(w: World) {
   for (const c of Object.values(w.clubs)) {
-    const pay = payroll(w, c.id);
-    const factor = 0.85 + c.prestige / 250; // prestigio alto → más presupuesto
-    let budget = Math.max(pay * 0.95, (c.sponsorIncome + c.tvIncome + c.fanBase * c.ticketPrice * 17 * 0.8) * factor * 0.75);
-    if (c.balance < 0) budget *= 0.9;
-    c.salaryBudget = roundMoney(budget);
-    c.sponsorIncome = roundMoney(c.sponsorIncome * (0.9 + c.prestige / 500));
-    c.fanBase = Math.round(c.fanBase * (0.95 + c.prestige / 1000));
+    summerCommercial(w, c, c.resultBonus ?? 0);
+    c.resultBonus = 0;
+    c.fanMood = 0.5 + ((c.fanMood ?? 0.5) - 0.5) * 0.5;
+    boardBudgets(w, c, 'summer');
   }
 }
 
@@ -214,6 +218,7 @@ export function startNewSeason(w: World): NewSeasonOutcome {
   youthIntake(w);
   refillFreeAgents(w, (pos, level) => createPlayerRecord(w, makeRng(w), pos, level, null));
   budgets(w);
+  aiTransfers(w);
   aiMarket(w, 'full');
   setObjectives(w);
   for (const c of Object.values(w.clubs)) {
@@ -235,7 +240,7 @@ export function startNewSeason(w: World): NewSeasonOutcome {
     w.phase = 'preseason';
     const c = w.clubs[user];
     addNews(w, 'board', `Temporada ${w.season}-${(w.season + 1) % 100}: objetivos de la junta`,
-      `Objetivo: ${objectiveText(c.objective)}. Presupuesto salarial: ${fmtMoney(c.salaryBudget)}. Masa salarial actual: ${fmtMoney(payroll(w, user))}.`);
+      `Objetivo: ${objectiveText(c.objective)}. Masa salarial permitida: ${fmtMoney(c.salaryBudget)} (ahora ${fmtMoney(payroll(w, user))}). Presupuesto de fichajes: ${fmtMoney(c.transferBudget)}.`);
   }
   if (down.length) {
     addNews(w, 'season', 'Ascensos y descensos', `Descienden: ${down.map(id => id.toUpperCase()).join(', ')}. Suben dos clubes de segunda división.`);

@@ -408,3 +408,14 @@ label.check small { color: var(--ink-2); }
 .sc-clubs { list-style: none; padding: 0; margin: 8px 0 0; }
 .sc-clubs li { display: grid; grid-template-columns: 14px 1fr 80px 40px; gap: 8px; align-items: center; padding: 4px 0; font-size: 14px; }
 .sc-reports li { padding: 5px 0; border-bottom: 1px solid var(--line); }
+
+/* ---------- 0.6: finanzas y mercado ---------- */
+.fin-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 14px; margin-bottom: 14px; }
+.big-num { font-family: var(--cond); font-size: 34px; font-weight: 700; margin: 4px 0; }
+.bars.fin li > div { position: relative; }
+.bars.fin li > div s { position: absolute; left: 0; top: 0; bottom: 0; border: 1px dashed var(--ink-2); border-radius: 3px; background: transparent; }
+.bars.fin b small { font-weight: 400; color: var(--ink-2); }
+.offers { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.offers li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 20px; }
+.row-gap { display: flex; gap: 8px; }
+.bars.fin li { grid-template-columns: minmax(140px, 220px) 1fr minmax(120px, auto); }

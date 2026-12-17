@@ -46,7 +46,12 @@ Escalas que conviene conocer:
 | `POST /offer` | `{ playerId, salary, years }` → `{ ok, message }` |
 | `POST /renew` | `{ playerId, salary, years }` → `{ ok, message }` (solo en el último año de contrato) |
 | `POST /release` | `{ playerId }` → `{ ok, message }` |
-| `GET /finances` | `{ club, entries: { date, concept, amount }[], summary: { concept, amount }[] }` |
+| `GET /finances` | `{ club, board { salaryBudget, payroll, transferBudget, balance, confidence }, season [{ key, label, real, forecast }], totals, fans { fanBase, seasonTickets, capacity, mood, avgAttendance }, prices { ticket, seasonTicket, reference, seasonTicketLocked, estimatedSeasonTickets }, ownerSupport, entries }` |
+| `PUT /prices` | `{ ticketPrice?, seasonTicketPrice? }` (el abono solo antes de la campaña de abonos) → como `GET /finances` |
+| `GET /transfer-list?pos=1..5` | Jugadores con contrato en otros clubes: `PlayerRow + transfer { clause, value (null sin informe), onLoan }` |
+| `POST /transfer` | `{ playerId, fee, salary, years }` → `{ ok, message }` (traspaso o cláusula + sueldo) |
+| `GET /offers` | Ofertas recibidas por jugadores propios: `{ id, fee, expires, player, club }[]` |
+| `POST /offers/answer` | `{ offerId, accept }` → `{ ok, message }` |
 
 ## Partido en directo
 

@@ -8,6 +8,8 @@ import { compOf, standings } from '../game/season.js';
 import { fatigueLabel, formLabel, lockerRoom, starterChemistry } from '../game/dynamics.js';
 import { COMP_INFO, clubComps, clubInfo, groupTable } from '../game/competitions.js';
 import { freeAgents, licenseOf, marketSalary, payroll, roster } from '../game/world.js';
+import { CAT_LABEL, estimateSeasonTickets, ledgerTotals, projection, refPrice, type FinCat } from '../game/economy.js';
+import { releaseClause, transferValue } from '../game/market.js';
 import { MAX_SCOUTS, VISIBLE, knowledgeOf, overallShown, potentialKnown, shownValue, type Shown } from '../game/scouting.js';
 
 const COMP_NAME = (f: Fixture) => (compOf(f) === 'liga' ? 'Liga Endesa' : COMP_INFO[compOf(f) as Exclude<ReturnType<typeof compOf>, 'liga'>].name);
@@ -97,6 +99,8 @@ export function playerDetail(w: World, p: PlayerRecord) {
     marketSalary: devKnown ? marketSalary(p) : null,
     seasonChange: devKnown && p.ovrSeasonStart != null ? Math.round((overall(p) - p.ovrSeasonStart) / 5 * 10) / 10 : null,
     scouting: assignment ? { kind: assignment.kind, daysLeft: Math.max(0, assignment.days - assignment.done) } : null,
+    transfer: transferInfo(w, p),
+    clause: p.contract?.clause ?? null,
     askingSalary: w.userClubId ? askingSalary(w, p, w.userClubId) : null,
     history: p.history,
     country: p.country ?? null,
@@ -112,7 +116,7 @@ export function clubSummary(w: World, c: ClubRecord) {
   const table = standings(w);
   return {
     id: c.id, name: c.name, short: c.short, city: c.city, color: c.color, prestige: c.prestige,
-    salaryBudget: c.salaryBudget, payroll: payroll(w, c.id), balance: Math.round(c.balance),
+    salaryBudget: c.salaryBudget, payroll: payroll(w, c.id), balance: Math.round(c.balance), transferBudget: c.transferBudget,
     arenaCapacity: c.arenaCapacity, ticketPrice: c.ticketPrice, fanBase: c.fanBase,
     boardConfidence: c.boardConfidence, objective: objectiveText(c.objective),
     position: table.findIndex(r => r.clubId === c.id) + 1,
@@ -289,4 +293,55 @@ export function scoutingView(w: World) {
       return { id: c.id, name: c.name, short: c.short, color: c.color, knowledge: avg };
     }).sort((a, b) => a.name.localeCompare(b.name)),
   };
+}
+
+// ---------- Finanzas ----------
+export function financesView(w: World, id: string) {
+  const c = w.clubs[id];
+  const real = ledgerTotals(w, c);
+  const proj = projection(w, c);
+  const cats = Object.keys(CAT_LABEL) as FinCat[];
+  const entries = (w.finances[id] ?? []).slice().reverse();
+  return {
+    club: clubSummary(w, c),
+    board: {
+      salaryBudget: c.salaryBudget, payroll: payroll(w, id), transferBudget: c.transferBudget,
+      balance: Math.round(c.balance), confidence: c.boardConfidence,
+    },
+    season: cats.map(k => ({ key: k, label: CAT_LABEL[k], real: Math.round(real.items[k] ?? 0), forecast: proj.items[k] != null ? Math.round(proj.items[k]!) : null }))
+      .filter(r => r.real !== 0 || (r.forecast ?? 0) !== 0),
+    totals: { income: Math.round(real.income), expense: Math.round(real.expense), forecastIncome: Math.round(proj.income) },
+    fans: {
+      fanBase: c.fanBase, seasonTickets: c.seasonTickets ?? 0, capacity: c.arenaCapacity, arenaName: c.arenaName ?? null,
+      mood: Math.round((c.fanMood ?? 0.5) * 100),
+      avgAttendance: c.gate?.season === w.season && c.gate.games ? Math.round(c.gate.total / c.gate.games) : null,
+    },
+    prices: {
+      ticket: c.ticketPrice, seasonTicket: c.seasonTicketPrice ?? 0, reference: refPrice(c),
+      seasonTicketLocked: c.stSeason === w.season, estimatedSeasonTickets: estimateSeasonTickets(c),
+    },
+    ownerSupport: c.ownerSupport ?? 0,
+    entries: entries.slice(0, 150),
+  };
+}
+
+// ---------- Traspasos ----------
+export function transferInfo(w: World, p: PlayerRecord) {
+  if (!p.teamId || p.teamId === w.userClubId) return null;
+  const k = knowledgeOf(w, p);
+  return { clause: releaseClause(p), value: k >= 60 ? transferValue(p) : null, onLoan: !!p.loan };
+}
+
+export function transferListView(w: World, pos?: number) {
+  return Object.values(w.players)
+    .filter(p => p.teamId && p.teamId !== w.userClubId && !p.youth && (!pos || p.position === pos))
+    .map(p => ({ ...playerRow(w, p), transfer: transferInfo(w, p) }))
+    .sort((a, b) => b.ratingRaw - a.ratingRaw)
+    .slice(0, 150);
+}
+
+export function offersView(w: World) {
+  return (w.offers ?? []).filter(o => w.players[o.playerId]?.teamId === w.userClubId).map(o => ({
+    ...o, player: playerRow(w, w.players[o.playerId]), club: w.clubs[o.clubId] ? { id: o.clubId, name: w.clubs[o.clubId].name, short: w.clubs[o.clubId].short, color: w.clubs[o.clubId].color } : null,
+  }));
 }

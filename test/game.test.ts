@@ -38,9 +38,14 @@ describe('temporada', () => {
     chooseClub(w, 'gse');
     const club = w.clubs.gse;
     club.salaryBudget += 5_000_000;
+    club.transferBudget = 0;
     const fa = freeAgents(w)[0];
     expect(makeOffer(w, 'gse', fa.id, 10_000, 2).ok).toBe(false);
+    // La prima de fichaje (15 %) tiene que caber en el presupuesto de fichajes
+    expect(makeOffer(w, 'gse', fa.id, 5_000_000, 2).message).toMatch(/prima de fichaje/);
+    club.transferBudget = 1_000_000;
     expect(makeOffer(w, 'gse', fa.id, 5_000_000, 2).ok).toBe(true);
+    expect(club.transferBudget).toBe(250_000);
     expect(w.players[fa.id].teamId).toBe('gse');
     const before = club.balance;
     const r = releasePlayer(w, 'gse', fa.id);

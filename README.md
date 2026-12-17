@@ -24,7 +24,11 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
   entrenador, química entre jugadores (minutos juntos), ambiente del vestuario y dominio del sistema de juego.
 - **Prensa**: noticias sobre el equipo, los jugadores y la liga, en su propia sección.
 - Táctica: quinteto, ritmo, selección de tiro, rebote ofensivo, presión defensiva y 6 sistemas de ataque.
-- Mercado de agentes libres, renovaciones y bajas; finanzas por jornada; junta directiva con objetivos y destitución.
+- **Economía y directiva**: la junta fija la masa salarial y el presupuesto de fichajes con la previsión de ingresos
+  (abonos, taquilla según precios y ánimo de la afición, patrocinio, televisión, merchandising, premios y aportación de la
+  entidad) y los revisa en verano y en enero. Buenos resultados → más afición, abonados y patrocinio → más presupuesto.
+- **Mercado**: agentes libres con prima de fichaje, traspasos entre clubes con cláusulas de rescisión, ofertas de otros
+  clubes por tus jugadores, renovaciones y bajas. La junta deja para fichajes la mitad de cada venta.
 - **Evolución mensual**: los jugadores crecen hacia su potencial mientras son jóvenes (más si juegan), se estabilizan
   hacia los 26-29 años y luego declinan, primero en lo físico; lo mental madura más tarde.
 - **Ojeo**: de los jugadores ajenos solo ves lo que sabes (horquillas de valores o atributos desconocidos). Se aprende
