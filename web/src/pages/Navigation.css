@@ -1,0 +1,44 @@
+/* Menú de la partida y selección inicial */
+#sections { background: var(--board); color: white; border: 0; gap: 8px; }
+#sections .crest { background: var(--board-2); border-bottom: 0; }
+#sections .crest span:not(.crest-badge), #sections .side-foot, #sections .ver { color: #c6d2de; }
+#sections section h2 {
+  margin: 0; padding: 6px 20px 2px; font: 600 14px var(--text); color: #adc1d4;
+}
+#sections a { margin: 0 8px; padding: 7px 10px; border-radius: 5px; }
+#sections a:hover { background: #324358; }
+#sections a.on { color: var(--ink); background: white; }
+#sections .live-link { color: var(--amber); }
+#sections .live-link em { animation: none; color: currentColor; }
+#sections .side-foot { border-color: #44566b; padding-block: 12px; }
+#sections .side-foot button { color: white; }
+#sections a:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+.intro .intro-head { background: linear-gradient(120deg, var(--board) 55%, #30455f); }
+.intro .panel { border: 0; box-shadow: 0 2px 6px #17202b12; }
+.intro .club-grid { grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); }
+.intro .club-card { border-top: 5px solid var(--club); }
+.intro .club-card dl { border-top: 1px solid var(--line); padding-top: 10px; }
+.save-list td small { display: block; color: var(--ink-2); }
+.save-list button { min-height: 36px; }
+@media (max-width: 760px) {
+  #sections { inset: 0; padding-top: 0; z-index: 19; overscroll-behavior: contain; }
+  .shell:has(#sections.open) .board { position: sticky; z-index: 20; }
+  #sections.open { top: 72px; }
+  #sections a { min-height: 44px; align-items: center; }
+  .intro:not(.wide) { padding: 16px 12px; }
+  .intro .field, .intro .field :is(input, select) { width: 100%; min-width: 0; }
+  .intro .save-list, .save-list tbody { display: block; }
+  .save-list thead { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
+  .save-list tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-top: 1px solid var(--line); padding-block: 8px; }
+  .intro .save-list td { border: 0; white-space: normal; padding: 2px; overflow-wrap: anywhere; grid-column: 1; }
+  .intro .save-list td:last-child { grid-column: 2; grid-row: 1 / 4; }
+  .save-list button { min-height: 44px; }
+}
+@media (max-width: 760px) {
+  .shell #sections.open { top: 72px; }
+  .shell .board-date { padding-inline: 8px; }
+  .shell .board-date .board-v { font-size: 19px; }
+  .shell .continue { padding-inline: 12px; font-size: 20px; }
+  .shell .inbox-head .tabs { flex-wrap: wrap; }
+  .shell .inbox-head .tabs button { flex: auto; }
+}
