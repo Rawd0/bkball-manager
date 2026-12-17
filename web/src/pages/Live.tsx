@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, clubVars, type Tactic } from '../api';
 import { go, useGame } from '../App';
-import type { Game } from './GamePage';
-import { Court } from './Replay';
+import { LiveCourt, eventDuration } from './LiveCourt';
 import { Crest, Loading } from './shared';
 import { BoxTable, TeamCompare, type BoxSide } from './BoxScore';
 import './Live.css';
 
 interface LivePlayer {
   id: string; name: string; pos: string; position: number; onCourt: boolean; energy: number; fouls: number; starter: boolean;
+  /** Puesto que ocupa en pista (1–5) y comodidad en él (0–100) */
+  slot: number | null; fit: number | null;
   min: number; pts: number; reb: number; ast: number; pir: number; rating: number;
   line: {
     fg2m: number; fg2a: number; fg3m: number; fg3a: number; ftm: number; fta: number; oreb: number; dreb: number;
@@ -24,10 +25,11 @@ interface LiveView {
   fixtureId: string; comp: string; compName: string; label: string | null; neutral: boolean; date: string;
   userSide: 0 | 1; period: number; clock: number; done: boolean; between: boolean;
   home: LiveSide; away: LiveSide; tactic: Tactic; autoSubs: boolean;
-  run: { side: 0 | 1; pts: number } | null; advice: string[]; events: LiveEvent[];
+  run: { side: 0 | 1; pts: number } | null; advice: string[]; events: LiveEvent[]; allEvents: number;
 }
 
 const SPEEDS = [
+  { key: 'immersive', label: 'Inmersivo', every: 0, n: 1 },
   { key: 'slow', label: 'Lento', every: 1700, n: 1 },
   { key: 'normal', label: 'Normal', every: 900, n: 1 },
   { key: 'fast', label: 'Rápido', every: 600, n: 3 },
@@ -63,6 +65,9 @@ function LiveStats({ v }: { v: LiveView }) {
   );
 }
 
+const SLOT_SHORT = ['', 'B', 'E', 'A', 'AP', 'P'];
+const SLOT_NAME = ['', 'base', 'escolta', 'alero', 'ala-pívot', 'pívot'];
+
 const clockText = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const periodName = (p: number) => (p <= 4 ? `${p}.º cuarto` : `Prórroga ${p - 4}`);
 
@@ -92,7 +97,12 @@ export function Live() {
   const [v, setV] = useState<LiveView | null>(null);
   const [error, setError] = useState('');
   const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState<(typeof SPEEDS)[number]['key']>('normal');
+  // Modo inmersivo: cuántas acciones se han mostrado ya (las nuevas se revelan una a una)
+  const [shown, setShown] = useState<number | null>(null);
+  const [speed, setSpeedState] = useState<(typeof SPEEDS)[number]['key']>(() => {
+    try { return (localStorage.getItem('bkball.speed') as (typeof SPEEDS)[number]['key']) || 'immersive'; } catch { return 'immersive'; }
+  });
+  const setSpeed = (k: (typeof SPEEDS)[number]['key']) => { setSpeedState(k); try { localStorage.setItem('bkball.speed', k); } catch { /* sin almacenamiento */ } };
   const [pauseOnAdvice, setPauseOnAdvice] = useState(true);
   const [outSel, setOutSel] = useState<string | null>(null);
   const [tactic, setTactic] = useState<Tactic | null>(null);
@@ -102,24 +112,27 @@ export function Live() {
   const dock = useRef<HTMLDivElement>(null);
   const seen = useRef<Set<string>>(new Set());
   const playingRef = useRef(false);
+  const shownRef = useRef<number | null>(null);
+  const totalRef = useRef(0);
   playingRef.current = playing;
 
   const load = useCallback(async () => {
-    try { const d = await api.get<LiveView>(`/api/saves/${saveId}/live`); setV(d); d.advice.forEach(a => seen.current.add(a)); }
+    try { const d = await api.get<LiveView>(`/api/saves/${saveId}/live`); setV(d); totalRef.current = d.allEvents; d.advice.forEach(a => seen.current.add(a)); }
     catch (e) { setError((e as Error).message); }
   }, [saveId]);
   useEffect(() => { load(); }, [load]);
 
-  const apply = (d: LiveView) => {
+  const apply = (d: LiveView, deferStop = false) => {
     setV(d);
+    totalRef.current = d.allEvents;
     const fresh = d.advice.filter(a => !seen.current.has(a));
     d.advice.forEach(a => seen.current.add(a));
-    if (d.done || d.between || (pauseOnAdvice && fresh.length)) setPlaying(false);
+    if ((!deferStop && (d.done || d.between)) || (pauseOnAdvice && fresh.length)) setPlaying(false);
   };
 
-  const step = useCallback(async (mode: number | 'period' | 'end') => {
+  const step = useCallback(async (mode: number | 'period' | 'end', deferStop = false) => {
     const d = await api.post<LiveView>(`/api/saves/${saveId}/live/step`, { mode });
-    apply(d);
+    apply(d, deferStop);
     return d;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saveId, pauseOnAdvice]);
@@ -129,12 +142,24 @@ export function Live() {
     if (!playing) return;
     let stop = false;
     const sp = SPEEDS.find(s => s.key === speed)!;
+    // Al reanudar, lo ya ocurrido se da por visto: solo se animan las acciones nuevas
+    shownRef.current = totalRef.current;
     (async () => {
       while (!stop && playingRef.current) {
         const t0 = Date.now();
         try {
-          const d = await step(sp.n);
-          if (d.done || d.between) break;
+          const prevAll = shownRef.current ?? 0;
+          const d = await step(sp.n, sp.key === 'immersive');
+          if (sp.key === 'immersive') {
+            // Se revelan las acciones nuevas una a una, cada una con su animación
+            const fresh = d.events.slice(0, Math.max(0, d.allEvents - prevAll)).reverse();
+            for (let i = 0; i < fresh.length && !stop; i++) {
+              setShown(prevAll + i + 1);
+              shownRef.current = prevAll + i + 1;
+              await new Promise(r => setTimeout(r, eventDuration(fresh[i])));
+            }
+          } else { setShown(null); shownRef.current = d.allEvents; }
+          if (d.done || d.between) { setPlaying(false); break; }
         } catch (e) { notify((e as Error).message); setPlaying(false); break; }
         await new Promise(r => setTimeout(r, Math.max(0, sp.every - (Date.now() - t0))));
       }
@@ -174,11 +199,14 @@ export function Live() {
 
   const me = v.userSide === 0 ? v.home : v.away;
   const rival = v.userSide === 0 ? v.away : v.home;
-  const onCourt = me.players.filter(p => p.onCourt).sort((a, b) => a.position - b.position);
+  const onCourt = me.players.filter(p => p.onCourt).sort((a, b) => (a.slot ?? a.position) - (b.slot ?? b.position));
   const bench = me.players.filter(p => !p.onCourt).sort((a, b) => b.energy - a.energy || b.rating - a.rating);
+  // En el modo inmersivo se ocultan las acciones que aún no se han animado (también en el marcador)
+  const hidden = playing && shown != null && speed === 'immersive' ? Math.max(0, v.allEvents - shown) : 0;
+  const visible = v.events.slice(hidden);
   const selected = onCourt.find(p => p.id === outSel);
-  const chrono = v.events.slice().reverse();
-  const courtGame = { home: { club: v.home }, away: { club: v.away }, events: chrono } as unknown as Game;
+  const chrono = visible.slice().reverse();
+  const score: [number, number] = hidden && visible[0] ? visible[0].score : [v.home.pts, v.away.pts];
   const status = v.done ? 'Final' : v.between ? (v.period === 3 ? 'Descanso' : v.period > 4 ? 'Final del tiempo reglamentario' : `Final del ${v.period - 1}.º cuarto`) : periodName(v.period);
   const curTactic = tactic ?? v.tactic;
   const won = v.done && me.pts > rival.pts;
@@ -192,23 +220,23 @@ export function Live() {
           <div key={s.id} className={'lv-team ' + (i ? 'lv-away' : 'lv-home')}>
             <Crest club={s} />
             <div>
-              <strong title={s.name}>{s.name}</strong>
+              <strong>{s.name}</strong>
               <span>{s.teamFouls} faltas{s.teamFouls >= 5 ? ' (bonus)' : ''}, {s.timeoutsLeft} tiempos muertos</span>
             </div>
           </div>
         ))}
         <div className="lv-clock">
-          <b className="lv-pts">{v.home.pts}</b>
+          <b className="lv-pts">{score[0]}</b>
           <div>
             <span>{status}</span>
-            <b>{v.done || v.between ? '0:00' : clockText(v.clock)}</b>
+            <b>{hidden && visible[0] ? clockText(visible[0].clock) : v.done || v.between ? '0:00' : clockText(v.clock)}</b>
           </div>
-          <b className="lv-pts">{v.away.pts}</b>
+          <b className="lv-pts">{score[1]}</b>
         </div>
         {v.run && v.run.pts >= 6 && <em className="lv-run">Parcial de {v.run.pts}-0 para {v.run.side === 0 ? v.home.short : v.away.short}</em>}
       </section>
 
-      {v.done ? (
+      {v.done && !hidden ? (
         <section className={'lv-final ' + (won ? 'win' : 'loss')}>
           <h2>{won ? 'Victoria' : 'Derrota'} {me.pts}-{rival.pts}</h2>
           <p>Al seguir se juegan el resto de partidos del día y se guarda la ficha completa del partido.</p>
@@ -216,7 +244,7 @@ export function Live() {
         </section>
       ) : (
         <section className="lv-controls">
-          <button className={'lv-play' + (playing ? ' on' : '')} onClick={() => setPlaying(p => !p)}>
+          <button className={'lv-play' + (playing ? ' on' : '')} onClick={() => { setOutSel(null); setPlaying(p => !p); }}>
             {playing ? 'Pausa' : v.between ? 'Siguiente periodo' : chrono.length === 0 ? 'Empezar el partido' : 'Reanudar'}
           </button>
           <button className="btn lv-timeout" disabled={me.timeoutsLeft === 0} onClick={() => { setPlaying(false); act({ type: 'timeout' }, 'Tiempo muerto: el equipo recupera aire y sale más concentrado.'); }}>
@@ -230,6 +258,7 @@ export function Live() {
         {views.map(name => (
           <button key={name} aria-pressed={view === name} onClick={() => {
             setView(name);
+            if (name !== 'Cambios') setOutSel(null);
             if (name === 'Cambios' || name === 'Táctica') setPlaying(false);
             if (name === 'Táctica') setShowTactic(true);
             dock.current?.parentElement?.scrollIntoView({ block: 'start' });
@@ -237,7 +266,7 @@ export function Live() {
         ))}
       </nav>
       </div>
-      {!v.done && (
+      {(!v.done || hidden > 0) && (
         <div className="lv-options">
           <div className="tabs" role="radiogroup" aria-label="Velocidad">
             {SPEEDS.map(s => <button key={s.key} role="radio" aria-checked={speed === s.key} className={speed === s.key ? 'on' : ''} onClick={() => setSpeed(s.key)}>{s.label}</button>)}
@@ -246,7 +275,7 @@ export function Live() {
           <button className="btn link-btn" onClick={() => { if (confirm('¿Simular lo que queda de partido? Tus cambios automáticos y la táctica actual se mantienen.')) { setPlaying(false); step('end'); } }}>Simular el resto</button>
         </div>
       )}
-          {v.advice.length > 0 && !(selected && view === 'Cambios') && (
+          {v.advice.length > 0 && !selected && (
             <section className="lv-advice" role="status">
               <h2>Tu asistente</h2>
               <ul>{v.advice.map(a => <li key={a}>{a}</li>)}</ul>
@@ -255,10 +284,9 @@ export function Live() {
       <div className="lv-grid">
         <div className="lv-main">
           {chrono.length > 0 ? (
-            <section className="panel lv-court">
+            <section className={'panel lv-court' + (speed === 'immersive' ? ' immersive' : '')}>
               <div className="lv-key"><span>● {v.home.short}</span><small>Posiciones aproximadas</small><span>■ {v.away.short}</span></div>
-              <Court game={courtGame} index={chrono.length - 1} />
-              <p className="lv-last">{chrono[chrono.length - 1].text}</p>
+              <LiveCourt event={chrono[chrono.length - 1]} prev={chrono[chrono.length - 2]} home={v.home} away={v.away} immersive={speed === 'immersive' && playing} />
             </section>
           ) : (
             <section className="panel lv-court empty"><p className="muted">El balón está en el aire. Pulsa Empezar el partido o cambia el quinteto antes del salto inicial.</p></section>
@@ -267,8 +295,8 @@ export function Live() {
           <section className="panel lv-feed">
             <h2>Jugada a jugada</h2>
             <ol>
-              {v.events.map((e, i) => (
-                <li key={v.events.length - i} className={e.teamId === me.id ? 'mine' : ''} style={clubVars(e.teamId === v.home.id ? v.home.color : v.away.color)}>
+              {visible.map((e, i) => (
+                <li key={v.allEvents - hidden - i} className={e.teamId === me.id ? 'mine' : ''} style={clubVars(e.teamId === v.home.id ? v.home.color : v.away.color)}>
                   <span className="t">{e.period <= 4 ? `${e.period}C` : `PR${e.period - 4}`} {clockText(e.clock)}</span>
                   <span className="s">{e.score[0]}-{e.score[1]}</span>
                   <span>{e.text}</span>
@@ -286,8 +314,8 @@ export function Live() {
               {onCourt.map(p => (
                 <li key={p.id}>
                   <button className={'lv-p' + (outSel === p.id ? ' sel' : '')} aria-pressed={outSel === p.id} onClick={() => { setPlaying(false); setOutSel(outSel === p.id ? null : p.id); }} disabled={v.done}>
-                    <span className="pos">{p.pos}</span>
-                    <span className="nm">{p.name}<small>{p.pts} pts, {p.reb} reb, {p.ast} ast, {p.min} min</small></span>
+                    <span className="pos" title={p.slot && p.slot !== p.position ? `Juega de ${SLOT_NAME[p.slot]} (su puesto: ${p.pos})` : undefined}>{p.slot ? SLOT_SHORT[p.slot] : p.pos}</span>
+                    <span className="nm">{p.name}<small>{p.slot && p.slot !== p.position ? <b className={'lv-oop' + ((p.fit ?? 100) < 70 ? ' bad' : '')}>Fuera de puesto. </b> : null}{p.pts} pts, {p.reb} reb, {p.ast} ast, {p.min} min</small></span>
                     <Fouls n={p.fouls} />
                     <Energy v={p.energy} />
                   </button>
@@ -335,6 +363,23 @@ export function Live() {
                     <span className="slider-ends"><small>{s.low}</small><small>{s.high}</small></span>
                   </label>
                 ))}
+                <label className="field lv-select">
+                  <span>Defensa</span>
+                  <select value={curTactic.defense ?? 'individual'} onChange={e => setTactic({ ...curTactic, defense: e.target.value as Tactic['defense'] })}>
+                    <option value="individual">Individual</option><option value="zona23">Zona 2-3</option><option value="zona32">Zona 3-2</option><option value="zona131">Zona 1-3-1</option>
+                  </select>
+                </label>
+                <label className="field lv-select">
+                  <span>Contra el bloqueo directo</span>
+                  <select value={curTactic.pnrCoverage ?? 'drop'} onChange={e => setTactic({ ...curTactic, pnrCoverage: e.target.value as Tactic['pnrCoverage'] })}>
+                    <option value="drop">Hundirse</option><option value="hedge">Flash</option><option value="switch">Cambiar</option><option value="blitz">Trampa</option>
+                  </select>
+                </label>
+                <label className="slider">
+                  <span className="slider-label">Presión a toda pista</span>
+                  <input type="range" min={0} max={1} step={0.05} value={curTactic.fullCourt ?? 0} onChange={e => setTactic({ ...curTactic, fullCourt: Number(e.target.value) })} />
+                  <span className="slider-ends"><small>Nunca</small><small>Siempre</small></span>
+                </label>
                 <button className="btn primary" disabled={!tactic || v.done} onClick={() => { act({ type: 'tactic', tactic }, 'Táctica cambiada para el resto del partido.'); setTactic(null); }}>Aplicar en el partido</button>
                 <p className="muted small">Solo para este partido: la táctica del club no cambia.</p>
               </>

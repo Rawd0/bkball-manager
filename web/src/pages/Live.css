@@ -147,3 +147,32 @@
   .lv-clock div b, .lv-pts { font-size: 24px; }
   .lv-dock:has(.lv-final) { position: static; }
 }
+
+/* Modo inmersivo y narración */
+.lc { position: relative; }
+.lc-text { margin: 0; padding: 10px 14px; font-weight: 600; font-size: 15px; min-height: 2.6em; animation: lc-in .35s ease; }
+.lc-text.stage-0, .lc-text.stage-1 { color: var(--ink-2); font-style: italic; }
+@keyframes lc-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .lc-text { animation: none; } }
+.lv-select { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.lv-select span { font-size: 13px; color: var(--ink-2); }
+.lv-oop { color: #8a6a12; font-weight: 600; }
+.lv-oop.bad { color: #b3261e; }
+.live .lc-text { border-left: 5px solid var(--club); }
+.live .lv-oop { color: #744f09; }
+.live .lv-views button { min-height: 44px; }
+.live .lv-options .tabs button { padding-inline: 8px; }
+.live .lv-controls .lv-timeout:disabled { color: #c4cfde; opacity: 1; }
+.live .lv-stats .tabs { flex-wrap: wrap; }
+.live .lv-stats .tabs button { min-height: 40px; }
+.live .lv-select select { max-width: 100%; }
+.live .lv-team strong { white-space: normal; overflow-wrap: anywhere; }
+.live .lv-p:focus-visible { outline: 3px solid #185ab6; }
+@media (max-width: 600px) {
+  .live .lv-options .tabs button { padding-inline: 3px; font-size: 14px; }
+  .live .lv-grid .panel:not(.lv-court) { padding: 12px; }
+}
+/* El aviso no intercepta los controles. Reserva espacio para poder leer el final de la táctica. */
+.shell:has(.live) + .toast { pointer-events: none; width: max-content; }
+.shell:has(.live) + .toast :is(a,button) { pointer-events: auto; min-height: 44px; }
+.shell:has(.live) .main { padding-bottom: 160px; }
