@@ -1,3 +1,4 @@
+import './Competition.css';
 import { Replay } from './Replay';
 import { clubVars, longDate } from '../api';
 import { useGame } from '../App';
@@ -36,13 +37,13 @@ export function GamePage({ id }: { id: string }) {
         <div className="sb-team" style={clubVars(g.home.club.color)}><span className="crest-badge">{g.home.club.short}</span><ClubLink club={g.home.club} /></div>
         <div className="sb-score"><b>{g.home.pts}</b><i>–</i><b>{g.away.pts}</b></div>
         <div className="sb-team right" style={clubVars(g.away.club.color)}><ClubLink club={g.away.club} /><span className="crest-badge">{g.away.club.short}</span></div>
-        <table className="sb-q">
+        <div className="periods"><table className="sb-q">
           <thead><tr><th />{periods.map(p => <th key={p}>{p}</th>)}</tr></thead>
           <tbody>
-            <tr><td>{g.home.club.short}</td>{g.home.quarters.map((q, i) => <td key={i}>{q}</td>)}</tr>
-            <tr><td>{g.away.club.short}</td>{g.away.quarters.map((q, i) => <td key={i}>{q}</td>)}</tr>
+            <tr><td>{g.home.club.short}</td>{g.home.quarters.map((q, i) => <td key={i} className={q > g.away.quarters[i] ? 'period-won' : ''}>{q}</td>)}</tr>
+            <tr><td>{g.away.club.short}</td>{g.away.quarters.map((q, i) => <td key={i} className={q > g.home.quarters[i] ? 'period-won' : ''}>{q}</td>)}</tr>
           </tbody>
-        </table>
+        </table></div>
         <p className="sb-date">{g.label ?? g.compName}. {longDate(g.date)}{g.neutral ? ', pista neutral' : ''}. {g.home.possessions} posesiones por equipo.</p>
       </div>
       {g.events.length > 0 && <Replay key={saveId + ':' + id} game={g} />}

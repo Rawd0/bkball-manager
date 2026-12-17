@@ -1,3 +1,4 @@
+import './Competition.css';
 import { useState } from 'react';
 import { fixtureLabel, shortDate, type FixtureView } from '../api';
 import { useGame } from '../App';
@@ -17,6 +18,7 @@ export function Calendar() {
     const key = f.phase === 'playoff' ? `Playoffs, ${shortDate(f.date)}` : `Jornada ${f.round}`;
     rounds.set(key, [...(rounds.get(key) ?? []), f]);
   }
+  const next = data.find(f => f.id === state.nextFixture?.id);
   const row = (f: FixtureView) => {
     const mine = f.home.id === club.id || f.away.id === club.id;
     const r = f.result;
@@ -27,7 +29,7 @@ export function Calendar() {
       outcome = us > them ? 'win' : 'loss';
     }
     return (
-      <tr key={f.id} className={mine && all ? 'starter' : ''}>
+      <tr key={f.id} className={next === f ? 'fx-next' : mine && all ? 'starter' : ''}>
         {!all && <td className="l"><span className={'chip c-' + f.comp} title={fixtureLabel(f)}>{CHIP[f.comp]}</span></td>}
         {!all && <td className="l muted">{shortDate(f.date)}</td>}
         <td className="r"><ClubLink club={f.home} /></td>
@@ -40,7 +42,7 @@ export function Calendar() {
     );
   };
   return (
-    <div>
+    <div className="schedule">
       <div className="page-head row-between">
         <h1>Calendario</h1>
         <div className="tabs" role="tablist">
@@ -48,6 +50,16 @@ export function Calendar() {
           <button role="tab" aria-selected={all} className={all ? 'on' : ''} onClick={() => setAll(true)}>Toda la liga</button>
         </div>
       </div>
+      {next && (
+        <section className="fixture-banner">
+          <div>
+            <span>{state.live ? 'En directo' : 'Próximo partido'} — {shortDate(next.date)}</span>
+            <h2>{next.home.name} contra {next.away.name}</h2>
+            <span>{fixtureLabel(next)}{next.neutral ? ', pista neutral' : ''}</span>
+          </div>
+          <a href={state.live ? '#/directo' : '#/tactica'}>{state.live ? 'Al partido' : 'Preparar quinteto'}</a>
+        </section>
+      )}
       {!all ? (
         <section className="fx-flat">
           <table className="grid fx mine"><tbody>{data.map(row)}</tbody></table>

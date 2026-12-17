@@ -1,3 +1,4 @@
+import './Competition.css';
 import { useState } from 'react';
 import { longDate, type PressItem } from '../api';
 import { useGame } from '../App';

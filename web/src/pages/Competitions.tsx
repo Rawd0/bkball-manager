@@ -1,3 +1,4 @@
+import './Competition.css';
 import { useState } from 'react';
 import { shortDate, fixtureLabel, type CompDetail, type CompSummary, type GroupRow } from '../api';
 import { useGame } from '../App';
@@ -136,7 +137,7 @@ export function Competitions({ id }: { id?: string }) {
   const current = id ?? comps.find(c => c.mine && c.id !== 'copa' && c.id !== 'super')?.id ?? comps.find(c => c.mine)?.id ?? comps[0]?.id;
   return (
     <div>
-      <div className="page-head row-between">
+      <div className="page-head row-between cup-nav">
         <h1>Copa y Europa</h1>
         {comps.length > 0 && (
           <div className="tabs" role="tablist">
