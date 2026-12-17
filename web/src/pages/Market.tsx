@@ -21,7 +21,7 @@ export function Market() {
         <h1>Mercado de agentes libres</h1>
         <p className="muted">
           Margen salarial: <strong className={room < 0 ? 'neg' : ''}>{money(room)}</strong> ({money(club.payroll)} de {money(club.salaryBudget)}).
-          {' '}Plantilla: {club.rosterSize} de 16. Abre la ficha de un jugador para hacerle una oferta.
+          {' '}Plantilla: {club.rosterSize} de 18. Abre la ficha de un jugador para hacerle una oferta.
           {state.phase === 'playoffs' && ' El mercado está cerrado durante los playoffs.'}
         </p>
       </div>

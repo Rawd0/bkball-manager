@@ -7,12 +7,14 @@ import { makeOffer, releasePlayer } from '../src/game/market.js';
 import { ROSTER_MIN } from '../src/game/model.js';
 import { standings } from '../src/game/season.js';
 import { createWorld, freeAgents, roster } from '../src/game/world.js';
+import { fictionalDatabase } from '../src/data/fictional.js';
+import { realDatabase } from '../src/data/realDatabase.js';
 import { buildServer } from '../src/server/main.js';
 
 describe('temporada', () => {
   it('juega dos temporadas completas con playoffs, ascensos y descensos', () => {
-    const w = createWorld(42, 'Test', 'w1');
-    chooseClub(w, 'csb');
+    const w = createWorld(42, 'Test', 'w1', realDatabase());
+    chooseClub(w, 'uni');
     for (let season = 0; season < 2; season++) {
       let guard = 0;
       while (w.phase !== 'offseason') { advance(w); if (++guard > 200) throw new Error('bucle'); }
@@ -32,7 +34,7 @@ describe('temporada', () => {
   });
 
   it('fichajes: rechaza ofertas bajas, acepta las buenas y cobra la indemnización al despedir', () => {
-    const w = createWorld(7, 'Test', 'w2');
+    const w = createWorld(7, 'Test', 'w2', fictionalDatabase(1));
     chooseClub(w, 'gse');
     const club = w.clubs.gse;
     club.salaryBudget += 5_000_000;
@@ -52,7 +54,7 @@ describe('API', () => {
     const app = buildServer(mkdtempSync(join(tmpdir(), 'bk-')));
     const post = (url: string, payload: object = {}) => app.inject({ method: 'POST', url, payload });
     const { id } = (await post('/api/saves', { managerName: 'Ana', seed: 3 })).json();
-    expect((await post(`/api/saves/${id}/club`, { clubId: 'tur' })).statusCode).toBe(200);
+    expect((await post(`/api/saves/${id}/club`, { clubId: 'val' })).statusCode).toBe(200);
     const r = (await post(`/api/saves/${id}/continue`)).json();
     expect(r.state.phase).toBe('regular');
     expect(r.userGameId).toBeTruthy();
@@ -61,7 +63,7 @@ describe('API', () => {
     const bad = await app.inject({ method: 'PUT', url: `/api/saves/${id}/tactic`, payload: { starters: ['x'] } });
     expect(bad.statusCode).toBe(400);
     const saves = (await app.inject({ url: '/api/saves' })).json();
-    expect(saves[0].clubName).toBe('Turia Basket');
+    expect(saves[0].clubName).toBe('Valencia Basket');
     await app.close();
   });
 });

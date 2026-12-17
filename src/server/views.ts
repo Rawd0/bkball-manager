@@ -5,6 +5,7 @@ import { askingSalary } from '../game/market.js';
 import type { ClubRecord, PlayerRecord, World } from '../game/model.js';
 import { objectiveText } from '../game/offseason.js';
 import { standings } from '../game/season.js';
+import { formLabel, lockerRoom, starterChemistry } from '../game/dynamics.js';
 import { freeAgents, marketSalary, payroll, roster } from '../game/world.js';
 
 export const POS = ['', 'B', 'E', 'A', 'AP', 'P'];
@@ -41,6 +42,10 @@ export function playerRow(w: World, p: PlayerRecord) {
     nationality: p.nationality, homegrown: p.homegrown,
     rating: to20(overall(p)), ratingRaw: Math.round(overall(p) * 10) / 10,
     morale: Math.round(p.morale),
+    condition: Math.round(p.condition),
+    form: Math.round(p.form * 10) / 10,
+    formLabel: formLabel(p.form),
+    rapport: Math.round(p.rapport),
     teamId: p.teamId, teamShort: p.teamId ? w.clubs[p.teamId]?.short ?? null : null,
     salary: p.contract?.salary ?? null, years: p.contract?.years ?? null,
     gp: s.gp, min: per(s.min), pts: per(s.pts), reb: per(s.reb), ast: per(s.ast), pir: per(s.pir),
@@ -58,6 +63,9 @@ export function playerDetail(w: World, p: PlayerRecord) {
     marketSalary: marketSalary(p),
     askingSalary: w.userClubId ? askingSalary(w, p, w.userClubId) : null,
     history: p.history,
+    country: p.country ?? null,
+    dorsal: p.dorsal ?? null,
+    recentPir: p.recentPir,
     shooting: { fg2: pct(s.fg2m, s.fg2a), fg3: pct(s.fg3m, s.fg3a), ft: pct(s.ftm, s.fta) },
     totals: s,
     groups: ATTR_GROUPS,
@@ -73,6 +81,19 @@ export function clubSummary(w: World, c: ClubRecord) {
     boardConfidence: c.boardConfidence, objective: objectiveText(c.objective),
     position: table.findIndex(r => r.clubId === c.id) + 1,
     rosterSize: roster(w, c.id).length,
+    arenaName: c.arenaName ?? null,
+  };
+}
+
+/** Estado colectivo del equipo (0–100) */
+export function teamStatus(w: World, clubId: string) {
+  const players = roster(w, clubId);
+  const avgCond = players.length ? players.reduce((s, p) => s + p.condition, 0) / players.length : 100;
+  return {
+    familiarity: Math.round(w.clubs[clubId].familiarity),
+    starterChemistry: starterChemistry(w, clubId),
+    lockerRoom: Math.round(lockerRoom(w, clubId)),
+    condition: Math.round(avgCond),
   };
 }
 
@@ -93,6 +114,8 @@ export function stateView(w: World) {
   return {
     id: w.id, managerName: w.managerName, season: w.season, date: w.date, phase: w.phase,
     club: user ? clubSummary(w, user) : null,
+    status: user ? teamStatus(w, user.id) : null,
+    database: w.database,
     nextFixture: fx(next) ?? null,
     lastFixture: fx(lastUserGame) ?? null,
     unread: w.news.filter(n => !n.read).length,

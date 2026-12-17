@@ -11,9 +11,11 @@ import { makeOffer, releasePlayer } from '../game/market.js';
 import type { World } from '../game/model.js';
 import { standings } from '../game/season.js';
 import { createWorld, roster } from '../game/world.js';
+import { applyTacticChange } from '../game/dynamics.js';
+import { DEFAULT_DATABASE, listDatabases, loadDatabase } from '../data/registry.js';
 import { Storage } from './storage.js';
 import {
-  clubSummary, clubsForChoice, fixturesView, freeAgentsView, gameView, leadersView, playerDetail, playerRow, seriesView, stateView,
+  clubSummary, clubsForChoice, fixturesView, teamStatus, freeAgentsView, gameView, leadersView, playerDetail, playerRow, seriesView, stateView,
 } from './views.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -53,12 +55,19 @@ export function buildServer(dataDir = DATA_DIR) {
   // ---------- Partidas ----------
   app.get('/api/saves', async () => storage.list());
 
-  app.post<{ Body: { managerName?: string; seed?: number } }>('/api/saves', async req => {
+  app.get('/api/databases', async () => listDatabases(dataDir));
+
+  app.post<{ Body: { managerName?: string; seed?: number; database?: string } }>('/api/saves', async (req, reply) => {
     const name = (req.body?.managerName ?? '').trim().slice(0, 40) || 'Mánager';
     const seed = Number(req.body?.seed) || Math.floor(Math.random() * 2 ** 31);
-    const w = createWorld(seed, name, randomUUID());
-    storage.save(w);
-    return { id: w.id };
+    try {
+      const db = loadDatabase(req.body?.database || DEFAULT_DATABASE, dataDir);
+      const w = createWorld(seed, name, randomUUID(), db);
+      storage.save(w);
+      return { id: w.id };
+    } catch (e) {
+      return fail(reply, 400, e instanceof Error ? e.message : String(e));
+    }
   });
 
   app.delete<{ Params: { id: string } }>('/api/saves/:id', async req => {
@@ -85,6 +94,11 @@ export function buildServer(dataDir = DATA_DIR) {
   app.get<{ Params: { id: string } }>('/api/saves/:id/news', async (req, reply) =>
     withWorld(req.params.id, reply, w => w.news.slice(0, 80)));
 
+  app.get<{ Params: { id: string }; Querystring: { mine?: string } }>('/api/saves/:id/press', async (req, reply) =>
+    withWorld(req.params.id, reply, w => w.press
+      .filter(p => !req.query.mine || p.clubId === w.userClubId)
+      .map(p => ({ ...p, clubShort: p.clubId ? w.clubs[p.clubId]?.short ?? null : null, clubColor: p.clubId ? w.clubs[p.clubId]?.color ?? null : null }))));
+
   app.post<{ Params: { id: string } }>('/api/saves/:id/news/read', async (req, reply) =>
     withWorld(req.params.id, reply, w => { w.news.forEach(n => { n.read = true; }); return { ok: true }; }, true));
 
@@ -96,6 +110,7 @@ export function buildServer(dataDir = DATA_DIR) {
       if (!club) throw new Error('Club no encontrado.');
       return {
         club: clubSummary(w, club),
+        status: teamStatus(w, clubId),
         starters: club.starters,
         players: roster(w, clubId).map(p => playerRow(w, p)).sort((a, b) => a.position - b.position || b.ratingRaw - a.ratingRaw),
       };
@@ -112,16 +127,17 @@ export function buildServer(dataDir = DATA_DIR) {
   app.get<{ Params: { id: string } }>('/api/saves/:id/tactic', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
       const club = w.clubs[userClub(w)];
-      return { tactic: club.tactic, starters: club.starters };
+      return { tactic: club.tactic, starters: club.starters, familiarity: Math.round(club.familiarity) };
     }));
 
   app.put<{ Params: { id: string }; Body: { tactic?: Tactic; starters?: string[] } }>('/api/saves/:id/tactic', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
       const club = w.clubs[userClub(w)];
       const t = req.body.tactic;
+      let familiarityLoss = 0;
       if (t) {
         const c01 = (v: unknown, d: number) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(1, v)) : d);
-        club.tactic = {
+        const next: Tactic = {
           pace: c01(t.pace, club.tactic.pace),
           shotBias: typeof t.shotBias === 'number' ? Math.max(-1, Math.min(1, t.shotBias)) : club.tactic.shotBias,
           offRebFocus: c01(t.offRebFocus, club.tactic.offRebFocus),
@@ -131,6 +147,8 @@ export function buildServer(dataDir = DATA_DIR) {
             return [k, typeof nv === 'number' && isFinite(nv) ? Math.max(0, Math.min(100, nv)) : v];
           })) as Tactic['plays'],
         };
+        familiarityLoss = applyTacticChange(club, next);
+        club.tactic = next;
       }
       if (req.body.starters) {
         const ids = [...new Set(req.body.starters)];
@@ -138,7 +156,7 @@ export function buildServer(dataDir = DATA_DIR) {
         if (ids.length !== 5 || !ids.every(id => own.has(id))) throw new Error('El quinteto debe tener 5 jugadores de tu plantilla.');
         club.starters = ids;
       }
-      return { tactic: club.tactic, starters: club.starters };
+      return { tactic: club.tactic, starters: club.starters, familiarity: Math.round(club.familiarity), familiarityLoss };
     }, true));
 
   // ---------- Competición ----------

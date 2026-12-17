@@ -23,7 +23,7 @@ const SLOT = ['Base', 'Escolta', 'Alero', 'Ala-pívot', 'Pívot'];
 
 export function TacticPage() {
   const { saveId, state, notify } = useGame();
-  const { data } = useLoad<{ tactic: Tactic; starters: string[] }>(`/api/saves/${saveId}/tactic`);
+  const { data, reload } = useLoad<{ tactic: Tactic; starters: string[]; familiarity: number }>(`/api/saves/${saveId}/tactic`);
   const { data: squad } = useLoad<{ players: PlayerRow[] }>(`/api/saves/${saveId}/squad`, [state.date]);
   const [t, setT] = useState<Tactic | null>(null);
   const [starters, setStarters] = useState<string[]>([]);
@@ -35,9 +35,10 @@ export function TacticPage() {
   const set = (patch: Partial<Tactic>) => { setT({ ...t, ...patch }); setDirty(true); };
   const save = async () => {
     try {
-      await api.put(`/api/saves/${saveId}/tactic`, { tactic: t, starters });
+      const r = await api.put<{ familiarity: number; familiarityLoss: number }>(`/api/saves/${saveId}/tactic`, { tactic: t, starters });
       setDirty(false);
-      notify('Táctica guardada.');
+      notify(r.familiarityLoss > 0 ? `Táctica guardada. El equipo pierde ${r.familiarityLoss} puntos de dominio del sistema (ahora ${r.familiarity}).` : 'Táctica guardada.');
+      reload();
     } catch (e) { notify((e as Error).message); }
   };
   const byId = (id: string) => squad.players.find(p => p.id === id);
@@ -47,7 +48,7 @@ export function TacticPage() {
       <div className="page-head row-between">
         <div>
           <h1>Táctica</h1>
-          <p className="muted">Los cambios se aplican desde el próximo partido.</p>
+          <p className="muted">Los cambios se aplican desde el próximo partido. Dominio del sistema actual: <strong>{data?.familiarity ?? '—'}/100</strong>; cambios grandes de estilo o de sistemas lo reducen y el equipo tarda unos partidos en recuperarlo.</p>
         </div>
         <button className="btn primary" onClick={save} disabled={!dirty}>{dirty ? 'Guardar táctica' : 'Guardada'}</button>
       </div>

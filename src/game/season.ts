@@ -2,7 +2,9 @@
 import { pir, simulateGame } from '../engine/engine.js';
 import type { GameResult, PlayerLine } from '../engine/types.js';
 import type { Fixture, Series, World } from './model.js';
-import { addFinance, addNews, makeRng, matchTeam, nextId, roster } from './world.js';
+import { afterGame, matchTeamWithState, recover } from './dynamics.js';
+import { pressAfterDay } from './press.js';
+import { addFinance, addNews, makeRng, nextId, roster } from './world.js';
 
 // ---------- Fechas ----------
 export const addDays = (iso: string, days: number) => {
@@ -101,21 +103,6 @@ function accumulateStats(w: World, lines: PlayerLine[]) {
   }
 }
 
-function updateMorale(w: World, game: GameResult, homeId: string, awayId: string) {
-  const homeWon = game.home.pts > game.away.pts;
-  for (const [line, won] of [[game.home, homeWon], [game.away, !homeWon]] as const) {
-    for (const l of line.players) {
-      const p = w.players[l.playerId];
-      if (!p) continue;
-      const minutes = l.seconds / 60;
-      let delta = won ? 1.5 : -1.5;
-      if (minutes > 20) delta += 1; else if (minutes < 5) delta -= 1.5;
-      p.morale = Math.max(0, Math.min(100, p.morale + delta + (70 - p.morale) * 0.05));
-    }
-  }
-  void homeId; void awayId;
-}
-
 function gateIncome(w: World, f: Fixture) {
   const club = w.clubs[f.homeId];
   const rng = makeRng(w);
@@ -125,8 +112,8 @@ function gateIncome(w: World, f: Fixture) {
 }
 
 export function playFixture(w: World, f: Fixture): GameResult {
-  const home = matchTeam(w, f.homeId);
-  const away = matchTeam(w, f.awayId);
+  const home = matchTeamWithState(w, f.homeId);
+  const away = matchTeamWithState(w, f.awayId);
   const isUser = f.homeId === w.userClubId || f.awayId === w.userClubId;
   const rng = makeRng(w);
   const seed = Math.floor(rng.next() * 2 ** 31);
@@ -137,7 +124,7 @@ export function playFixture(w: World, f: Fixture): GameResult {
   w.games[gameId] = { id: gameId, date: f.date, homeId: f.homeId, awayId: f.awayId, box, events: isUser ? events : undefined };
   accumulateStats(w, game.home.players);
   accumulateStats(w, game.away.players);
-  updateMorale(w, game, f.homeId, f.awayId);
+  afterGame(w, game, f.homeId, f.awayId);
   gateIncome(w, f);
   if (isUser) {
     const userHome = f.homeId === w.userClubId;
@@ -236,11 +223,14 @@ export function playNextDay(w: World, weeklyHook: (w: World) => void): AdvanceRe
   if (!pending.length) return { played: [], phase: w.phase };
   const day = pending[0].date;
   const today = pending.filter(f => f.date === day);
+  recover(w, Math.round((Date.parse(day) - Date.parse(w.date)) / 864e5));
   w.date = day;
   weeklyHook(w);
   const res: AdvanceResult = { played: [], phase: w.phase };
+  const played: Parameters<typeof pressAfterDay>[1] = [];
   for (const f of today) {
-    playFixture(w, f);
+    const game = playFixture(w, f);
+    played.push({ game, homeId: f.homeId, awayId: f.awayId, round: f.round, playoff: f.phase === 'playoff' });
     res.played.push(f.id);
     if (f.homeId === w.userClubId || f.awayId === w.userClubId) res.userGameId = f.result!.gameId;
     if (f.seriesId) {
@@ -249,6 +239,7 @@ export function playNextDay(w: World, weeklyHook: (w: World) => void): AdvanceRe
       if (winner === s.highSeed) s.winsHigh++; else s.winsLow++;
     }
   }
+  pressAfterDay(w, played);
   if (w.phase === 'regular' && w.fixtures.every(f => f.phase !== 'regular' || f.result)) {
     startPlayoffs(w);
   } else if (w.phase === 'playoffs') {

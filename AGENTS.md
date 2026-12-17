@@ -1,0 +1,71 @@
+# Guía para agentes de IA que trabajan en BKBALL MANAGER
+
+Este archivo lo leen los asistentes de código (Codex, Claude Code, Gemini, Copilot y similares).
+Resume qué es el proyecto, cómo arrancarlo y qué reglas seguir. Si eres un agente encargado de la
+**parte gráfica**, tu terreno es la carpeta `web/`.
+
+## Qué es
+
+Juego de gestión de baloncesto europeo (tipo Football Manager) para uso privado, autoalojado en Umbrel.
+El idioma de la interfaz y de todo el texto visible es el **español**.
+
+```
+src/engine   Motor de partido (simulación posesión a posesión)      → dueño: lógica
+src/game     Mundo de juego: liga, mercado, dinámicas, prensa        → dueño: lógica
+src/data     Bases de datos (real ACB 2026-27, ficticia, anónima)   → dueño: lógica
+src/server   API REST (Fastify) + partidas guardadas (SQLite)        → dueño: lógica
+web/         Interfaz React + Vite                                   → dueño: interfaz (gráficos)
+docs/        Documentación: API, guía visual, arquitectura
+```
+
+## Arrancar en local
+
+Requiere Node.js 22.5 o superior.
+
+```bash
+npm install && (cd web && npm install)
+npm run demo             # crea una partida de ejemplo con 12 jornadas jugadas (en ./data)
+npm run dev              # API en http://localhost:8080
+npm run dev:web          # interfaz con recarga en caliente en http://localhost:5173 (redirige /api al 8080)
+```
+
+Comprobaciones antes de abrir un pull request:
+
+```bash
+npm run typecheck && npm test          # lógica
+cd web && npm run build                # interfaz (incluye comprobación de tipos)
+```
+
+## Reglas para el agente de interfaz (parte gráfica)
+
+1. **Trabaja solo en `web/`.** No cambies `src/` salvo que la tarea lo pida expresamente. Si necesitas un dato
+   que la API no da, abre una issue o deja una nota en el pull request describiendo el campo que falta.
+2. **La API es el contrato.** Está documentada en [docs/API.md](docs/API.md) y tipada en `web/src/api.ts`.
+   No leas archivos de partida ni la base de datos directamente.
+3. **Guía visual:** sigue [docs/UI.md](docs/UI.md) (colores, tipografía, componentes, tono de los textos).
+   Si propones un cambio de estilo global, documéntalo también en ese archivo.
+4. **Sin recursos externos en tiempo de ejecución.** La app corre en un servidor doméstico que puede no tener
+   internet: nada de CDN, fuentes de Google ni imágenes remotas. Todo se instala con npm o va en `web/public/`.
+5. **Imágenes y logotipos:** no uses escudos, logotipos ni fotos oficiales de clubes, ligas o jugadores.
+   Los escudos se dibujan con el color del club y sus siglas. Gráficos propios, iconos SVG con licencia libre
+   o generados por ti.
+6. **Accesible y adaptable:** foco visible con teclado, contraste suficiente, funciona en móvil (390 px de ancho)
+   y respeta `prefers-reduced-motion`.
+7. **Sin dependencias pesadas** sin justificarlo en el pull request (el tamaño del bundle importa en Umbrel).
+8. **No toques** `VERSION`, `RELEASE_NOTES.md`, `bkball-manager/` (ficha de Umbrel) ni `.github/workflows/`:
+   las versiones las publica el propietario.
+
+## Flujo de trabajo con Git
+
+- Una rama por tarea: `ui/<tema-corto>` (por ejemplo `ui/vista-partido-2d`).
+- Pull request contra `main` con capturas de antes y después (escritorio y móvil).
+- La acción **CI** debe pasar (tipos, tests y compilación de la interfaz).
+- Commits en español, en imperativo y descriptivos: `Añade gráfico de rachas en la clasificación`.
+
+## Ideas abiertas para la parte gráfica
+
+- Vista 2D del partido (posiciones aproximadas por jugada a partir del jugada a jugada).
+- Gráficos: evolución de la forma, valoración por partido, reparto de tiros, finanzas por mes.
+- Escudos generados por club (forma + color + siglas) y avatares neutros de jugador.
+- Pantalla de tácticas con pizarra.
+- Tema oscuro.

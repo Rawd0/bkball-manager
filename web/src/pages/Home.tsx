@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { api, longDate, money, type NewsItem } from '../api';
 import { useGame } from '../App';
-import { useLoad } from './shared';
+import { TeamStatusPanel, useLoad } from './shared';
 
 export function Home() {
   const { saveId, state, refresh } = useGame();
@@ -46,6 +46,12 @@ export function Home() {
             </div>
           ) : <p className="muted">{state.phase === 'offseason' ? 'La temporada ha terminado. Renueva contratos y pulsa Continuar para empezar la siguiente.' : 'Sin partidos pendientes.'}</p>}
         </section>
+        {state.status && (
+          <section className="panel">
+            <h2>Estado del equipo</h2>
+            <TeamStatusPanel status={state.status} />
+          </section>
+        )}
         {last?.result && (
           <section className="panel">
             <h2>Último resultado</h2>

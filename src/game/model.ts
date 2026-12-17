@@ -22,6 +22,12 @@ export interface PlayerRecord extends Player {
   teamId: string | null;      // null = agente libre
   contract: Contract | null;
   morale: number;             // 0–100
+  condition: number;          // estado físico entre partidos, 0–100 (100 = fresco)
+  form: number;               // racha de rendimiento, −10 (muy mala) a +10 (excelente)
+  rapport: number;            // relación con el entrenador, 0–100
+  recentPir: number[];        // valoración de los últimos partidos (máx. 5)
+  country?: string;           // país tal como figura en la base de datos
+  dorsal?: number;
   stats: SeasonStats;         // temporada actual
   history: { season: number; teamShort: string; gp: number; pts: number; reb: number; ast: number; pir: number }[];
 }
@@ -39,12 +45,15 @@ export interface ClubRecord {
   sponsorIncome: number;      // por temporada
   tvIncome: number;           // por temporada
   arenaCapacity: number;
+  arenaName?: string;
   ticketPrice: number;        // precio medio de entrada
   fanBase: number;            // abonados/afición potencial
   tactic: Tactic;
   starters: string[];
   boardConfidence: number;    // 0–100
   objective: Objective;
+  familiarity: number;        // dominio del sistema de juego actual, 0–100
+  pairMinutes: Record<string, number>; // minutos jugados juntos por cada pareja de jugadores ("idA|idB")
 }
 
 export type Objective = 'title' | 'playoffs' | 'midtable' | 'avoidRelegation';
@@ -102,6 +111,16 @@ export interface StoredGame {
   events?: unknown;           // solo los partidos del jugador
 }
 
+export interface PressItem {
+  id: string;
+  date: string;
+  headline: string;
+  body: string;
+  tag: 'jugador' | 'equipo' | 'liga' | 'vestuario';
+  clubId?: string;
+  playerId?: string;
+}
+
 export type Phase = 'chooseClub' | 'preseason' | 'regular' | 'playoffs' | 'offseason';
 
 export interface World {
@@ -120,6 +139,8 @@ export interface World {
   fixtures: Fixture[];
   series: Series[];
   news: NewsItem[];
+  press: PressItem[];
+  database: { id: string; name: string; real: boolean };
   finances: Record<string, FinanceEntry[]>; // solo se guarda el detalle del club del jugador
   games: Record<string, StoredGame>;
   champions: { season: number; clubId: string; name: string }[];
@@ -127,6 +148,6 @@ export interface World {
   secondDivision: { city: string; name: string; short: string; color: string }[];
 }
 
-export const ROSTER_MAX = 16;
+export const ROSTER_MAX = 18;
 export const ROSTER_MIN = 10;
 export const MATCHDAY_SQUAD = 12;

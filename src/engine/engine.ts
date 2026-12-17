@@ -2,8 +2,8 @@
 // Cada posesión: (transición) → jugada → ejecutor → pérdida / falta / tiro → rebote.
 import { PARAMS, type ShotType } from './params.js';
 import { Rng } from './rng.js';
-import type {
-  GameEvent, GameResult, PlayType, Player, PlayerLine, Position, Team, TeamLine,
+import {
+  pairKey, type GameEvent, type GameResult, type PlayType, type Player, type PlayerLine, type Position, type Team, type TeamLine,
 } from './types.js';
 
 // ---------- Definición de las jugadas ----------
@@ -83,12 +83,33 @@ function newLine(p: Player, started: boolean): PlayerLine {
 function initTeam(team: Team): TState {
   const players = new Map<string, PState>();
   for (const p of team.players) {
-    players.set(p.id, { p, energy: 1, fouls: 0, line: newLine(p, team.starters.includes(p.id)) });
+    const energy = Math.max(0.35, Math.min(1, team.mods?.energy?.[p.id] ?? 1));
+    players.set(p.id, { p, energy, fouls: 0, line: newLine(p, team.starters.includes(p.id)) });
   }
   return {
     team, players, onCourt: [...team.starters], teamFouls: 0,
-    line: { teamId: team.id, name: team.name, pts: 0, possessions: 0, quarters: [], players: [] },
+    line: { teamId: team.id, name: team.name, pts: 0, possessions: 0, quarters: [], players: [], pairSeconds: {} },
   };
+}
+
+/**
+ * Cohesión del quinteto en pista, 0–1 (0,5 = neutro): dominio del sistema, química entre los cinco y vestuario.
+ * Afecta a pérdidas, calidad de tiro y asistencias.
+ */
+function cohesion(t: TState): number {
+  const m = t.team.mods;
+  if (!m) return PARAMS.cohesionNeutral;
+  const fam = m.familiarity ?? 0.5;
+  const room = m.lockerRoom ?? 0.5;
+  let chem = PARAMS.cohesionNeutral;
+  if (m.pairChem) {
+    let sum = 0, n = 0;
+    for (let i = 0; i < t.onCourt.length; i++) for (let j = i + 1; j < t.onCourt.length; j++) {
+      sum += m.pairChem[pairKey(t.onCourt[i], t.onCourt[j])] ?? 0; n++;
+    }
+    chem = n ? sum / n : 0.5;
+  }
+  return 0.45 * fam + 0.35 * chem + 0.2 * room;
 }
 
 export interface SimOptions {
@@ -118,6 +139,11 @@ export function simulateGame(home: Team, away: Team, seed: number, opts: SimOpti
     clock -= s;
     for (const t of teams) {
       const pace = t.team.tactic.pace;
+      const pairs = t.line.pairSeconds!;
+      for (let i = 0; i < t.onCourt.length; i++) for (let j = i + 1; j < t.onCourt.length; j++) {
+        const k = pairKey(t.onCourt[i], t.onCourt[j]);
+        pairs[k] = (pairs[k] ?? 0) + s;
+      }
       for (const st of t.players.values()) {
         if (t.onCourt.includes(st.p.id)) {
           st.line.seconds += s;
@@ -243,7 +269,8 @@ export function simulateGame(home: Team, away: Team, seed: number, opts: SimOpti
       const press = 0.85 + 0.3 * def.team.tactic.defPressure;
       const skill = (handler.p.attrs.ballHandling + handler.p.attrs.iq) / 2;
       const defSteal = defCourt.reduce((s, st) => s + st.p.attrs.steal, 0) / 5;
-      const pTO = PARAMS.turnoverBase * press * (1 + (defSteal - skill) / 120) * (transition ? 1.1 : 1);
+      const pTO = PARAMS.turnoverBase * press * (1 + (defSteal - skill) / 120) * (transition ? 1.1 : 1)
+        * (1 + (PARAMS.cohesionNeutral - cohesion(off)) * PARAMS.cohesionTurnover);
       if (rng.chance(pTO)) {
         const loser = rng.weighted(offCourt, offCourt.map(st => st === handler ? 3 : 1 + st.p.attrs.ballHandling / 100));
         loser.line.tov++;
@@ -323,6 +350,7 @@ export function simulateGame(home: Team, away: Team, seed: number, opts: SimOpti
       - PARAMS.fatiguePenalty * (1 - shooter.energy);
     if (transition && shotType === 'rim') pMake += PARAMS.transitionRimBonus;
     if (putback) pMake += 0.03;
+    pMake += (cohesion(off) - PARAMS.cohesionNeutral) * PARAMS.cohesionShot - (cohesion(def) - PARAMS.cohesionNeutral) * PARAMS.cohesionShot * 0.5;
     pMake = Math.max(0.05, Math.min(0.85, pMake));
     const is3 = shotType === 'three';
     const pts = is3 ? 3 : 2;
@@ -366,7 +394,7 @@ export function simulateGame(home: Team, away: Team, seed: number, opts: SimOpti
       if (is3) shooter.line.fg3m++; else shooter.line.fg2m++;
       addPoints(off, shooter, pts);
       let text = `${shooter.p.name} anota ${shotName}${playText}`;
-      if (!putback && rng.chance(PARAMS.assistRate[shotType] * (play === 'isolation' ? 0.4 : 1))) {
+      if (!putback && rng.chance(PARAMS.assistRate[shotType] * (play === 'isolation' ? 0.4 : 1) * (1 + (cohesion(off) - PARAMS.cohesionNeutral) * 0.3))) {
         const mates = offCourt.filter(st => st !== shooter);
         const passer = rng.weighted(mates, mates.map(st => Math.pow((st.p.attrs.passing + st.p.attrs.vision) / 2, 2.5)));
         passer.line.ast++;

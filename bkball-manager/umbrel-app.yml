@@ -7,8 +7,10 @@ category: Gaming
 version: "0.1.0"
 port: 8742
 description: >-
-  Dirige un club de la liga española como entrenador y director deportivo: plantilla,
+  Dirige un club de la Liga Endesa como entrenador y director deportivo: plantilla,
   táctica, quinteto, fichajes de agentes libres, renovaciones, presupuesto y finanzas.
+  Incluye los clubes y plantillas reales de la temporada 2026-27, con estado físico,
+  forma, moral, química y una sección de prensa.
 
 
   Cada partido se simula posesión a posesión con estadísticas completas y jugada a jugada.

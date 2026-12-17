@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { gunzipSync, gzipSync } from 'node:zlib';
+import { migrate } from '../game/migrate.js';
 import type { World } from '../game/model.js';
 
 export interface SaveSummary {
@@ -50,7 +51,7 @@ export class Storage {
     if (cached) return cached;
     const row = this.db.prepare('SELECT data FROM saves WHERE id = ?').get(id) as { data: Uint8Array } | undefined;
     if (!row) return null;
-    const w = JSON.parse(gunzipSync(row.data).toString('utf8')) as World;
+    const w = migrate(JSON.parse(gunzipSync(row.data).toString('utf8')) as World);
     this.cache.set(id, w);
     return w;
   }

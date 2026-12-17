@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { api, clubVars, longDate, money, PHASE, type ClubSummary, type State } from './api';
+import { api, clubVars, longDate, money, PHASE, type ClubSummary, type DatabaseInfo, type State } from './api';
 import { Calendar } from './pages/Calendar';
 import { ClubView } from './pages/ClubView';
 import { Finances } from './pages/Finances';
 import { GamePage } from './pages/GamePage';
 import { Home } from './pages/Home';
 import { Market } from './pages/Market';
+import { Press } from './pages/Press';
 import { PlayerPage } from './pages/PlayerPage';
 import { Squad } from './pages/Squad';
 import { Standings } from './pages/Standings';
@@ -83,7 +84,7 @@ export function App() {
 
 // ---------- Estructura con marcador superior y menú lateral ----------
 const NAV: [string, string][] = [
-  ['inicio', 'Inicio'], ['plantilla', 'Plantilla'], ['tactica', 'Táctica'], ['calendario', 'Calendario'],
+  ['inicio', 'Inicio'], ['prensa', 'Prensa'], ['plantilla', 'Plantilla'], ['tactica', 'Táctica'], ['calendario', 'Calendario'],
   ['clasificacion', 'Clasificación'], ['mercado', 'Mercado'], ['finanzas', 'Finanzas'],
 ];
 
@@ -121,6 +122,7 @@ function Shell({ onExit }: { onExit: () => void }) {
     case 'clasificacion': content = <Standings />; break;
     case 'partido': content = <GamePage id={route[1]} />; break;
     case 'mercado': content = <Market />; break;
+    case 'prensa': content = <Press />; break;
     case 'finanzas': content = <Finances />; break;
     case 'club': content = <ClubView id={route[1]} />; break;
     default: content = <Home />;
@@ -179,11 +181,13 @@ function Saves({ onOpen, version }: { onOpen: (id: string) => void; version: str
   const [saves, setSaves] = useState<SaveSummary[]>([]);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
+  const [dbs, setDbs] = useState<DatabaseInfo[]>([]);
+  const [db, setDb] = useState('acb-2026-27');
   const load = () => api.get<SaveSummary[]>('/api/saves').then(setSaves).catch(() => {});
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); api.get<DatabaseInfo[]>('/api/databases').then(setDbs).catch(() => {}); }, []);
   const create = async () => {
     setBusy(true);
-    const { id } = await api.post<{ id: string }>('/api/saves', { managerName: name || 'Mánager' });
+    const { id } = await api.post<{ id: string }>('/api/saves', { managerName: name || 'Mánager', database: db });
     setBusy(false);
     onOpen(id);
   };
@@ -196,7 +200,7 @@ function Saves({ onOpen, version }: { onOpen: (id: string) => void; version: str
     <div className="intro">
       <div className="intro-head">
         <h1>BKBALL MANAGER</h1>
-        <p>Dirige un club de la liga española: plantilla, táctica, fichajes y cuentas, jornada a jornada.</p>
+        <p>Dirige un club de la Liga Endesa: plantilla, táctica, fichajes y cuentas, jornada a jornada.</p>
       </div>
       <section className="panel">
         <h2>Nueva partida</h2>
@@ -205,8 +209,17 @@ function Saves({ onOpen, version }: { onOpen: (id: string) => void; version: str
             <span>Tu nombre como mánager</span>
             <input value={name} onChange={e => setName(e.target.value)} placeholder="Antonio" maxLength={40} />
           </label>
+          {dbs.length > 0 && (
+            <label className="field">
+              <span>Base de datos</span>
+              <select value={db} onChange={e => setDb(e.target.value)}>
+                {dbs.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+            </label>
+          )}
           <button className="btn primary" disabled={busy}>{busy ? 'Creando la liga…' : 'Crear partida'}</button>
         </form>
+        {dbs.find(d => d.id === db) && <p className="muted db-desc">{dbs.find(d => d.id === db)!.description}</p>}
       </section>
       {saves.length > 0 && (
         <section className="panel">

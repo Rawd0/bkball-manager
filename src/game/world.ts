@@ -1,48 +1,14 @@
 // Creación de una partida nueva y utilidades comunes.
 import { overall } from '../engine/engine.js';
 import { defaultTactic, generatePlayer, resetNames } from '../engine/generator.js';
+import type { DatabaseFile, DbPlayer } from '../data/schema.js';
 import { Rng } from '../engine/rng.js';
 import type { Position, Team } from '../engine/types.js';
 import {
   MATCHDAY_SQUAD, type ClubRecord, type Nationality, type Objective, type PlayerRecord, type SeasonStats, type World,
 } from './model.js';
 
-export const SCHEMA = 1;
-
-// 18 clubes ficticios de la liga española (nombres inventados, ciudades reales)
-const CLUBS: { name: string; short: string; city: string; color: string; level: number }[] = [
-  { name: 'Real Capital Basket', short: 'RCB', city: 'Madrid', color: '#5c3c92', level: 69 },
-  { name: 'Ciutat Comtal BC', short: 'CCB', city: 'Barcelona', color: '#a3194b', level: 68 },
-  { name: 'Turia Basket', short: 'TUR', city: 'Valencia', color: '#f28c28', level: 66 },
-  { name: 'Araba Gasteiz', short: 'ARA', city: 'Vitoria', color: '#1f4ea3', level: 64 },
-  { name: 'Costa del Sol Basket', short: 'CSB', city: 'Málaga', color: '#2a8c4a', level: 64 },
-  { name: 'Teide Basket', short: 'TEI', city: 'Tenerife', color: '#ffd23f', level: 62 },
-  { name: 'Atlántico Gran Canaria', short: 'AGC', city: 'Las Palmas', color: '#f5c400', level: 62 },
-  { name: 'Mudéjar Zaragoza', short: 'MZA', city: 'Zaragoza', color: '#d7263d', level: 59 },
-  { name: 'Badalona Verd-i-Negre', short: 'BVN', city: 'Badalona', color: '#0f7a3a', level: 59 },
-  { name: 'Huerta Murcia', short: 'HMU', city: 'Murcia', color: '#c0392b', level: 59 },
-  { name: 'Ría de Bilbao', short: 'RBI', city: 'Bilbao', color: '#111111', level: 57 },
-  { name: 'Alhambra Granada', short: 'ALH', city: 'Granada', color: '#8e1b3b', level: 56 },
-  { name: 'Bages Manresa', short: 'BAG', city: 'Manresa', color: '#2b6cb0', level: 56 },
-  { name: 'Ter Girona', short: 'TER', city: 'Girona', color: '#d62828', level: 55 },
-  { name: 'Castilla Burgos', short: 'CAB', city: 'Burgos', color: '#6a1b9a', level: 55 },
-  { name: 'Muralla Lugo', short: 'MLU', city: 'Lugo', color: '#1565c0', level: 54 },
-  { name: 'Pisuerga Valladolid', short: 'PVA', city: 'Valladolid', color: '#7b1fa2', level: 53 },
-  { name: 'Guadalquivir Sevilla', short: 'GSE', city: 'Sevilla', color: '#e65100', level: 53 },
-];
-
-const SECOND_DIVISION = [
-  { name: 'Ebro Logroño', short: 'ELO', city: 'Logroño', color: '#b71c1c' },
-  { name: 'Duero Zamora', short: 'DZA', city: 'Zamora', color: '#4a148c' },
-  { name: 'Cantábrico Santander', short: 'CSA', city: 'Santander', color: '#0d47a1' },
-  { name: 'Mar Menor Cartagena', short: 'MMC', city: 'Cartagena', color: '#006064' },
-  { name: 'Miño Ourense', short: 'MOU', city: 'Ourense', color: '#1b5e20' },
-  { name: 'Tormes Salamanca', short: 'TSA', city: 'Salamanca', color: '#bf360c' },
-  { name: 'Ponent Lleida', short: 'PLL', city: 'Lleida', color: '#263238' },
-  { name: 'Huelva Atlántica', short: 'HAT', city: 'Huelva', color: '#01579b' },
-  { name: 'Alicante Costa Blanca', short: 'ACB2', city: 'Alicante', color: '#0277bd' },
-  { name: 'Oviedo Naranco', short: 'ONA', city: 'Oviedo', color: '#1a237e' },
-];
+export const SCHEMA = 2;
 
 export function emptyStats(): SeasonStats {
   return { gp: 0, min: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, fg2m: 0, fg2a: 0, fg3m: 0, fg3a: 0, ftm: 0, fta: 0, pir: 0 };
@@ -94,6 +60,10 @@ export function createPlayerRecord(w: World, rng: Rng, position: Position, level
     teamId,
     contract: null,
     morale: 70,
+    condition: 100,
+    form: 0,
+    rapport: 60,
+    recentPir: [],
     stats: emptyStats(),
     history: [],
   };
@@ -107,7 +77,8 @@ function objectiveFor(rank: number): Objective {
 }
 
 export function createClub(w: World, rng: Rng, def: { name: string; short: string; city: string; color: string; level: number }): ClubRecord {
-  const id = def.short.toLowerCase();
+  let id = def.short.toLowerCase();
+  while (w.clubs[id]) id += 'x';
   const positions: Position[] = [1, 2, 3, 4, 5, 1, 2, 3, 4, 5, 3, 4, 1];
   const roster: PlayerRecord[] = positions.map((pos, i) => {
     const tier = i < 5 ? 5 : i < 10 ? -1 : -8;
@@ -115,6 +86,12 @@ export function createClub(w: World, rng: Rng, def: { name: string; short: strin
     w.players[p.id] = p;
     return p;
   });
+  return clubRecord(w, { ...def, id, arenaCapacity: Math.round((5000 + (def.level - 50) * 450) / 100) * 100 }, roster);
+}
+
+/** Registro de club a partir de su definición y su plantilla (fija presupuesto, prestigio y finanzas) */
+function clubRecord(w: World, def: { id: string; name: string; short: string; city: string; color: string; level: number; arenaCapacity: number; arenaName?: string }, roster: PlayerRecord[]): ClubRecord {
+  const id = def.id;
   const payroll = roster.reduce((s, p) => s + (p.contract?.salary ?? 0), 0);
   const prestige = Math.round(Math.max(10, Math.min(95, (def.level - 45) * 3.8)));
   const club: ClubRecord = {
@@ -129,19 +106,34 @@ export function createClub(w: World, rng: Rng, def: { name: string; short: strin
     balance: roundMoney(payroll * 0.25),
     sponsorIncome: roundMoney(payroll * 0.55),
     tvIncome: 1_200_000,
-    arenaCapacity: Math.round((5000 + (def.level - 50) * 450) / 100) * 100,
+    arenaCapacity: def.arenaCapacity,
+    arenaName: def.arenaName,
     ticketPrice: Math.round(14 + (def.level - 50) * 0.9),
     fanBase: Math.round(3000 + (def.level - 50) * 420),
     tactic: defaultTactic(),
     starters: [],
     boardConfidence: 70,
     objective: 'midtable',
+    familiarity: 55,
+    pairMinutes: {},
   };
   club.starters = autoStarters(w, club.id);
   return club;
 }
 
-export function createWorld(seed: number, managerName: string, id: string): World {
+function playerFromDb(w: World, rng: Rng, d: DbPlayer): PlayerRecord {
+  const rec: PlayerRecord = {
+    id: d.id, name: d.name, position: d.position, heightCm: d.heightCm, age: d.age, attrs: { ...d.attrs },
+    potential: d.potential, nationality: d.nationality, homegrown: d.homegrown, country: d.country, dorsal: d.dorsal,
+    teamId: d.clubId, contract: null, morale: 70, condition: 100, form: 0, rapport: 60, recentPir: [],
+    stats: emptyStats(), history: [],
+  };
+  if (d.clubId) rec.contract = { salary: marketSalary(rec), years: rng.int(1, 3) };
+  return rec;
+}
+
+/** Crea una partida nueva a partir de una base de datos (real, ficticia o personalizada) */
+export function createWorld(seed: number, managerName: string, id: string, db: DatabaseFile): World {
   const w: World = {
     schema: SCHEMA,
     id,
@@ -150,29 +142,33 @@ export function createWorld(seed: number, managerName: string, id: string): Worl
     userClubId: null,
     seed,
     counter: 0,
-    season: 2026,
-    date: '2026-08-20',
+    season: db.season,
+    date: `${db.season}-08-20`,
     phase: 'chooseClub',
     clubs: {},
     players: {},
     fixtures: [],
     series: [],
     news: [],
+    press: [],
+    database: { id: db.id, name: db.name, real: db.real },
     finances: {},
     games: {},
     champions: [],
-    secondDivision: SECOND_DIVISION.map(d => ({ ...d })),
+    secondDivision: db.secondDivision.map(d => ({ ...d })),
   };
   resetNames();
   const rng = makeRng(w);
-  for (const def of CLUBS) {
-    const c = createClub(w, rng, { ...def, level: def.level + rng.normal(0, 0.8) });
-    w.clubs[c.id] = c;
+  for (const d of db.players) w.players[d.id] = playerFromDb(w, rng, d);
+  for (const c of db.clubs) {
+    const players = Object.values(w.players).filter(p => p.teamId === c.id);
+    w.clubs[c.id] = clubRecord(w, c, players);
   }
   // Objetivos según la calidad de plantilla
   rankClubs(w).forEach((c, i) => { c.objective = objectiveFor(i + 1); });
-  // Agentes libres
-  for (let i = 0; i < 70; i++) {
+  // Agentes libres generados (sin nombres reales)
+  const free = db.players.filter(p => !p.clubId).length;
+  for (let i = free; i < 70; i++) {
     const pos = (1 + (i % 5)) as Position;
     const p = createPlayerRecord(w, rng, pos, rng.range(44, 60), null);
     w.players[p.id] = p;

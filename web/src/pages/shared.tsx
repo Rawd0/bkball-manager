@@ -23,6 +23,48 @@ export function Morale({ v }: { v: number }) {
   return <span className={'morale m' + Math.min(4, Math.floor(v / 20))} title={`Moral ${Math.round(v)}/100`}>{label}</span>;
 }
 
+/** Estado físico como barra corta */
+export function Condition({ v }: { v: number }) {
+  const cls = v >= 85 ? 'good' : v >= 65 ? 'mid' : 'bad';
+  return (
+    <span className="cond" title={`Estado físico ${v}%`}>
+      <span className="cond-bar"><i className={cls} style={{ width: v + '%' }} /></span>
+      <span className="cond-v">{v}%</span>
+    </span>
+  );
+}
+
+/** Tendencia de forma: flecha y texto */
+export function Trend({ v, label }: { v: number; label: string }) {
+  const dir = v >= 2 ? 'up' : v <= -2 ? 'down' : 'flat';
+  const icon = v >= 6 ? '⇈' : v >= 2 ? '↑' : v <= -6 ? '⇊' : v <= -2 ? '↓' : '→';
+  return <span className={'trend ' + dir} title={label}><b aria-hidden="true">{icon}</b>{label}</span>;
+}
+
+/** Indicador 0–100 con etiqueta, para el estado colectivo del equipo */
+export function Gauge({ label, v, hint }: { label: string; v: number; hint: string }) {
+  const cls = v >= 70 ? 'good' : v >= 45 ? 'mid' : 'bad';
+  return (
+    <div className="gauge" title={hint}>
+      <span className="gauge-l">{label}</span>
+      <span className="gauge-v">{v}</span>
+      <div className="meter"><div className={cls} style={{ width: v + '%' }} /></div>
+      <small>{hint}</small>
+    </div>
+  );
+}
+
+export function TeamStatusPanel({ status }: { status: { familiarity: number; starterChemistry: number; lockerRoom: number; condition: number } }) {
+  return (
+    <div className="status-row">
+      <Gauge label="Dominio del sistema" v={status.familiarity} hint="Sube con cada partido; baja si cambias mucho la táctica" />
+      <Gauge label="Química del quinteto" v={status.starterChemistry} hint="Minutos que los titulares han jugado juntos" />
+      <Gauge label="Vestuario" v={status.lockerRoom} hint="Moral del grupo; los descontentos restan" />
+      <Gauge label="Estado físico" v={status.condition} hint="Media de la plantilla; se recupera con los días de descanso" />
+    </div>
+  );
+}
+
 export function Loading({ error }: { error?: string }) {
   return error ? <p className="error">{error}</p> : <p className="muted">Cargando…</p>;
 }
@@ -61,6 +103,8 @@ export function PlayerTable({ players, starters, extra, showTeam }: {
             {th('Alt.', 'heightCm')}
             <th className="l">Origen</th>
             {th('Media', 'ratingRaw')}
+            {th('Físico', 'condition', 'l')}
+            {th('Forma', 'form', 'l')}
             {th('Moral', 'morale', 'l')}
             {th('PJ', 'gp')}
             {th('Min', 'min')}
@@ -83,6 +127,8 @@ export function PlayerTable({ players, starters, extra, showTeam }: {
               <td className="r">{(p.heightCm / 100).toFixed(2)}</td>
               <td className="l">{p.nationality}</td>
               <td className="r"><Attr v={p.rating} /></td>
+              <td className="l"><Condition v={p.condition} /></td>
+              <td className="l"><Trend v={p.form} label={p.formLabel} /></td>
               <td className="l"><Morale v={p.morale} /></td>
               <td className="r">{p.gp}</td>
               <td className="r">{p.min || '—'}</td>

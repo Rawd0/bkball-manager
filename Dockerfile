@@ -8,7 +8,7 @@ RUN cd web && npm ci
 COPY tsconfig.json tsconfig.build.json VERSION ./
 COPY src src
 COPY web web
-RUN npx tsc -p tsconfig.build.json && cd web && npm run build
+RUN npm run build
 
 # ---------- Imagen final ----------
 FROM node:22-slim

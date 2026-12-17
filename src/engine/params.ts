@@ -42,6 +42,11 @@ export const PARAMS = {
   subOutEnergy: 0.76,
   subInEnergy: 0.88,
 
+  // Cohesión del equipo (sistema + química + vestuario): efecto máximo con cohesión 0 o 1
+  cohesionNeutral: 0.6,         // cohesión de un equipo normal a mitad de temporada (sin efecto)
+  cohesionTurnover: 0.40,      // ±20 % de pérdidas
+  cohesionShot: 0.05,          // ±2,5 puntos porcentuales de acierto
+
   // Faltas personales para ser eliminado (FIBA)
   foulOut: 5,
   teamFoulBonus: 4,            // a partir de la 5ª falta de equipo en el cuarto, tiros libres

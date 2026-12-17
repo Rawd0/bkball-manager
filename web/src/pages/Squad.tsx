@@ -1,8 +1,8 @@
-import { money, type ClubSummary, type PlayerRow } from '../api';
+import { money, type ClubSummary, type PlayerRow, type TeamStatus } from '../api';
 import { useGame } from '../App';
-import { Loading, PlayerTable, useLoad } from './shared';
+import { Loading, PlayerTable, TeamStatusPanel, useLoad } from './shared';
 
-interface SquadData { club: ClubSummary; starters: string[]; players: PlayerRow[] }
+interface SquadData { club: ClubSummary; status: TeamStatus; starters: string[]; players: PlayerRow[] }
 
 export function Squad() {
   const { saveId, state } = useGame();
@@ -21,6 +21,7 @@ export function Squad() {
           {' '}Los titulares aparecen resaltados; cámbialos en Táctica.
         </p>
       </div>
+      <TeamStatusPanel status={data.status} />
       <PlayerTable players={data.players} starters={data.starters} />
     </div>
   );

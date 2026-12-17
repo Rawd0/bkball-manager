@@ -3,6 +3,7 @@ import { overall } from '../engine/engine.js';
 import type { Attributes, Position } from '../engine/types.js';
 import type { ClubRecord, Objective, World } from './model.js';
 import { ROSTER_MAX } from './model.js';
+import { newSeasonReset } from './dynamics.js';
 import { aiMarket, refillFreeAgents } from './market.js';
 import { buildSchedule, champion, standings } from './season.js';
 import {
@@ -208,6 +209,7 @@ export function startNewSeason(w: World): NewSeasonOutcome {
   const user = w.userClubId!;
   const userConfidence = w.clubs[user]?.boardConfidence ?? 0;
   archiveStats(w);
+  newSeasonReset(w);
   develop(w);
   retirements(w);
   contracts(w);

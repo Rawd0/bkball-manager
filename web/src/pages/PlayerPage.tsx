@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api, money, NAT, type PlayerDetail } from '../api';
 import { useGame } from '../App';
-import { Attr, Loading, Morale, useLoad } from './shared';
+import { Attr, Condition, Loading, Morale, Trend, useLoad } from './shared';
 
 export function PlayerPage({ id }: { id: string }) {
   const { saveId, state, refresh, notify } = useGame();
@@ -27,7 +27,7 @@ export function PlayerPage({ id }: { id: string }) {
       <div className="page-head">
         <h1>{p.name}</h1>
         <p className="muted">
-          {p.positionLong}, {p.age} años, {(p.heightCm / 100).toFixed(2)} m. {NAT[p.nationality]}{p.homegrown ? ', jugador de formación' : ''}.
+          {p.dorsal != null ? `#${p.dorsal}. ` : ''}{p.positionLong}, {p.age} años, {(p.heightCm / 100).toFixed(2)} m. {p.country ?? NAT[p.nationality]}{p.nationality !== 'ESP' ? ` (${NAT[p.nationality].toLowerCase()})` : ''}{p.homegrown ? ', jugador de formación' : ''}.
           {' '}{p.teamShort ? <a href={'#/club/' + p.teamId}>{p.teamShort}</a> : 'Agente libre'}.
         </p>
       </div>
@@ -51,7 +51,11 @@ export function PlayerPage({ id }: { id: string }) {
             <dl className="facts">
               <div><dt>Media</dt><dd><Attr v={p.rating} /></dd></div>
               <div><dt>Proyección</dt><dd>{p.potential}</dd></div>
+              <div><dt>Estado físico</dt><dd><Condition v={p.condition} /></dd></div>
+              <div><dt>Forma</dt><dd><Trend v={p.form} label={p.formLabel} /></dd></div>
               <div><dt>Moral</dt><dd><Morale v={p.morale} /></dd></div>
+              <div><dt>Relación con el entrenador</dt><dd>{p.rapport >= 75 ? 'Excelente' : p.rapport >= 55 ? 'Buena' : p.rapport >= 35 ? 'Fría' : 'Mala'}</dd></div>
+              {p.recentPir.length > 0 && <div><dt>Últimas valoraciones</dt><dd className="recent">{p.recentPir.map((v, i) => <span key={i} className={v >= 15 ? 'hi' : v < 5 ? 'lo' : ''}>{v}</span>)}</dd></div>}
               <div><dt>Contrato</dt><dd>{p.salary ? `${money(p.salary)} por temporada, ${p.years} ${p.years === 1 ? 'temporada' : 'temporadas'}` : 'Sin contrato'}</dd></div>
               <div><dt>Valor de mercado</dt><dd>{money(p.marketSalary)} al año</dd></div>
             </dl>

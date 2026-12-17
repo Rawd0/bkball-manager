@@ -47,8 +47,9 @@ export const PHASE: Record<string, string> = {
 export interface ClubSummary {
   id: string; name: string; short: string; city: string; color: string; prestige: number;
   salaryBudget: number; payroll: number; balance: number; arenaCapacity: number; ticketPrice: number; fanBase: number;
-  boardConfidence: number; objective: string; position: number; rosterSize: number; strength?: number;
+  boardConfidence: number; objective: string; position: number; rosterSize: number; strength?: number; arenaName?: string | null;
 }
+export interface TeamStatus { familiarity: number; starterChemistry: number; lockerRoom: number; condition: number }
 export interface FixtureView {
   id: string; date: string; round: number; phase: 'regular' | 'playoff'; seriesId?: string | null;
   home: { id: string; name: string; short: string }; away: { id: string; name: string; short: string };
@@ -56,17 +57,20 @@ export interface FixtureView {
 }
 export interface State {
   id: string; managerName: string; season: number; date: string; phase: string;
-  club: ClubSummary | null; nextFixture: FixtureView | null; lastFixture: FixtureView | null; unread: number;
+  club: ClubSummary | null; status: TeamStatus | null; database: { id: string; name: string; real: boolean };
+  nextFixture: FixtureView | null; lastFixture: FixtureView | null; unread: number;
   champions: { season: number; clubId: string; name: string }[];
 }
 export interface PlayerRow {
   id: string; name: string; pos: string; position: number; age: number; heightCm: number; nationality: string; homegrown: boolean;
-  rating: number; ratingRaw: number; morale: number; teamId: string | null; teamShort: string | null;
+  rating: number; ratingRaw: number; morale: number; condition: number; form: number; formLabel: string; rapport: number;
+  teamId: string | null; teamShort: string | null;
   salary: number | null; years: number | null; gp: number; min: number; pts: number; reb: number; ast: number; pir: number;
   attrs: Record<string, number>; asking?: number;
 }
 export interface PlayerDetail extends PlayerRow {
   positionLong: string; potential: string; marketSalary: number; askingSalary: number | null;
+  country: string | null; dorsal: number | null; recentPir: number[];
   history: { season: number; teamShort: string; gp: number; pts: number; reb: number; ast: number; pir: number }[];
   shooting: { fg2: number | null; fg3: number | null; ft: number | null };
   groups: { group: string; attrs: { key: string; label: string }[] }[];
@@ -74,6 +78,8 @@ export interface PlayerDetail extends PlayerRow {
 export interface Tactic {
   pace: number; shotBias: number; offRebFocus: number; defPressure: number; plays: Record<string, number>;
 }
+export interface PressItem { id: string; date: string; headline: string; body: string; tag: string; clubShort: string | null; clubColor: string | null; playerId?: string }
+export interface DatabaseInfo { id: string; name: string; description: string; real: boolean; clubs: number; players: number; source: string }
 export interface NewsItem { id: string; date: string; title: string; body: string; kind: string; read: boolean }
 
 /** Variables CSS del color de un club, con texto legible encima */

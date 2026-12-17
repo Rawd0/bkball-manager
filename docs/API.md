@@ -1,0 +1,76 @@
+# API de BKBALL MANAGER
+
+API REST en JSON servida por `src/server/main.ts`. Todas las rutas de una partida cuelgan de `/api/saves/:id`.
+Los errores responden con código 4xx y `{ "error": "mensaje en español" }`, listo para mostrar al usuario.
+Los tipos de TypeScript equivalentes están en `web/src/api.ts`; si cambias la API, actualiza los dos.
+
+Escalas que conviene conocer:
+- Atributos y media de jugadores: **1–20** (el motor usa 1–100 internamente; la API ya convierte).
+- Moral, estado físico, relación con el entrenador, dominio del sistema, química y vestuario: **0–100**.
+- Forma: **−10 a +10**, con `formLabel` en texto (`En racha`, `Al alza`, `Estable`, `A la baja`, `Mal momento`).
+- Dinero: euros (número entero). Fechas: `AAAA-MM-DD`.
+
+## Generales
+
+| Método y ruta | Devuelve |
+| --- | --- |
+| `GET /healthz` | `{ ok: true }` |
+| `GET /api/version` | `{ version }` |
+| `GET /api/databases` | Lista de bases de datos: `{ id, name, description, real, clubs, players, source }` |
+| `GET /api/saves` | Partidas: `{ id, name, managerName, clubName, season, date, updatedAt }[]` |
+| `POST /api/saves` | Crea partida. Cuerpo `{ managerName, database?, seed? }`. Devuelve `{ id }` |
+| `DELETE /api/saves/:id` | Borra la partida |
+
+## Partida
+
+| Método y ruta | Devuelve |
+| --- | --- |
+| `GET /state` | Estado general (ver abajo) |
+| `GET /clubs` | Clubes para elegir: `ClubSummary + strength` |
+| `POST /club` | Elige club `{ clubId }` (solo en fase `chooseClub`) |
+| `POST /continue` | Avanza hasta el siguiente día con partidos. `{ phase, message, userGameId?, state }` |
+| `GET /news` | Bandeja de entrada: `{ id, date, title, body, kind, read }[]` |
+| `POST /news/read` | Marca todo como leído |
+| `GET /press?mine=1` | Prensa: `{ id, date, headline, body, tag, clubShort, clubColor, playerId? }[]` (`tag`: jugador, equipo, liga, vestuario) |
+| `GET /squad?club=xxx` | `{ club: ClubSummary, status: TeamStatus, starters: string[], players: PlayerRow[] }` |
+| `GET /players/:pid` | `PlayerDetail` |
+| `GET /tactic` | `{ tactic: Tactic, starters, familiarity }` |
+| `PUT /tactic` | Cuerpo `{ tactic?, starters? }`. Devuelve `{ tactic, starters, familiarity, familiarityLoss }` |
+| `GET /standings` | `{ table: StandingRow[], series: Series[], userClubId, champions }` |
+| `GET /fixtures?club=xxx` o `?all=1` | `FixtureView[]` |
+| `GET /games/:gid` | Partido: marcador por cuartos, estadísticas de cada jugador y `events` (jugada a jugada, solo partidos del usuario) |
+| `GET /leaders` | Líderes por partido: `{ pts, reb, ast, pir }`, cada uno `{ id, name, team, value }[]` |
+| `GET /free-agents` | `PlayerRow + asking` (lo que pide a tu club) |
+| `POST /offer` | `{ playerId, salary, years }` → `{ ok, message }` |
+| `POST /renew` | `{ playerId, salary, years }` → `{ ok, message }` (solo en el último año de contrato) |
+| `POST /release` | `{ playerId }` → `{ ok, message }` |
+| `GET /finances` | `{ club, entries: { date, concept, amount }[], summary: { concept, amount }[] }` |
+
+## Objetos principales
+
+**State** (`GET /state`)
+
+```
+id, managerName, season, date, phase ('chooseClub' | 'preseason' | 'regular' | 'playoffs' | 'offseason'),
+club: ClubSummary | null, status: TeamStatus | null, database: { id, name, real },
+nextFixture, lastFixture: FixtureView | null, unread, champions: { season, clubId, name }[]
+```
+
+**ClubSummary**: `id, name, short, city, color, prestige, salaryBudget, payroll, balance, arenaCapacity, arenaName,
+ticketPrice, fanBase, boardConfidence, objective, position, rosterSize`
+
+**TeamStatus**: `familiarity` (dominio del sistema), `starterChemistry` (química del quinteto), `lockerRoom` (vestuario),
+`condition` (estado físico medio). Todos 0–100.
+
+**PlayerRow**: `id, name, pos ('B'|'E'|'A'|'AP'|'P'), position (1–5), age, heightCm, nationality ('ESP'|'UE'|'EXT'), homegrown,
+rating (1–20), ratingRaw, morale, condition, form, formLabel, rapport, teamId, teamShort, salary, years,
+gp, min, pts, reb, ast, pir` (promedios de la temporada) y `attrs` (20 atributos en 1–20).
+
+**PlayerDetail** = PlayerRow + `positionLong, potential (texto), marketSalary, askingSalary, country, dorsal,
+recentPir (últimas valoraciones), history[], shooting { fg2, fg3, ft }, groups` (atributos agrupados con su nombre en español).
+
+**FixtureView**: `id, date, round, phase ('regular'|'playoff'), seriesId, home { id, name, short }, away, result { home, away, gameId, ot } | null`
+
+**Tactic**: `pace (0–1), shotBias (−1 a 1), offRebFocus (0–1), defPressure (0–1), plays { pickAndRoll, post, isolation, offScreen, cutsMotion, drive }` (pesos 0–100).
+
+**Evento de partido** (`events[]`): `period` (1–4, 5+ prórrogas), `clock` (segundos restantes del periodo), `teamId`, `text`, `score [local, visitante]`.

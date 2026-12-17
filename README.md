@@ -3,17 +3,33 @@
 Juego de gestión de baloncesto europeo al estilo de Football Manager. Diriges un club de la liga española
 como entrenador y director deportivo a la vez. Se juega en el navegador y se aloja en tu propio servidor (Umbrel).
 
-## Qué incluye la versión 0.1 (fase 1)
+## Qué incluye
 
-- Liga española de 18 clubes ficticios a doble vuelta (34 jornadas) y playoffs de los 8 primeros:
-  cuartos al mejor de 3, semifinales y final al mejor de 5. Descienden los 2 últimos y suben 2 de segunda.
+- **Liga Endesa 2026-27 real**: 18 clubes y sus plantillas, con atributos calculados a partir de las estadísticas
+  de acb.com (ver `src/data/acb-2026-27/SOURCES.md`). También se puede jugar con una liga ficticia o con una copia
+  de la real con todos los nombres regenerados.
+- Liga regular a doble vuelta (34 jornadas) y playoffs de los 8 primeros: cuartos al mejor de 3, semifinales y final al mejor de 5.
+  Descienden los 2 últimos y suben 2 de segunda.
 - Motor de partido posesión a posesión, calibrado con medias de la ACB, con estadísticas completas y jugada a jugada.
-- Plantilla y ficha de jugador con 20 atributos en escala 1–20, moral, contrato y proyección.
-- Táctica: quinteto inicial, ritmo, selección de tiro, rebote ofensivo, presión defensiva y frecuencia de 6 sistemas de ataque.
-- Mercado de agentes libres con ofertas que dependen del prestigio del club, renovaciones y bajas con indemnización.
-- Finanzas por jornada: salarios, patrocinadores, televisión y taquilla. Presupuesto salarial fijado por la junta.
-- Fin de temporada: desarrollo y declive de jugadores, retiradas, fin de contratos, cantera, nuevos objetivos y destitución.
+- **Dinámicas que afectan al rendimiento**: estado físico entre partidos, forma (rachas), moral, relación con el
+  entrenador, química entre jugadores (minutos juntos), ambiente del vestuario y dominio del sistema de juego.
+- **Prensa**: noticias sobre el equipo, los jugadores y la liga, en su propia sección.
+- Táctica: quinteto, ritmo, selección de tiro, rebote ofensivo, presión defensiva y 6 sistemas de ataque.
+- Mercado de agentes libres, renovaciones y bajas; finanzas por jornada; junta directiva con objetivos y destitución.
+- Fin de temporada: desarrollo y declive, retiradas, contratos, cantera, ascensos y descensos.
 - Partidas guardadas en el servidor (SQLite en `/data`).
+
+## Bases de datos y editor
+
+Las bases de datos siguen el formato de `src/data/schema.ts` (`DatabaseFile`). Además de las incluidas, cualquier
+archivo JSON con ese formato que se copie en `DATA_DIR/databases/` aparece al crear una partida. Es la puerta para
+un editor futuro y para publicar el juego sin nombres reales: `anonymizeDatabase()` (en `src/data/fictional.ts`)
+regenera todos los nombres conservando atributos y plantillas.
+
+## Trabajar con otra IA en la parte gráfica
+
+Lee [AGENTS.md](AGENTS.md). La API está documentada en [docs/API.md](docs/API.md) y la guía visual en [docs/UI.md](docs/UI.md).
+`npm run demo` crea una partida de ejemplo con jornadas jugadas para desarrollar la interfaz con datos.
 
 ## Instalar en Umbrel
 
@@ -42,6 +58,7 @@ npm test                 # tests del motor, la temporada y la API
 npm run build && npm start
 npm run sim -- 42        # un partido en consola con la semilla 42
 npm run calibrate        # 2.000 partidos frente a las medias de la ACB
+npm run demo             # partida de ejemplo con 12 jornadas jugadas
 ```
 
 ## Estructura
@@ -49,7 +66,9 @@ npm run calibrate        # 2.000 partidos frente a las medias de la ACB
 | Carpeta | Contenido |
 | --- | --- |
 | `src/engine` | Motor de partido (posesiones, tiro, rebote, cansancio, rotaciones) y parámetros de calibración |
-| `src/game` | Mundo de juego: clubes, jugadores, calendario, playoffs, mercado, finanzas y fin de temporada |
+| `src/game` | Mundo de juego: calendario, playoffs, mercado, finanzas, dinámicas (`dynamics.ts`), prensa (`press.ts`) y fin de temporada |
+| `src/data` | Bases de datos: real ACB 2026-27, ficticia, anónima y registro de bases personalizadas |
+| `docs` | API, guía visual |
 | `src/server` | API REST (Fastify) y partidas guardadas (SQLite) |
 | `src/cli` | Simulador y calibración por consola |
 | `web` | Interfaz (React + Vite) |
@@ -60,7 +79,6 @@ npm run calibrate        # 2.000 partidos frente a las medias de la ACB
 
 - Competiciones europeas (Euroliga, Eurocup, BCL) y Copa del Rey.
 - Cupos de formación y extracomunitarios en las convocatorias.
-- Traspasos entre clubes y cláusulas de rescisión.
+- Traspasos entre clubes y cláusulas de rescisión; lesiones; entrenamientos; instalaciones.
 - Minutos objetivo por jugador, tiempos muertos y gestión de finales.
-- Lesiones, entrenamientos, instalaciones, patrocinadores negociables, prestigio y afinidad completos.
-- Verificar las medias de calibración con las tablas oficiales de 2025-26.
+- Ajuste de atributos con prensa especializada (con poco peso) y editor de bases de datos.

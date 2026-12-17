@@ -56,6 +56,18 @@ export interface Tactic {
   defPressure: number;
 }
 
+/** Estado del equipo antes del partido. Todo es opcional: sin datos, el motor usa valores neutros. */
+export interface TeamMods {
+  /** Dominio del sistema de juego, 0–1 (0,5 = neutro) */
+  familiarity?: number;
+  /** Ambiente del vestuario, 0–1 (0,5 = neutro) */
+  lockerRoom?: number;
+  /** Química de cada pareja de jugadores, 0–1, con clave "idA|idB" ordenada */
+  pairChem?: Record<string, number>;
+  /** Energía inicial de cada jugador, 0–1 (por defecto 1) */
+  energy?: Record<string, number>;
+}
+
 export interface Team {
   id: string;
   name: string;
@@ -63,7 +75,10 @@ export interface Team {
   players: Player[];          // plantilla convocada (hasta 12)
   starters: string[];         // ids de los 5 titulares
   tactic: Tactic;
+  mods?: TeamMods;
 }
+
+export const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
 export interface PlayerLine {
   playerId: string;
@@ -88,6 +103,8 @@ export interface TeamLine {
   possessions: number;
   quarters: number[];
   players: PlayerLine[];
+  /** Segundos jugados juntos por cada pareja ("idA|idB") */
+  pairSeconds?: Record<string, number>;
 }
 
 export interface GameEvent {
