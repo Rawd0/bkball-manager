@@ -1,3 +1,4 @@
+import './pages/Navigation.css';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api, clubVars, longDate, money, PHASE, type ClubSummary, type DatabaseInfo, type State } from './api';
 import { Calendar } from './pages/Calendar';
@@ -90,9 +91,18 @@ export function App() {
 }
 
 // ---------- Estructura con marcador superior y menú lateral ----------
-const NAV: [string, string][] = [
-  ['inicio', 'Inicio'], ['prensa', 'Prensa'], ['plantilla', 'Plantilla'], ['tactica', 'Táctica'], ['entrenamiento', 'Entrenamiento'], ['calendario', 'Calendario'],
-  ['clasificacion', 'Clasificación'], ['competiciones', 'Copa y Europa'], ['mercado', 'Mercado'], ['ojeo', 'Ojeo'], ['cantera', 'Cantera'], ['cuerpo-tecnico', 'Cuerpo técnico'], ['instalaciones', 'Instalaciones'], ['finanzas', 'Finanzas'],
+const NAV: { title: string; links: [string, string][] }[] = [
+  { title: 'Actualidad', links: [['inicio', 'Inicio'], ['prensa', 'Prensa']] },
+  { title: 'Equipo', links: [
+    ['plantilla', 'Plantilla'], ['tactica', 'Táctica'], ['entrenamiento', 'Entrenamiento'],
+    ['cantera', 'Cantera'], ['cuerpo-tecnico', 'Cuerpo técnico'],
+  ] },
+  { title: 'Competición', links: [
+    ['calendario', 'Calendario'], ['clasificacion', 'Clasificación'], ['competiciones', 'Copa y Europa'],
+  ] },
+  { title: 'Club', links: [
+    ['mercado', 'Mercado'], ['ojeo', 'Ojeo'], ['instalaciones', 'Instalaciones'], ['finanzas', 'Finanzas'],
+  ] },
 ];
 
 function Shell({ onExit }: { onExit: () => void }) {
@@ -124,6 +134,18 @@ function Shell({ onExit }: { onExit: () => void }) {
   };
 
   const page = route[0];
+  useEffect(() => { setMenu(false); }, [page]);
+  useEffect(() => {
+    if (!menu) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenu(false);
+        document.getElementById('menu-trigger')?.focus();
+      }
+    };
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [menu]);
   let content: ReactNode;
   switch (page) {
     case 'plantilla': content = <Squad />; break;
@@ -153,7 +175,7 @@ function Shell({ onExit }: { onExit: () => void }) {
   return (
     <div className="shell" style={clubVars(club.color)}>
       <header className="board">
-        <button className="board-menu" onClick={() => setMenu(m => !m)} aria-label="Menú">☰</button>
+        <button className="board-menu" id="menu-trigger" aria-controls="sections" aria-expanded={menu} onClick={() => setMenu(m => !m)} aria-label="Menú">☰</button>
         <div className="board-cell board-date">
           <span className="board-k">{PHASE[state.phase]}</span>
           <span className="board-v">{longDate(state.date)}</span>
@@ -168,7 +190,7 @@ function Shell({ onExit }: { onExit: () => void }) {
         </div>
         <button className="continue" onClick={cont} disabled={busy}>{busy ? 'Jugando…' : state.live ? 'Al partido' : 'Continuar'}</button>
       </header>
-      <nav className={'side' + (menu ? ' open' : '')} onClick={() => setMenu(false)}>
+      <nav id="sections" aria-label="Secciones" className={'side' + (menu ? ' open' : '')} onClick={() => setMenu(false)}>
         <div className="crest">
           <span className="crest-badge">{club.short}</span>
           <div>
@@ -177,10 +199,18 @@ function Shell({ onExit }: { onExit: () => void }) {
           </div>
         </div>
         {state.live && <a href="#/directo" className={'live-link' + (page === 'directo' ? ' on' : '')}>Partido en directo<em>●</em></a>}
-        {NAV.map(([k, label]) => (
-          <a key={k} href={'#/' + k} className={page === k || (page === '' && k === 'inicio') ? 'on' : ''}>
-            {label}{k === 'inicio' && state.unread > 0 && <em>{state.unread}</em>}
-          </a>
+        {NAV.map(group => (
+          <section key={group.title}>
+            <h2>{group.title}</h2>
+            {group.links.map(([k, label]) => {
+              const active = page === k || (!page && k === 'inicio');
+              return (
+                <a key={k} href={'#/' + k} aria-current={active ? 'page' : undefined} className={active ? 'on' : ''}>
+                  {label}{k === 'inicio' && state.unread > 0 && <em>{state.unread}</em>}
+                </a>
+              );
+            })}
+          </section>
         ))}
         <div className="side-foot">
           <span>Caja {money(club.balance)}</span>
@@ -243,15 +273,17 @@ function Saves({ onOpen, version }: { onOpen: (id: string) => void; version: str
       {saves.length > 0 && (
         <section className="panel">
           <h2>Partidas guardadas</h2>
-          <table className="grid">
+          <table className="grid save-list">
             <thead><tr><th>Partida</th><th>Club</th><th>Fecha de juego</th><th /></tr></thead>
             <tbody>
               {saves.map(s => (
                 <tr key={s.id}>
-                  <td><button className="link strong" onClick={() => onOpen(s.id)}>{s.name}</button></td>
+                  <td><button className="link strong" onClick={() => onOpen(s.id)}>{s.name}</button>
+                    <small>Temporada {s.season}–{String((s.season + 1) % 100).padStart(2, '0')}</small>
+                  </td>
                   <td>{s.clubName ?? 'Sin club'}</td>
                   <td>{longDate(s.date)}</td>
-                  <td className="r"><button className="link danger" onClick={() => remove(s)}>Borrar</button></td>
+                  <td className="r"><button className="link danger" aria-label={'Borrar partida ' + s.name} onClick={() => remove(s)}>Borrar</button></td>
                 </tr>
               ))}
             </tbody>
