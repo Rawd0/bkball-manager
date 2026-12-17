@@ -2,7 +2,7 @@
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyReply } from 'fastify';
 import { randomUUID } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { chownSync, existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Tactic } from '../engine/types.js';
@@ -25,6 +25,27 @@ const VERSION = process.env.APP_VERSION && process.env.APP_VERSION !== 'dev'
   : (existsSync(join(root, 'VERSION')) ? readFileSync(join(root, 'VERSION'), 'utf8').trim() : 'dev');
 const DATA_DIR = process.env.DATA_DIR ?? join(root, 'data');
 const PORT = Number(process.env.PORT ?? 8080);
+
+// En Umbrel el contenedor arranca como root: deja la carpeta de datos a nombre del
+// usuario 1000 (Docker puede haberla creado como root) y sigue sin privilegios.
+function dropPrivileges(dataDir: string) {
+  if (typeof process.getuid !== 'function' || process.getuid() !== 0) return;
+  const uid = Number(process.env.PUID ?? 1000);
+  const gid = Number(process.env.PGID ?? 1000);
+  const fix = (p: string) => {
+    try { chownSync(p, uid, gid); } catch { /* sigue con el resto */ }
+    try {
+      for (const e of readdirSync(p, { withFileTypes: true })) {
+        const child = join(p, e.name);
+        if (e.isDirectory()) fix(child); else { try { chownSync(child, uid, gid); } catch { /* */ } }
+      }
+    } catch { /* */ }
+  };
+  mkdirSync(dataDir, { recursive: true });
+  fix(dataDir);
+  process.setgid!(gid);
+  process.setuid!(uid);
+}
 
 export function buildServer(dataDir = DATA_DIR) {
   const storage = new Storage(dataDir);
@@ -215,6 +236,7 @@ export function buildServer(dataDir = DATA_DIR) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  dropPrivileges(DATA_DIR);
   const app = buildServer();
   app.listen({ host: '0.0.0.0', port: PORT }).then(() => {
     console.log(`BKBALL MANAGER ${VERSION} escuchando en el puerto ${PORT} (datos en ${DATA_DIR})`);

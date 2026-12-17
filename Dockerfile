@@ -27,7 +27,6 @@ COPY --from=build /app/web/dist ./web/dist
 COPY VERSION ./
 # usuario sin privilegios (uid 1000, el mismo que el usuario umbrel)
 RUN mkdir -p /data && chown -R 1000:1000 /data
-USER 1000
 EXPOSE 8080
 VOLUME ["/data"]
 HEALTHCHECK --interval=60s --timeout=5s --start-period=15s \
