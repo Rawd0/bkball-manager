@@ -5,9 +5,10 @@ name: Publicar versión
 #     La acción crea la etiqueta vX.Y.Z y el Release de GitHub automáticamente.
 #  2. Crear un Release desde GitHub ("Releases → Draft a new release") con una etiqueta vX.Y.Z.
 on:
+  workflow_dispatch:
   push:
     branches: [main]
-    paths: ["VERSION"]
+    paths: ["VERSION", ".github/workflows/release.yml"]
     tags: ["v*.*.*"]
 
 permissions:
