@@ -1,3 +1,4 @@
+import './Shared.css';
 import { useCallback, useEffect, useState } from 'react';
 import { api, attrClass, clubVars, LICENSE, money, type PlayerRow, type Shown, type TeamStatus, type Injury } from '../api';
 
@@ -26,7 +27,7 @@ export function Knowledge({ v }: { v: number }) {
   const label = v >= 90 ? 'Muy bien conocido' : v >= 60 ? 'Bien ojeado' : v >= 30 ? 'Poco conocido' : 'Casi desconocido';
   return (
     <span className="know" title={`Conocimiento ${v} %`}>
-      <span className="know-bar"><i style={{ width: v + '%' }} /></span>{label}
+      <span className="know-bar" role="meter" aria-label="Conocimiento" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100}><i style={{ width: v + '%' }} /></span>{label}
     </span>
   );
 }
@@ -43,7 +44,7 @@ export function Condition({ v, fatigue = 0, label, injury }: { v: number; fatigu
   const cap = Math.round(fatigue * 0.6);
   const title = `Estado físico ${v}%` + (fatigue >= 10 ? `. Cansancio acumulado: ${label ?? fatigue} (no pasa del ${100 - cap}% hasta que descanse)` : '');
   return (
-    <span className="cond" title={title}>
+    <span className="cond" role="img" aria-label={title} title={title}>
       <span className="cond-bar">
         <i className={cls} style={{ width: v + '%' }} />
         {cap >= 6 && <s style={{ width: cap + '%' }} />}
@@ -78,7 +79,7 @@ export function Gauge({ label, v, hint }: { label: string; v: number; hint: stri
     <div className="gauge" title={hint}>
       <span className="gauge-l">{label}</span>
       <span className="gauge-v">{v}</span>
-      <div className="meter"><div className={cls} style={{ width: v + '%' }} /></div>
+      <div className="meter" role="meter" aria-label={label} aria-valuenow={v} aria-valuemin={0} aria-valuemax={100}><div className={cls} style={{ width: v + '%' }} /></div>
       <small>{hint}</small>
     </div>
   );
@@ -107,7 +108,7 @@ export function TeamStatusPanel({ status }: { status: TeamStatus }) {
 }
 
 export function Loading({ error }: { error?: string }) {
-  return error ? <p className="error">{error}</p> : <p className="muted">Cargando…</p>;
+  return error ? <p role="alert" className="error">{error}</p> : <p role="status" className="muted">Cargando…</p>;
 }
 
 type SortKey = keyof PlayerRow;
@@ -127,9 +128,9 @@ export function PlayerTable({ players, starters, extra, showTeam }: {
     })
     : players;
   const th = (label: string, key: SortKey, cls = 'r') => (
-    <th className={cls + ' sortable'} onClick={() => setSort(s => ({ key, dir: s?.key === key && s.dir === -1 ? 1 : -1 }))}
+    <th className={cls + ' sortable'}
       aria-sort={sort?.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}>
-      {label}
+      <button onClick={() => setSort(s => ({ key, dir: s?.key === key && s.dir === -1 ? 1 : -1 }))}>{label}</button>
     </th>
   );
   return (
@@ -193,5 +194,5 @@ export function PlayerTable({ players, starters, extra, showTeam }: {
 /** Jugador lesionado: no juega hasta que el médico le dé el alta */
 export function InjuryBadge({ injury }: { injury: Injury }) {
   const weeks = injury.daysLeft >= 14 ? `${Math.round(injury.daysLeft / 7)} sem.` : `${injury.daysLeft} d`;
-  return <span className={'injury inj-' + injury.severity} title={`${injury.type} (${injury.severity}). Baja estimada: ${injury.daysLeft} días`}>Lesionado · {weeks}</span>;
+  return <span className={'injury inj-' + injury.severity} title={`${injury.type} (${injury.severity}). Baja estimada: ${injury.daysLeft} días`}>Baja de {weeks}</span>;
 }
