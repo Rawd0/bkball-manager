@@ -1,3 +1,14 @@
+Plan semanal, sistemas de juego y dominio táctico.
+
+- Entrenamiento con plan semanal: eliges día a día la sesión (descanso, recuperación, preparación de partido, táctica, tiro, defensa, físico, creación, equilibrado o automático) y su intensidad. Los días de partido no hay sesión y cada día muestra lo que se hará esa semana. Puedes guardar tus propias plantillas de semana y aplicarlas, además de las de serie (un partido, semana con Europa, pretemporada, carga).
+- Cada sesión cuenta: progresión mensual según lo entrenado, recuperación del cansancio, riesgo de lesión y dominio de los sistemas. Preparar el partido la víspera da un plus de cohesión ese día.
+- Dominio de los sistemas por jugador: cada uno conoce cada sistema de su club. Los fichajes llegan sin conocerlos y los aprenden entrenando (sobre todo táctica y preparación de partido) y jugando. Quien no lo domina pierde más balones y el equipo juega con menos cohesión.
+- Hasta 5 sistemas de juego editables y con nombre: uno de inicio y otros para cambiar en el partido. En el directo cambias de sistema con un toque.
+- Nuevas opciones de momento de partido en cada sistema: gestión del reloj (agotar posesiones o jugar rápido), faltas (evitarlas o falta táctica al final), qué cerrar en defensa (la zona o el triple), rotación corta o larga y «balones a» un jugador. Se pueden tocar también en el directo sin apagar el plan.
+- Plan de partido: el asistente cambia solo de sistema según el marcador (perdiendo o ganando por X desde un cuarto, o final igualado) y vuelve al de inicio cuando ya no se cumple.
+- Ojeo: si todos los ojeadores están ocupados, el encargo queda en cola y se avisa; nunca se quita un trabajo en curso. Al despedir a un ojeador, su encargo vuelve a la cola.
+- Al detener el avance (o cuando se para por un mensaje), el calendario de avance se oculta y queda una notificación con enlace al buzón.
+
 Corrección urgente de la 0.11.0.
 
 - La imagen de la 0.11.0 no incluía los datos de las plantillas europeas, así que las partidas con la base de datos real fallaban al abrirse o al empezar. Ya están incluidos.

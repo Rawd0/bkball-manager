@@ -151,11 +151,18 @@ function Shell({ onExit }: { onExit: () => void }) {
           if (r.alerts?.length) notify(`${resultText(r) ?? ''} Tienes mensajes nuevos en el buzón.`, { label: 'Abrir el buzón', to: 'buzon' });
           return;
         }
-        if (r.stop === 'news') { setAdv(a => a && { ...a, running: false, message: 'Te esperan mensajes importantes.', alerts: r.alerts ?? [] }); return; }
+        if (r.stop === 'news') {
+          // El calendario se oculta al pararse: el aviso queda en la notificación y en el buzón
+          setAdv(null);
+          const first = r.alerts?.[0];
+          const more = (r.alerts?.length ?? 0) > 1 ? ` y ${r.alerts!.length - 1} más` : '';
+          notify(first ? `${first.from ?? 'Club'}: ${first.title}${more}.` : 'Te esperan mensajes importantes.', { label: 'Abrir el buzón', to: 'buzon' });
+          return;
+        }
         if (r.stop === 'phase') { setAdv(null); notify(r.message); go('buzon'); return; }
-        if (stopRef.current) { setAdv(a => a && { ...a, running: false, message: 'Avance detenido.' }); return; }
+        if (stopRef.current) { setAdv(null); notify(`Avance detenido: ${r.message}`); return; }
         await new Promise(res => setTimeout(res, Math.max(0, (reduced ? 120 : 650) - (Date.now() - t0))));
-        if (stopRef.current) { setAdv(a => a && { ...a, running: false, message: 'Avance detenido.' }); return; }
+        if (stopRef.current) { setAdv(null); notify(`Avance detenido: ${r.message}`); return; }
       }
     } catch (e) {
       setAdv(null);

@@ -10,6 +10,7 @@ import type { PlayerRecord, World } from './model.js';
 import { addFinance, addNews, makeRng, nextId, roster, roundMoney } from './world.js';
 
 export interface Scout { id: string; name: string; age: number; judging: number; salary: number }
+/** Encargo de ojeo. Sin ojeador (scoutId vacío) está en cola: lo coge el primero que quede libre, por orden de llegada. */
 export interface ScoutAssignment { id: string; scoutId: string; kind: 'player' | 'club'; targetId: string; days: number; done: number }
 export interface ScoutReport { id: string; date: string; kind: 'player' | 'club'; targetId: string; scoutName: string }
 
@@ -97,10 +98,10 @@ export function initialScouts(w: World): void {
 const durationDays = (kind: 'player' | 'club', judging: number) =>
   kind === 'player' ? Math.max(4, Math.round(12 - judging / 2.5)) : Math.max(8, Math.round(30 - judging));
 
-export function assignScout(w: World, scoutId: string, kind: 'player' | 'club', targetId: string): ScoutAssignment {
-  const scout = (w.scouts ?? []).find(s => s.id === scoutId);
-  if (!scout) throw new Error('Ese ojeador no trabaja en el club.');
-  if ((w.assignments ?? []).some(a => a.scoutId === scoutId)) throw new Error(`${scout.name} ya tiene un encargo. Cancélalo o espera a que termine.`);
+/** Encargos en cola (todavía sin ojeador), en orden */
+export const queuedAssignments = (w: World) => (w.assignments ?? []).filter(a => !a.scoutId);
+
+function checkTarget(w: World, kind: 'player' | 'club', targetId: string): void {
   if (kind === 'player') {
     const p = w.players[targetId];
     if (!p) throw new Error('Jugador no encontrado.');
@@ -109,9 +110,38 @@ export function assignScout(w: World, scoutId: string, kind: 'player' | 'club', 
     if (!w.clubs[targetId] && !w.foreign?.clubs[targetId]) throw new Error('Club no encontrado.');
     if (targetId === w.userClubId) throw new Error('Es tu propio club.');
   }
-  const a: ScoutAssignment = { id: nextId(w, 'as'), scoutId, kind, targetId, days: durationDays(kind, scout.judging), done: 0 };
+  if ((w.assignments ?? []).some(a => a.kind === kind && a.targetId === targetId)) {
+    throw new Error(kind === 'player' ? 'Ya hay un informe pedido sobre este jugador.' : 'Ya hay un informe pedido sobre ese club.');
+  }
+}
+
+/**
+ * Pide un informe. Si se indica ojeador, debe estar libre; si no, lo coge el mejor libre y,
+ * si todos están ocupados, el encargo queda en cola (nunca se quita a nadie su trabajo en curso).
+ */
+export function assignScout(w: World, scoutId: string | undefined, kind: 'player' | 'club', targetId: string): ScoutAssignment {
+  checkTarget(w, kind, targetId);
+  let scout: Scout | undefined;
+  if (scoutId) {
+    scout = (w.scouts ?? []).find(s => s.id === scoutId);
+    if (!scout) throw new Error('Ese ojeador no trabaja en el club.');
+    if ((w.assignments ?? []).some(a => a.scoutId === scoutId)) throw new Error(`${scout.name} ya tiene un encargo. Elige otro ojeador o deja el informe en cola.`);
+  } else scout = freeScout(w);
+  if (!scout && !(w.scouts ?? []).length) throw new Error('No tienes ojeadores. Contrata uno en la página de Ojeo.');
+  const a: ScoutAssignment = { id: nextId(w, 'as'), scoutId: scout?.id ?? '', kind, targetId, days: scout ? durationDays(kind, scout.judging) : 0, done: 0 };
   (w.assignments ??= []).push(a);
   return a;
+}
+
+/** Da los encargos en cola a los ojeadores que estén libres */
+export function startQueued(w: World): void {
+  for (const a of queuedAssignments(w)) {
+    const scout = freeScout(w);
+    if (!scout) return;
+    a.scoutId = scout.id;
+    a.days = durationDays(a.kind, scout.judging);
+    a.done = 0;
+  }
 }
 
 /** Elige el ojeador libre con mejor criterio */
@@ -121,6 +151,7 @@ export function freeScout(w: World): Scout | undefined {
 
 export function cancelAssignment(w: World, id: string): void {
   w.assignments = (w.assignments ?? []).filter(a => a.id !== id);
+  startQueued(w);
 }
 
 export function hireScout(w: World, scoutId: string): Scout {
@@ -130,6 +161,7 @@ export function hireScout(w: World, scoutId: string): Scout {
   w.scoutPool = w.scoutPool!.filter(x => x.id !== scoutId);
   w.scouts!.push(s);
   if (w.userClubId) addFinance(w, w.userClubId, `Fichaje del ojeador ${s.name}`, -Math.round(s.salary * 0.25));
+  startQueued(w);
   return s;
 }
 
@@ -137,7 +169,10 @@ export function releaseScout(w: World, scoutId: string): void {
   const s = (w.scouts ?? []).find(x => x.id === scoutId);
   if (!s) throw new Error('Ese ojeador no trabaja en el club.');
   w.scouts = w.scouts!.filter(x => x.id !== scoutId);
-  w.assignments = (w.assignments ?? []).filter(a => a.scoutId !== scoutId);
+  // Su encargo no se pierde: vuelve al principio de la cola
+  const mine = (w.assignments ?? []).filter(a => a.scoutId === scoutId);
+  w.assignments = [...mine.map(a => ({ ...a, scoutId: '', done: 0 })), ...(w.assignments ?? []).filter(a => a.scoutId !== scoutId)];
+  startQueued(w);
   w.scoutPool = [...(w.scoutPool ?? []), s].slice(-8);
   if (w.userClubId) addFinance(w, w.userClubId, `Indemnización al ojeador ${s.name}`, -Math.round(s.salary * 0.5));
 }
@@ -146,6 +181,7 @@ export function releaseScout(w: World, scoutId: string): void {
 export function scoutingDays(w: World, days: number): void {
   if (days <= 0 || !w.assignments?.length) return;
   for (const a of [...w.assignments]) {
+    if (!a.scoutId) continue;
     a.done += days;
     if (a.done < a.days) continue;
     const scout = w.scouts!.find(s => s.id === a.scoutId);
@@ -167,6 +203,7 @@ export function scoutingDays(w: World, days: number): void {
     (w.scoutReports ??= []).unshift({ id: nextId(w, 'rp'), date: w.date, kind: a.kind, targetId: a.targetId, scoutName: scout.name });
     w.scoutReports.length = Math.min(w.scoutReports.length, 30);
   }
+  startQueued(w);
 }
 
 /** Sueldos de los ojeadores (se cobran por jornada de liga) */

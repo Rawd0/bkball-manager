@@ -1,4 +1,5 @@
 // Actualiza partidas guardadas con versiones anteriores al formato actual.
+import { initFamiliarity } from './systems.js';
 import { ensureAbroad } from './abroad.js';
 import type { World } from './model.js';
 import { SCHEMA, capNonEu, facilityLevel } from './world.js';
@@ -82,6 +83,10 @@ export function migrate(w: World): World {
     w.press = w.press.filter(n => !n.playerId || !gone.has(n.playerId));
     for (const c of Object.values(w.foreign?.clubs ?? {})) c.seeded = false;
     ensureAbroad(w);
+  }
+  if ((w.schema ?? 1) < 11) {
+    // v11: varios sistemas por club y dominio de cada sistema por jugador (parte del dominio que tenía el equipo)
+    initFamiliarity(w);
   }
   w.schema = SCHEMA;
   return w;

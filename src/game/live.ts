@@ -7,6 +7,7 @@ import { COMP_INFO, clubInfo } from './competitions.js';
 import type { LiveAction, LiveState, World } from './model.js';
 import { compOf, fixtureTeams, nextDay, prepareDay } from './season.js';
 import { makeRng } from './world.js';
+import { systemsOf } from './systems.js';
 
 export function rebuildLive(live: LiveState): Match {
   const ai: Side[] = [live.userSide === 0 ? 1 : 0];
@@ -16,7 +17,8 @@ export function rebuildLive(live: LiveState): Match {
       if (a.type === 'sub') m.substitute(a.side, a.outId, a.inId);
       else if (a.type === 'swap') m.swapSlots(a.side, a.aId, a.bId);
       else if (a.type === 'timeout') m.timeout(a.side);
-      else if (a.type === 'tactic') m.setTactic(a.side, a.tactic);
+      else if (a.type === 'tactic') m.setTactic(a.side, a.tactic, a.keepPlan);
+      else if (a.type === 'plan') m.setPlanAuto(a.side, a.on);
       else m.setAutoSubs(a.side, a.on);
     } catch { /* una decisión que ya no es válida se ignora */ }
   };
@@ -67,14 +69,15 @@ export function liveStep(w: World, mode: number | 'period' | 'end'): Match {
 }
 
 /** Decisión del entrenador del jugador */
-export function liveAction(w: World, a: { type: 'sub'; outId: string; inId: string } | { type: 'swap'; aId: string; bId: string } | { type: 'timeout' } | { type: 'tactic'; tactic: Tactic } | { type: 'auto'; on: boolean }): Match {
+export function liveAction(w: World, a: { type: 'sub'; outId: string; inId: string } | { type: 'swap'; aId: string; bId: string } | { type: 'timeout' } | { type: 'tactic'; tactic: Tactic; keepPlan?: boolean } | { type: 'auto'; on: boolean } | { type: 'plan'; on: boolean }): Match {
   const live = requireLive(w);
   const m = rebuildLive(live);
   const side = live.userSide;
   if (a.type === 'sub') m.substitute(side, a.outId, a.inId);
   else if (a.type === 'swap') m.swapSlots(side, a.aId, a.bId);
   else if (a.type === 'timeout') m.timeout(side);
-  else if (a.type === 'tactic') m.setTactic(side, a.tactic);
+  else if (a.type === 'tactic') m.setTactic(side, a.tactic, a.keepPlan);
+  else if (a.type === 'plan') m.setPlanAuto(side, a.on);
   else m.setAutoSubs(side, a.on);
   live.actions.push({ ...a, at: m.ticks, side } as LiveAction);
   return m;
@@ -144,6 +147,15 @@ export function liveView(w: World, m?: Match) {
     period: m.period, clock: m.clock, done: m.done, between: !m.done && m.clock === 0,
     home: side(0), away: side(1),
     tactic: m.tactic(live.userSide), autoSubs: m.autoSubs(live.userSide),
+    /** Sistemas del club para cambiar rápido, el que se juega ahora y el plan de partido */
+    systems: w.userClubId ? systemsOf(w.clubs[w.userClubId]).map(s => ({ id: s.id, name: s.name })) : [],
+    currentSystem: m.tactic(live.userSide).id ?? null,
+    plan: {
+      auto: m.planAuto(live.userSide),
+      rules: ((live.userSide === 0 ? live.home : live.away).plans ?? []).map(r => ({ when: r.when, margin: r.margin, fromPeriod: r.fromPeriod, system: r.tactic.name ?? '' })),
+    },
+    /** Dominio del sistema actual de los cinco en pista (0–100) */
+    courtFamiliarity: Math.round(m.familiarity(live.userSide) * 100),
     run: m.run(),
     advice: m.done ? [] : advice(m, live.userSide, live.userSide === 0 ? live.home : live.away),
     events: m.events.slice(-60).reverse(),

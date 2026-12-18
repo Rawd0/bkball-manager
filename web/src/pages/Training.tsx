@@ -9,8 +9,22 @@ interface TrainingPlayer extends PlayerRow {
   potential: string; seasonChange: number | null;
   plan: { focus: string | null; load: string };
   gains: Delta[]; losses: Delta[];
+  fam: number; famLabel: string; newcomer: boolean;
+}
+interface DayPlan { session: string; intensity: string }
+interface WeekDayView {
+  date: string; past: boolean; today: boolean; plan: DayPlan;
+  match: { rival: string; home: boolean; comp: string } | null;
+  actual: { session: string; intensity: string; auto: boolean } | null;
 }
 interface TrainingView {
+  week: WeekDayView[];
+  templates: { id: string; name: string; days: DayPlan[]; builtin: boolean }[];
+  maxTemplates: number;
+  sessions: { key: string; label: string; text: string }[];
+  intensities: { key: string; label: string }[];
+  prep: { date: string; level: number } | null;
+  systems: { id: string; name: string; active: boolean; familiarity: number }[];
   team: { focus: string; intensity: string };
   focusOptions: { key: string; label: string; text: string; attrs: string[] }[];
   intensityOptions: { key: string; label: string }[];
@@ -24,6 +38,85 @@ const INTENSITY_TEXT: Record<string, string> = {
   normal: 'El punto medio.',
   intensa: 'Más progresión, pero se recupera peor el cansancio y hay más lesiones: cuidado con el doble calendario.',
 };
+
+const DOW = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const COMP: Record<string, string> = { liga: 'Liga', copa: 'Copa', super: 'Supercopa', EL: 'Euroliga', EC: 'Eurocup', BCL: 'BCL' };
+
+/** Plan semanal: una tarjeta por día con la sesión y la intensidad; los días de partido no hay sesión */
+function WeekPlanner({ data, busy, put }: { data: TrainingView; busy: boolean; put: (body: unknown, ok: string) => void }) {
+  const [tpl, setTpl] = useState('');
+  const label = (k: string) => data.sessions.find(s => s.key === k)?.label ?? k;
+  const setDay = (i: number, patch: Partial<DayPlan>) => {
+    const week = data.week.map(d => d.plan);
+    week[i] = { ...week[i], ...patch };
+    put({ week }, `${DOW[i]}: ${label(week[i].session).toLowerCase()}${week[i].session !== 'auto' && week[i].session !== 'descanso' ? `, ${week[i].intensity}` : ''}.`);
+  };
+  const own = data.templates.filter(t => !t.builtin);
+  return (
+    <section className="panel tr-week">
+      <div className="row-between">
+        <h2>Plan semanal</h2>
+        {data.prep && <span className="tr-prep">Partido preparado al {data.prep.level} %</span>}
+      </div>
+      <p className="muted small">El plan se repite cada semana. Los días de partido no hay sesión. Debajo de cada día ves lo que se hará de verdad esta semana.</p>
+      <ol className="tr-days">
+        {data.week.map((d, i) => {
+          const s = data.sessions.find(x => x.key === d.plan.session);
+          return (
+            <li key={d.date} className={(d.today ? 'today ' : '') + (d.past ? 'past ' : '') + (d.match ? 'match' : '')}>
+              <div className="tr-dayhead">
+                <b>{DOW[i]}</b><small>{Number(d.date.slice(8, 10))}</small>
+              </div>
+              {d.match ? (
+                <div className="tr-matchday">
+                  <span className={'chip c-' + d.match.comp}>{COMP[d.match.comp] ?? d.match.comp}</span>
+                  <strong>{d.match.home ? 'vs' : 'en'} {d.match.rival}</strong>
+                  <small className="muted">Día de partido</small>
+                </div>
+              ) : (
+                <>
+                  <label className="tr-sel">
+                    <span className="sr-only">Sesión del {DOW[i].toLowerCase()}</span>
+                    <select value={d.plan.session} disabled={busy} title={s?.text} onChange={e => setDay(i, { session: e.target.value })}>
+                      {data.sessions.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
+                    </select>
+                  </label>
+                  {d.plan.session !== 'auto' && d.plan.session !== 'descanso' && (
+                    <div className="tr-int" role="radiogroup" aria-label={`Intensidad del ${DOW[i].toLowerCase()}`}>
+                      {data.intensities.map(o => (
+                        <button key={o.key} role="radio" aria-checked={d.plan.intensity === o.key} disabled={busy}
+                          className={d.plan.intensity === o.key ? 'on' : ''} onClick={() => setDay(i, { intensity: o.key })}>{o.label}</button>
+                      ))}
+                    </div>
+                  )}
+                  {d.actual && d.plan.session === 'auto' && <small className="tr-actual">Hará: {label(d.actual.session).toLowerCase()}</small>}
+                </>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <div className="tr-templates">
+        <label className="field">
+          <span>Plantillas</span>
+          <select value={tpl} onChange={e => setTpl(e.target.value)}>
+            <option value="">Elige una plantilla</option>
+            <optgroup label="De serie">{data.templates.filter(t => t.builtin).map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</optgroup>
+            {own.length > 0 && <optgroup label="Tuyas">{own.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</optgroup>}
+          </select>
+        </label>
+        <button className="btn" disabled={!tpl || busy} onClick={() => { put({ applyTemplate: tpl }, 'Plantilla aplicada al plan semanal.'); setTpl(''); }}>Aplicar</button>
+        {own.some(t => t.id === tpl) && (
+          <button className="link danger" onClick={() => { if (confirm('¿Borrar esta plantilla?')) { put({ deleteTemplate: tpl }, 'Plantilla borrada.'); setTpl(''); } }}>Borrar</button>
+        )}
+        <button className="btn" disabled={busy || own.length >= data.maxTemplates} onClick={() => {
+          const name = prompt('Nombre de la plantilla (si ya existe, se sobrescribe):', '');
+          if (name) put({ saveTemplate: name }, `Plan guardado como «${name.trim()}».`);
+        }}>Guardar el plan como plantilla</button>
+      </div>
+    </section>
+  );
+}
 
 const qText = (q: number) => (q >= 16 ? 'excelente' : q >= 12 ? 'bueno' : q >= 8 ? 'correcto' : q > 0 ? 'flojo' : 'sin nadie');
 const sign = (d: number) => (d > 0 ? '+' : '') + d.toFixed(1).replace('.', ',');
@@ -49,13 +142,16 @@ export function Training() {
       <div className="page-head">
         <h1>Entrenamiento</h1>
           <strong>{custom} de {data.players.length} con plan individual</strong>
-        <p className="muted">Lo que se trabaja cada semana decide cómo evoluciona cada jugador mes a mes y cómo llega el equipo a los partidos. Los cambios se notan desde el próximo día.</p>
+        <p className="muted">Lo que se trabaja cada día decide cómo evoluciona cada jugador mes a mes, cómo llega el equipo a los partidos y cuánto domina sus sistemas. Los cambios se notan desde el próximo día.</p>
       </div>
+
+      <WeekPlanner data={data} busy={busy} put={put} />
 
       <div className="tr-top">
         <section className="panel">
-          <h2>Plan del equipo</h2>
-          <h3 className="sub">Enfoque</h3>
+          <h2>Días automáticos</h2>
+          <p className="muted small">Lo que se entrena los días «automáticos» que no son de recuperación, preparación ni descanso.</p>
+          <h3 className="sub">Enfoque general</h3>
           <div className="tr-focus" role="radiogroup" aria-label="Enfoque del equipo">
             {data.focusOptions.map(o => (
               <button key={o.key} role="radio" aria-checked={data.team.focus === o.key} disabled={busy}
@@ -77,6 +173,14 @@ export function Training() {
             ))}
           </div>
           <p className="tr-explain">{INTENSITY_TEXT[data.team.intensity]}</p>
+          <h3 className="sub">Dominio de los sistemas</h3>
+          <ul className="tr-sys">
+            {data.systems.map(s => (
+              <li key={s.id}><span>{s.name}{s.active && <small className="muted"> (activo)</small>}</span>
+                <span className="know-bar"><i style={{ width: s.familiarity + '%' }} /></span><b>{s.familiarity}</b></li>
+            ))}
+          </ul>
+          <p className="muted small">Se aprende con las sesiones de táctica (todos los sistemas) y de preparación de partido (el activo), y jugando. Los fichajes llegan sin conocerlos. <a href="#/tactica">Ir a Táctica</a>.</p>
         </section>
 
         <section className="panel">
@@ -105,7 +209,7 @@ export function Training() {
             <thead>
               <tr>
                 <th className="l">Jugador</th><th className="r">Edad</th><th>Media</th><th className="l">Estado</th>
-                <th className="l">Enfoque</th><th className="l">Carga</th><th className="l">Esta temporada</th>
+                <th className="l">Sistema</th><th className="l">Enfoque</th><th className="l">Carga</th><th className="l">Esta temporada</th>
               </tr>
             </thead>
             <tbody>
@@ -115,6 +219,9 @@ export function Training() {
                   <td className="r">{p.age}</td>
                   <td><Attr v={p.rating} /></td>
                   <td className="l"><Condition v={p.condition} fatigue={p.fatigue} label={p.fatigueLabel} injury={p.injury} /></td>
+                  <td className="l tr-fam" title={p.famLabel}>
+                    <span className="know-bar"><i style={{ width: p.fam + '%' }} /></span><small>{p.newcomer ? 'Recién llegado' : p.famLabel}</small>
+                  </td>
                   <td className="l">
                     <select aria-label={`Enfoque de ${p.name}`} value={p.plan.focus ?? ''} disabled={busy}
                       onChange={e => put({ player: { id: p.id, focus: e.target.value || null } }, `${p.name}: ${e.target.value ? 'enfoque propio' : 'sigue el plan del equipo'}.`)}>

@@ -55,3 +55,69 @@
   .squad-pick .squad-list .nm { white-space: normal; overflow-wrap: anywhere; }
   .squad-pick .squad-list :is(.cond,.injury) { grid-column: 3 / -1; }
 }
+
+/* ---------- Plan semanal ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.training .tr-week { margin-bottom: 16px; }
+.training .tr-prep { font: 600 15px var(--cond); background: var(--board); color: var(--amber); padding: 3px 10px; border-radius: var(--radius); }
+.training .tr-days { list-style: none; padding: 0; margin: 10px 0 14px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.training .tr-days > li { background: var(--bg); border-radius: var(--radius); padding: 8px; display: flex; flex-direction: column; gap: 6px; min-height: 118px; border-top: 3px solid transparent; }
+.training .tr-days > li.today { border-top-color: var(--club); background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.training .tr-days > li.past { opacity: .62; }
+.training .tr-days > li.match { background: var(--board); color: #fff; }
+.training .tr-dayhead { display: flex; align-items: baseline; justify-content: space-between; font-family: var(--cond); font-size: 17px; }
+.training .tr-dayhead small { font-size: 22px; font-weight: 600; opacity: .6; }
+.training .tr-matchday { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.training .tr-matchday strong { font: 600 18px var(--cond); }
+.training .tr-matchday small { color: #b6c1cc; }
+.training .tr-sel select { width: 100%; font-size: 13.5px; padding: 4px; }
+.training .tr-int { display: flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: #fff; }
+.training .tr-int button { flex: 1; border: 0; background: none; font-size: 11.5px; padding: 3px 0; cursor: pointer; }
+.training .tr-int button.on { background: var(--board-2); color: #fff; }
+.training .tr-actual { color: var(--ink-2); font-size: 12px; }
+.training .tr-templates { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; }
+.training .tr-templates .field { margin: 0; }
+.training .tr-sys { list-style: none; padding: 0; margin: 0 0 8px; }
+.training .tr-sys li { display: grid; grid-template-columns: minmax(0, 1fr) 90px 32px; align-items: center; gap: 8px; padding: 4px 0; }
+.training .tr-sys .know-bar { width: 90px; }
+.training .tr-sys b { font: 600 16px var(--cond); text-align: right; }
+.training .tr-fam { min-width: 110px; }
+.training .tr-fam small { display: block; color: var(--ink-2); font-size: 12px; }
+@media (max-width: 860px) {
+  .training .tr-days { grid-template-columns: minmax(0, 1fr); }
+  .training .tr-days > li { min-height: 0; display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; }
+  .training .tr-days > li > :not(.tr-dayhead) { grid-column: 2; }
+}
+
+/* ---------- Sistemas, momento de partido y plan ---------- */
+.playbook .systems { margin-bottom: 14px; padding: 10px 12px; }
+.playbook .sys-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.playbook .sys { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 160px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); cursor: pointer; text-align: left; }
+.playbook .sys.on { background: var(--board); color: #fff; border-color: var(--board); box-shadow: inset 0 -3px var(--amber); }
+.playbook .sys-name { font: 600 18px var(--cond); }
+.playbook .sys-meta { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.playbook .sys.on .know-bar { background: #3a4757; }
+.playbook .sys.on .know-bar i { background: var(--amber); }
+.playbook .sys-badge { white-space: nowrap; background: var(--club); color: var(--club-ink, #fff); font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 8px; }
+.playbook .sys-new { justify-content: center; align-items: center; border-style: dashed; background: none; color: var(--ink-2); font-weight: 600; }
+.playbook .sys-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 10px; }
+.playbook .opt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; }
+.playbook .goto { display: flex; flex-direction: column; gap: 4px; max-width: 420px; margin-top: 10px; }
+.playbook .plan-rules { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-direction: column; gap: 8px; }
+.playbook .plan-rules li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; background: var(--bg); padding: 10px; border-radius: var(--radius); border-left: 4px solid var(--club); }
+.playbook .plan-rules .num { display: inline-flex; align-items: center; gap: 5px; }
+.playbook .plan-rules input[type=number] { width: 56px; }
+.playbook .plan-rules .arrow { font: 600 15px var(--cond); color: var(--ink-2); }
+.playbook .plan-rules .link { margin-left: auto; }
+.playbook .tactic-grid.wide-left { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+.fam-panel .fam-list { list-style: none; padding: 0; margin: 0; }
+.fam-panel .fam-list li { display: grid; grid-template-columns: 30px minmax(0, 1fr) 80px 28px; align-items: center; gap: 8px; padding: 5px 4px; border-bottom: 1px solid #edf0f3; }
+.fam-panel .fam-list li.low b { color: var(--loss); }
+.fam-panel .fam-list .know-bar { width: 80px; }
+.fam-panel .fam-list .pos { font: 600 13px var(--cond); color: var(--ink-2); }
+.fam-panel .fam-list small { display: block; font-size: 11.5px; color: var(--amber); font-weight: 600; }
+.fam-panel .fam-list b { font: 600 15px var(--cond); text-align: right; }
+@media (max-width: 860px) {
+  .playbook .opt-grid, .playbook .tactic-grid.wide-left { grid-template-columns: minmax(0, 1fr); }
+  .playbook .sys { min-width: 0; flex: 1 1 140px; }
+}

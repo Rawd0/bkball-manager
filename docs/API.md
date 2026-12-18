@@ -40,8 +40,11 @@ Escalas que conviene conocer:
 | `GET /press?mine=1` | Prensa: `{ id, date, headline, body, tag, clubShort, clubColor, playerId? }[]` (`tag`: jugador, equipo, liga, vestuario) |
 | `GET /squad?club=xxx` | `{ club: ClubSummary, status: TeamStatus, starters: string[], players: PlayerRow[] }` |
 | `GET /players/:pid` | `PlayerDetail` |
-| `GET /tactic` | `TacticView`: `{ tactic (con `defense`: individual\|zona23\|zona32\|zona131, `pnrCoverage`: drop\|hedge\|switch\|blitz, `fullCourt` 0–1, y `plays` con los nueve sistemas), instructions { [id]: { shots -1\|0\|1, zone auto\|dentro\|triple, creator, crash, defense conservadora\|normal\|agresiva, mark (id rival) } }, options { plays, defense, pnrCoverage } (textos), starters (por puesto: base, escolta, alero, ala-pívot, pívot), familiarity, autoRest, squad (ids de la convocatoria manual o null = automática), matchSquad (ids que irían al próximo partido), matchStarters, rules { size: 12, min: 8, maxNonEu, minHomegrown } }` |
-| `PUT /tactic` | Cuerpo `{ tactic?, starters?, autoRest?, squad?: string[] \| null, instructions? }` (`null` vuelve a la convocatoria automática; con lista, 8–12 jugadores propios respetando cupos, y los titulares se añaden solos). Devuelve `TacticView` + `familiarityLoss`. Error 400 con mensaje si la convocatoria no cumple |
+| `GET /tactic` | `TacticView`: `{ tactic (copia del sistema de inicio: `id`, `name`, `pace`, `shotBias`, `offRebFocus`, `defPressure`, `plays` con las nueve jugadas, `defense` individual\|zona23\|zona32\|zona131, `pnrCoverage` drop\|hedge\|switch\|blitz, `fullCourt` 0–1, `clock` normal\|agotar\|rapido, `fouls` normal\|evitar\|tactica, `defFocus` equilibrada\|cerrar_zona\|negar_triple, `rotation` corta\|normal\|larga, `goTo` id o null), systems [{ id, name, tactic, familiarity (media del equipo 0–100) }] (máx. `maxSystems` = 5), activeSystem (id del de inicio), gamePlan [{ when: 'perdiendo'\|'ganando'\|'final_igualado', margin, fromPeriod 1–4, systemId }] (máx. `maxPlanRules` = 3), playerFam { [id]: { newcomer, sys { [systemId]: 0–100 } } }, instructions { [id]: { shots -1\|0\|1, zone auto\|dentro\|triple, creator, crash, defense conservadora\|normal\|agresiva, mark (id rival) } }, options { plays, defense, pnrCoverage, clock, fouls, defFocus, rotation, planWhen } (textos), starters (por puesto), familiarity, autoRest, squad (ids o null = automática), matchSquad, matchStarters, rules { size: 12, min: 8, maxNonEu, minHomegrown } }` |
+| `PUT /tactic` | Cuerpo `{ tactic?, systemId? (sistema que se edita; por defecto el de inicio), activeSystem? (nuevo sistema de inicio), gamePlan?: PlanRule[], starters?, autoRest?, squad?: string[] \| null, instructions? }`. Editar un sistema resta dominio de ESE sistema según lo que cambie (`familiarityLoss`). Devuelve `TacticView` + `familiarityLoss` |
+| `POST /tactic/systems` | `{ name, from? }` crea un sistema copiando otro (los jugadores lo dominan igual que el original) → `TacticView` + `created` |
+| `PUT /tactic/systems/:sid` | `{ name }` lo renombra → `TacticView` |
+| `DELETE /tactic/systems/:sid` | Lo borra (debe quedar uno; se quitan sus reglas del plan) → `TacticView` |
 | `GET /standings` | `{ table: StandingRow[], series: Series[], userClubId, champions }` |
 | `GET /fixtures?club=xxx` o `?all=1`, opcional `&comp=liga\|copa\|EL\|EC\|BCL` | `FixtureView[]` (todas las competiciones del club) |
 | `GET /competitions` | `{ season, comps: CompSummary[] (con mine), titles: { season, comp, compName, clubId, name }[] }` |
@@ -69,7 +72,7 @@ Escalas que conviene conocer:
 | --- | --- |
 | `GET /live` | `LiveView` (ver abajo) |
 | `POST /live/step` | Cuerpo `{ mode: número de posesiones (1–40) \| 'period' \| 'end' }`. Devuelve `LiveView` |
-| `POST /live/action` | `{ type: 'sub', outId, inId }`, `{ type: 'swap', aId, bId }` (intercambia los puestos de dos jugadores en pista), `{ type: 'timeout' }`, `{ type: 'tactic', tactic }` o `{ type: 'auto', on }`. Devuelve `LiveView` |
+| `POST /live/action` | `{ type: 'sub', outId, inId }`, `{ type: 'swap', aId, bId }`, `{ type: 'timeout' }`, `{ type: 'tactic', tactic, keepPlan? }` (retoca el sistema en juego; sin `keepPlan` pasa a ser el de partida y apaga el plan), `{ type: 'system', systemId }` (cambio rápido a otro sistema del club; apaga el plan), `{ type: 'plan', on }` (plan de partido automático) o `{ type: 'auto', on }`. Devuelve `LiveView` |
 | `POST /live/finish` | Simula lo que quede, guarda el partido y juega el resto del día: `{ phase, message, gameId, state }` |
 | `PUT /settings` | `{ liveMode: 'all' \| 'off' }` para jugar en directo o simular los partidos del jugador |
 
@@ -89,8 +92,8 @@ El directo no guarda el estado del motor: guarda semilla, equipos y decisiones, 
 | --- | --- |
 | `GET /staff` | `{ staff [{ role ('assistant'|'fitness'|'doctor'|'youth'), roleName, member }], pool [], training { focus, intensity }, focusOptions, intensityOptions }` |
 | `POST /staff/hire`, `POST /staff/release` | `{ staffId }` → vista del cuerpo técnico |
-| `GET /training` | `TrainingView`: `{ team { focus, intensity }, focusOptions [{ key, label, text, attrs[] }], intensityOptions, loadOptions [{ key: 'descanso'\|'normal'\|'extra', label, text }], factors { facilities, assistant, fitness, doctor }, players [PlayerRow + potential, seasonChange, plan { focus \| null, load }, gains [{ key, label, d }], losses] }` |
-| `PUT /training` | `{ focus?: 'equilibrado'\|'tiro'\|'defensa'\|'fisico'\|'creacion'\|'tactica', intensity?: 'suave'\|'normal'\|'intensa', player?: { id, focus?: string \| null, load?: 'descanso'\|'normal'\|'extra' } }`. Devuelve `TrainingView` |
+| `GET /training` | `TrainingView`: `{ week [7 días desde el lunes: { date, past, today, plan { session, intensity }, match { rival, home, comp } \| null, actual { session, intensity, auto } \| null }], templates [{ id, name, days[7], builtin }], maxTemplates, sessions [{ key: 'auto'\|'descanso'\|'recuperacion'\|'partido'\|'tactica'\|'tiro'\|'defensa'\|'fisico'\|'creacion'\|'equilibrado', label, text }], intensities, prep { date, level 0–100 } \| null, systems [{ id, name, active, familiarity }], team { focus, intensity } (los usan los días automáticos), focusOptions, intensityOptions, loadOptions, factors, players [PlayerRow + potential, seasonChange, plan, fam, famLabel, newcomer, gains, losses] }` |
+| `PUT /training` | `{ week?: [7 × { session, intensity }], applyTemplate?: id, saveTemplate?: nombre (guarda el plan actual; sobrescribe si existe), deleteTemplate?: id, focus?, intensity?, player?: { id, focus?: string \| null, load? } }`. Devuelve `TrainingView` |
 | `GET /facilities` | `{ levels { training, youth, commercial }, arena { capacity, name, max }, projects [], options [{ kind, name, level, target, cost, months, available, reason }], balance, confidence }` |
 | `POST /facilities/request` | `{ kind: 'training'\|'youth'\|'commercial'\|'arena' }` → `{ message, view }` |
 | `GET /youth` | `{ max, loanMaxAge, youth [], young [], loans [], director, facility }` (jugadores con `potential` en texto) |
@@ -103,8 +106,8 @@ El directo no guarda el estado del motor: guarda semilla, equipos y decisiones, 
 
 | Método y ruta | Devuelve |
 | --- | --- |
-| `GET /scouting` | `{ max, scouts[] (con assignment o null), pool[] (ojeadores libres), reports[], clubs[] (con knowledge medio) }` |
-| `POST /scouting/assign` | `{ kind: 'player' \| 'club', targetId, scoutId? }` (sin scoutId elige el mejor libre) → `{ ok, message, view }` |
+| `GET /scouting` | `{ max, scouts[] (con assignment o null), queue [{ id, kind, targetId, targetName }] (encargos esperando ojeador, en orden), pool[] (ojeadores libres), reports[], clubs[], abroad[] }` |
+| `POST /scouting/assign` | `{ kind: 'player' \| 'club', targetId, scoutId? }` (sin scoutId: el mejor libre; si están todos ocupados, queda en cola y `queued: true`; nunca se quita un encargo en curso) → `{ ok, queued?, message, view }` |
 | `POST /scouting/cancel` | `{ assignmentId }` → vista de ojeo |
 | `POST /scouting/hire` | `{ scoutId }` → vista de ojeo (máximo 4 ojeadores) |
 | `POST /scouting/release` | `{ scoutId }` → vista de ojeo |
@@ -137,7 +140,7 @@ rating (1–20, horquilla o null según el conocimiento), ratingRaw (para ordena
 gp, min, pts, reb, ast, pir` (promedios de la temporada) y `attrs` (20 atributos en 1–20).
 
 **PlayerDetail** = PlayerRow + `positions ([{ position 1–5, name, value 0–100, label: 'Natural'|'Muy cómodo'|'Competente'|'Aceptable'|'Forzado', natural }] solo de los puestos en los que puede jugar; null si no se le conoce bien), positionLong, potential (texto, o "Sin informe de ojeo"), marketSalary (null sin informe), askingSalary,
-seasonChange (evolución de la media esta temporada, escala 1–20, o null), scouting { kind, daysLeft } | null, country, dorsal,
+seasonChange (evolución de la media esta temporada, escala 1–20, o null), scouting { kind, queued, daysLeft } | null, country, dorsal,
 recentPir (últimas valoraciones), history[], shooting { fg2, fg3, ft }, groups` (atributos agrupados con su nombre en español).
 
 **FixtureView**: `id, date, round, phase ('regular'|'playoff'|'group'|'ko'), seriesId, comp ('liga'|'super'|'copa'|'EL'|'EC'|'BCL'), compName,

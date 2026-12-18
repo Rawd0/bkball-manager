@@ -58,7 +58,9 @@ export function PlayerPage({ id }: { id: string }) {
                 ? 'Apenas sabemos nada de este jugador: lo que se intuye por sus estadísticas aparece en horquillas amplias y el resto es desconocido.'
                 : 'Los valores en horquilla son una estimación: cuanto más lo conozcamos, más estrecha será.'}</p>
               {p.scouting
-                ? <span className="muted">{p.scouting.kind === 'player' ? 'Un ojeador está siguiéndolo' : 'Un ojeador está viendo a su equipo'}: faltan unos {p.scouting.daysLeft} días.</span>
+                ? <span className="muted">{p.scouting.queued
+                  ? (p.scouting.kind === 'player' ? 'Informe en cola: empezará cuando quede libre un ojeador.' : 'Su equipo está en la cola de ojeo.')
+                  : <>{p.scouting.kind === 'player' ? 'Un ojeador está siguiéndolo' : 'Un ojeador está viendo a su equipo'}: faltan unos {p.scouting.daysLeft} días.</>}</span>
                 : <button className="btn" onClick={scout}>Enviar a un ojeador</button>}
             </div>
           )}

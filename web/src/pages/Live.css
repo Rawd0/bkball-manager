@@ -176,3 +176,16 @@
 .shell:has(.live) + .toast { pointer-events: none; width: max-content; }
 .shell:has(.live) + .toast :is(a,button) { pointer-events: auto; min-height: 44px; }
 .shell:has(.live) .main { padding-bottom: 160px; }
+
+/* ---------- Sistema y opciones rápidas ---------- */
+.live .lv-systems { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.live .lv-systems button { flex: 1 1 auto; padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); font: 600 16px var(--cond); cursor: pointer; }
+.live .lv-systems button.on { background: var(--board); color: #fff; border-color: var(--board); box-shadow: inset 0 -3px var(--amber); }
+.live .lv-fam { font-size: 13px; color: var(--ink-2); }
+.live .lv-fam b { font: 600 16px var(--cond); color: var(--ink); }
+.live .lv-fam.low b { color: var(--loss); }
+.live .lv-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; margin: 8px 0 12px; }
+.live .lv-quick .lv-select { margin: 0; }
+.live .lv-quick select { width: 100%; }
+.live .lv-strategy h3 { margin: 0; }
+.live .lv-strategy .lv-toggle { margin-bottom: 8px; }

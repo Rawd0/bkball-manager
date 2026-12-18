@@ -8,6 +8,7 @@ interface Scout { id: string; name: string; age: number; judging: number; salary
 interface ScoutingView {
   max: number;
   scouts: (Scout & { assignment: { id: string; kind: 'player' | 'club'; targetId: string; targetName: string; days: number; done: number } | null })[];
+  queue: { id: string; kind: 'player' | 'club'; targetId: string; targetName: string }[];
   pool: Scout[];
   reports: { id: string; date: string; kind: 'player' | 'club'; targetId: string; targetName: string; scoutName: string }[];
   clubs: { id: string; name: string; short: string; color: string; knowledge: number }[];
@@ -40,7 +41,7 @@ export function Scouting() {
           cambia lo que sabes de ellos. Se aprende jugando contra ellos y, sobre todo, con los informes de tus ojeadores.
         </p>
       </div>
-      <ClubSummaryBar items={[['Ojeadores libres', data.scouts.filter(s => !s.assignment).length], ['Misiones activas', data.scouts.filter(s => s.assignment).length], ['Informes', data.reports.length]]} />
+      <ClubSummaryBar items={[['Ojeadores libres', data.scouts.filter(s => !s.assignment).length], ['Misiones activas', data.scouts.filter(s => s.assignment).length], ['En cola', data.queue.length], ['Informes', data.reports.length]]} />
 
       <div className="sc-grid">
         <section className="panel">
@@ -65,6 +66,21 @@ export function Scouting() {
               </li>
             ))}
           </ul>
+          {data.queue.length > 0 && (
+            <>
+              <h3>En cola</h3>
+              <ol className="sc-queue">
+                {data.queue.map(q => (
+                  <li key={q.id}>
+                    <a href={q.kind === 'player' ? '#/jugador/' + q.targetId : '#/club/' + q.targetId}>{q.targetName}</a>
+                    <small className="muted">{q.kind === 'player' ? 'jugador' : 'plantilla'}</small>
+                    <button className="link" onClick={() => call('cancel', { assignmentId: q.id }, 'Encargo quitado de la cola.')}>Quitar</button>
+                  </li>
+                ))}
+              </ol>
+              <p className="muted small">Cuando un ojeador termina, coge el primer encargo de la cola.</p>
+            </>
+          )}
           <p className="muted small">Un informe de un jugador tarda entre 4 y 11 días; el de una plantilla entera, de 8 a 28. Los ojeadores con mejor criterio trabajan más rápido y afinan más.</p>
         </section>
 
@@ -85,9 +101,10 @@ export function Scouting() {
               ))}
             </select>
           </label>
-          <button className="btn primary" disabled={!club || free === 0} onClick={() => { call('assign', { kind: 'club', targetId: club }); setClub(''); }}>
-            {free === 0 ? 'Todos tus ojeadores están ocupados' : 'Enviar ojeador'}
+          <button className="btn primary" disabled={!club || data.scouts.length === 0} onClick={() => { call('assign', { kind: 'club', targetId: club }); setClub(''); }}>
+            {free === 0 ? 'Poner en cola' : 'Enviar ojeador'}
           </button>
+          {free === 0 && data.scouts.length > 0 && <p className="muted small">Todos tus ojeadores están ocupados: el encargo esperará en la cola.</p>}
           <h3>Lo que sabemos de cada club</h3>
           <ul className="sc-clubs">
             {data.clubs.map(c => (

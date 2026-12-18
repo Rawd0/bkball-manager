@@ -7,13 +7,14 @@ import { Rng } from '../engine/rng.js';
 import { initialKnowledge, initialScouts } from './scouting.js';
 import { initEconomy, ledgerAdd } from './economy.js';
 import { initialStaff } from './club.js';
+import { initFamiliarity } from './systems.js';
 import { youthIntake } from './youth.js';
 import type { Position, Team } from '../engine/types.js';
 import {
   MATCHDAY_SQUAD, MAX_NON_EU, MIN_HOMEGROWN, type ClubRecord, type Decision, type Nationality, type NewsItem, type Objective, type PlayerRecord, type SeasonStats, type World,
 } from './model.js';
 
-export const SCHEMA = 10;
+export const SCHEMA = 11;
 
 export function emptyStats(): SeasonStats {
   return { gp: 0, min: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, fg2m: 0, fg2a: 0, fg3m: 0, fg3a: 0, ftm: 0, fta: 0, pir: 0 };
@@ -209,6 +210,7 @@ export function createWorld(seed: number, managerName: string, id: string, db: D
   initialStaff(w);
   for (const c of Object.values(w.clubs)) initEconomy(w, c);
   youthIntake(w);
+  initFamiliarity(w);
   return w;
 }
 

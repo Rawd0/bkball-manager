@@ -1,6 +1,6 @@
 import './Team.css';
-import { useCallback, useEffect, useState } from 'react';
-import { api, LICENSE, type PlayerInstructions, type PlayerRow, type Tactic, type TacticData } from '../api';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api, LICENSE, type PlanRule, type PlayerInstructions, type PlayerRow, type Tactic, type TacticData } from '../api';
 import { useGame } from '../App';
 import { Attr, Condition, Loading, useLoad } from './shared';
 
@@ -16,34 +16,62 @@ const DEF_SLIDERS: { key: 'defPressure' | 'fullCourt'; label: string; low: strin
 
 export const SLOT = ['Base', 'Escolta', 'Alero', 'Ala-pívot', 'Pívot'];
 
-/** Borrador de la táctica: se edita en local y se guarda de una vez */
+/** Borrador de la táctica: se edita en local y se guarda de una vez. Se edita un sistema cada vez */
 export function useTacticDraft() {
   const { saveId, state, notify } = useGame();
   const { data, reload } = useLoad<TacticData>(`/api/saves/${saveId}/tactic`, [state.date]);
   const { data: squad } = useLoad<{ players: PlayerRow[] }>(`/api/saves/${saveId}/squad`, [state.date]);
   const [t, setT] = useState<Tactic | null>(null);
+  const [sel, setSel] = useState('');
+  const selRef = useRef('');
+  const [plan, setPlan] = useState<PlanRule[]>([]);
   const [starters, setStarters] = useState<string[]>([]);
   const [squadSel, setSquadSel] = useState<string[] | null>(null);
   const [instr, setInstr] = useState<Record<string, PlayerInstructions>>({});
   const [dirty, setDirty] = useState(false);
   useEffect(() => {
-    if (data) { setT(data.tactic); setStarters(data.starters); setSquadSel(data.squad); setInstr(data.instructions); setDirty(false); }
+    if (!data) return;
+    const id = data.systems.some(x => x.id === selRef.current) ? selRef.current : data.activeSystem;
+    selRef.current = id;
+    setSel(id);
+    setT(data.systems.find(x => x.id === id)!.tactic);
+    setPlan(data.gamePlan); setStarters(data.starters); setSquadSel(data.squad); setInstr(data.instructions); setDirty(false);
   }, [data]);
   const touch = <T,>(fn: (v: T) => void) => (v: T) => { fn(v); setDirty(true); };
   const save = useCallback(async (quiet = false) => {
     try {
-      const r = await api.put<{ familiarity: number; familiarityLoss: number }>(`/api/saves/${saveId}/tactic`, { tactic: t, starters, squad: squadSel, instructions: instr });
+      const r = await api.put<{ familiarity: number; familiarityLoss: number }>(`/api/saves/${saveId}/tactic`,
+        { tactic: t, systemId: selRef.current, starters, squad: squadSel, instructions: instr, gamePlan: plan });
       setDirty(false);
       if (!quiet || r.familiarityLoss > 0) {
-        notify(r.familiarityLoss > 0 ? `Táctica guardada. El equipo pierde ${r.familiarityLoss} puntos de dominio del sistema (ahora ${r.familiarity}).` : 'Táctica guardada.');
+        notify(r.familiarityLoss > 0 ? `Táctica guardada. Los jugadores pierden unos ${r.familiarityLoss} puntos de dominio de este sistema.` : 'Táctica guardada.');
       }
       reload();
       return true;
     } catch (e) { notify((e as Error).message); return false; }
-  }, [saveId, t, starters, squadSel, instr, notify, reload]);
+  }, [saveId, t, starters, squadSel, instr, plan, notify, reload]);
+  /** Cambia el sistema que se edita (guarda antes lo pendiente) */
+  const select = async (id: string) => {
+    if (id === selRef.current) return;
+    if (dirty && !(await save(true))) return;
+    selRef.current = id;
+    setSel(id);
+    const sys = data?.systems.find(x => x.id === id);
+    if (sys && !dirty) setT(sys.tactic);
+  };
+  /** Acciones sobre los sistemas (se aplican al momento) */
+  const system = async (fn: () => Promise<{ created?: string } | unknown>, ok: string) => {
+    if (dirty && !(await save(true))) return;
+    try {
+      const r = await fn() as { created?: string };
+      if (r?.created) selRef.current = r.created;
+      notify(ok);
+      reload();
+    } catch (e) { notify((e as Error).message); }
+  };
   return {
-    data, players: squad?.players ?? null, t, starters, squadSel, instr, dirty, save, reload,
-    setT: touch(setT), setStarters: touch(setStarters), setSquadSel: touch(setSquadSel), setInstr: touch(setInstr),
+    data, players: squad?.players ?? null, t, sel, plan, starters, squadSel, instr, dirty, save, reload, select, system,
+    setT: touch(setT), setPlan: touch(setPlan), setStarters: touch(setStarters), setSquadSel: touch(setSquadSel), setInstr: touch(setInstr),
   };
 }
 export type TacticDraft = ReturnType<typeof useTacticDraft>;
@@ -186,8 +214,8 @@ export function AttackEditor({ d }: { d: TacticDraft }) {
           <span className="slider-ends"><small>{s.low}</small><small>{s.high}</small></span>
         </label>
       ))}
-      <h3 className="sub">Sistemas</h3>
-      <p className="muted small">Cuánto busca el equipo cada sistema. Los ejecutores salen del puesto que ocupa cada uno en pista.</p>
+      <h3 className="sub">Jugadas</h3>
+      <p className="muted small">Cuánto busca el equipo cada jugada en este sistema. Los ejecutores salen del puesto que ocupa cada uno en pista.</p>
       <div className="plays">
         {opts.map(o => (
           <label key={o.key} className="play">
@@ -229,7 +257,7 @@ export function DefenseEditor({ d }: { d: TacticDraft }) {
           <span className="slider-ends"><small>{s.low}</small><small>{s.high}</small></span>
         </label>
       ))}
-      <p className="muted small">Cambiar de defensa base o de cómo se defiende el bloqueo también resta dominio del sistema.</p>
+      <p className="muted small">Cambiar de defensa base o de cómo se defiende el bloqueo también resta dominio de este sistema.</p>
     </section>
   );
 }
@@ -302,7 +330,165 @@ export function InstructionsEditor({ d, only, opponents }: {
   );
 }
 
-const TABS = [['equipo', 'Quinteto y convocatoria'], ['ataque', 'Ataque'], ['defensa', 'Defensa'], ['individual', 'Instrucciones individuales']] as const;
+/** Barra de sistemas: cuál se edita, cuál se usa de inicio y cuánto lo domina el equipo */
+export function SystemBar({ d }: { d: TacticDraft }) {
+  const { saveId } = useGame();
+  const data = d.data!;
+  const cur = data.systems.find(x => x.id === d.sel);
+  const base = `/api/saves/${saveId}/tactic`;
+  return (
+    <section className="panel systems">
+      <div className="sys-list" role="tablist" aria-label="Sistemas de juego">
+        {data.systems.map(s => (
+          <button key={s.id} role="tab" aria-selected={s.id === d.sel} className={'sys' + (s.id === d.sel ? ' on' : '')} onClick={() => d.select(s.id)}>
+            <span className="sys-name">{s.name}</span>
+            <span className="sys-meta">
+              {s.id === data.activeSystem && <span className="sys-badge">De inicio</span>}
+              <span className="know-bar" title={`Dominio medio: ${s.familiarity}/100`}><i style={{ width: s.familiarity + '%' }} /></span>
+              <small>{s.familiarity}</small>
+            </span>
+          </button>
+        ))}
+        {data.systems.length < data.maxSystems && (
+          <button className="sys sys-new" onClick={() => {
+            const name = prompt('Nombre del nuevo sistema (empieza como copia del que estás viendo):', '');
+            if (name !== null) d.system(() => api.post(`${base}/systems`, { name, from: d.sel }), 'Sistema creado. Los jugadores lo dominan como el original hasta que lo cambies.');
+          }}>+ Nuevo sistema</button>
+        )}
+      </div>
+      {cur && (
+        <div className="sys-actions">
+          {cur.id !== data.activeSystem
+            ? <button className="btn" onClick={() => d.system(() => api.put(base, { activeSystem: cur.id }), `«${cur.name}» será el sistema de inicio.`)}>Usar de inicio</button>
+            : <span className="muted small">Es el sistema con el que se empieza el partido.</span>}
+          <button className="link" onClick={() => {
+            const name = prompt('Nuevo nombre del sistema:', cur.name);
+            if (name) d.system(() => api.put(`${base}/systems/${cur.id}`, { name }), 'Sistema renombrado.');
+          }}>Renombrar</button>
+          {data.systems.length > 1 && (
+            <button className="link danger" onClick={() => {
+              if (confirm(`¿Borrar «${cur.name}»? Se pierde lo que los jugadores habían aprendido de él.`)) d.system(() => api.del(`${base}/systems/${cur.id}`), 'Sistema borrado.');
+            }}>Borrar</button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Opciones de momento de partido de un sistema: reloj, faltas, qué cerrar, rotación y a quién buscar */
+export function GameOptionsEditor({ d }: { d: TacticDraft }) {
+  const t = d.t!;
+  const o = d.data!.options;
+  const players = d.players!;
+  const Choice = <K extends 'clock' | 'fouls' | 'defFocus' | 'rotation'>({ field, list, def }: { field: K; list: { key: string; label: string; text: string }[]; def: string }) => (
+    <div className="choice-list compact" role="radiogroup">
+      {list.map(x => (
+        <label key={x.key} className={'choice' + ((t[field] ?? def) === x.key ? ' on' : '')}>
+          <input type="radio" name={field} checked={(t[field] ?? def) === x.key} onChange={() => d.setT({ ...t, [field]: x.key })} />
+          <span><strong>{x.label}</strong><small>{x.text}</small></span>
+        </label>
+      ))}
+    </div>
+  );
+  return (
+    <section className="panel">
+      <h2>Momento de partido</h2>
+      <p className="muted small">Ajustes para cuándo usar este sistema. Cambiarlos casi no cuesta dominio; puedes tocarlos también en el directo.</p>
+      <div className="opt-grid">
+        <div><h3 className="sub">Reloj</h3><Choice field="clock" list={o.clock} def="normal" /></div>
+        <div><h3 className="sub">Faltas</h3><Choice field="fouls" list={o.fouls} def="normal" /></div>
+        <div><h3 className="sub">Qué cerrar en defensa</h3><Choice field="defFocus" list={o.defFocus} def="equilibrada" /></div>
+        <div><h3 className="sub">Rotación</h3><Choice field="rotation" list={o.rotation} def="normal" /></div>
+      </div>
+      <label className="field goto">
+        <span>Balones a…</span>
+        <select value={t.goTo ?? ''} onChange={e => d.setT({ ...t, goTo: e.target.value || null })}>
+          <option value="">Nadie en especial</option>
+          {[...players].sort((a, b) => b.ratingRaw - a.ratingRaw).map(p => <option key={p.id} value={p.id}>{p.pos} {p.name}</option>)}
+        </select>
+        <small className="muted">El equipo busca a este jugador en ataque (si está en pista): más tiros para él.</small>
+      </label>
+    </section>
+  );
+}
+
+/** Plan de partido: cambios de sistema automáticos según el marcador */
+export function GamePlanEditor({ d }: { d: TacticDraft }) {
+  const data = d.data!;
+  const rules = d.plan;
+  const set = (i: number, patch: Partial<PlanRule>) => d.setPlan(rules.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const name = (id: string) => data.systems.find(s => s.id === id)?.name ?? '';
+  return (
+    <section className="panel">
+      <h2>Plan de partido</h2>
+      <p className="muted small">
+        El asistente cambia de sistema solo cuando se cumple una condición (manda la primera que se cumpla) y vuelve al de inicio
+        cuando ya no se cumple ninguna. Si en el directo eliges un sistema a mano, el plan se apaga hasta que lo vuelvas a activar.
+      </p>
+      {data.systems.length < 2 && <p className="tr-explain">Crea al menos un segundo sistema (por ejemplo, uno para remontar) para poder usarlo en el plan.</p>}
+      <ol className="plan-rules">
+        {rules.map((r, i) => (
+          <li key={i}>
+            <select aria-label="Condición" value={r.when} onChange={e => set(i, { when: e.target.value as PlanRule['when'], margin: e.target.value === 'final_igualado' ? 4 : 10 })}>
+              {data.options.planWhen.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
+            </select>
+            <label className="num">
+              <span>{r.when === 'final_igualado' ? 'diferencia máx.' : 'por'}</span>
+              <input type="number" min={r.when === 'final_igualado' ? 0 : 1} max={30} value={r.margin} onChange={e => set(i, { margin: Number(e.target.value) })} /> <span>pts</span>
+            </label>
+            {r.when !== 'final_igualado' && (
+              <label className="num"><span>desde el</span>
+                <select value={r.fromPeriod} onChange={e => set(i, { fromPeriod: Number(e.target.value) })}>
+                  {[1, 2, 3, 4].map(q => <option key={q} value={q}>{q}.º cuarto</option>)}
+                </select>
+              </label>
+            )}
+            <span className="arrow">jugar</span>
+            <select aria-label="Sistema" value={r.systemId} onChange={e => set(i, { systemId: e.target.value })}>
+              {data.systems.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+            <button className="link danger" onClick={() => d.setPlan(rules.filter((_, j) => j !== i))}>Quitar</button>
+          </li>
+        ))}
+      </ol>
+      {rules.length < data.maxPlanRules && data.systems.length > 1 && (
+        <button className="btn" onClick={() => d.setPlan([...rules, { when: 'perdiendo', margin: 10, fromPeriod: 3, systemId: data.systems.find(s => s.id !== data.activeSystem)?.id ?? data.activeSystem }])}>
+          Añadir condición
+        </button>
+      )}
+      {rules.length > 0 && (
+        <p className="muted small">Resumen: {rules.map(r => `${r.when === 'final_igualado' ? `final igualado (±${r.margin})` : `${r.when} de ${r.margin}+ desde el ${r.fromPeriod}.º`} → ${name(r.systemId)}`).join('; ')}.</p>
+      )}
+    </section>
+  );
+}
+
+/** Dominio del sistema que se edita, jugador a jugador */
+export function FamiliarityPanel({ d }: { d: TacticDraft }) {
+  const data = d.data!;
+  const list = d.players!.filter(p => data.playerFam[p.id]).map(p => ({ p, f: data.playerFam[p.id] }))
+    .sort((a, b) => (a.f.sys[d.sel] ?? 0) - (b.f.sys[d.sel] ?? 0));
+  return (
+    <section className="panel fam-panel">
+      <h2>Dominio del sistema</h2>
+      <p className="muted small">Quién conoce este sistema. Los que no lo dominan pierden más balones y el equipo juega con menos cohesión. Se aprende con las sesiones de táctica y de preparación de partido, y jugando.</p>
+      <ul className="fam-list">
+        {list.map(({ p, f }) => {
+          const v = f.sys[d.sel] ?? 0;
+          return (
+            <li key={p.id} className={v < 40 ? 'low' : ''}>
+              <span className="pos">{p.pos}</span><span className="nm">{p.name}{f.newcomer && <small>Recién llegado</small>}</span>
+              <span className="know-bar"><i style={{ width: v + '%' }} /></span><b>{v}</b>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+const TABS = [['equipo', 'Quinteto y convocatoria'], ['ataque', 'Ataque'], ['defensa', 'Defensa'], ['partido', 'Momento de partido'], ['plan', 'Plan de partido'], ['individual', 'Instrucciones individuales']] as const;
 
 export function TacticPage() {
   const d = useTacticDraft();
@@ -313,16 +499,19 @@ export function TacticPage() {
       <div className="page-head row-between">
         <div>
           <h1>Táctica</h1>
-          <p className="muted">Los cambios se aplican desde el próximo partido. Dominio del sistema: <strong>{d.data.familiarity}/100</strong>; los cambios grandes lo reducen y el equipo tarda unos partidos en recuperarlo.</p>
+          <p className="muted">Hasta {d.data.maxSystems} sistemas: uno de inicio y otros para cambiar en el directo o con el plan de partido. Dominio del sistema de inicio: <strong>{d.data.familiarity}/100</strong>; los cambios grandes en un sistema lo reducen.</p>
         </div>
         <button className="btn primary" onClick={() => d.save()} disabled={!d.dirty}>{d.dirty ? 'Guardar táctica' : 'Guardada'}</button>
       </div>
       <div className="tabs page-tabs" role="tablist">
         {TABS.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{label}</button>)}
       </div>
+      {tab !== 'equipo' && tab !== 'individual' && tab !== 'plan' && <SystemBar d={d} />}
       {tab === 'equipo' && <div className="tactic-grid"><LineupEditor d={d} /><SquadPanel d={d} /></div>}
-      {tab === 'ataque' && <AttackEditor d={d} />}
+      {tab === 'ataque' && <div className="tactic-grid wide-left"><AttackEditor d={d} /><FamiliarityPanel d={d} /></div>}
       {tab === 'defensa' && <DefenseEditor d={d} />}
+      {tab === 'partido' && <GameOptionsEditor d={d} />}
+      {tab === 'plan' && <GamePlanEditor d={d} />}
       {tab === 'individual' && <InstructionsEditor d={d} />}
     </div>
   );

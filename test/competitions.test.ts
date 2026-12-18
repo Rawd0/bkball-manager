@@ -69,6 +69,8 @@ describe('competiciones', { timeout: 120_000 }, () => {
       keepRoster(w);
       advance(w);
       if ((w.phase as string) === 'chooseClub') { chooseClub(w, Object.keys(w.clubs)[0]); }
+      // En verano se van jugadores (retiradas, fin de contrato): se rellena otra vez para seguir
+      keepRoster(w);
       expect(w.comps.map(c => c.id).sort()).toEqual(['BCL', 'EC', 'EL', 'super']);
       const spanish = w.comps.filter(c => c.id !== 'super').flatMap(c => c.groups.flatMap(g => g.clubIds)).filter(id => !id.startsWith('x-'));
       expect(new Set(spanish).size).toBe(spanish.length); // un club, una competición europea

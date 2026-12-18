@@ -45,6 +45,8 @@ export interface PlayerRecord extends Player {
   /** Juega en un club extranjero (id x-...): no tiene club en la liga, pero tampoco es agente libre */
   abroad?: { clubId: string };
   dorsal?: number;
+  /** Dominio de los sistemas de su club (0–100 por id de sistema). Si cambia de club, empieza de cero */
+  tacticFam?: { clubId: string; sys: Record<string, number> };
   stats: SeasonStats;         // temporada actual
   history: { season: number; teamShort: string; gp: number; pts: number; reb: number; ast: number; pir: number }[];
 }
@@ -89,7 +91,20 @@ export interface ClubRecord {
   gate?: { season: number; games: number; total: number }; // asistencia acumulada en liga regular       // efecto de la última temporada en patrocinio y afición
   facilities?: { training: number; youth: number; commercial: number };
   // ---- Club (0.7) ----
+  /** Enfoque e intensidad generales (los usan los días «automáticos» del plan semanal) */
   training?: { focus: TrainingFocus; intensity: TrainingIntensity };
+  // ---- Entrenamiento y sistemas (0.12) ----
+  /** Plan semanal, de lunes a domingo */
+  week?: import('./training.js').DayPlan[];
+  weekTemplates?: import('./training.js').WeekTemplate[];
+  /** Lo entrenado desde la última evolución mensual */
+  trainLog?: { days: number; dev: number; focus: Partial<Record<TrainingFocus, number>> };
+  /** Preparación del próximo partido (fecha del partido y nivel 0–1) */
+  prep?: { date: string; level: number };
+  /** Sistemas de juego; `tactic` es siempre la copia del activo */
+  systems?: import('./systems.js').TacticSystem[];
+  activeSystem?: string;
+  gamePlan?: import('./systems.js').PlanRule[];
   projects?: FacilityProject[];
   arenaBase?: number;         // aforo original (las ampliaciones tienen un límite)
   pairMinutes: Record<string, number>; // minutos jugados juntos por cada pareja de jugadores ("idA|idB")
@@ -193,8 +208,9 @@ export type LiveAction =
   | { at: number; type: 'sub'; side: 0 | 1; outId: string; inId: string }
   | { at: number; type: 'swap'; side: 0 | 1; aId: string; bId: string }
   | { at: number; type: 'timeout'; side: 0 | 1 }
-  | { at: number; type: 'tactic'; side: 0 | 1; tactic: Tactic }
-  | { at: number; type: 'auto'; side: 0 | 1; on: boolean };
+  | { at: number; type: 'tactic'; side: 0 | 1; tactic: Tactic; keepPlan?: boolean }
+  | { at: number; type: 'auto'; side: 0 | 1; on: boolean }
+  | { at: number; type: 'plan'; side: 0 | 1; on: boolean };
 
 /** Partido en directo: se guarda la semilla, los equipos y las decisiones, y se reconstruye cuando hace falta */
 export interface LiveState {

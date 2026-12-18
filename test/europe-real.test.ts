@@ -3,7 +3,7 @@ import { realDatabase } from '../src/data/realDatabase.js';
 import { displayName, realAbroadRosters } from '../src/data/europeReal.js';
 import { abroadByClub, abroadRoster } from '../src/game/abroad.js';
 import { migrate } from '../src/game/migrate.js';
-import { createWorld } from '../src/game/world.js';
+import { SCHEMA, createWorld } from '../src/game/world.js';
 import { chooseClub } from '../src/game/game.js';
 import { fictionalDatabase } from '../src/data/fictional.js';
 
@@ -45,7 +45,7 @@ describe('plantillas reales de los clubes europeos', { timeout: 120_000 }, () =>
     for (const c of Object.values(w.foreign.clubs)) c.seeded = true;
     w.schema = 9;
     migrate(w);
-    expect(w.schema).toBe(10);
+    expect(w.schema).toBe(SCHEMA);
     expect(abroadRoster(w, 'x-oly').some(p => p.name === 'Sasha Vezenkov')).toBe(true);
   });
 });

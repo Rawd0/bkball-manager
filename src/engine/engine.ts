@@ -3,12 +3,19 @@
 import { PARAMS, type ShotType } from './params.js';
 import { Rng } from './rng.js';
 import {
-  pairKey, type DefenseScheme, type GameEvent, type GameResult, type PlayerInstructions, type PlayType, type Player, type PlayerLine, type Position, type Team, type TeamLine,
+  pairKey, type DefenseScheme, type GameEvent, type GameResult, type PlayerInstructions, type PlayType, type Player, type PlayerLine, type Position, type Tactic, type Team, type TeamLine,
 } from './types.js';
 
 // ---------- Definición de las jugadas ----------
 
 /** Reparto de tipos de tiro que genera cada sistema */
+/** Ajuste de la calidad defensiva según lo que se decide cerrar */
+const DEF_FOCUS: Record<'equilibrada' | 'cerrar_zona' | 'negar_triple', Record<ShotType, number>> = {
+  equilibrada: { rim: 0, post: 0, mid: 0, three: 0 },
+  cerrar_zona: { rim: 3, post: 3, mid: 0, three: -2.5 },
+  negar_triple: { rim: -2.5, post: -1.5, mid: 0, three: 3 },
+};
+
 const PLAY_SHOTS: Record<PlayType, Record<ShotType, number>> = {
   pickAndRoll: { rim: 0.36, post: 0.00, mid: 0.20, three: 0.44 },
   post:        { rim: 0.10, post: 0.62, mid: 0.08, three: 0.20 },
@@ -81,6 +88,12 @@ interface TState {
   entered: Map<string, number>;
   timeoutsUsed: { h1: number; h2: number; ot: Record<number, number> };
   lastTimeoutTick: number;
+  /** Sistema de partida (al que se vuelve cuando ninguna regla del plan se cumple) */
+  base: Tactic;
+  /** Regla del plan de partido en vigor (-1 = sistema de partida) */
+  planIdx: number;
+  /** Plan de partido automático activo (se apaga si el entrenador cambia de sistema a mano) */
+  planAuto: boolean;
 }
 
 const shotAttr = (p: Player, t: ShotType) =>
@@ -121,7 +134,7 @@ function initTeam(team: Team): TState {
   }
   return {
     team, players, onCourt: [...team.starters], teamFouls: 0, focus: 0, autoSubs: true, protect: new Map(), entered: new Map(),
-    timeoutsUsed: { h1: 0, h2: 0, ot: {} }, lastTimeoutTick: -100,
+    timeoutsUsed: { h1: 0, h2: 0, ot: {} }, lastTimeoutTick: -100, base: team.tactic, planIdx: -1, planAuto: true,
     line: { teamId: team.id, name: team.name, pts: 0, possessions: 0, quarters: [], players: [], pairSeconds: {} },
   };
 }
@@ -133,7 +146,7 @@ function initTeam(team: Team): TState {
 function cohesion(t: TState): number {
   const m = t.team.mods;
   if (!m) return PARAMS.cohesionNeutral + (t.focus > 0 ? 0.08 : 0);
-  const fam = m.familiarity ?? 0.5;
+  const fam = courtFamiliarity(t);
   const room = m.lockerRoom ?? 0.5;
   let chem = PARAMS.cohesionNeutral;
   if (m.pairChem) {
@@ -143,7 +156,20 @@ function cohesion(t: TState): number {
     }
     chem = n ? sum / n : 0.5;
   }
-  return 0.45 * fam + 0.35 * chem + 0.2 * room + (t.focus > 0 ? 0.08 : 0);
+  return 0.45 * fam + 0.35 * chem + 0.2 * room + (t.focus > 0 ? 0.08 : 0) + 0.06 * (m.prep ?? 0);
+}
+
+/** Dominio de un jugador del sistema que se está jugando, 0–1 */
+function playerFamiliarity(t: TState, id: string): number {
+  const m = t.team.mods;
+  const team = m?.familiarity ?? 0.5;
+  const sys = t.team.tactic.id;
+  return (sys ? m?.playerFam?.[sys]?.[id] : undefined) ?? team;
+}
+
+/** Dominio medio del sistema actual de los cinco que están en pista */
+function courtFamiliarity(t: TState): number {
+  return t.onCourt.reduce((s, id) => s + playerFamiliarity(t, id), 0) / Math.max(1, t.onCourt.length);
 }
 
 export interface SimOptions {
@@ -182,7 +208,14 @@ export interface Match {
   /** Intercambia los puestos de dos jugadores que están en pista */
   swapSlots(side: Side, aId: string, bId: string): void;
   timeout(side: Side): void;
-  setTactic(side: Side, tactic: Team['tactic']): void;
+  /** Cambia el sistema a mano (apaga el plan de partido automático; el nuevo pasa a ser el de partida).
+   *  Con `keepPlan`, solo retoca el sistema que se juega ahora y el plan sigue activo */
+  setTactic(side: Side, tactic: Team['tactic'], keepPlan?: boolean): void;
+  /** Activa o apaga los cambios de sistema automáticos del plan de partido */
+  setPlanAuto(side: Side, on: boolean): void;
+  planAuto(side: Side): boolean;
+  /** Dominio medio del sistema actual de los cinco en pista, 0–1 */
+  familiarity(side: Side): number;
   setAutoSubs(side: Side, on: boolean): void;
   result(): GameResult;
 }
@@ -213,6 +246,8 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
   const scheme = (t: TState) => SCHEME[t.team.tactic.defense ?? 'individual'];
   const fullCourt = (t: TState) => t.team.tactic.fullCourt ?? 0;
   const defStyle = (t: TState, st: PState) => ins(t, st).defense ?? 'normal';
+  /** Evitar faltas: se pita menos, pero se defiende más blando */
+  const avoid = (t: TState) => (t.team.tactic.fouls === 'evitar' ? 0.72 : 1);
 
   // ----- Tiempo y cansancio -----
   const runClock = (seconds: number) => {
@@ -263,6 +298,10 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
   const value = (st: PState, slot: Position) => overall(st.p) * Math.pow(fitIn(st.p, slot), 2) * (0.55 + 0.45 * st.energy);
 
   const substitutions = (t: TState) => {
+    const rot = t.team.tactic.rotation ?? 'normal';
+    const tiredShift = rot === 'corta' ? -0.1 : rot === 'larga' ? 0.06 : 0;
+    const minStint = rot === 'corta' ? 18 : rot === 'larga' ? 10 : 14;
+    const backAt = rot === 'corta' ? 0.86 : rot === 'larga' ? 0.97 : 0.93;
     for (let i = 0; i < t.onCourt.length; i++) {
       const slot = (i + 1) as Position;
       const cur = ps(t, t.onCourt[i]);
@@ -272,15 +311,15 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       const onFire = hot(cur);
       // Cargado de faltas: 2 en el primer cuarto, 3 en el segundo... (uno más si está en racha)
       const trouble = period < 4 && cur.fouls >= period + 1 + (onFire ? 1 : 0);
-      const tiredAt = onFire ? PARAMS.subOutEnergy - 0.14 : PARAMS.subOutEnergy;
+      const tiredAt = (onFire ? PARAMS.subOutEnergy - 0.14 : PARAMS.subOutEnergy) + tiredShift;
       // Nadie sale antes de un par de minutos en pista, salvo que esté fundido
-      const settled = stint(t, cur) >= 14 || cur.energy < 0.55;
+      const settled = stint(t, cur) >= minStint || cur.energy < 0.55;
       const shouldLeave = mustLeave || (!guarded && settled && (cur.energy < tiredAt || trouble));
       const bench = [...t.players.values()].filter(s => !t.onCourt.includes(s.p.id) && available(t, s));
       // Los titulares descansados vuelven, si el que está no va en racha y el titular encaja en el puesto
       if (!shouldLeave && !cur.line.started && !guarded && !onFire && settled) {
         const back = bench
-          .filter(s => s.line.started && !foulTrouble(s) && s.energy > 0.93 && fitIn(s.p, slot) >= 0.8)
+          .filter(s => s.line.started && !foulTrouble(s) && s.energy > backAt && fitIn(s.p, slot) >= 0.8)
           .sort((a, b) => value(b, slot) - value(a, slot))[0];
         if (back && value(back, slot) > value(cur, slot) * 1.05) { swap(t, i, back, cur); continue; }
       }
@@ -354,13 +393,36 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
     const offCourt = court(off);
     let defCourt = court(def);
 
+    // Falta táctica: perdiendo al final, se para el reloj mandando a la línea al peor tirador de libres
+    if (!putback && def.team.tactic.fouls === 'tactica' && period >= 4 && clock <= 75 && clock > 2) {
+      const behind = off.line.pts - def.line.pts;
+      if (behind >= 1 && behind <= 9) {
+        const target = offCourt.reduce((a, b) => (b.p.attrs.freeThrow < a.p.attrs.freeThrow ? b : a));
+        for (;;) {
+          runClock(Math.min(clock, rng.range(1, 3)));
+          const fouler = defCourt.reduce((a, b) => (b.fouls < a.fouls ? b : a));
+          commitFoul(def, fouler, target);
+          defCourt = court(def);
+          if (def.teamFouls > PARAMS.teamFoulBonus) {
+            log(def, `Falta táctica de ${fouler.p.name} sobre ${target.p.name}`);
+            const last = freeThrows(off, target, 2);
+            if (last) return 'score';
+            return rebound(off, def, true) ? attack(off, def, false, lastRebounder) : 'defReb';
+          }
+          log(def, `Falta táctica de ${fouler.p.name} (sin bonus todavía)`);
+          if (clock <= 0) return 'endPeriod';
+        }
+      }
+    }
+
     // Duración
     let dur: number;
     if (putback) dur = rng.range(2, 5);
     else if (transition) dur = Math.max(3, rng.normal(PARAMS.transitionSeconds, 2));
     else {
       const paceFactor = 1 + PARAMS.paceSpread * (0.5 - (tac.pace + def.team.tactic.pace) / 2) * 2;
-      dur = Math.max(5, Math.min(24, rng.normal(PARAMS.possessionSeconds * paceFactor, 4)));
+      const clockFactor = tac.clock === 'agotar' ? 1.32 : tac.clock === 'rapido' ? 0.72 : 1;
+      dur = Math.max(4, Math.min(24, rng.normal(PARAMS.possessionSeconds * paceFactor * clockFactor, 4)));
     }
     if (dur >= clock) {
       // Último ataque del periodo: se lanza igualmente si da tiempo
@@ -377,7 +439,9 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       const pnrShare = [...PNR_PLAYS].reduce((a, k) => a + (tac.plays[k] ?? 0), 0) / playsTotal;
       const trap = dt.pnrCoverage === 'blitz' ? 0.3 : dt.pnrCoverage === 'hedge' ? 0.12 : 0;
       const press = (0.85 + 0.3 * dt.defPressure) * scheme(def).to * (1 + 0.25 * fullCourt(def)) * (1 + pnrShare * trap);
-      const skill = (handler.p.attrs.ballHandling + handler.p.attrs.iq) / 2 - pen(off, handler) * 12;
+      // Quien no domina el sistema se equivoca más (por debajo de 0,6 de dominio)
+      const skill = (handler.p.attrs.ballHandling + handler.p.attrs.iq) / 2 - pen(off, handler) * 12
+        - Math.max(0, 0.6 - playerFamiliarity(off, handler.p.id)) * 20;
       const defSteal = defCourt.reduce((s, st) => s + st.p.attrs.steal, 0) / 5;
       const outOfPos = offCourt.reduce((a, st) => a + pen(off, st), 0) / 5;
       const pTO = PARAMS.turnoverBase * press * (1 + (defSteal - skill) / 120) * (transition ? 1.1 : 1)
@@ -403,7 +467,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       }
 
       // 2. Falta sin tiro
-      const pFoul = PARAMS.nonShootingFoulBase * (0.8 + 0.4 * def.team.tactic.defPressure) * scheme(def).foul * (1 + 0.2 * fullCourt(def));
+      const pFoul = PARAMS.nonShootingFoulBase * (0.8 + 0.4 * def.team.tactic.defPressure) * scheme(def).foul * (1 + 0.2 * fullCourt(def)) * avoid(def);
       if (rng.chance(pFoul)) {
         const fouler = rng.weighted(defCourt, defCourt.map(st => (defStyle(def, st) === 'agresiva' ? 1.5 : defStyle(def, st) === 'conservadora' ? 0.6 : 1)));
         const fouled = rng.weighted(offCourt, offCourt.map(st => st.p.attrs.ballHandling));
@@ -436,6 +500,9 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       const sd = scheme(def).dist;
       for (const k of Object.keys(dist) as ShotType[]) dist[k] *= sd[k];
       if (PNR_PLAYS.has(play) && def.team.tactic.pnrCoverage === 'drop') { dist.mid *= 1.3; dist.rim *= 0.85; }
+      const df = def.team.tactic.defFocus ?? 'equilibrada';
+      if (df === 'cerrar_zona') { dist.three *= 1.2; dist.rim *= 0.85; dist.post *= 0.88; }
+      else if (df === 'negar_triple') { dist.three *= 0.78; dist.rim *= 1.12; dist.mid *= 1.1; }
       dist.three *= PARAMS.threeShare * (1 + 0.5 * tac.shotBias);
       dist.rim *= 1 - 0.25 * tac.shotBias;
       dist.post *= 1 - 0.25 * tac.shotBias;
@@ -452,7 +519,8 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       const zone = !i.zone || i.zone === 'auto' ? 1
         : (i.zone === 'triple') === (shotType === 'three') ? 1.5 : i.zone === 'dentro' && (shotType === 'rim' || shotType === 'post') ? 1.5 : 0.75;
       const create = i.creator && (play === 'pickAndRoll' || play === 'isolation' || play === 'handoff' || play === 'horns') ? 1.3 : 1;
-      return role * vol * zone * create * Math.pow(effShot(st), 2.2) * (0.6 + 0.4 * st.energy);
+      const goTo = tac.goTo === st.p.id ? 1.9 : 1;
+      return role * vol * zone * create * goTo * Math.pow(effShot(st), 2.2) * (0.6 + 0.4 * st.energy);
     }));
     // Defensor: el que tiene el marcaje asignado; si se cambia en el bloqueo, cualquiera; si no, el de su puesto
     const marked = defCourt.find(st => ins(def, st).mark === shooter.p.id);
@@ -461,7 +529,8 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
     const defender = marked ?? (isPnr && cov === 'switch' && rng.chance(0.45) ? rng.pick(defCourt) : defCourt[slotOf(off, shooter) - 1] ?? defCourt[0]);
     const helpers = defCourt.filter(st => st !== defender);
     let defQuality = defAttr(defender.p, shotType) - pen(def, defender) * 20 + scheme(def).def[shotType]
-      + (defStyle(def, defender) === 'agresiva' ? 3 : defStyle(def, defender) === 'conservadora' ? -2 : 0);
+      + (defStyle(def, defender) === 'agresiva' ? 3 : defStyle(def, defender) === 'conservadora' ? -2 : 0)
+      + DEF_FOCUS[def.team.tactic.defFocus ?? 'equilibrada'][shotType] - (def.team.tactic.fouls === 'evitar' ? 2.5 : 0);
     if (isPnr) {
       if (cov === 'drop') defQuality += shotType === 'rim' || shotType === 'post' ? 4 : shotType === 'mid' ? -4 : 0;
       else if (cov === 'hedge') defQuality += shotType === 'rim' ? -2 : 1;
@@ -478,6 +547,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       + PARAMS.attrSlope[shotType] * (effShot(shooter) - defQuality) / 100
       - PARAMS.fatiguePenalty * (1 - shooter.energy);
     if (transition && shotType === 'rim') pMake += PARAMS.transitionRimBonus;
+    if (!transition && !putback && tac.clock === 'agotar') pMake -= 0.012; // tiros forzados al final de posesión
     if (putback) pMake += 0.03;
     // Si se supera la presión a toda pista, el ataque llega con ventaja
     if (!putback && !transition) pMake += 0.035 * fullCourt(def);
@@ -491,7 +561,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       : play === 'post' && shotType !== 'post' ? ' tras pase desde el poste' : ` (${PLAY_NAMES[play as PlayType]})`;
 
     // 5. Falta en el tiro
-    const pShootFoul = PARAMS.shootingFoul[shotType] * (0.8 + 0.4 * def.team.tactic.defPressure) * scheme(def).foul
+    const pShootFoul = PARAMS.shootingFoul[shotType] * (0.8 + 0.4 * def.team.tactic.defPressure) * scheme(def).foul * avoid(def)
       * (defStyle(def, defender) === 'agresiva' ? 1.35 : defStyle(def, defender) === 'conservadora' ? 0.7 : 1)
       * (1 + (shooter.p.attrs.strength - defender.p.attrs.strength) / 200);
     if (rng.chance(pShootFoul)) {
@@ -601,9 +671,26 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
     log(t, `Tiempo muerto de ${t.team.short}`);
   };
 
+  /** Plan de partido: elige el sistema según el marcador y el momento (solo si no se ha cambiado a mano) */
+  const applyPlans = (t: TState) => {
+    const rules = t.team.plans;
+    if (!t.planAuto || !rules?.length) return;
+    const diff = t.line.pts - other(t).line.pts;
+    const idx = rules.findIndex(r =>
+      r.when === 'perdiendo' ? period >= r.fromPeriod && -diff >= r.margin
+      : r.when === 'ganando' ? period >= r.fromPeriod && diff >= r.margin
+      : period >= 4 && clock <= 180 && Math.abs(diff) <= r.margin);
+    if (idx === t.planIdx) return;
+    t.planIdx = idx;
+    const next = idx >= 0 ? rules[idx].tactic : t.base;
+    t.team = { ...t.team, tactic: next };
+    log(t, `${t.team.short} pasa a jugar ${next.name ? `«${next.name}»` : 'su sistema de partida'}`);
+  };
+
   const tick = (): boolean => {
     if (phase === 'done') return false;
     if (phase === 'start') startPeriod();
+    if (clock > 0) { applyPlans(teams[0]); applyPlans(teams[1]); }
     if (clock > 0) {
       const off = teams[possessionTeam];
       const def = teams[1 - possessionTeam];
@@ -614,7 +701,10 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
         // Cambio de posesión
         const speed = court(def).reduce((s, st) => s + st.p.attrs.speed, 0) / 500;
         if (outcome === 'steal') transitionNext = rng.chance(PARAMS.transitionAfterSteal * (0.6 + 0.8 * speed));
-        else if (outcome === 'defReb') transitionNext = rng.chance(PARAMS.transitionBase * (0.5 + def.team.tactic.pace) * (0.6 + 0.8 * speed));
+        else if (outcome === 'defReb') {
+          const cp = def.team.tactic.clock === 'rapido' ? 1.4 : def.team.tactic.clock === 'agotar' ? 0.5 : 1;
+          transitionNext = rng.chance(PARAMS.transitionBase * (0.5 + def.team.tactic.pace) * (0.6 + 0.8 * speed) * cp);
+        }
         else transitionNext = false;
         if (!transitionNext) { substitutions(teams[0]); substitutions(teams[1]); }
         possessionTeam = 1 - possessionTeam;
@@ -681,7 +771,19 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       log(t, `${t.team.short} reorganiza: ${ps(t, bId).p.name} pasa a ${names[a + 1]} y ${ps(t, aId).p.name} a ${names[b + 1]}`);
     },
     timeout: callTimeout,
-    setTactic(side, tactic) { const t = sideOf(side); t.team = { ...t.team, tactic }; },
+    setTactic(side, tactic, keepPlan = false) {
+      const t = sideOf(side);
+      t.team = { ...t.team, tactic };
+      if (keepPlan) { if (tactic.id === t.base.id) t.base = tactic; return; }
+      t.base = tactic; t.planAuto = false; t.planIdx = -1;
+    },
+    setPlanAuto(side, on) {
+      const t = sideOf(side);
+      t.planAuto = on;
+      if (!on) { t.planIdx = -1; }
+    },
+    planAuto: side => sideOf(side).planAuto && !!sideOf(side).team.plans?.length,
+    familiarity: side => courtFamiliarity(sideOf(side)),
     setAutoSubs(side, on) { sideOf(side).autoSubs = on; },
     result() { if (!final) throw new Error('El partido no ha terminado.'); return final; },
   };

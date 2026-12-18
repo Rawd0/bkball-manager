@@ -108,28 +108,36 @@ export interface PlayerDetail extends PlayerRow {
   positionLong: string; potential: string; marketSalary: number | null; askingSalary: number | null;
   seasonChange: number | null; clause: number | null;
   positions: { position: number; name: string; value: number; label: string; natural: boolean }[] | null;
-  transfer: { clause: number; value: number | null; onLoan: boolean } | null; scouting: { kind: 'player' | 'club'; daysLeft: number } | null;
+  transfer: { clause: number; value: number | null; onLoan: boolean } | null; scouting: { kind: 'player' | 'club'; queued?: boolean; daysLeft: number } | null;
   country: string | null; dorsal: number | null; recentPir: number[];
   history: { season: number; teamShort: string; gp: number; pts: number; reb: number; ast: number; pir: number }[];
   shooting: { fg2: number | null; fg3: number | null; ft: number | null };
   groups: { group: string; attrs: { key: string; label: string }[] }[];
 }
 export interface Tactic {
+  id?: string; name?: string;
   pace: number; shotBias: number; offRebFocus: number; defPressure: number; plays: Record<string, number>;
   defense?: 'individual' | 'zona23' | 'zona32' | 'zona131'; pnrCoverage?: 'drop' | 'hedge' | 'switch' | 'blitz'; fullCourt?: number;
+  clock?: 'normal' | 'agotar' | 'rapido'; fouls?: 'normal' | 'evitar' | 'tactica';
+  defFocus?: 'equilibrada' | 'cerrar_zona' | 'negar_triple'; rotation?: 'corta' | 'normal' | 'larga'; goTo?: string | null;
 }
+export type PlanWhen = 'perdiendo' | 'ganando' | 'final_igualado';
+export interface PlanRule { when: PlanWhen; margin: number; fromPeriod: number; systemId: string }
+export interface TacticSystem { id: string; name: string; tactic: Tactic; familiarity: number }
 /** Instrucciones individuales de un jugador */
 export interface PlayerInstructions {
   shots?: -1 | 0 | 1; zone?: 'auto' | 'dentro' | 'triple'; creator?: boolean; crash?: boolean;
   defense?: 'conservadora' | 'normal' | 'agresiva'; mark?: string | null;
 }
+type Opt = { key: string; label: string; text: string };
 export interface TacticOptions {
-  plays: { key: string; label: string; text: string }[];
-  defense: { key: string; label: string; text: string }[];
-  pnrCoverage: { key: string; label: string; text: string }[];
+  plays: Opt[]; defense: Opt[]; pnrCoverage: Opt[];
+  clock: Opt[]; fouls: Opt[]; defFocus: Opt[]; rotation: Opt[]; planWhen: Opt[];
 }
 export interface TacticData {
   tactic: Tactic; starters: string[]; familiarity: number; autoRest: boolean;
+  systems: TacticSystem[]; activeSystem: string; gamePlan: PlanRule[]; maxSystems: number; maxPlanRules: number;
+  playerFam: Record<string, { newcomer: boolean; sys: Record<string, number> }>;
   instructions: Record<string, PlayerInstructions>; options: TacticOptions;
   squad: string[] | null; matchSquad: string[]; matchStarters: string[];
   rules: { size: number; min: number; maxNonEu: number; minHomegrown: number };

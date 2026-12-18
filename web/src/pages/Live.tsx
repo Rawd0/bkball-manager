@@ -27,6 +27,8 @@ interface LiveView {
   fixtureId: string; comp: string; compName: string; label: string | null; neutral: boolean; date: string;
   userSide: 0 | 1; period: number; clock: number; done: boolean; between: boolean;
   home: LiveSide; away: LiveSide; tactic: Tactic; autoSubs: boolean;
+  systems: { id: string; name: string }[]; currentSystem: string | null; courtFamiliarity: number;
+  plan: { auto: boolean; rules: { when: string; margin: number; fromPeriod: number; system: string }[] };
   run: { side: 0 | 1; pts: number } | null; advice: string[]; events: LiveEvent[]; allEvents: number;
 }
 
@@ -36,6 +38,14 @@ const SPEEDS = [
   { key: 'normal', label: 'Normal', every: 900, n: 1 },
   { key: 'fast', label: 'Rápido', every: 600, n: 3 },
 ] as const;
+
+/** Opciones de partido que se cambian con un toque */
+const QUICK: { key: 'clock' | 'fouls' | 'defFocus' | 'rotation'; label: string; def: string; opts: [string, string][] }[] = [
+  { key: 'clock', label: 'Reloj', def: 'normal', opts: [['normal', 'Normal'], ['agotar', 'Agotar posesiones'], ['rapido', 'Jugar rápido']] },
+  { key: 'fouls', label: 'Faltas', def: 'normal', opts: [['normal', 'Normal'], ['evitar', 'Evitar faltas'], ['tactica', 'Falta táctica al final']] },
+  { key: 'defFocus', label: 'Qué cerrar', def: 'equilibrada', opts: [['equilibrada', 'Equilibrado'], ['cerrar_zona', 'Cerrar la zona'], ['negar_triple', 'Negar el triple']] },
+  { key: 'rotation', label: 'Rotación', def: 'normal', opts: [['corta', 'Corta'], ['normal', 'Normal'], ['larga', 'Larga']] },
+];
 
 /** Lado del directo en el formato del cuadro de estadísticas */
 const toBox = (s: LiveSide): BoxSide => ({
@@ -359,8 +369,42 @@ export function Live() {
           </section>
 
           <section className="panel lv-strategy">
+            <h2>Sistema</h2>
+            <div className="lv-systems" role="radiogroup" aria-label="Sistema en juego">
+              {v.systems.map(s => (
+                <button key={s.id} role="radio" aria-checked={v.currentSystem === s.id} className={v.currentSystem === s.id ? 'on' : ''} disabled={v.done || busy}
+                  onClick={() => act({ type: 'system', systemId: s.id }, `Pasáis a jugar «${s.name}».`)}>{s.name}</button>
+              ))}
+            </div>
+            <p className={'lv-fam' + (v.courtFamiliarity < 45 ? ' low' : '')}>Dominio del sistema de los cinco en pista: <b>{v.courtFamiliarity}</b>/100</p>
+            {v.plan.rules.length > 0 && (
+              <label className="check">
+                <input type="checkbox" checked={v.plan.auto} disabled={v.done} onChange={e => act({ type: 'plan', on: e.target.checked }, e.target.checked ? 'Plan de partido activado.' : 'Plan de partido apagado: el sistema lo eliges tú.')} />
+                <span><strong>Plan de partido automático</strong>
+                  <small>{v.plan.rules.map(r => `${r.when === 'final_igualado' ? `final igualado (±${r.margin})` : `${r.when} de ${r.margin}+ desde el ${r.fromPeriod}.º`}: ${r.system}`).join('. ')}.</small></span>
+              </label>
+            )}
+            <div className="lv-quick">
+              {QUICK.map(q => (
+                <label key={q.key} className="field lv-select">
+                  <span>{q.label}</span>
+                  <select value={(v.tactic[q.key] as string | undefined) ?? q.def} disabled={v.done || busy}
+                    onChange={e => act({ type: 'tactic', keepPlan: true, tactic: { ...v.tactic, [q.key]: e.target.value } }, `${q.label}: ${q.opts.find(o => o[0] === e.target.value)?.[1].toLowerCase()}.`)}>
+                    {q.opts.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                  </select>
+                </label>
+              ))}
+              <label className="field lv-select">
+                <span>Balones a…</span>
+                <select value={v.tactic.goTo ?? ''} disabled={v.done || busy}
+                  onChange={e => act({ type: 'tactic', keepPlan: true, tactic: { ...v.tactic, goTo: e.target.value || null } }, e.target.value ? 'El equipo buscará a ese jugador.' : 'Sin un jugador al que buscar.')}>
+                  <option value="">Nadie en especial</option>
+                  {me.players.map(p => <option key={p.id} value={p.id}>{p.pos} {p.name}</option>)}
+                </select>
+              </label>
+            </div>
             <button className="row-between lv-toggle" onClick={() => setShowTactic(s => !s)} aria-expanded={showTactic}>
-              <h2>Táctica del partido</h2><span>{showTactic ? 'Cerrar' : 'Cambiar'}</span>
+              <h3>Ajustes finos del sistema</h3><span>{showTactic ? 'Cerrar' : 'Abrir'}</span>
             </button>
             {showTactic && (
               <>
@@ -390,7 +434,7 @@ export function Live() {
                   <span className="slider-ends"><small>Nunca</small><small>Siempre</small></span>
                 </label>
                 <button className="btn primary" disabled={!tactic || v.done} onClick={() => { act({ type: 'tactic', tactic }, 'Táctica cambiada para el resto del partido.'); setTactic(null); }}>Aplicar en el partido</button>
-                <p className="muted small">Solo para este partido: la táctica del club no cambia.</p>
+                <p className="muted small">Solo para este partido: el sistema guardado no cambia. Cambiar a mano apaga el plan de partido.</p>
               </>
             )}
           </section>

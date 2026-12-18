@@ -1,6 +1,8 @@
 // Conversión del estado interno a lo que ve la interfaz (escala 1–20, sin datos ocultos).
 import { overall, pir } from '../engine/engine.js';
-import type { Attributes, GameResult, PlayerInstructions, PlayerLine } from '../engine/types.js';
+import type { Attributes, GameResult, PlayerInstructions, PlayerLine, Tactic } from '../engine/types.js';
+import { MAX_PLAN_RULES, MAX_SYSTEMS, activeSystem, famLabel, famOf, isNewcomer, systemsOf, teamFamiliarity } from '../game/systems.js';
+import { INTENSITY, MAX_TEMPLATES, PRESETS, SESSIONS, SESSION_INFO, dayIndex, sessionOn, weekOf } from '../game/training.js';
 import { askingSalary } from '../game/market.js';
 import { MATCHDAY_SQUAD, MAX_NON_EU, MIN_HOMEGROWN, type ClubRecord, type Competition, type Fixture, type PlayerRecord, type World } from '../game/model.js';
 import { objectiveText } from '../game/offseason.js';
@@ -102,7 +104,7 @@ export function playerDetail(w: World, p: PlayerRecord) {
   const pct = (m: number, a: number) => (a ? Math.round((1000 * m) / a) / 10 : null);
   const row = playerRow(w, p);
   const k = row.knowledge;
-  const assignment = (w.assignments ?? []).find(a => (a.kind === 'player' && a.targetId === p.id) || (a.kind === 'club' && a.targetId === p.teamId));
+  const assignment = (w.assignments ?? []).find(a => (a.kind === 'player' && a.targetId === p.id) || (a.kind === 'club' && (a.targetId === p.teamId || a.targetId === p.abroad?.clubId)));
   const devKnown = p.teamId === w.userClubId || k >= 60;
   return {
     ...row,
@@ -112,7 +114,7 @@ export function playerDetail(w: World, p: PlayerRecord) {
     potential: potentialKnown(k) ? potentialText(p) : 'Sin informe de ojeo',
     marketSalary: devKnown ? marketSalary(p) : null,
     seasonChange: devKnown && p.ovrSeasonStart != null ? Math.round((overall(p) - p.ovrSeasonStart) / 5 * 10) / 10 : null,
-    scouting: assignment ? { kind: assignment.kind, daysLeft: Math.max(0, assignment.days - assignment.done) } : null,
+    scouting: assignment ? { kind: assignment.kind, queued: !assignment.scoutId, daysLeft: Math.max(0, assignment.days - assignment.done) } : null,
     transfer: transferInfo(w, p),
     clause: p.contract?.clause ?? null,
     askingSalary: w.userClubId ? askingSalary(w, p, w.userClubId) : null,
@@ -302,6 +304,8 @@ export function scoutingView(w: World) {
       const a = (w.assignments ?? []).find(x => x.scoutId === s.id);
       return { ...s, assignment: a ? { id: a.id, kind: a.kind, targetId: a.targetId, targetName: targetName(a.kind, a.targetId), days: a.days, done: Math.min(a.days, a.done) } : null };
     }),
+    /** Encargos esperando a que quede libre un ojeador, por orden */
+    queue: (w.assignments ?? []).filter(a => !a.scoutId).map(a => ({ id: a.id, kind: a.kind, targetId: a.targetId, targetName: targetName(a.kind, a.targetId) })),
     pool: w.scoutPool ?? [],
     reports: (w.scoutReports ?? []).map(r => ({ ...r, targetName: targetName(r.kind, r.targetId) })),
     clubs: Object.values(w.clubs).filter(c => c.id !== w.userClubId).map(c => {
@@ -449,6 +453,31 @@ export const TACTIC_OPTIONS = {
     { key: 'switch', label: 'Cambiar', text: 'Se cambia en todos los bloqueos: sin ventajas claras, pero con emparejamientos raros.' },
     { key: 'blitz', label: 'Trampa', text: 'Dos al balón: provoca pérdidas, pero si el pase sale hay tiro abierto.' },
   ],
+  clock: [
+    { key: 'normal', label: 'Normal', text: 'Cada posesión dura lo que pida la jugada.' },
+    { key: 'agotar', label: 'Agotar posesiones', text: 'Posesiones largas para proteger una ventaja: menos tiros (y algo peores) para los dos.' },
+    { key: 'rapido', label: 'Jugar rápido', text: 'Tiros pronto y salir a correr tras rebote: más posesiones para remontar.' },
+  ],
+  fouls: [
+    { key: 'normal', label: 'Normal', text: 'Se defiende con el contacto habitual.' },
+    { key: 'evitar', label: 'Evitar faltas', text: 'Defensa más blanda para no cargarse de faltas ni dar bonus.' },
+    { key: 'tactica', label: 'Falta táctica al final', text: 'Perdiendo de 1 a 9 en el último minuto y cuarto, se para el reloj haciendo falta al peor tirador de libres.' },
+  ],
+  defFocus: [
+    { key: 'equilibrada', label: 'Equilibrada', text: 'Sin prioridad: se defiende todo por igual.' },
+    { key: 'cerrar_zona', label: 'Cerrar la zona', text: 'Ayudas pronto y pintura llena: concede más triples (y mejor defendidos dentro).' },
+    { key: 'negar_triple', label: 'Negar el triple', text: 'Se sale fuerte a los tiradores: llegan más penetraciones al aro.' },
+  ],
+  rotation: [
+    { key: 'corta', label: 'Corta', text: 'Los mejores juegan más minutos y tardan más en descansar.' },
+    { key: 'normal', label: 'Normal', text: 'Reparto habitual de minutos.' },
+    { key: 'larga', label: 'Larga', text: 'Se rota antes: más frescura y menos desgaste, más minutos para el banquillo.' },
+  ],
+  planWhen: [
+    { key: 'perdiendo', label: 'Si vamos perdiendo', text: 'Por al menos los puntos indicados, desde el cuarto indicado.' },
+    { key: 'ganando', label: 'Si vamos ganando', text: 'Por al menos los puntos indicados, desde el cuarto indicado.' },
+    { key: 'final_igualado', label: 'Final igualado', text: 'Últimos 3 minutos del último cuarto (y prórroga) con una diferencia de como mucho esos puntos.' },
+  ],
   shots: [{ key: -1, label: 'Menos' }, { key: 0, label: 'Normal' }, { key: 1, label: 'Más' }],
   zone: [{ key: 'auto', label: 'Lo que salga' }, { key: 'dentro', label: 'Cerca del aro' }, { key: 'triple', label: 'Triple' }],
   defenseStyle: [{ key: 'conservadora', label: 'Conservadora' }, { key: 'normal', label: 'Normal' }, { key: 'agresiva', label: 'Agresiva' }],
@@ -472,13 +501,30 @@ export function cleanInstructions(w: World, clubId: string, raw: Record<string, 
   return out;
 }
 
+const fullTactic = (t: Tactic) => ({
+  ...t, plays: Object.fromEntries(PLAY_KEYS.map(k => [k, t.plays[k] ?? 0])), defense: t.defense ?? 'individual', pnrCoverage: t.pnrCoverage ?? 'drop',
+  fullCourt: t.fullCourt ?? 0, clock: t.clock ?? 'normal', fouls: t.fouls ?? 'normal', defFocus: t.defFocus ?? 'equilibrada', rotation: t.rotation ?? 'normal', goTo: t.goTo ?? null,
+});
+
 export function tacticView(w: World) {
   const club = w.clubs[w.userClubId!];
   const own = roster(w, club.id);
   const team = matchTeam(w, club.id, true);
   const squad = club.squad?.filter(id => own.some(p => p.id === id)) ?? null;
+  const systems = systemsOf(club);
+  const active = activeSystem(club);
   return {
-    tactic: { ...club.tactic, plays: Object.fromEntries(PLAY_KEYS.map(k => [k, club.tactic.plays[k] ?? 0])), defense: club.tactic.defense ?? 'individual', pnrCoverage: club.tactic.pnrCoverage ?? 'drop', fullCourt: club.tactic.fullCourt ?? 0 },
+    tactic: fullTactic(club.tactic),
+    /** Sistemas de juego: el activo es con el que se empieza el partido */
+    systems: systems.map(s => ({ id: s.id, name: s.name, tactic: fullTactic(s.tactic), familiarity: Math.round(teamFamiliarity(w, club.id, s.id)) })),
+    activeSystem: active.id,
+    gamePlan: club.gamePlan ?? [],
+    maxSystems: MAX_SYSTEMS, maxPlanRules: MAX_PLAN_RULES,
+    /** Dominio de cada jugador de cada sistema */
+    playerFam: Object.fromEntries(own.filter(p => !p.youth).map(p => [p.id, {
+      newcomer: isNewcomer(p),
+      sys: Object.fromEntries(systems.map(s => [s.id, Math.round(famOf(p, club.id, s.id))])),
+    }])),
     starters: club.starters, familiarity: Math.round(club.familiarity), autoRest: !!club.autoRest,
     instructions: club.instructions ?? {},
     options: TACTIC_OPTIONS,
@@ -523,11 +569,37 @@ export function trainingView(w: World) {
       potential: potentialText(p),
       seasonChange: p.ovrSeasonStart != null ? Math.round((overall(p) - p.ovrSeasonStart) / 5 * 10) / 10 : null,
       plan: { focus: p.plan?.focus ?? null, load: p.plan?.load ?? 'normal' },
+      /** Dominio del sistema activo */
+      fam: Math.round(famOf(p, c.id, activeSystem(c).id)), famLabel: famLabel(famOf(p, c.id, activeSystem(c).id)), newcomer: isNewcomer(p),
       gains: deltas.filter(x => x.d > 0).slice(0, 3),
       losses: deltas.filter(x => x.d < 0).slice(-3).reverse(),
     };
   });
+  // Semana en curso (de lunes a domingo) con lo que se hará cada día según el plan y el calendario
+  const monday = addDays(w.date, -dayIndex(w.date));
+  const plan = weekOf(c);
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(monday, i);
+    const f = w.fixtures.find(x => x.date === date && (x.homeId === c.id || x.awayId === c.id));
+    const real = sessionOn(w, c, date);
+    return {
+      date, past: date < w.date, today: date === w.date,
+      plan: plan[i],
+      match: f ? { rival: clubInfo(w, f.homeId === c.id ? f.awayId : f.homeId).short, home: f.homeId === c.id, comp: compOf(f) } : null,
+      /** Lo que se entrenará de verdad (con «automático» ya resuelto) */
+      actual: real ? { session: real.session, intensity: real.intensity, auto: real.auto } : null,
+    };
+  });
+  const prep = c.prep && c.prep.date >= w.date ? { date: c.prep.date, level: Math.round(c.prep.level * 100) } : null;
   return {
+    week: days,
+    templates: [...PRESETS.map(t => ({ ...t, builtin: true })), ...(c.weekTemplates ?? []).map(t => ({ ...t, builtin: false }))],
+    maxTemplates: MAX_TEMPLATES,
+    sessions: [{ key: 'auto', label: 'Automático', text: 'Según el calendario: recuperación tras el partido, preparación la víspera, descanso el domingo libre y el enfoque general el resto.' },
+      ...SESSIONS.map(k => ({ key: k, label: SESSION_INFO[k].label, text: SESSION_INFO[k].text }))],
+    intensities: Object.keys(INTENSITY).map(k => ({ key: k, label: INTENSITY_LABEL[k as keyof typeof INTENSITY_LABEL] })),
+    prep,
+    systems: systemsOf(c).map(s => ({ id: s.id, name: s.name, active: s.id === activeSystem(c).id, familiarity: Math.round(teamFamiliarity(w, c.id, s.id)) })),
     team: { focus: t.focus, intensity: t.intensity },
     focusOptions: Object.entries(FOCUS_LABEL).map(([key, l]) => ({ key, label: l, text: FOCUS_TEXT[key], attrs: focusAttrs(key as never).map(k => label.get(k) ?? k) })),
     intensityOptions: Object.entries(INTENSITY_LABEL).map(([key, l]) => ({ key, label: l })),

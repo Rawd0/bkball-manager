@@ -67,7 +67,19 @@ export interface PlayerInstructions {
   mark?: string | null;
 }
 
+/** Gestión del reloj: posesiones normales, agotarlas (proteger una ventaja) o acelerar (remontar) */
+export type ClockPolicy = 'normal' | 'agotar' | 'rapido';
+/** Faltas: normales, evitarlas (jugadores cargados, bonus) o falta táctica al final si se pierde */
+export type FoulPolicy = 'normal' | 'evitar' | 'tactica';
+/** Qué cerrar en defensa: equilibrado, la zona (concede triples) o el triple (concede dentro) */
+export type DefFocus = 'equilibrada' | 'cerrar_zona' | 'negar_triple';
+/** Rotación: corta (los mejores juegan más), normal o larga (más reparto, menos desgaste) */
+export type Rotation = 'corta' | 'normal' | 'larga';
+
 export interface Tactic {
+  /** Sistema al que pertenece (para saber cuánto lo domina cada jugador) y su nombre */
+  id?: string;
+  name?: string;
   /** 0 = juego muy estático, 1 = transición constante */
   pace: number;
   /** -1 = buscar dentro, 0 = equilibrado, 1 = buscar el triple */
@@ -84,6 +96,22 @@ export interface Tactic {
   pnrCoverage?: PnrCoverage;
   /** Presión a toda pista, 0–1 */
   fullCourt?: number;
+  clock?: ClockPolicy;
+  fouls?: FoulPolicy;
+  defFocus?: DefFocus;
+  rotation?: Rotation;
+  /** Jugador al que buscar en ataque («balones a…») */
+  goTo?: string | null;
+}
+
+/** Cambio automático de sistema según el momento del partido (el primero que se cumpla manda) */
+export interface GamePlanRule {
+  when: 'perdiendo' | 'ganando' | 'final_igualado';
+  /** Diferencia de puntos: perdiendo/ganando por al menos tanto; en el final igualado, como mucho tanto */
+  margin: number;
+  /** Desde qué cuarto se aplica (el final igualado es siempre en los 3 últimos minutos del 4.º o la prórroga) */
+  fromPeriod: number;
+  tactic: Tactic;
 }
 
 /** Estado del equipo antes del partido. Todo es opcional: sin datos, el motor usa valores neutros. */
@@ -96,6 +124,10 @@ export interface TeamMods {
   pairChem?: Record<string, number>;
   /** Energía inicial de cada jugador, 0–1 (por defecto 1) */
   energy?: Record<string, number>;
+  /** Dominio de cada sistema por jugador, 0–1: sistema → jugador → dominio. Manda sobre `familiarity` */
+  playerFam?: Record<string, Record<string, number>>;
+  /** Preparación específica del partido en los entrenamientos, 0–1 */
+  prep?: number;
 }
 
 export interface Team {
@@ -108,6 +140,8 @@ export interface Team {
   mods?: TeamMods;
   /** Instrucciones individuales por id de jugador */
   instructions?: Record<string, PlayerInstructions>;
+  /** Plan de partido: cambios de sistema automáticos según el marcador y el momento */
+  plans?: GamePlanRule[];
 }
 
 export const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);

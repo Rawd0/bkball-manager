@@ -7,6 +7,7 @@
 // - Instalaciones (niveles 1–5): ciudad deportiva (progresión), cantera (juveniles), zona comercial (merchandising)
 //   y ampliación del pabellón (aforo). Las obras las aprueba la junta según la caja y su confianza.
 import type { Attributes } from '../engine/types.js';
+import { trainedMix } from './training.js';
 import type { ClubRecord, FacilityKind, PlayerRecord, StaffMember, StaffRole, TrainingFocus, TrainingIntensity, TrainingLoad, World } from './model.js';
 import { addFinance, addNews, fmtMoney, makeRng, nextId, payroll, roundMoney } from './world.js';
 
@@ -103,37 +104,40 @@ export const focusAttrs = (f: TrainingFocus) => FOCUS_ATTRS[f];
 
 export const trainingOf = (c: ClubRecord | undefined) => c?.training ?? { focus: 'equilibrado' as TrainingFocus, intensity: 'normal' as TrainingIntensity };
 
-/** Cómo afecta el club a la evolución mensual de un jugador */
+/** Cómo afecta el club a la evolución mensual de un jugador: lo que se ha entrenado ese mes (plan semanal) */
 export function devContext(w: World, clubId: string | null, plan?: PlayerRecord['plan']): { rate: number; attrMult: (k: AttrKey) => number; declineMult: (k: AttrKey) => number } {
   const c = clubId ? w.clubs[clubId] : undefined;
   if (!c) return { rate: 0.9, attrMult: () => 1, declineMult: () => 1 };
-  const t = { ...trainingOf(c), ...(plan?.focus ? { focus: plan.focus } : {}) };
+  const mix = trainedMix(c);
+  // Reparto de enfoques: el individual manda; si no, lo entrenado; sin registro, el enfoque general
+  const shares: Partial<Record<TrainingFocus, number>> = plan?.focus ? { [plan.focus]: 1 } : mix?.shares ?? { [trainingOf(c).focus]: 1 };
   const load = LOAD_EFFECT[plan?.load ?? 'normal'].dev;
   const fac = 0.94 + ((c.facilities?.training ?? 2) - 2) * 0.04;
   const asst = 0.9 + staffQuality(w, c.id, 'assistant') / 100;
-  const intensity = t.intensity === 'intensa' ? 1.15 : t.intensity === 'suave' ? 0.85 : 1;
-  const focus = FOCUS_ATTRS[t.focus];
+  const rate = mix ? mix.rate : (trainingOf(c).intensity === 'intensa' ? 1.15 : trainingOf(c).intensity === 'suave' ? 0.85 : 1);
+  const weight = (k: AttrKey) => {
+    let m = 0, tot = 0;
+    for (const [f, sh] of Object.entries(shares) as [TrainingFocus, number][]) {
+      const attrs = FOCUS_ATTRS[f];
+      tot += sh;
+      m += sh * (!attrs.length ? 1 : attrs.includes(k) ? 1.5 : 0.85);
+    }
+    return tot ? m / tot : 1;
+  };
+  const physical = shares.fisico ?? 0;
   return {
-    rate: fac * asst * intensity * load,
-    attrMult: k => (!focus.length ? 1 : focus.includes(k) ? 1.5 : 0.85),
-    declineMult: k => (t.focus === 'fisico' && FOCUS_ATTRS.fisico.includes(k) ? 0.75 : 1),
+    rate: fac * asst * rate * load,
+    attrMult: weight,
+    declineMult: k => (FOCUS_ATTRS.fisico.includes(k) ? 1 - 0.25 * physical : 1),
   };
 }
 
-/** Recuperación diaria según intensidad y preparador físico */
+/** Recuperación diaria según el preparador físico (la sesión de cada día se aplica aparte) */
 export function recoveryContext(w: World, clubId: string | null): { fatigueMult: number; conditionBonus: number } {
   const c = clubId ? w.clubs[clubId] : undefined;
   if (!c) return { fatigueMult: 1, conditionBonus: 0 };
-  const t = trainingOf(c);
   const q = staffQuality(w, c.id, 'fitness');
-  const im = t.intensity === 'intensa' ? 0.8 : t.intensity === 'suave' ? 1.2 : 1;
-  return { fatigueMult: im * (0.85 + q / 66), conditionBonus: (q - 10) * 0.15 + (t.intensity === 'suave' ? 1 : t.intensity === 'intensa' ? -1 : 0) };
-}
-
-/** Dominio del sistema que se gana por partido (segundo entrenador y enfoque táctico) */
-export function familiarityGain(w: World, clubId: string): number {
-  const c = w.clubs[clubId];
-  return 2 * (0.7 + staffQuality(w, clubId, 'assistant') / 35) + (trainingOf(c).focus === 'tactica' ? 1 : 0);
+  return { fatigueMult: 0.85 + q / 66, conditionBonus: (q - 10) * 0.15 };
 }
 
 // ---------- Instalaciones ----------

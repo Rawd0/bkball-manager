@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { api, clubVars, longDate, type FixtureView } from '../api';
 import { go, useGame, type ContinueResponse } from '../App';
 import { Attr, Crest, Loading, useLoad } from './shared';
-import { AttackEditor, DefenseEditor, InstructionsEditor, LineupEditor, SquadPanel, useTacticDraft } from './TacticPage';
+import { AttackEditor, DefenseEditor, GameOptionsEditor, GamePlanEditor, InstructionsEditor, LineupEditor, SquadPanel, SystemBar, useTacticDraft } from './TacticPage';
 
 interface Standing { w: number; l: number; streak: string; last5: string }
 interface RivalPlayer { id: string; name: string; pos: string; position: number; rating: number | [number, number] | null; pts: number; reb: number; ast: number; knowledge: number; injury: boolean }
@@ -15,7 +15,7 @@ interface PrematchView {
   h2h: { date: string; home: string; away: string; score: string; gameId: string | null }[];
 }
 
-const STEPS = [['rival', 'El rival'], ['equipo', 'Convocatoria y quinteto'], ['ataque', 'Ataque'], ['defensa', 'Defensa'], ['individual', 'Instrucciones']] as const;
+const STEPS = [['rival', 'El rival'], ['equipo', 'Convocatoria y quinteto'], ['sistemas', 'Sistemas y plan'], ['ataque', 'Ataque'], ['defensa', 'Defensa'], ['partido', 'Momento de partido'], ['individual', 'Instrucciones']] as const;
 
 /** Previa del partido: repasar al rival, confirmar convocatoria, táctica e instrucciones, y jugar */
 export function Prematch() {
@@ -109,8 +109,16 @@ export function Prematch() {
         </div>
       )}
       {step === 'equipo' && <div className="tactic-grid"><LineupEditor d={d} /><SquadPanel d={d} /></div>}
-      {step === 'ataque' && <AttackEditor d={d} />}
-      {step === 'defensa' && <DefenseEditor d={d} />}
+      {step === 'sistemas' && (
+        <div className="playbook">
+          <SystemBar d={d} />
+          <p className="muted small">Elige con qué sistema empiezas («Usar de inicio») y qué hará el asistente según el marcador. En Ataque, Defensa y Momento de partido editas el sistema seleccionado arriba.</p>
+          <GamePlanEditor d={d} />
+        </div>
+      )}
+      {step === 'ataque' && <div className="playbook"><SystemBar d={d} /><AttackEditor d={d} /></div>}
+      {step === 'defensa' && <div className="playbook"><SystemBar d={d} /><DefenseEditor d={d} /></div>}
+      {step === 'partido' && <div className="playbook"><SystemBar d={d} /><GameOptionsEditor d={d} /></div>}
       {step === 'individual' && <InstructionsEditor d={d} opponents={opponents} only={[...new Set([...(d.squadSel ?? d.data.matchSquad), ...d.starters])]} />}
     </div>
   );

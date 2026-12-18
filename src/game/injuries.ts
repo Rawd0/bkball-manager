@@ -3,7 +3,8 @@
 // y acorta las bajas. Un lesionado no puede jugar hasta recuperarse; las lesiones graves dejan alguna secuela física.
 import type { GameResult } from '../engine/types.js';
 import type { PlayerRecord, World } from './model.js';
-import { loadOf, staffQuality, trainingOf } from './club.js';
+import { loadOf, staffQuality } from './club.js';
+import { dayEffects } from './training.js';
 import { addNews, makeRng } from './world.js';
 
 export interface Injury { type: string; severity: 'leve' | 'moderada' | 'grave'; daysLeft: number; total: number }
@@ -29,7 +30,9 @@ export function injuryRisk(w: World, p: PlayerRecord, minutes: number): number {
   if (minutes <= 0) return 0;
   const club = p.teamId ? w.clubs[p.teamId] : undefined;
   const doctor = p.teamId ? staffQuality(w, p.teamId, 'doctor') : 10;
-  const intensity = trainingOf(club).intensity === 'intensa' ? 1.2 : trainingOf(club).intensity === 'suave' ? 0.85 : 1;
+  // La carga de los entrenamientos se nota también en el partido: el cansancio acumulado ya lo recoge
+  const intensity = 1;
+  void club;
   return 0.0065 * (minutes / 28) * (1 + (p.fatigue ?? 0) / 45) * (1.25 - p.attrs.stamina / 200)
     * (p.age >= 31 ? 1.25 : 1) * intensity * loadOf(p).risk * (1.15 - doctor / 70);
 }
@@ -71,14 +74,18 @@ export function healDays(w: World, days: number): void {
   }
 }
 
-/** Lesiones en los entrenamientos: riesgo pequeño cada día, mayor con cargas altas y cansancio */
-export function trainingInjuries(w: World, days: number): void {
-  if (days <= 0 || w.phase === 'offseason') return;
+/** Lesiones en el entrenamiento de un día: riesgo pequeño, mayor con sesiones duras y cansancio (nulo en descanso o partido) */
+export function trainingInjuries(w: World, date: string): void {
+  if (w.phase === 'offseason') return;
   const rng = makeRng(w);
   const light = TYPES.filter(t => t.severity !== 'grave');
+  const risks = new Map<string, number>();
   for (const p of Object.values(w.players)) {
     if (!p.teamId || p.youth || isInjured(p) || p.callUp) continue;
-    const risk = injuryRisk(w, p, 28) * 0.06 * days;
+    if (!risks.has(p.teamId)) risks.set(p.teamId, dayEffects(w, w.clubs[p.teamId], date).risk);
+    const dayRisk = risks.get(p.teamId)!;
+    if (dayRisk <= 0) continue;
+    const risk = injuryRisk(w, p, 28) * 0.06 * dayRisk;
     if (!rng.chance(risk)) continue;
     const t = rng.weighted(light, light.map(x => x.weight));
     const doctor = staffQuality(w, p.teamId, 'doctor');

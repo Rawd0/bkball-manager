@@ -21,6 +21,7 @@ import { knowledgeFromGame, scoutingDays } from './scouting.js';
 
 // ---------- Fechas ----------
 import { addDays } from './dates.js';
+import { resetTrainLogs, trainingDay } from './training.js';
 export { addDays };
 
 /** Primer sábado en o después de la fecha */
@@ -155,13 +156,19 @@ export function prepareDay(w: World, day: string, weeklyHook: (w: World) => void
   const days = Math.round((Date.parse(day) - Date.parse(w.date)) / 864e5);
   const months = monthsBetween(w.date, day);
   const before = w.date;
-  recover(w, days);
+  // Día a día: recuperación según la sesión de cada club, entrenamiento (progresión, dominio de los sistemas,
+  // preparación del partido) y algún riesgo de lesión. Los días de partido no hay sesión.
+  for (let i = 1; i <= days; i++) {
+    const date = addDays(before, i);
+    recover(w, 1, date);
+    trainingDay(w, date);
+    trainingInjuries(w, date);
+  }
   healDays(w, days);
-  // Los días sin partido hay sesión de entrenamiento (y algún riesgo de lesión)
-  trainingInjuries(w, Math.max(0, w.fixtures.some(f => f.date === day) ? days - 1 : days));
   w.date = day;
   inboxDaily(w);
   developAll(w, months);
+  if (months > 0) resetTrainLogs(w);
   fibaWindowsBetween(w, before, day);
   monthlyEconomy(w, months);
   monthlyFacilities(w, months);

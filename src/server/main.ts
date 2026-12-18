@@ -9,16 +9,17 @@ import type { PlayerInstructions, Tactic } from '../engine/types.js';
 import { advance, advanceDay, chooseClub, confirmPrematch, finishLive, renewContract } from '../game/game.js';
 import { decide } from '../game/inbox.js';
 import { liveAction, liveStep, liveView } from '../game/live.js';
+import { activeSystem, createSystem, deleteSystem, editSystem, engineTactic, renameSystem, sanitizeTactic, setActiveSystem, setGamePlan, systemsOf, type PlanRule } from '../game/systems.js';
+import { cleanWeek, deleteTemplate, saveTemplate, templateById, weekOf, type DayPlan } from '../game/training.js';
 import { setPrices } from '../game/economy.js';
 import { FOCUS_LABEL, INTENSITY_LABEL, LOAD_LABEL, hireStaff, releaseStaff, requestFacility, trainingOf } from '../game/club.js';
 import { demote, loanOut, loanTargets, promote, releaseYouth } from '../game/youth.js';
 import { answerBid, makeTransferOffer } from '../game/market.js';
-import { assignScout, cancelAssignment, freeScout, hireScout, releaseScout } from '../game/scouting.js';
+import { assignScout, cancelAssignment, hireScout, queuedAssignments, releaseScout } from '../game/scouting.js';
 import { makeOffer, releasePlayer } from '../game/market.js';
 import { MATCHDAY_SQUAD, type World } from '../game/model.js';
 import { standings } from '../game/season.js';
 import { createWorld, roster } from '../game/world.js';
-import { applyTacticChange } from '../game/dynamics.js';
 import { DEFAULT_DATABASE, listDatabases, loadDatabase } from '../data/registry.js';
 import { Storage } from './storage.js';
 import {
@@ -156,7 +157,7 @@ export function buildServer(dataDir = DATA_DIR) {
       return liveView(w, m);
     }, true));
 
-  app.post<{ Params: { id: string }; Body: { type: 'sub' | 'swap' | 'timeout' | 'tactic' | 'auto'; outId?: string; inId?: string; aId?: string; bId?: string; tactic?: Tactic; on?: boolean } }>('/api/saves/:id/live/action', async (req, reply) =>
+  app.post<{ Params: { id: string }; Body: { type: 'sub' | 'swap' | 'timeout' | 'tactic' | 'auto' | 'system' | 'plan'; outId?: string; inId?: string; aId?: string; bId?: string; tactic?: Tactic; systemId?: string; on?: boolean; keepPlan?: boolean } }>('/api/saves/:id/live/action', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
       const b = req.body ?? ({} as never);
       let m;
@@ -165,20 +166,18 @@ export function buildServer(dataDir = DATA_DIR) {
       else if (b.type === 'timeout') m = liveAction(w, { type: 'timeout' });
       else if (b.type === 'auto') m = liveAction(w, { type: 'auto', on: !!b.on });
       else if (b.type === 'tactic' && b.tactic) {
+        // Ajustes del sistema en juego durante el partido (no cuestan dominio: es el mismo sistema)
         const cur = liveView(w).tactic;
-        const c01 = (v: unknown, d: number) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(1, v)) : d);
-        const t = b.tactic;
-        m = liveAction(w, { type: 'tactic', tactic: {
-          pace: c01(t.pace, cur.pace), offRebFocus: c01(t.offRebFocus, cur.offRebFocus), defPressure: c01(t.defPressure, cur.defPressure),
-          shotBias: typeof t.shotBias === 'number' ? Math.max(-1, Math.min(1, t.shotBias)) : cur.shotBias,
-          plays: Object.fromEntries(PLAY_KEYS.map(k => {
-            const nv = (t.plays as Record<string, unknown> | undefined)?.[k];
-            return [k, typeof nv === 'number' && isFinite(nv) ? Math.max(0, Math.min(100, nv)) : cur.plays[k] ?? 0];
-          })) as Tactic['plays'],
-          defense: (['individual', 'zona23', 'zona32', 'zona131'] as const).find(x => x === t.defense) ?? cur.defense,
-          pnrCoverage: (['drop', 'hedge', 'switch', 'blitz'] as const).find(x => x === t.pnrCoverage) ?? cur.pnrCoverage,
-          fullCourt: c01(t.fullCourt, cur.fullCourt ?? 0),
-        } });
+        const ids = new Set((w.live!.userSide === 0 ? w.live!.home : w.live!.away).players.map(p => p.id));
+        m = liveAction(w, { type: 'tactic', tactic: sanitizeTactic(b.tactic, cur, ids), keepPlan: !!b.keepPlan });
+      } else if (b.type === 'system' && b.systemId) {
+        // Cambio rápido a otro de los sistemas del club
+        const club = w.clubs[userClub(w)];
+        const s = systemsOf(club).find(x => x.id === b.systemId);
+        if (!s) throw new Error('Ese sistema no existe.');
+        m = liveAction(w, { type: 'tactic', tactic: engineTactic(s) });
+      } else if (b.type === 'plan') {
+        m = liveAction(w, { type: 'plan', on: !!b.on });
       } else throw new Error('Decisión no válida.');
       return liveView(w, m);
     }, true));
@@ -205,10 +204,12 @@ export function buildServer(dataDir = DATA_DIR) {
     withWorld(req.params.id, reply, w => {
       userClub(w);
       const kind = req.body?.kind === 'club' ? 'club' : 'player';
-      const scoutId = req.body?.scoutId ?? freeScout(w)?.id;
-      if (!scoutId) throw new Error('Todos tus ojeadores tienen un encargo. Espera a que terminen, cancela uno o contrata otro ojeador.');
-      const a = assignScout(w, scoutId, kind, String(req.body?.targetId));
-      const s = w.scouts!.find(x => x.id === scoutId)!;
+      const a = assignScout(w, req.body?.scoutId, kind, String(req.body?.targetId));
+      const s = w.scouts!.find(x => x.id === a.scoutId);
+      if (!s) {
+        const pos = queuedAssignments(w).findIndex(x => x.id === a.id) + 1;
+        return { ok: true, queued: true, message: `Todos tus ojeadores están ocupados: el informe queda en cola (puesto ${pos}). Empezará en cuanto uno termine.`, view: scoutingView(w) };
+      }
       return { ok: true, message: `${s.name} se pone con el informe. Tardará unos ${a.days} días.`, view: scoutingView(w) };
     }, true));
 
@@ -260,29 +261,20 @@ export function buildServer(dataDir = DATA_DIR) {
       return tacticView(w);
     }));
 
-  app.put<{ Params: { id: string }; Body: { tactic?: Tactic; starters?: string[]; autoRest?: boolean; squad?: string[] | null; instructions?: Record<string, PlayerInstructions> } }>('/api/saves/:id/tactic', async (req, reply) =>
+  app.put<{ Params: { id: string }; Body: { tactic?: Tactic; systemId?: string; activeSystem?: string; gamePlan?: PlanRule[]; starters?: string[]; autoRest?: boolean; squad?: string[] | null; instructions?: Record<string, PlayerInstructions> } }>('/api/saves/:id/tactic', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
       const club = w.clubs[userClub(w)];
-      const t = req.body.tactic;
       let familiarityLoss = 0;
+      if (req.body.activeSystem) setActiveSystem(w, club, String(req.body.activeSystem));
+      const t = req.body.tactic;
       if (t) {
-        const c01 = (v: unknown, d: number) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(1, v)) : d);
-        const next: Tactic = {
-          pace: c01(t.pace, club.tactic.pace),
-          shotBias: typeof t.shotBias === 'number' ? Math.max(-1, Math.min(1, t.shotBias)) : club.tactic.shotBias,
-          offRebFocus: c01(t.offRebFocus, club.tactic.offRebFocus),
-          defPressure: c01(t.defPressure, club.tactic.defPressure),
-          plays: Object.fromEntries(PLAY_KEYS.map(k => {
-            const nv = (t.plays as Record<string, unknown> | undefined)?.[k];
-            return [k, typeof nv === 'number' && isFinite(nv) ? Math.max(0, Math.min(100, nv)) : club.tactic.plays[k] ?? 0];
-          })) as Tactic['plays'],
-          defense: (['individual', 'zona23', 'zona32', 'zona131'] as const).find(x => x === t.defense) ?? club.tactic.defense ?? 'individual',
-          pnrCoverage: (['drop', 'hedge', 'switch', 'blitz'] as const).find(x => x === t.pnrCoverage) ?? club.tactic.pnrCoverage ?? 'drop',
-          fullCourt: c01(t.fullCourt, club.tactic.fullCourt ?? 0),
-        };
-        familiarityLoss = applyTacticChange(club, next);
-        club.tactic = next;
+        // Se edita el sistema indicado (por defecto, el activo)
+        const sys = systemsOf(club).find(x => x.id === (req.body.systemId ?? activeSystem(club).id));
+        if (!sys) throw new Error('Ese sistema no existe.');
+        const next = sanitizeTactic(t, sys.tactic, new Set(roster(w, club.id).map(p => p.id)));
+        familiarityLoss = editSystem(w, club, sys.id, next);
       }
+      if (Array.isArray(req.body.gamePlan)) setGamePlan(club, req.body.gamePlan);
       if (req.body.starters) {
         const ids = [...new Set(req.body.starters)];
         const own = new Set(roster(w, club.id).map(p => p.id));
@@ -301,6 +293,19 @@ export function buildServer(dataDir = DATA_DIR) {
       }
       return { ...tacticView(w), familiarityLoss };
     }, true));
+
+  app.post<{ Params: { id: string }; Body: { name?: string; from?: string } }>('/api/saves/:id/tactic/systems', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      const club = w.clubs[userClub(w)];
+      const s = createSystem(w, club, String(req.body?.name ?? ''), req.body?.from);
+      return { ...tacticView(w), created: s.id };
+    }, true));
+
+  app.put<{ Params: { id: string; sid: string }; Body: { name?: string } }>('/api/saves/:id/tactic/systems/:sid', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { renameSystem(w.clubs[userClub(w)], req.params.sid, String(req.body?.name ?? '')); return tacticView(w); }, true));
+
+  app.delete<{ Params: { id: string; sid: string } }>('/api/saves/:id/tactic/systems/:sid', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { deleteSystem(w, w.clubs[userClub(w)], req.params.sid); return tacticView(w); }, true));
 
   // ---------- Competición ----------
   app.get<{ Params: { id: string } }>('/api/saves/:id/standings', async (req, reply) =>
@@ -362,9 +367,17 @@ export function buildServer(dataDir = DATA_DIR) {
     withWorld(req.params.id, reply, w => { userClub(w); releaseStaff(w, String(req.body?.staffId)); return staffView(w); }, true));
   app.get<{ Params: { id: string } }>('/api/saves/:id/training', async (req, reply) =>
     withWorld(req.params.id, reply, w => { userClub(w); return trainingView(w); }));
-  app.put<{ Params: { id: string }; Body: { focus?: string; intensity?: string; player?: { id: string; focus?: string | null; load?: string } } }>('/api/saves/:id/training', async (req, reply) =>
+  app.put<{ Params: { id: string }; Body: { focus?: string; intensity?: string; week?: DayPlan[]; applyTemplate?: string; saveTemplate?: string; deleteTemplate?: string; player?: { id: string; focus?: string | null; load?: string } } }>('/api/saves/:id/training', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
       const c = w.clubs[userClub(w)];
+      if (req.body?.week) c.week = cleanWeek(req.body.week);
+      if (req.body?.applyTemplate) {
+        const tpl = templateById(c, req.body.applyTemplate);
+        if (!tpl) throw new Error('Esa plantilla no existe.');
+        c.week = cleanWeek(tpl.days);
+      }
+      if (req.body?.saveTemplate) saveTemplate(c, req.body.saveTemplate, weekOf(c));
+      if (req.body?.deleteTemplate) deleteTemplate(c, req.body.deleteTemplate);
       const t = { ...trainingOf(c) };
       if (req.body?.focus && req.body.focus in FOCUS_LABEL) t.focus = req.body.focus as typeof t.focus;
       if (req.body?.intensity && req.body.intensity in INTENSITY_LABEL) t.intensity = req.body.intensity as typeof t.intensity;

@@ -21,9 +21,12 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
   que elijas. Puedes parar para hacer cambios, pedir tiempos muertos (2 en la primera parte, 3 en la segunda, 1 por prórroga)
   o cambiar la táctica, y el asistente avisa de cansancio, faltas y parciales del rival. Siempre se puede simular el resto.
 - **Dinámicas que afectan al rendimiento**: estado físico entre partidos, forma (rachas), moral, relación con el
-  entrenador, química entre jugadores (minutos juntos), ambiente del vestuario y dominio del sistema de juego.
+  entrenador, química entre jugadores (minutos juntos), ambiente del vestuario y dominio de cada sistema por cada jugador
+  (los fichajes llegan sin conocerlos).
 - **Prensa**: noticias sobre el equipo, los jugadores y la liga, en su propia sección.
-- Táctica: quinteto, ritmo, selección de tiro, rebote ofensivo, presión defensiva y 6 sistemas de ataque.
+- **Táctica**: hasta 5 sistemas de juego con nombre (ritmo, tiro, rebote, 9 jugadas, defensa base, bloqueo directo, presión,
+  reloj, faltas, qué cerrar, rotación y a quién buscar), cambio rápido en el directo y plan de partido que cambia de sistema
+  solo según el marcador.
 - **Economía y directiva**: la junta fija la masa salarial y el presupuesto de fichajes con la previsión de ingresos
   (abonos, taquilla según precios y ánimo de la afición, patrocinio, televisión, merchandising, premios y aportación de la
   entidad) y los revisa en verano y en enero. Buenos resultados → más afición, abonados y patrocinio → más presupuesto.
@@ -33,9 +36,9 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
   hacia los 26-29 años y luego declinan, primero en lo físico; lo mental madura más tarde.
 - **Ojeo**: de los jugadores ajenos solo ves lo que sabes (horquillas de valores o atributos desconocidos). Se aprende
   jugando contra ellos y con ojeadores (hasta 4, con distinto criterio y sueldo) que hacen informes de jugadores o de
-  plantillas enteras. No afecta al rendimiento real.
+  plantillas enteras; si están todos ocupados, los encargos esperan en cola. No afecta al rendimiento real.
 - **Cuerpo técnico y entrenamiento**: segundo entrenador, preparador físico y director de cantera con calidad y sueldo;
-  enfoque (tiro, defensa, físico, creación, táctica) e intensidad del entrenamiento.
+  plan semanal de entrenamiento día a día (sesión e intensidad) con plantillas propias.
 - **Instalaciones**: ciudad deportiva, cantera, zona comercial y ampliación del pabellón, con obras que aprueba la junta.
 - **Cantera, filial y cesiones**: juveniles cada verano, subir y bajar entre el filial y el primer equipo, ceder jóvenes.
 - Fin de temporada: retiradas, contratos, ascensos y descensos.

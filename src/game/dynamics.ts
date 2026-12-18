@@ -8,11 +8,13 @@
 //  - Dominio del sistema, química entre los cinco en pista y ambiente del vestuario → cohesión del equipo en el motor:
 //    menos pérdidas, mejor selección de tiro y más asistencias.
 import { overall, pir } from '../engine/engine.js';
-import type { GameResult, Player, PlayerLine, Tactic, Team } from '../engine/types.js';
+import type { GameResult, Player, PlayerLine, Team } from '../engine/types.js';
 import { pairKey } from '../engine/types.js';
 import type { ClubRecord, PlayerRecord, World } from './model.js';
 import { matchTeam, roster } from './world.js';
-import { familiarityGain, loadOf, recoveryContext } from './club.js';
+import { loadOf, recoveryContext } from './club.js';
+import { activeSystem, enginePlans, engineTactic, famAfterGame, famMaps, seasonFamDecay } from './systems.js';
+import { dayEffects } from './training.js';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -72,10 +74,16 @@ export function matchTeamWithState(w: World, clubId: string, quotas = false): Te
   }
   const energy: Record<string, number> = {};
   for (const p of players) energy[p.id] = 0.55 + 0.45 * (w.players[p.id].condition / 100);
+  const prep = club.prep?.date === w.date ? club.prep.level : 0;
   return {
     ...base,
     players,
-    mods: { familiarity: club.familiarity / 100, lockerRoom: lockerRoom(w, clubId) / 100, pairChem, energy },
+    tactic: engineTactic(activeSystem(club)),
+    plans: enginePlans(club),
+    mods: {
+      familiarity: club.familiarity / 100, lockerRoom: lockerRoom(w, clubId) / 100, pairChem, energy,
+      playerFam: famMaps(w, clubId, players.map(p => p.id)), prep,
+    },
   };
 }
 
@@ -92,8 +100,8 @@ export function afterGame(w: World, game: GameResult, homeId: string, awayId: st
     for (const [k, secs] of Object.entries(line.pairSeconds ?? {})) {
       club.pairMinutes[k] = (club.pairMinutes[k] ?? 0) + secs / 60;
     }
-    // Dominio del sistema: cada partido con la misma táctica suma
-    club.familiarity = clamp(club.familiarity + familiarityGain(w, clubId), 0, 100);
+    // Dominio del sistema: cada jugador aprende según los minutos que juega con él
+    famAfterGame(w, clubId, line.players);
     const margin = (homeWon === (clubId === homeId) ? 1 : -1) * Math.abs(game.home.pts - game.away.pts);
     for (const l of line.players as PlayerLine[]) {
       const p = w.players[l.playerId];
@@ -124,18 +132,21 @@ export function afterGame(w: World, game: GameResult, homeId: string, awayId: st
   }
 }
 
-/** Recuperación física por días transcurridos (también para los que no juegan) */
-export function recover(w: World, days: number): void {
+/** Recuperación física por días transcurridos (también para los que no juegan). Con fecha, un solo día con su sesión */
+export function recover(w: World, days: number, date?: string): void {
   if (days <= 0) return;
-  const ctxs = new Map<string, ReturnType<typeof recoveryContext>>();
+  const ctxs = new Map<string, ReturnType<typeof recoveryContext> & { session: number }>();
   for (const p of Object.values(w.players)) {
     if (!p.teamId) { p.condition = 100; p.fatigue = 0; continue; }
-    if (!ctxs.has(p.teamId)) ctxs.set(p.teamId, recoveryContext(w, p.teamId));
+    if (!ctxs.has(p.teamId)) {
+      const session = date ? dayEffects(w, w.clubs[p.teamId], date).recovery : 1;
+      ctxs.set(p.teamId, { ...recoveryContext(w, p.teamId), session });
+    }
     const ctx = ctxs.get(p.teamId)!;
-    const rate = 6 + p.attrs.stamina / 25 + ctx.conditionBonus; // 8–10 puntos por día
+    const rate = (6 + p.attrs.stamina / 25 + ctx.conditionBonus) * (0.6 + 0.4 * ctx.session); // 8–10 puntos por día
     let f = p.fatigue ?? 0;
     const lm = loadOf(p).recovery;
-    for (let d = 0; d < days; d++) f = Math.max(0, f - (2 + f * 0.06) * ctx.fatigueMult * lm);
+    for (let d = 0; d < days; d++) f = Math.max(0, f - (2 + f * 0.06) * ctx.fatigueMult * lm * ctx.session);
     p.fatigue = f;
     p.condition = clamp(p.condition + days * rate, 0, maxCondition(p));
   }
@@ -148,35 +159,12 @@ export function fatigueLabel(f: number): string {
   return f >= 45 ? 'Agotado' : f >= 25 ? 'Cargado' : f >= 10 ? 'Algo cargado' : 'Descansado';
 }
 
-/** Distancia entre dos tácticas: cambiar mucho el sistema hace perder dominio */
-export function tacticDistance(a: Tactic, b: Tactic): number {
-  const sliders = Math.abs(a.pace - b.pace) + Math.abs(a.shotBias - b.shotBias) / 2 + Math.abs(a.offRebFocus - b.offRebFocus) + Math.abs(a.defPressure - b.defPressure);
-  const share = (t: Tactic) => {
-    const tot = Object.values(t.plays).reduce((s, v) => s + (v ?? 0), 0) || 1;
-    return Object.fromEntries(Object.entries(t.plays).map(([k, v]) => [k, (v ?? 0) / tot])) as Record<string, number>;
-  };
-  const sa = share(a), sb = share(b);
-  const keys = new Set([...Object.keys(sa), ...Object.keys(sb)]);
-  const plays = [...keys].reduce((s, k) => s + Math.abs((sa[k] ?? 0) - (sb[k] ?? 0)), 0);
-  // Cambiar la defensa base o la del bloqueo también hay que entrenarlo
-  const defense = ((a.defense ?? 'individual') !== (b.defense ?? 'individual') ? 0.25 : 0)
-    + ((a.pnrCoverage ?? 'drop') !== (b.pnrCoverage ?? 'drop') ? 0.1 : 0) + Math.abs((a.fullCourt ?? 0) - (b.fullCourt ?? 0)) * 0.1;
-  return sliders / 4 + plays / 2 + defense; // 0–1 aprox.
-}
-
-export function applyTacticChange(club: ClubRecord, next: Tactic): number {
-  const dist = tacticDistance(club.tactic, next);
-  const loss = Math.round(Math.min(45, dist * 80));
-  club.familiarity = clamp(club.familiarity - loss, 0, 100);
-  return loss;
-}
-
 /** Al cambiar de temporada: la química se mantiene parcialmente y el estado físico se recupera */
 export function newSeasonReset(w: World): void {
   for (const c of Object.values(w.clubs)) {
     for (const k of Object.keys(c.pairMinutes)) c.pairMinutes[k] *= 0.5;
-    c.familiarity = Math.max(40, c.familiarity * 0.7);
   }
+  seasonFamDecay(w);
   for (const p of Object.values(w.players)) {
     p.condition = 100;
     p.fatigue = 0;

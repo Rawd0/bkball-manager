@@ -3,7 +3,7 @@ import { overall } from '../src/engine/engine.js';
 import { Rng } from '../src/engine/rng.js';
 import { developMonth } from '../src/game/development.js';
 import { advance, chooseClub } from '../src/game/game.js';
-import { assignScout, freeScout, knowledgeOf, scoutingDays, shownValue } from '../src/game/scouting.js';
+import { assignScout, cancelAssignment, freeScout, knowledgeOf, queuedAssignments, releaseScout, scoutingDays, shownValue } from '../src/game/scouting.js';
 import { createWorld, roster } from '../src/game/world.js';
 import { realDatabase } from '../src/data/realDatabase.js';
 import type { PlayerRecord } from '../src/game/model.js';
@@ -67,5 +67,28 @@ describe('ojeo', { timeout: 120_000 }, () => {
     scoutingDays(w, 1);
     expect(knowledgeOf(w, target)).toBeGreaterThanOrEqual(80);
     expect(knowledgeOf(w, roster(w, 'uni')[0])).toBe(100);
+  });
+
+  it('si todos los ojeadores están ocupados, los encargos esperan en cola sin quitar los que están en curso', () => {
+    const w = createWorld(8, 'T', 'k4', realDatabase());
+    chooseClub(w, 'uni');
+    const targets = roster(w, 'rma').slice(0, 5);
+    const all = targets.map(t => assignScout(w, undefined, 'player', t.id));
+    const scouts = w.scouts!.length;
+    expect(all.filter(a => a.scoutId).length).toBe(scouts);
+    expect(queuedAssignments(w).map(a => a.targetId)).toEqual(targets.slice(scouts).map(t => t.id));
+    expect(() => assignScout(w, undefined, 'player', targets[0].id)).toThrow();   // repetido
+    // Termina el primero: su ojeador coge el primero de la cola
+    const first = all[0];
+    scoutingDays(w, first.days);
+    expect(w.assignments!.some(a => a.id === all[1].id)).toBe(true);
+    expect(queuedAssignments(w).length).toBe(targets.length - scouts - 1);
+    expect(w.assignments!.find(a => a.id === all[scouts].id)!.scoutId).toBe(first.scoutId);
+    // Al despedir a un ojeador, su encargo vuelve a la cola
+    const busy = w.assignments!.find(a => a.scoutId)!;
+    releaseScout(w, busy.scoutId);
+    expect(queuedAssignments(w)[0].targetId).toBe(busy.targetId);
+    cancelAssignment(w, queuedAssignments(w)[0].id);
+    expect(w.assignments!.some(a => a.targetId === busy.targetId)).toBe(false);
   });
 });
