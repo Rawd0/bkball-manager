@@ -4,7 +4,7 @@ name: BKBALL MANAGER
 tagline: Juego de gestión de baloncesto europeo, en tu propio servidor
 icon: https://raw.githubusercontent.com/Rawd0/bkball-manager/main/web/public/icon.svg
 category: Gaming
-version: "0.12.0"
+version: "0.13.0"
 port: 8742
 description: >-
   Dirige un club de la Liga Endesa como entrenador y director deportivo: plantilla,
@@ -24,6 +24,15 @@ repo: https://github.com/Rawd0/bkball-manager
 support: https://github.com/Rawd0/bkball-manager/issues
 gallery: []
 releaseNotes: >-
+  Negociación de contratos y lista de seguimiento.
+
+  - Fichar, traspasar y renovar ahora es una negociación con el agente: sueldo, años, rol prometido (estrella, titular, rotación, proyecto o suplente), opción de un año más («2+1», a elección del club o del jugador), prima, bonus por playoffs y por título, y cláusula de rescisión. El agente abre con su propuesta, contraoferta y tiene una paciencia limitada: si se agota, rompe y no vuelve a hablar en un mes. Cada negociación dura dos semanas.
+  - En los traspasos, primero se pacta el precio con su club y luego se convence al jugador (el traspaso se paga al firmar).
+  - Prometer más protagonismo abarata el contrato, pero se cumple o se paga: cada mes se mira si juega los minutos de su rol y, si no, baja su moral y viene a quejarse. Prometer mucho menos de lo que espera, se rechaza.
+  - Los bonus se pagan al entrar en playoffs y por cada título. Las opciones de club se deciden en el buzón al final de la temporada; las de jugador, las ejerce él si no tiene nada mejor.
+  - Lista de seguimiento: «Seguir» en la ficha de cualquier jugador y pestaña Seguimiento en el Mercado. Te avisamos si queda libre o cambia de club.
+  - Las cantidades pequeñas en los mensajes salen en miles de euros.
+
   Plan semanal, sistemas de juego y dominio táctico.
 
   - Entrenamiento con plan semanal: eliges día a día la sesión (descanso, recuperación, preparación de partido, táctica, tiro, defensa, físico, creación, equilibrado o automático) y su intensidad. Los días de partido no hay sesión y cada día muestra lo que se hará esa semana. Puedes guardar tus propias plantillas de semana y aplicarlas, además de las de serie (un partido, semana con Europa, pretemporada, carga).
