@@ -1,3 +1,7 @@
+Corrección urgente de la 0.11.0.
+
+- La imagen de la 0.11.0 no incluía los datos de las plantillas europeas, así que las partidas con la base de datos real fallaban al abrirse o al empezar. Ya están incluidos.
+
 Jugadores reales en Europa.
 
 - Los clubes extranjeros de Euroliga, Eurocup y BCL ya no tienen jugadores inventados: llevan sus plantillas reales de la temporada 2026-27 (unos 1.000 jugadores, de Vezenkov y Valanciunas a los de la BCL), con atributos calculados como los de la Liga Endesa a partir de su posición, altura, edad y estadísticas europeas de esta temporada.
