@@ -52,3 +52,17 @@
 .career-nations { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
 .career-nations li { display: flex; justify-content: space-between; padding: 6px 10px; background: var(--bg); color: var(--ink-2); }
 .career-nations li.ok { color: var(--ink); box-shadow: inset 3px 0 0 var(--win); }
+
+/* Patrocinio */
+.sponsor-offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.sponsor-offer { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.sponsor-offer h3, .sponsor-current h3 { margin: 0; }
+.sponsor-offer .btn { margin-top: auto; align-self: flex-start; }
+.sponsor-offer p { margin: 0; }
+
+/* Nacionalidad */
+.nat-routes { list-style: none; padding: 0; display: grid; gap: 10px; }
+.nat-routes li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.nat-routes li div { display: flex; flex-direction: column; gap: 2px; }
+.nat-routes .btn { white-space: nowrap; }
+.nat-routes .btn:disabled { opacity: .45; cursor: not-allowed; }

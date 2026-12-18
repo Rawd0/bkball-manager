@@ -1,5 +1,6 @@
 // Modo carrera: reputación del entrenador, valoración de la junta durante la temporada (con destitución),
 // ofertas de otros clubes, selecciones nacionales e historial.
+import { sponsorBonuses } from './sponsors.js';
 import { overall } from '../engine/engine.js';
 import { COMP_INFO } from './competitions.js';
 import type { ClubRecord, Objective, PlayerRecord, World } from './model.js';
@@ -164,6 +165,7 @@ export function careerEndSeason(w: World, o: { place: number; champ: boolean; re
   for (const t of titles) rep += TITLE_REP[t] ?? 2;
   if ((w.awards ?? []).some(a => a.season === w.season && a.key === 'entrenador' && a.clubId === user)) rep += 5;
   const repDelta = Math.round(adjustRep(w, rep) * 10) / 10;
+  sponsorBonuses(w, { playoffs: playoff !== '—', final: playoff === 'Final' || playoff === 'Campeón', champ: o.champ, cups: titles.filter(t => t !== 'liga').length });
   c.history.push({
     season: w.season, clubId: user, clubName: club.name, place: o.place, won: row?.w ?? 0, lost: row?.l ?? 0,
     playoff, titles: titles.map(t => t === 'liga' ? 'Liga Endesa' : COMP_INFO[t as keyof typeof COMP_INFO]?.name ?? t),
@@ -197,7 +199,13 @@ function seasonJobOffers(w: World): void {
 // ---------- Selecciones ----------
 
 const NO_NATIONAL = new Set(['Estados Unidos', 'EE.UU.']);
-export const countryOf = (p: PlayerRecord) => p.country ?? (p.nationality === 'ESP' ? 'España' : null);
+export const countryOf = (p: PlayerRecord) => p.naturalized ?? p.country ?? (p.nationality === 'ESP' ? 'España' : null);
+
+/** FIBA: como mucho un nacionalizado por convocatoria (se queda el primero de la lista) */
+export function capNaturalized(list: PlayerRecord[]): PlayerRecord[] {
+  let seen = false;
+  return list.filter(p => { if (!p.naturalized) return true; if (seen) return false; seen = true; return true; });
+}
 
 /** Jugadores seleccionables por país (de la liga y de las plantillas europeas) */
 export function nationalPools(w: World): Map<string, PlayerRecord[]> {
@@ -262,8 +270,8 @@ export function nationalSquad(w: World): PlayerRecord[] {
   if (!c.national) return [];
   const pool = nationalPools(w).get(c.national.country) ?? [];
   const ok = new Set(pool.filter(p => !p.injury).map(p => p.id));
-  const chosen = c.national.squad.filter(id => ok.has(id)).map(id => w.players[id]);
-  for (const p of pool) if (chosen.length < 12 && !p.injury && !chosen.includes(p)) chosen.push(p);
+  const chosen = capNaturalized(c.national.squad.filter(id => ok.has(id)).map(id => w.players[id]));
+  for (const p of pool) if (chosen.length < 12 && !p.injury && !chosen.includes(p) && !(p.naturalized && chosen.some(x => x.naturalized))) chosen.push(p);
   return chosen.slice(0, 12);
 }
 
@@ -273,6 +281,7 @@ export function setNationalSquad(w: World, ids: string[]): void {
   const pool = new Set((nationalPools(w).get(c.national.country) ?? []).map(p => p.id));
   const clean = [...new Set(ids)].filter(id => pool.has(id));
   if (clean.length > 12) throw new Error('La convocatoria es de 12 jugadores como máximo.');
+  if (clean.filter(id => w.players[id].naturalized).length > 1) throw new Error('FIBA solo permite un jugador nacionalizado por convocatoria.');
   c.national.squad = clean;
 }
 
@@ -372,8 +381,10 @@ export function applyMove(w: World): boolean {
   if (!to || !w.clubs[to] || to === w.userClubId) return false;
   const from = w.userClubId!;
   closeStint(w, 'fichado por otro club');
-  w.clubs[from].boardConfidence = 70;
-  w.clubs[from].starters = autoStarters(w, from);
+  if (w.clubs[from]) {   // si descendió, ya no está en la liga
+    w.clubs[from].boardConfidence = 70;
+    w.clubs[from].starters = autoStarters(w, from);
+  }
   w.negotiations = []; w.offers = []; w.promises = [];
   w.userClubId = to;
   w.clubs[to].boardConfidence = 60;

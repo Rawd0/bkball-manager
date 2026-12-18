@@ -16,6 +16,9 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
   salen de la clasificación de liga y de las licencias de Euroliga (el campeón de la Eurocup puede subir).
 - **Doble calendario**: el cansancio acumulado limita el estado físico de quien juega mucho y seguido; rotación automática opcional.
 - **Cupos**: mínimo de 4 jugadores de formación por convocatoria y máximo de 2 extracomunitarios.
+- **Vida del club**: patrocinador principal con tres fórmulas (fijo, primas o largo), nacionalización de extracomunitarios
+  (por residencia o carta de naturaleza), Campeonato de España Júnior (U18) en mayo y Primera FEB simulada con sus 18
+  clubes reales de 2026-27, Final Four y ascensos a la Liga Endesa.
 - **Modo carrera**: reputación del entrenador, la junta revisa cada mes la marcha del equipo (aviso y destitución a mitad
   de temporada), ofertas de otros clubes en verano, solo te contratan los clubes que te llaman, selecciones nacionales
   (convocatoria, ventanas FIBA y Mundial, Juegos o EuroBasket en verano) e historial de tu carrera.
@@ -110,7 +113,6 @@ npm run demo             # partida de ejemplo con 12 jornadas jugadas
 
 ## Pendiente (próximas versiones)
 
-- Segunda división (Primera FEB) jugable.
+- Primera FEB jugable (ahora se simula: puedes ver su clasificación, pero no entrenar allí).
 - Rediseño de la interfaz (encargo en docs/REDISENO.md).
-- Patrocinadores y nacionalización.
 - Ajuste de atributos con prensa especializada (con poco peso) y editor de bases de datos.

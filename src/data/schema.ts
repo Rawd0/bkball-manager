@@ -42,7 +42,7 @@ export interface DatabaseFile {
   clubs: DbClub[];
   players: DbPlayer[];
   /** Clubes de segunda división que pueden ascender */
-  secondDivision: { name: string; short: string; city: string; color: string }[];
+  secondDivision: { name: string; short: string; city: string; color: string; level?: number }[];
 }
 
 export interface DatabaseInfo {

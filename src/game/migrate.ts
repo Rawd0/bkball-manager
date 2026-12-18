@@ -1,4 +1,6 @@
 // Actualiza partidas guardadas con versiones anteriores al formato actual.
+import { febOf } from './feb.js';
+import { makeSponsorOffers } from './sponsors.js';
 import { initFamiliarity } from './systems.js';
 import { ensureAbroad } from './abroad.js';
 import type { World } from './model.js';
@@ -93,6 +95,11 @@ export function migrate(w: World): World {
     const club = w.clubs[w.userClubId];
     w.career = { reputation: Math.max(25, Math.min(60, Math.round(club.prestige * 0.6))), history: [], stints: [{ clubId: club.id, clubName: club.name, from: w.date }], jobOffers: [], nationalLog: [], nationalTitles: [] };
   }
+  if ((w.schema ?? 1) < 13 && w.userClubId && !w.clubs[w.userClubId].sponsor && !w.sponsorOffers?.length) {
+    // v13: patrocinador principal con contrato. Las partidas en curso reciben sus ofertas ya
+    makeSponsorOffers(w);
+  }
+  if ((w.schema ?? 1) < 13) febOf(w);
   w.schema = SCHEMA;
   return w;
 }

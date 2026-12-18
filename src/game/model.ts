@@ -39,6 +39,10 @@ export interface PlayerRecord extends Player {
   condition: number;          // estado físico entre partidos, 0–100 (100 = fresco)
   fatigue: number;            // cansancio acumulado por jugar mucho y seguido, 0–100: limita el estado físico máximo
   passport?: boolean;
+  /** Trámite de nacionalidad en curso, temporada del último intento fallido y país por el que es seleccionable como nacionalizado */
+  natProcess?: import('./naturalization.js').NatProcess;
+  natFailed?: number;
+  naturalized?: string;
   ovrSeasonStart?: number;
   /** Atributos al empezar la temporada, para ver la evolución en Entrenamiento */
   attrsSeasonStart?: Attributes;
@@ -89,6 +93,9 @@ export interface ClubRecord {
   salaryBudget: number;       // presupuesto salarial anual fijado por la junta
   balance: number;            // caja
   sponsorIncome: number;      // por temporada
+  /** Patrocinador principal con contrato (solo el club del usuario) y valor de mercado del patrocinio */
+  sponsor?: import('./sponsors.js').SponsorDeal;
+  sponsorValue?: number;
   tvIncome: number;           // por temporada
   arenaCapacity: number;
   arenaName?: string;
@@ -348,6 +355,10 @@ export interface World {
   shortlist?: string[];
   /** Promesas de minutos hechas a jugadores (se revisan a los 30 días) */
   promises?: { playerId: string; date: string; minutes: number }[];
+  /** Campeonato de España Júnior: últimas ediciones */
+  junior?: import('./junior.js').JuniorEdition[];
+  /** Ofertas de patrocinio principal pendientes */
+  sponsorOffers?: import('./sponsors.js').SponsorDeal[];
   /** Carrera del entrenador */
   career?: import('./career.js').Career;
   /** Jugar en directo los partidos del jugador ('all') o simularlos ('off') */
@@ -363,7 +374,9 @@ export interface World {
   /** Palmarés de copa y Europa */
   titles: { season: number; comp: CompId; clubId: string; name: string }[];
   /** Equipos de segunda división que pueden ascender (nombres para generar) */
-  secondDivision: { city: string; name: string; short: string; color: string }[];
+  secondDivision: { city: string; name: string; short: string; color: string; level?: number }[];
+  /** Primera FEB (simulada): clasificación de la temporada y ascensos */
+  feb?: import('./feb.js').FebState;
 }
 
 export const ROSTER_MAX = 18;

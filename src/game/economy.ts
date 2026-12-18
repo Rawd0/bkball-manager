@@ -236,7 +236,9 @@ function supportFor(w: World, c: ClubRecord): number {
 /** Patrocinio y aportación de la entidad para la temporada siguiente, según resultados */
 export function summerCommercial(w: World, c: ClubRecord, resultBonus: number): void {
   const factor = clamp(0.92 + (c.prestige - 50) / 500 + resultBonus, 0.7, 1.25);
-  c.sponsorIncome = roundMoney(c.sponsorIncome * factor);
+  // El valor de mercado se mueve con los resultados; si hay contrato, se cobra lo firmado
+  c.sponsorValue = roundMoney((c.sponsorValue ?? c.sponsorIncome) * factor);
+  c.sponsorIncome = c.sponsor ? c.sponsor.fixed : c.sponsorValue;
   // La ambición (gasto que quiere el club) sube con los éxitos y el prestigio
   c.ambition = roundMoney((c.ambition ?? payroll(w, c.id)) * clamp(1 + resultBonus * 0.6 + (c.prestige - 60) / 1500, 0.85, 1.12));
   c.ownerSupport = supportFor(w, c);

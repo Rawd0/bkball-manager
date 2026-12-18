@@ -8,6 +8,10 @@ import { NegotiationPanel, ShortlistButton } from './Negotiation';
 export function PlayerPage({ id }: { id: string }) {
   const { saveId, state, refresh, notify } = useGame();
   const { data: p, error, reload } = useLoad<PlayerDetail>(`/api/saves/${saveId}/players/${id}`, [state.date]);
+  const naturalize = async (route: 'residencia' | 'carta') => {
+    try { const r = await api.post<{ message: string }>(`/api/saves/${saveId}/players/${id}/naturalize`, { route }); notify(r.message); reload(); refresh(); }
+    catch (e) { notify((e as Error).message); }
+  };
   if (!p) return <Loading error={error} />;
   const mine = p.teamId === state.club!.id;
   const free = p.teamId === null && !p.abroad;
@@ -106,6 +110,30 @@ export function PlayerPage({ id }: { id: string }) {
                 <p className="small">Rol en la plantilla: <strong>{p.squadRole.label}</strong> (unos {p.squadRole.minutes} minutos).
                   {' '}{p.squadRole.recent.length ? `Últimos partidos: ${p.squadRole.recent.join(', ')} min.` : 'Aún no ha jugado.'} <a href="#/tactica">Cambiar roles</a></p>
               )}
+            </section>
+          )}
+          {p.naturalization && (
+            <section className="panel">
+              <h2>Nacionalidad</h2>
+              <p className="small">Extracomunitario: ocupa una de las {2} plazas de la convocatoria. Lleva {p.naturalization.years} {p.naturalization.years === 1 ? 'temporada' : 'temporadas'} en España.</p>
+              {p.naturalization.process ? (
+                <p>Trámite en curso ({p.naturalization.process.route === 'carta' ? 'carta de naturaleza' : 'por residencia'}): se resuelve hacia el {new Date(p.naturalization.process.until).toLocaleDateString('es-ES')}.</p>
+              ) : p.naturalization.failed ? (
+                <p className="muted">Este año ya se le denegó: se podrá intentar la temporada que viene.</p>
+              ) : (
+                <ul className="nat-routes">
+                  {(['residencia', 'carta'] as const).map(k => {
+                    const r = p.naturalization!.routes[k];
+                    return (
+                      <li key={k}>
+                        <div><strong>{r.label}</strong><small className="muted">{Math.round(r.days / 30)} meses, {Math.round(r.cost / 1000)} mil €, {r.chance >= 0.9 ? 'casi segura' : `suele salir ${Math.round(r.chance * 10)} de cada 10 veces`}</small>{!r.ok && <small>{r.why}</small>}</div>
+                        <button className="btn" disabled={!r.ok} onClick={() => naturalize(k)}>Iniciar trámite</button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              <p className="muted small">Al conseguirla deja de ser extracomunitario y puede jugar con España como nacionalizado (solo uno por convocatoria).</p>
             </section>
           )}
           {p.awards && p.awards.length > 0 && (

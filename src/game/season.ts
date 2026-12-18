@@ -1,4 +1,6 @@
 // Calendario, jornadas, clasificación y playoffs.
+import { juniorBetween } from './junior.js';
+import { febRound } from './feb.js';
 import { giveFinalsMvp, giveSeasonAwards } from './awards.js';
 import { abroadTeam } from './abroad.js';
 import { pir, simulateGame } from '../engine/engine.js';
@@ -174,6 +176,7 @@ export function prepareDay(w: World, day: string, weeklyHook: (w: World) => void
   developAll(w, months);
   if (months > 0) resetTrainLogs(w);
   fibaWindowsBetween(w, before, day);
+  juniorBetween(w, before, day);
   monthlyEconomy(w, months);
   monthlyFacilities(w, months);
   aiBids(w, months);
@@ -348,6 +351,8 @@ export function playNextDay(w: World, weeklyHook: (w: World) => void): AdvanceRe
     }
   }
   pressAfterDay(w, played);
+  const ligaRound = today.find(f => compOf(f) === 'liga' && f.phase === 'regular')?.round;
+  if (ligaRound) febRound(w, ligaRound);
   if (compPlayed.length) pressCompetition(w, compPlayed);
   competitionsAfterDay(w, today.filter(f => compOf(f) !== 'liga'));
   if (w.phase === 'regular' && w.fixtures.every(f => f.phase !== 'regular' || compOf(f) !== 'liga' || f.result)) {

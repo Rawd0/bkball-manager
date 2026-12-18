@@ -86,6 +86,8 @@ describe('competiciones', { timeout: 120_000 }, () => {
       const spanish = w.comps.filter(c => c.id !== 'super').flatMap(c => c.groups.flatMap(g => g.clubIds)).filter(id => !id.startsWith('x-'));
       expect(new Set(spanish).size).toBe(spanish.length); // un club, una competición europea
       expect(spanish.every(id => w.clubs[id])).toBe(true);
+      // Suben los dos de la Primera FEB
+      for (const n of w.feb!.past[0].promoted) expect(Object.values(w.clubs).some(c => c.name === n), n).toBe(true);
     }
     expect(w.titles.length).toBe(15);
     // Historial del entrenador: una línea por temporada completa en un club

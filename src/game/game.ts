@@ -1,4 +1,5 @@
 // Orquestación de una partida: elegir club, avanzar el tiempo, renovar contratos.
+import { sponsorAutoSign, sponsorOnNewClub } from './sponsors.js';
 import { ROSTER_MIN, type World } from './model.js';
 import { canChoose, openStint } from './career.js';
 import { aiMarket } from './market.js';
@@ -18,6 +19,7 @@ export function chooseClub(w: World, clubId: string): void {
   if (!canChoose(w, clubId)) throw new Error('Ese club no te ha ofrecido su banquillo.');
   w.userClubId = clubId;
   openStint(w, clubId);
+  sponsorOnNewClub(w);
   w.prematch = undefined;
   club.boardConfidence = 60;
   if (w.fixtures.length === 0) {
@@ -87,7 +89,7 @@ export function advanceDay(w: World, opts: { live?: boolean } = {}): ContinueRes
     return withAlerts({ phase: w.phase, message: 'Día de entrenamiento.' });
   }
   // Día de partidos
-  if (w.phase === 'preseason') { aiMarket(w, 'full'); w.phase = 'regular'; addNews(w, 'season', 'Arranca la liga regular', 'Empieza la temporada.', { important: false }); }
+  if (w.phase === 'preseason') { aiMarket(w, 'full'); sponsorAutoSign(w); w.phase = 'regular'; addNews(w, 'season', 'Arranca la liga regular', 'Empieza la temporada.', { important: false }); }
   const mine = userFixtureOn(w, next.day);
   if (mine && !(w.prematch?.fixtureId === mine.id && w.prematch.confirmed)) {
     prepareDay(w, next.day, weekly);
@@ -133,6 +135,7 @@ export function advance(w: World, opts: { live?: boolean } = {}): ContinueResult
       throw new Error('Elige primero un club.');
     case 'preseason': {
       aiMarket(w, 'full');
+      sponsorAutoSign(w);
       w.phase = 'regular';
       const lv = liveNow();
       if (lv) return { ...lv, message: 'Arranca la liga regular.' };

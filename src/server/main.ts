@@ -10,6 +10,8 @@ import { advance, advanceDay, chooseClub, confirmPrematch, finishLive, renewCont
 import { decide } from '../game/inbox.js';
 import { liveAction, liveStep, liveTalk, liveView } from '../game/live.js';
 import { resignNational, setNationalSquad } from '../game/career.js';
+import { signSponsor } from '../game/sponsors.js';
+import { startNaturalization, type NatRoute } from '../game/naturalization.js';
 import { preMatchTalk, type HalfTone, type PreTone } from '../game/talks.js';
 import { acceptCounter, cancelNegotiation, negotiationView, sendOffer, startNegotiation, type Terms } from '../game/negotiation.js';
 import { setShortlist } from '../game/contracts.js';
@@ -36,7 +38,7 @@ import {
   scoutingView,
   financesView, offersView, rolesView, transferListView,
   facilitiesView, staffView, youthView,
-  PLAY_KEYS, abroadCountries, cleanInstructions, inboxView, prematchView, tacticView, trainingView, validateSquad, weekView, awardsView, careerView } from './views.js';
+  PLAY_KEYS, abroadCountries, cleanInstructions, inboxView, prematchView, tacticView, trainingView, validateSquad, weekView, awardsView, careerView, febView } from './views.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -339,6 +341,10 @@ export function buildServer(dataDir = DATA_DIR) {
     withWorld(req.params.id, reply, w => { setNationalSquad(w, (req.body?.squad ?? []).map(String)); return careerView(w); }, true));
   app.post<{ Params: { id: string } }>('/api/saves/:id/career/national/resign', async (req, reply) =>
     withWorld(req.params.id, reply, w => { resignNational(w); return careerView(w); }, true));
+  app.post<{ Params: { id: string }; Body: { index?: number } }>('/api/saves/:id/sponsor', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); return signSponsor(w, Number(req.body?.index)); }, true));
+  app.get<{ Params: { id: string } }>('/api/saves/:id/feb', async (req, reply) =>
+    withWorld(req.params.id, reply, w => febView(w)));
   app.get<{ Params: { id: string } }>('/api/saves/:id/awards', async (req, reply) =>
     withWorld(req.params.id, reply, w => awardsView(w)));
   app.get<{ Params: { id: string } }>('/api/saves/:id/competitions', async (req, reply) =>
@@ -490,6 +496,8 @@ export function buildServer(dataDir = DATA_DIR) {
       return { ...r, view: rolesView(w) };
     }, true));
 
+  app.post<{ Params: { id: string; pid: string }; Body: { route?: string } }>('/api/saves/:id/players/:pid/naturalize', async (req, reply) =>
+    withWorld(req.params.id, reply, w => ({ message: startNaturalization(w, req.params.pid, String(req.body?.route ?? '') as NatRoute) }), true));
   app.post<{ Params: { id: string }; Body: { playerId: string; on: boolean } }>('/api/saves/:id/shortlist', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
       setShortlist(w, String(req.body?.playerId), !!req.body?.on);

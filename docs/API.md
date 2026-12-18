@@ -54,6 +54,9 @@ Escalas que conviene conocer:
 | `GET /career` | Mi carrera: `{ manager, reputation (1–100), label, reach (prestigio máximo de los clubes que te llamarían), club { id, name, short, color, prestige, confidence, objective, place (0 sin partidos), expected, since } \| null, moveTo { id, name } \| null, offers [{ newsId, title, type: 'job'\|'national', clubId, country }], national { country, since, rank, teams, squad, pool (40 mejores) [{ id, name, pos, age, club, rating, injury, chosen, inSquad }], log [{ date, event, opp, us, them }], titles [{ season, event, result }] } \| null, nationalTeams [{ country, need }], stints [{ clubId, clubName, short, color, from, to?, reason? }], history [{ season, clubName, place, won, lost, playoff, titles, objective, met, repDelta }], titles, awards }`. Las ofertas se aceptan o rechazan con `POST /inbox/:nid/decide` (`accept`/`reject`) |
 | `PUT /career/national` | Convocatoria de la selección `{ squad: id[] }` (hasta 12; se completa con los mejores disponibles) |
 | `POST /career/national/resign` | Dejar la selección |
+| `GET /feb` | Primera FEB simulada: `{ season, rounds, table [{ short, name, color, gp, w, l, pf, pa, diff }], champion, finalFour { semis [{ a, b, x, y }], final } \| null, promoted: string[], past [{ season, champion, promoted }] }` |
+| `POST /sponsor` | Firma una oferta de patrocinio principal `{ index }` (0–2 de `sponsor.offers` en `GET /finances`, que trae `sponsor { deal, offers [{ name, kind: 'fijo'\|'primas'\|'largo', fixed, years, yearsLeft, bonus { playoffs, final, title, cup } }], value, kinds }`) |
+| `POST /players/:pid/naturalize` | Trámite de nacionalidad de un extracomunitario propio `{ route: 'residencia'\|'carta' }`. La ficha (`GET /players/:id`) trae `naturalized` y `naturalization { years, failed, process, routes { residencia, carta } con label, days, cost, chance, ok, why }` |
 | `GET /awards` | Premios de la liga por temporada (la última primero): `{ seasons [{ season, label, awards [{ key: 'mvp'\|'quinteto'\|'joven'\|'sexto'\|'defensor'\|'entrenador'\|'final', label, playerId, name, detail, club { id, short, color }, mine }] }] }`. Se entregan al acabar la liga regular; el MVP de la final, al terminar la final. La ficha de jugador (`GET /players/:id`) trae `awards [{ season, label, detail }]` |
 | `GET /leaders` | Líderes por partido: `{ pts, reb, ast, pir }`, cada uno `{ id, name, team, value }[]` |
 | `GET /free-agents` | `PlayerRow + asking` (lo que pide a tu club) |
@@ -109,7 +112,7 @@ El directo no guarda el estado del motor: guarda semilla, equipos y decisiones, 
 | `PUT /training` | `{ week?: [7 × { session, intensity }], applyTemplate?: id, saveTemplate?: nombre (guarda el plan actual; sobrescribe si existe), deleteTemplate?: id, focus?, intensity?, player?: { id, focus?: string \| null, load? } }`. Devuelve `TrainingView` |
 | `GET /facilities` | `{ levels { training, youth, commercial }, arena { capacity, name, max }, projects [], options [{ kind, name, level, target, cost, months, available, reason }], balance, confidence }` |
 | `POST /facilities/request` | `{ kind: 'training'\|'youth'\|'commercial'\|'arena' }` → `{ message, view }` |
-| `GET /youth` | `{ max, loanMaxAge, youth [], young [], loans [], director, facility }` (jugadores con `potential` en texto) |
+| `GET /youth` | `{ max, loanMaxAge, youth [], young [], loans [], director, facility, junior { date, played, team [{ id, name, pos, age, youth }], editions [{ season, champion, runnerUp, mvp, user { result, games } }] } }` (jugadores con `potential` en texto) |
 | `GET /youth/loan-targets/:pid` | `{ id, name, accepts }[]` |
 | `POST /youth/action` | `{ action: 'promote'\|'demote'\|'release'\|'loan', playerId, clubId? }` → `{ message, view }` |
 

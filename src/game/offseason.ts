@@ -1,4 +1,6 @@
 // Fin de temporada: balance de la junta, desarrollo, retiradas, contratos, ascensos y cantera.
+import { makeSponsorOffers, sponsorSummer } from './sponsors.js';
+import { febSummer, type FebClub } from './feb.js';
 import { applyMove, careerEndSeason, careerOf, firedInSummer, summerTournament } from './career.js';
 import { clubOptionDecisions, payTitleBonuses, resolveOption, shortlistMoved, tidyShortlist } from './contracts.js';
 import { abroadOffseason } from './abroad.js';
@@ -158,6 +160,7 @@ function promotionRelegation(w: World): string[] {
   const table = standings(w);
   const down = table.slice(-2).map(r => r.clubId);
   const rng = makeRng(w);
+  const toFeb: FebClub[] = [];
   for (const id of down) {
     const c = w.clubs[id];
     // Los jugadores con contrato se van con el club a segunda (salen del juego), salvo algunos que quedan libres
@@ -166,13 +169,12 @@ function promotionRelegation(w: World): string[] {
       p.youth = false;
       if (rng.chance(0.5)) { p.teamId = null; p.contract = null; } else delete w.players[p.id];
     }
-    w.secondDivision.push({ name: c.name, short: c.short, city: c.city, color: c.color });
+    toFeb.push({ name: c.name, short: c.short, city: c.city, color: c.color, level: Math.min(57, Math.round(c.level - 2)) });
     delete w.clubs[id];
   }
-  for (let i = 0; i < 2; i++) {
-    const idx = rng.int(0, w.secondDivision.length - 1);
-    const def = w.secondDivision.splice(idx, 1)[0];
-    const club = createClub(w, rng, { ...def, level: rng.range(51, 54) });
+  // Suben los dos de la Primera FEB (campeón y ganador de la Final Four), con un nivel algo por encima del que tenían
+  for (const def of febSummer(w, toFeb)) {
+    const club = createClub(w, rng, { ...def, level: Math.max(52, Math.min(56, def.level + 1)) });
     w.clubs[club.id] = club;
   }
   return down;
@@ -220,6 +222,7 @@ export function startNewSeason(w: World): NewSeasonOutcome {
   aiYouth(w);
   refreshStaffPool(w);
   refillFreeAgents(w, (pos, level) => createPlayerRecord(w, makeRng(w), pos, level, null));
+  sponsorSummer(w);
   budgets(w);
   aiTransfers(w);
   aiMarket(w, 'full');
@@ -244,11 +247,12 @@ export function startNewSeason(w: World): NewSeasonOutcome {
   } else {
     w.phase = 'preseason';
     const c = w.clubs[w.userClubId!];
+    if (!c.sponsor) makeSponsorOffers(w); else w.sponsorOffers = [];
     addNews(w, 'board', `Temporada ${w.season}-${(w.season + 1) % 100}: objetivos de la junta`,
       `Objetivo: ${objectiveText(c.objective)}. Masa salarial permitida: ${fmtMoney(c.salaryBudget)} (ahora ${fmtMoney(payroll(w, w.userClubId!))}). Presupuesto de fichajes: ${fmtMoney(c.transferBudget)}.`);
   }
   if (down.length) {
-    addNews(w, 'season', 'Ascensos y descensos', `Descienden: ${down.map(id => id.toUpperCase()).join(', ')}. Suben dos clubes de segunda división.`);
+    addNews(w, 'season', 'Ascensos y descensos', `Descienden a la Primera FEB: ${down.map(id => id.toUpperCase()).join(', ')}. Suben: ${(w.feb?.past[0]?.promoted ?? []).join(' y ') || 'dos clubes de la Primera FEB'}.`);
   }
   return { fired, relegatedUser };
 }

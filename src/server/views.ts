@@ -3,6 +3,10 @@ import { ROLE_INFO, expectedRole } from '../game/negotiation.js';
 import { traitView } from '../game/personality.js';
 import { PRE_TONES, contextLabel, strengthGap, type PreTone } from '../game/talks.js';
 import { awardsOf } from '../game/awards.js';
+import { KIND_TEXT, sponsorValue } from '../game/sponsors.js';
+import { juniorDate, juniorTeam } from '../game/junior.js';
+import { febOf, febTable } from '../game/feb.js';
+import { natOptions, seasonsInSpain } from '../game/naturalization.js';
 import { EXPECTED_PLACE, canChoose, careerOf, nationalPools, nationalRanking, nationalReach, nationalSquad, reachOf, repLabel } from '../game/career.js';
 import { portraitUrl } from '../game/portraits.js';
 import { mpgOf, recentMpg, roleMinutes, roleOf, roleStatus } from '../game/roles.js';
@@ -151,6 +155,24 @@ export function careerView(w: World) {
   };
 }
 
+/** Primera FEB: clasificación, Final Four y ascensos */
+export function febView(w: World) {
+  const f = febOf(w);
+  return {
+    season: f.season,
+    table: febTable(f).map(r => ({ short: r.short, name: r.name, color: r.color, gp: r.gp, w: r.w, l: r.l, pf: r.pf, pa: r.pa, diff: r.pf - r.pa })),
+    rounds: f.played.length,
+    champion: f.champion ? f.clubs.find(c => c.short === f.champion)?.name ?? f.champion : null,
+    finalFour: f.finalFour ? {
+      semis: f.finalFour.semis.map(([a, b, x, y]) => ({ a: nameOf(f, a), b: nameOf(f, b), x, y })),
+      final: (([a, b, x, y]) => ({ a: nameOf(f, a), b: nameOf(f, b), x, y }))(f.finalFour.final),
+    } : null,
+    promoted: (f.promoted ?? []).map(s => nameOf(f, s)),
+    past: f.past,
+  };
+}
+const nameOf = (f: ReturnType<typeof febOf>, short: string) => f.clubs.find(c => c.short === short)?.name ?? short;
+
 /** Palmarés individual: premios por temporada, la más reciente primero */
 export function awardsView(w: World) {
   const all = w.awards ?? [];
@@ -196,6 +218,8 @@ export function playerDetail(w: World, p: PlayerRecord) {
     /** Personalidad: de los tuyos siempre; de los demás, cuando ya se le conoce */
     traits: p.teamId === w.userClubId || k >= 50 ? traitView(p) : null,
     awards: awardsOf(w, p.id).map(a => ({ season: a.season, label: a.label, detail: a.detail })),
+    naturalized: p.naturalized ?? null,
+    naturalization: p.teamId === w.userClubId && p.nationality === 'EXT' && !p.passport ? { ...natOptions(w, p), years: seasonsInSpain(p) } : null,
     squadRole: p.teamId === w.userClubId ? { role: roleOf(w, p), label: ROLE_INFO[roleOf(w, p)].label, minutes: roleMinutes(roleOf(w, p)), status: roleStatus(w, p), recent: p.recentMin ?? [] } : null,
     youth: !!p.youth,
     negotiating: (w.negotiations ?? []).some(n => n.playerId === p.id && n.status === 'open'),
@@ -432,6 +456,7 @@ export function financesView(w: World, id: string) {
       seasonTicketLocked: c.stSeason === w.season, estimatedSeasonTickets: estimateSeasonTickets(c),
     },
     ownerSupport: c.ownerSupport ?? 0,
+    sponsor: { deal: c.sponsor ?? null, offers: id === w.userClubId ? w.sponsorOffers ?? [] : [], value: Math.round(sponsorValue(c)), kinds: KIND_TEXT },
     entries: entries.slice(0, 150),
   };
 }
@@ -526,6 +551,11 @@ export function youthView(w: World) {
     young: roster(w, id).filter(p => p.age <= LOAN_MAX_AGE).map(detail).sort((a, b) => a.age - b.age),
     loans: loanedOut(w).map(p => ({ ...detail(p), clubName: w.clubs[p.teamId ?? '']?.name ?? '—' })),
     director: staffQuality(w, id, 'youth'), facility: w.clubs[id].facilities?.youth ?? 2,
+    junior: {
+      date: juniorDate(w.season), played: (w.junior ?? []).some(e => e.season === w.season),
+      team: juniorTeam(w, id).map(p => ({ id: p.id, name: p.name, pos: POS[p.position], age: p.age, youth: !!p.youth })),
+      editions: w.junior ?? [],
+    },
   };
 }
 

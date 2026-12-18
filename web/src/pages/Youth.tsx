@@ -6,7 +6,11 @@ import { Attr, Loading, useLoad } from './shared';
 import type { PlayerRow } from '../api';
 
 type Row = PlayerRow & { potential: string; clubName?: string };
-interface YouthView { max: number; loanMaxAge: number; youth: Row[]; young: Row[]; loans: Row[]; director: number; facility: number }
+interface JuniorEd { season: number; champion: string; runnerUp: string; mvp: { id: string; name: string; club: string } | null; user?: { result: string; games: { stage: string; opp: string; us: number; them: number }[] } }
+interface YouthView {
+  max: number; loanMaxAge: number; youth: Row[]; young: Row[]; loans: Row[]; director: number; facility: number;
+  junior: { date: string; played: boolean; team: { id: string; name: string; pos: string; age: number; youth: boolean }[]; editions: JuniorEd[] };
+}
 
 function YTable({ rows, actions }: { rows: Row[]; actions: (p: Row) => React.ReactNode }) {
   return (
@@ -83,6 +87,27 @@ export function Youth() {
             {p.age <= 21 && <button className="link" onClick={() => act('demote', p)}>Al filial</button>}
             {loanBtn(p)}
           </>} />
+        )}
+      </section>
+      <section className="panel">
+        <h2>Campeonato de España Júnior</h2>
+        <p className="muted">En mayo ({new Date(data.junior.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}) juegan los equipos júnior de los clubes de la liga: jugadores de 18 años o menos, de la cantera y del primer equipo. Grupos, cuartos, semifinales y final. Los que juegan vuelven con algo más de nivel y de moral.</p>
+        {data.junior.team.length ? (
+          <p className="small">{data.junior.played ? 'Jugaron' : 'Tu equipo júnior'} ({data.junior.team.length}): {data.junior.team.map(p => `${p.name} (${p.pos}, ${p.age})`).join(', ')}.{data.junior.team.length < 8 && ' Con menos de 8, el equipo completa la lista con juveniles de nivel bajo y compite peor.'}</p>
+        ) : <p className="small">No tienes jugadores de 18 años o menos: tu club no participaría.</p>}
+        {data.junior.editions.length > 0 && (
+          <div className="scroll"><table className="grid">
+            <thead><tr><th className="l">Temporada</th><th className="l">Campeón</th><th className="l">Subcampeón</th><th className="l">MVP</th><th className="l">Tu club</th></tr></thead>
+            <tbody>
+              {data.junior.editions.map(e => (
+                <tr key={e.season}>
+                  <td className="l">{e.season}-{String((e.season + 1) % 100).padStart(2, '0')}</td><td className="l strong">{e.champion}</td><td className="l">{e.runnerUp}</td>
+                  <td className="l">{e.mvp ? <a href={'#/jugador/' + e.mvp.id}>{e.mvp.name}</a> : '—'}</td>
+                  <td className="l" title={e.user?.games.map(g => `${g.stage}: ${g.opp} ${g.us}-${g.them}`).join('\n')}>{e.user?.result ?? '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
         )}
       </section>
       <section className="panel">

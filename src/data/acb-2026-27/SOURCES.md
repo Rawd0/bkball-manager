@@ -24,3 +24,7 @@ Los atributos NO vienen de ninguna fuente: se calculan con `src/data/realDatabas
   o Cotonou, y como «formación» solo cuentan los jugadores españoles (algunos formados en España con otra nacionalidad no figuran).
 - Los clubes extranjeros llevan su nombre real y, desde la versión 0.11.0, su plantilla real 2026-27 (ver `../europe-2026-27/SOURCES.md`).
   Su nivel sigue siendo un valor de juego.
+
+## Primera FEB 2026-27
+
+Los 18 equipos inscritos según la FEB (julio de 2026), recogidos de la prensa: El Debate (Córdoba), 8 de junio de 2026, «Los 17 rivales del Coto Córdoba en la Primera FEB»; Menorca.info, 23 de julio de 2026. El nivel de cada club es una estimación propia (los descendidos de la ACB, Estudiantes y Palencia, arriba; los recién ascendidos, abajo).

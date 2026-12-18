@@ -118,6 +118,12 @@ export interface PlayerDetail extends PlayerRow {
   shortlisted: boolean; negotiating: boolean; youth: boolean;
   traits: { key: string; label: string; text: string; good: boolean }[] | null;
   awards?: { season: number; label: string; detail: string }[];
+  naturalized?: string | null;
+  naturalization?: {
+    years: number; failed: boolean;
+    process: { route: 'residencia' | 'carta'; started: string; until: string; chance: number } | null;
+    routes: Record<'residencia' | 'carta', { label: string; days: number; cost: number; chance: number; ok: boolean; why: string }>;
+  } | null;
   squadRole: { role: string; label: string; minutes: number; status: string; recent: number[] } | null;
 }
 export interface Tactic {

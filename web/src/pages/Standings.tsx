@@ -1,5 +1,6 @@
 import './Competition.css';
 import { useGame } from '../App';
+import { useState } from 'react';
 import { Loading, useLoad } from './shared';
 
 interface Row { clubId: string; name: string; short: string; color: string; gp: number; w: number; l: number; pf: number; pa: number; diff: number; streak: string; last5: string }
@@ -47,7 +48,83 @@ function Awards({ data }: { data: AwardsV }) {
   );
 }
 
+interface FebV {
+  season: number; rounds: number;
+  table: { short: string; name: string; color: string; gp: number; w: number; l: number; pf: number; pa: number; diff: number }[];
+  champion: string | null; promoted: string[];
+  finalFour: { semis: { a: string; b: string; x: number; y: number }[]; final: { a: string; b: string; x: number; y: number } } | null;
+  past: { season: number; champion: string; promoted: string[] }[];
+}
+
+/** Primera FEB (simulada): clasificación, Final Four y ascensos */
+function Feb() {
+  const { saveId, state } = useGame();
+  const { data, error } = useLoad<FebV>(`/api/saves/${saveId}/feb`, [state.date]);
+  if (!data) return <Loading error={error} />;
+  const g = (m: { a: string; b: string; x: number; y: number }) => <li key={m.a + m.b}><span className={m.x > m.y ? 'strong' : ''}>{m.a}</span> {m.x}-{m.y} <span className={m.y > m.x ? 'strong' : ''}>{m.b}</span></li>;
+  return (
+    <div className="standings-grid">
+      <section className="panel">
+        <div className="scroll">
+          <table className="grid table-league">
+            <thead><tr><th className="r">#</th><th className="l">Equipo</th><th className="r">PJ</th><th className="r">V</th><th className="r">D</th><th className="r">PF</th><th className="r">PC</th><th className="r">Dif</th></tr></thead>
+            <tbody>
+              {data.table.map((r, i) => (
+                <tr key={r.short} className={[i === 0 ? 'cut' : '', i === 4 ? 'cut' : '', i === data.table.length - 3 ? 'cut-down' : ''].join(' ')}>
+                  <td className="r">{i + 1}</td>
+                  <td className="l"><span className="swatch" style={{ background: r.color }} />{r.name}</td>
+                  <td className="r">{r.gp}</td><td className="r strong">{r.w}</td><td className="r">{r.l}</td>
+                  <td className="r">{r.pf}</td><td className="r">{r.pa}</td>
+                  <td className={'r ' + (r.diff >= 0 ? 'pos-n' : 'neg')}>{r.diff > 0 ? '+' : ''}{r.diff}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="muted legend">El primero sube directo a la Liga Endesa; del 2.º al 5.º juegan la Final Four por la otra plaza. Los resultados se simulan al ritmo de la Liga Endesa (jornada {data.rounds} de 34).</p>
+      </section>
+      <aside>
+        <section className="panel">
+          <h2>Ascenso</h2>
+          {data.finalFour ? (
+            <>
+              <p>Campeón de liga: <strong>{data.champion}</strong>.</p>
+              <h3 className="sub">Final Four</h3>
+              <ul className="plain">{data.finalFour.semis.map(g)}</ul>
+              <h3 className="sub">Final</h3>
+              <ul className="plain">{g(data.finalFour.final)}</ul>
+              <p>Suben: <strong>{data.promoted.join(' y ')}</strong>.</p>
+            </>
+          ) : <p className="muted">Se decide al acabar la liga regular.</p>}
+          {data.past.length > 0 && (
+            <>
+              <h3 className="sub">Ascensos anteriores</h3>
+              <ul className="plain">{data.past.map(p => <li key={p.season}>{p.season}-{String((p.season + 1) % 100).padStart(2, '0')}: {p.promoted.join(' y ')}</li>)}</ul>
+            </>
+          )}
+        </section>
+      </aside>
+    </div>
+  );
+}
+
 export function Standings() {
+  const [league, setLeague] = useState<'acb' | 'feb'>('acb');
+  return (
+    <div>
+      <div className="page-head row-between">
+        <h1>Clasificación</h1>
+        <div className="tabs" role="tablist" aria-label="Liga">
+          <button role="tab" aria-selected={league === 'acb'} className={league === 'acb' ? 'on' : ''} onClick={() => setLeague('acb')}>Liga Endesa</button>
+          <button role="tab" aria-selected={league === 'feb'} className={league === 'feb' ? 'on' : ''} onClick={() => setLeague('feb')}>Primera FEB</button>
+        </div>
+      </div>
+      {league === 'acb' ? <Acb /> : <Feb />}
+    </div>
+  );
+}
+
+function Acb() {
   const { saveId, state } = useGame();
   const { data, error } = useLoad<{ table: Row[]; series: SeriesV[]; userClubId: string }>(`/api/saves/${saveId}/standings`, [state.date]);
   const { data: awards } = useLoad<AwardsV>(`/api/saves/${saveId}/awards`, [state.date]);
@@ -58,7 +135,6 @@ export function Standings() {
   const us = data.table[place];
   return (
     <div>
-      <div className="page-head"><h1>Clasificación</h1></div>
       {us && (
         <div className="fixture-banner">
           <h2>{place + 1}.º {us.name}</h2>

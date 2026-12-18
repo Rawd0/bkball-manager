@@ -1,5 +1,6 @@
 // Buzón: mensajes del club con decisiones (ofertas, descansos, quejas por minutos, contratos que acaban)
 // y los avisos diarios del cuerpo técnico. Las decisiones se responden desde el buzón.
+import { naturalizationDaily } from './naturalization.js';
 import { overall } from '../engine/engine.js';
 import type { NewsItem, World } from './model.js';
 import { answerBid } from './market.js';
@@ -88,6 +89,7 @@ export function inboxDaily(w: World): void {
   }
 
   contractsDaily(w);
+  naturalizationDaily(w);
   boardReview(w);
   if (!w.userClubId) return;
 

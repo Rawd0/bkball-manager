@@ -6,7 +6,7 @@ import { addDays } from './season.js';
 import { copaThursday, onOrAfter } from './competitions.js';
 import { injuryRisk } from './injuries.js';
 import { addNews, makeRng } from './world.js';
-import { careerOf, countryOf, nationalSquad, userWindow } from './career.js';
+import { capNaturalized, careerOf, countryOf, nationalSquad, userWindow } from './career.js';
 
 const OPPONENTS = ['Letonia', 'Georgia', 'Ucrania', 'Bélgica', 'Polonia', 'Montenegro', 'Bosnia', 'Islandia', 'Países Bajos', 'Chequia'];
 
@@ -44,7 +44,7 @@ function playWindow(w: World, end: string): void {
     list.sort((a, b) => overall(b) - overall(a));
     // España convoca a los 12 mejores de la liga; del resto, solo los que destacan (y como mucho 4 por país)
     const called = country === coached ? userSquad
-      : country === 'España' ? list.slice(0, 12) : list.filter(p => overall(p) >= 72).slice(0, 4);
+      : country === 'España' ? capNaturalized(list).slice(0, 12) : list.filter(p => overall(p) >= 72).slice(0, 4);
     called.forEach((p, i) => {
       const minutes = i < 8 ? rng.range(15, 28) : rng.range(0, 10);
       p.fatigue = Math.min(100, (p.fatigue ?? 0) + minutes * 0.5);
