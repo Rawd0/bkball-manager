@@ -4,7 +4,7 @@ name: BKBALL MANAGER
 tagline: Juego de gestión de baloncesto europeo, en tu propio servidor
 icon: https://raw.githubusercontent.com/Rawd0/bkball-manager/main/web/public/icon.svg
 category: Gaming
-version: "0.16.0"
+version: "0.17.0"
 port: 8742
 description: >-
   Dirige un club de la Liga Endesa como entrenador y director deportivo: plantilla,
@@ -24,6 +24,13 @@ repo: https://github.com/Rawd0/bkball-manager
 support: https://github.com/Rawd0/bkball-manager/issues
 gallery: []
 releaseNotes: >-
+  Patrocinio, nacionalización, júnior y Primera FEB.
+
+  - Patrocinador principal (Finanzas): tres ofertas con fórmulas distintas: más dinero fijo a un año, menos fijo con primas por playoffs, final y títulos a dos años, o un contrato estable a tres. Llegan al elegir club y cuando acaba el contrato; si no eliges, al empezar la liga el club firma la de más dinero fijo. Mientras dura, se cobra lo firmado, vaya como vaya la temporada.
+  - Nacionalización (ficha de tus extracomunitarios): por residencia (2 temporadas en España para iberoamericanos, 5 para el resto) o por carta de naturaleza para jugadores de nivel de selección, más lenta e incierta. Si sale, deja de ocupar plaza de extracomunitario y es seleccionable por España como nacionalizado (solo uno por convocatoria, como en FIBA).
+  - Campeonato de España Júnior (U18) en mayo: los equipos júnior de los 18 clubes (sus jugadores de 18 años o menos), con grupos, cuartos, semifinales y final. Los tuyos que juegan ganan algo de nivel y moral. Se ve en Cantera, con el historial de campeones y MVP.
+  - Primera FEB: los 18 clubes reales de 2026-27 (Estudiantes, Gran Canaria, Granada, Palencia, Fuenlabrada…) juegan su liga simulada al ritmo de la Liga Endesa. El primero sube directo y del 2.º al 5.º juegan la Final Four por la otra plaza. Los que bajan de la ACB pasan a la FEB y pueden volver. Nueva pestaña Primera FEB en Clasificación.
+
   Modo carrera.
 
   - Nueva página Mi carrera (menú Entrenador): tu reputación (de desconocido a leyenda), el club actual con su objetivo y la confianza de la junta, tus ofertas, la selección y el historial de cada temporada (puesto, playoffs, títulos, objetivo y cuánto cambió tu reputación), con tus etapas y tu palmarés.
