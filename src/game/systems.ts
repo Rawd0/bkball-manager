@@ -4,6 +4,7 @@
 //  - Cada jugador domina cada sistema de su club (0–100). Se aprende entrenando (sobre todo preparación de partido y
 //    táctica) y jugando con él. Un fichaje llega sin conocerlo; cambiar mucho un sistema hace perder dominio.
 import type { GamePlanRule, Tactic } from '../engine/types.js';
+import { has } from './personality.js';
 import { staffQuality } from './club.js';
 import type { ClubRecord, PlayerRecord, World } from './model.js';
 import { makeRng, roster } from './world.js';
@@ -166,7 +167,7 @@ export function refreshClubFamiliarity(w: World, clubId: string): void {
 /** Ritmo de aprendizaje de un jugador: segundo entrenador, inteligencia y lo que ya sabe */
 function learnRate(w: World, p: PlayerRecord, clubId: string, cur: number): number {
   const asst = 0.7 + staffQuality(w, clubId, 'assistant') / 35;  // 0,7–1,3
-  return 0.7 * asst * (0.75 + p.attrs.iq / 200) * (1 - cur / 115);
+  return 0.7 * asst * (0.75 + p.attrs.iq / 200) * (1 - cur / 115) * (has(p, 'profesional') ? 1.15 : 1);
 }
 
 /** Un día de entrenamiento: `active` puntos al sistema activo y `others` a los demás (antes del ritmo de cada uno) */

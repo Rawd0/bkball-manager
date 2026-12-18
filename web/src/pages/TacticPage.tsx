@@ -1,3 +1,4 @@
+import { RolesPanel } from './Roles';
 import './Team.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, LICENSE, type PlanRule, type PlayerInstructions, type PlayerRow, type Tactic, type TacticData } from '../api';
@@ -488,7 +489,7 @@ export function FamiliarityPanel({ d }: { d: TacticDraft }) {
   );
 }
 
-const TABS = [['equipo', 'Quinteto y convocatoria'], ['ataque', 'Ataque'], ['defensa', 'Defensa'], ['partido', 'Momento de partido'], ['plan', 'Plan de partido'], ['individual', 'Instrucciones individuales']] as const;
+const TABS = [['equipo', 'Quinteto y convocatoria'], ['roles', 'Roles y minutos'], ['ataque', 'Ataque'], ['defensa', 'Defensa'], ['partido', 'Momento de partido'], ['plan', 'Plan de partido'], ['individual', 'Instrucciones individuales']] as const;
 
 export function TacticPage() {
   const d = useTacticDraft();
@@ -506,8 +507,9 @@ export function TacticPage() {
       <div className="tabs page-tabs" role="tablist">
         {TABS.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{label}</button>)}
       </div>
-      {tab !== 'equipo' && tab !== 'individual' && tab !== 'plan' && <SystemBar d={d} />}
+      {tab !== 'equipo' && tab !== 'roles' && tab !== 'individual' && tab !== 'plan' && <SystemBar d={d} />}
       {tab === 'equipo' && <div className="tactic-grid"><LineupEditor d={d} /><SquadPanel d={d} /></div>}
+      {tab === 'roles' && <RolesPanel />}
       {tab === 'ataque' && <div className="tactic-grid wide-left"><AttackEditor d={d} /><FamiliarityPanel d={d} /></div>}
       {tab === 'defensa' && <DefenseEditor d={d} />}
       {tab === 'partido' && <GameOptionsEditor d={d} />}

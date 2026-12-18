@@ -2,11 +2,12 @@
 // También los avisos de la lista de seguimiento.
 import type { PlayerRecord, World } from './model.js';
 import { ROLE_INFO, tidyNegotiations } from './negotiation.js';
+import { has } from './personality.js';
+import { recentMpg, roleOf } from './roles.js';
 import { addDays } from './dates.js';
 import { addFinance, addNews, fmtMoney, marketSalary, roster } from './world.js';
 
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
-const mpgOf = (p: PlayerRecord) => (p.stats.gp ? p.stats.min / p.stats.gp : 0);
 
 /** Revisión diaria (el día 1 de cada mes se mira el rol prometido) */
 export function contractsDaily(w: World): void {
@@ -15,23 +16,41 @@ export function contractsDaily(w: World): void {
   tidyNegotiations(w);
   if (!w.date.endsWith('-01') || w.phase === 'offseason') return;
   for (const p of roster(w, user)) {
-    const role = p.contract?.role;
-    if (!role || p.youth || p.injury || p.stats.gp < 6) continue;
-    // Recién firmado: se le da un mes
-    if (p.contract?.signedOn && daysBetween(p.contract.signedOn, w.date) < 30) continue;
+    if (p.youth || p.injury || p.stats.gp < 6) continue;
+    const promised = p.contract?.role;
+    const role = promised ?? roleOf(w, p);
     const info = ROLE_INFO[role];
-    const mpg = mpgOf(p);
-    if (mpg >= info.minutes - 4) {
-      p.morale = Math.min(100, p.morale + 2);
+    const mpg = recentMpg(p);
+    // Más minutos de los de su rol: se siente importante y se motiva
+    if (mpg >= info.minutes + 5) {
+      p.morale = Math.min(100, p.morale + (has(p, 'ambicioso') ? 6 : 3));
+      p.form = Math.min(10, p.form + 1);
+      if (!p.lastPraise || daysBetween(p.lastPraise, w.date) >= 60) {
+        p.lastPraise = w.date;
+        addNews(w, 'player', `${p.name} está encantado`,
+          `Cuenta como ${info.label.toLowerCase()} (unos ${info.minutes} minutos) y está jugando ${mpg.toFixed(1).replace('.', ',')}. Se le ve muy motivado.`,
+          { from: 'Segundo entrenador', important: false });
+      }
       continue;
     }
+    if (mpg >= info.minutes - 4) {
+      if (promised) p.morale = Math.min(100, p.morale + 2);
+      continue;
+    }
+    // Por debajo: si se le prometió, se queja seguro; si no, solo los ambiciosos o los que ya están tocados
+    if (!promised && !has(p, 'ambicioso') && !(has(p, 'conflictivo') && p.morale < 50)) continue;
+    // Recién firmado: se le da un mes
+    if (p.contract?.signedOn && daysBetween(p.contract.signedOn, w.date) < 30) continue;
     if (p.lastNotice && daysBetween(p.lastNotice, w.date) < 25) continue;
     p.lastNotice = w.date;
     const gap = info.minutes - mpg;
-    p.morale = Math.max(0, p.morale - (gap > 10 ? 12 : 7));
-    p.rapport = Math.max(0, (p.rapport ?? 50) - 4);
-    addNews(w, 'player', `${p.name}: «Me prometiste otro papel»`,
-      `${p.name} firmó como ${info.label.toLowerCase()} (unos ${info.minutes} minutos) y juega ${mpg.toFixed(1).replace('.', ',')}. Su moral baja y su agente ya ha llamado.`,
+    const temper = has(p, 'ambicioso') || has(p, 'conflictivo') ? 1.4 : has(p, 'leal') ? 0.6 : 1;
+    p.morale = Math.max(0, p.morale - Math.round((gap > 10 ? 12 : 7) * (promised ? 1 : 0.6) * temper));
+    p.rapport = Math.max(0, (p.rapport ?? 50) - Math.round(4 * temper));
+    addNews(w, 'player', promised ? `${p.name}: «Me prometiste otro papel»` : `${p.name} quiere más minutos`,
+      promised
+        ? `${p.name} firmó como ${info.label.toLowerCase()} (unos ${info.minutes} minutos) y está jugando ${mpg.toFixed(1).replace('.', ',')}. Su moral baja y su agente ya ha llamado.`
+        : `Cree que como ${info.label.toLowerCase()} debería jugar unos ${info.minutes} minutos y está jugando ${mpg.toFixed(1).replace('.', ',')}. No está contento.`,
       { from: p.name, decision: {
         type: 'minutes', payload: { playerId: p.id, minutes: String(info.minutes) }, expires: addDays(w.date, 7),
         options: [

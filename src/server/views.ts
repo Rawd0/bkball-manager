@@ -1,5 +1,7 @@
 // Conversión del estado interno a lo que ve la interfaz (escala 1–20, sin datos ocultos).
-import { ROLE_INFO } from '../game/negotiation.js';
+import { ROLE_INFO, expectedRole } from '../game/negotiation.js';
+import { traitView } from '../game/personality.js';
+import { mpgOf, recentMpg, roleMinutes, roleOf, roleStatus } from '../game/roles.js';
 import { overall, pir } from '../engine/engine.js';
 import type { Attributes, GameResult, PlayerInstructions, PlayerLine, Tactic } from '../engine/types.js';
 import { MAX_PLAN_RULES, MAX_SYSTEMS, activeSystem, famLabel, famOf, isNewcomer, systemsOf, teamFamiliarity } from '../game/systems.js';
@@ -126,6 +128,9 @@ export function playerDetail(w: World, p: PlayerRecord) {
       bonusPlayoffs: p.contract.bonusPlayoffs ?? 0, bonusTitle: p.contract.bonusTitle ?? 0,
     } : null,
     shortlisted: (w.shortlist ?? []).includes(p.id),
+    /** Personalidad: de los tuyos siempre; de los demás, cuando ya se le conoce */
+    traits: p.teamId === w.userClubId || k >= 50 ? traitView(p) : null,
+    squadRole: p.teamId === w.userClubId ? { role: roleOf(w, p), label: ROLE_INFO[roleOf(w, p)].label, minutes: roleMinutes(roleOf(w, p)), status: roleStatus(w, p), recent: p.recentMin ?? [] } : null,
     youth: !!p.youth,
     negotiating: (w.negotiations ?? []).some(n => n.playerId === p.id && n.status === 'open'),
     askingSalary: w.userClubId ? askingSalary(w, p, w.userClubId) : null,
@@ -368,6 +373,31 @@ export function transferInfo(w: World, p: PlayerRecord) {
   if ((!p.teamId && !p.abroad) || p.teamId === w.userClubId) return null;
   const k = knowledgeOf(w, p);
   return { clause: releaseClause(p), value: k >= 60 ? transferValue(p) : null, onLoan: !!p.loan, abroad: !!p.abroad };
+}
+
+/** Roles y minutos de la plantilla */
+export function rolesView(w: World) {
+  const c = w.clubs[w.userClubId!];
+  const squad = matchTeam(w, c.id, true).players.map(p => p.id);
+  return {
+    roles: Object.entries(ROLE_INFO).map(([key, r]) => ({ key, label: r.label, minutes: r.minutes, text: r.text })),
+    /** Minutos que suman los roles de los convocados para el próximo partido (un partido tiene 200) */
+    squadMinutes: roster(w, c.id).filter(p => squad.includes(p.id)).reduce((s, p) => s + roleMinutes(roleOf(w, p)), 0),
+    players: roster(w, c.id).filter(p => !p.youth).sort((a, b) => overall(b) - overall(a)).map(p => {
+      const role = roleOf(w, p);
+      return {
+        ...playerRow(w, p),
+        role, roleLabel: ROLE_INFO[role].label, target: roleMinutes(role),
+        source: p.squadRole ? 'entrenador' : p.contract?.role ? 'contrato' : 'calidad',
+        promised: p.contract?.role ?? null, promisedLabel: p.contract?.role ? ROLE_INFO[p.contract.role].label : null,
+        expected: expectedRole(w, p, c.id),
+        recent: p.recentMin ?? [], recentAvg: Math.round(recentMpg(p) * 10) / 10, seasonAvg: Math.round(mpgOf(p) * 10) / 10,
+        status: roleStatus(w, p),
+        traits: traitView(p),
+        called: squad.includes(p.id),
+      };
+    }),
+  };
 }
 
 export function transferListView(w: World, pos?: number, where: 'liga' | 'europa' | 'todos' | 'seguimiento' = 'liga', country?: string) {

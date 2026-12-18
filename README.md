@@ -23,6 +23,8 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
 - **Dinámicas que afectan al rendimiento**: estado físico entre partidos, forma (rachas), moral, relación con el
   entrenador, química entre jugadores (minutos juntos), ambiente del vestuario y dominio de cada sistema por cada jugador
   (los fichajes llegan sin conocerlos).
+- **Roles y personalidad**: cada jugador tiene un rol con sus minutos (que el asistente respeta en la rotación) y hasta dos
+  rasgos de personalidad (líder, clutch, ambicioso, conflictivo, profesional…) que influyen en la moral, el vestuario y el juego.
 - **Prensa**: noticias sobre el equipo, los jugadores y la liga, en su propia sección.
 - **Táctica**: hasta 5 sistemas de juego con nombre (ritmo, tiro, rebote, 9 jugadas, defensa base, bloqueo directo, presión,
   reloj, faltas, qué cerrar, rotación y a quién buscar), cambio rápido en el directo y plan de partido que cambia de sistema

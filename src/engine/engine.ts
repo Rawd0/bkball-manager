@@ -156,7 +156,8 @@ function cohesion(t: TState): number {
     }
     chem = n ? sum / n : 0.5;
   }
-  return 0.45 * fam + 0.35 * chem + 0.2 * room + (t.focus > 0 ? 0.08 : 0) + 0.06 * (m.prep ?? 0);
+  const leaders = m.leaders?.length ? Math.min(2, t.onCourt.filter(id => m.leaders!.includes(id)).length) : 0;
+  return 0.45 * fam + 0.35 * chem + 0.2 * room + (t.focus > 0 ? 0.08 : 0) + 0.06 * (m.prep ?? 0) + 0.015 * leaders;
 }
 
 /** Dominio de un jugador del sistema que se está jugando, 0–1 */
@@ -295,7 +296,16 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
   };
   const stint = (t: TState, st: PState) => ticks - (t.entered.get(st.p.id) ?? -100);
   /** Lo que aporta un jugador en un puesto ahora mismo (calidad, comodidad en el puesto y energía) */
+  /** Últimos 3 minutos del último cuarto (o prórroga) con 6 puntos o menos de diferencia */
+  const clutchTime = () => period >= 4 && clock <= 180 && Math.abs(teams[0].line.pts - teams[1].line.pts) <= 6;
   const value = (st: PState, slot: Position) => overall(st.p) * Math.pow(fitIn(st.p, slot), 2) * (0.55 + 0.45 * st.energy);
+  /** Minutos que le faltan (+) o le sobran (−) a estas alturas según el reparto que quiere el entrenador */
+  const owed = (t: TState, st: PState) => {
+    const target = t.team.mods?.minutes?.[st.p.id];
+    if (target == null) return 0;
+    const done = Math.min(1, ((Math.min(period, 4) - 1) * 600 + (period <= 4 ? 600 - clock : 600)) / 2400);
+    return target * done - st.line.seconds / 60;
+  };
 
   const substitutions = (t: TState) => {
     const rot = t.team.tactic.rotation ?? 'normal';
@@ -314,7 +324,9 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       const tiredAt = (onFire ? PARAMS.subOutEnergy - 0.14 : PARAMS.subOutEnergy) + tiredShift;
       // Nadie sale antes de un par de minutos en pista, salvo que esté fundido
       const settled = stint(t, cur) >= minStint || cur.energy < 0.55;
-      const shouldLeave = mustLeave || (!guarded && settled && (cur.energy < tiredAt || trouble));
+      // Si ya lleva muchos más minutos de los previstos para su rol, descansa antes (salvo en los finales igualados)
+      const overUsed = !clutchTime() && owed(t, cur) < -4;
+      const shouldLeave = mustLeave || (!guarded && settled && (cur.energy < tiredAt + (overUsed ? 0.12 : 0) || trouble));
       const bench = [...t.players.values()].filter(s => !t.onCourt.includes(s.p.id) && available(t, s));
       // Los titulares descansados vuelven, si el que está no va en racha y el titular encaja en el puesto
       if (!shouldLeave && !cur.line.started && !guarded && !onFire && settled) {
@@ -328,7 +340,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       if (!fresh.length) continue;
       // El sustituto: el que más aporta en ESE puesto; evita sacar a alguien fuera de su sitio si hay otra opción
       const ranked = fresh
-        .map(s => ({ s, score: value(s, slot) - (foulTrouble(s) ? 20 : 0), fit: fitIn(s.p, slot) }))
+        .map(s => ({ s, score: value(s, slot) - (foulTrouble(s) ? 20 : 0) + (clutchTime() ? 0 : Math.max(-15, Math.min(15, owed(t, s) * 2.2))), fit: fitIn(s.p, slot) }))
         .sort((a, b) => b.score - a.score);
       const pick = ranked.find(r => r.fit >= 0.7) ?? ranked[0];
       if (!mustLeave && pick.fit < 0.6 && cur.energy > 0.5) continue;
@@ -520,7 +532,8 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
         : (i.zone === 'triple') === (shotType === 'three') ? 1.5 : i.zone === 'dentro' && (shotType === 'rim' || shotType === 'post') ? 1.5 : 0.75;
       const create = i.creator && (play === 'pickAndRoll' || play === 'isolation' || play === 'handoff' || play === 'horns') ? 1.3 : 1;
       const goTo = tac.goTo === st.p.id ? 1.9 : 1;
-      return role * vol * zone * create * goTo * Math.pow(effShot(st), 2.2) * (0.6 + 0.4 * st.energy);
+      const cl = clutchTime() ? 1 + 0.4 * (off.team.mods?.clutch?.[st.p.id] ?? 0) : 1;
+      return role * vol * zone * create * goTo * cl * Math.pow(effShot(st), 2.2) * (0.6 + 0.4 * st.energy);
     }));
     // Defensor: el que tiene el marcaje asignado; si se cambia en el bloqueo, cualquiera; si no, el de su puesto
     const marked = defCourt.find(st => ins(def, st).mark === shooter.p.id);
@@ -549,6 +562,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
     if (transition && shotType === 'rim') pMake += PARAMS.transitionRimBonus;
     if (!transition && !putback && tac.clock === 'agotar') pMake -= 0.012; // tiros forzados al final de posesión
     if (putback) pMake += 0.03;
+    if (clutchTime()) pMake += 0.03 * (off.team.mods?.clutch?.[shooter.p.id] ?? 0);
     // Si se supera la presión a toda pista, el ataque llega con ventaja
     if (!putback && !transition) pMake += 0.035 * fullCourt(def);
     pMake += (cohesion(off) - PARAMS.cohesionNeutral) * PARAMS.cohesionShot - (cohesion(def) - PARAMS.cohesionNeutral) * PARAMS.cohesionShot * 0.5;

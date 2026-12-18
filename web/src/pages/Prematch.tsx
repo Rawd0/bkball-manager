@@ -1,3 +1,4 @@
+import { RolesPanel } from './Roles';
 import './Home.css';
 import { useState } from 'react';
 import { api, clubVars, longDate, type FixtureView } from '../api';
@@ -15,7 +16,7 @@ interface PrematchView {
   h2h: { date: string; home: string; away: string; score: string; gameId: string | null }[];
 }
 
-const STEPS = [['rival', 'El rival'], ['equipo', 'Convocatoria y quinteto'], ['sistemas', 'Sistemas y plan'], ['ataque', 'Ataque'], ['defensa', 'Defensa'], ['partido', 'Momento de partido'], ['individual', 'Instrucciones']] as const;
+const STEPS = [['rival', 'El rival'], ['equipo', 'Convocatoria y quinteto'], ['roles', 'Roles y minutos'], ['sistemas', 'Sistemas y plan'], ['ataque', 'Ataque'], ['defensa', 'Defensa'], ['partido', 'Momento de partido'], ['individual', 'Instrucciones']] as const;
 
 /** Previa del partido: repasar al rival, confirmar convocatoria, táctica e instrucciones, y jugar */
 export function Prematch() {
@@ -109,6 +110,7 @@ export function Prematch() {
         </div>
       )}
       {step === 'equipo' && <div className="tactic-grid"><LineupEditor d={d} /><SquadPanel d={d} /></div>}
+      {step === 'roles' && <RolesPanel />}
       {step === 'sistemas' && (
         <div className="playbook">
           <SystemBar d={d} />

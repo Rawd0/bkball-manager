@@ -140,3 +140,26 @@
 .nego .nego-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .nego .nego-form input, .nego .nego-form select { width: 100%; box-sizing: border-box; min-width: 0; }
 .nego .nego-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 4px; }
+
+/* ---------- Roles, minutos y personalidad ---------- */
+.traits { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.trait { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 10px; white-space: nowrap; cursor: help; }
+.trait.good { background: #e3f1e8; color: #0f5a2e; }
+.trait.bad { background: #fbe9e4; color: #8a2b12; }
+.trait-list { list-style: none; padding: 0; margin: 0 0 10px; display: flex; flex-direction: column; gap: 8px; }
+.trait-list li { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.trait-list small { color: var(--ink-2); font-size: 12.5px; line-height: 1.35; }
+.roles .roles-table select { max-width: 220px; font: inherit; font-size: 13.5px; padding: 4px 6px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+.roles .roles-table .promise { display: block; font-size: 11.5px; color: var(--amber); font-weight: 600; }
+.roles .pos-tag { display: inline-block; min-width: 26px; font: 600 13px var(--cond); color: var(--ink-2); }
+.roles .mins { position: relative; display: inline-flex; align-items: flex-end; gap: 3px; height: 40px; padding-right: 2px; }
+.roles .mins i { width: 9px; background: var(--board-2); border-radius: 2px 2px 0 0; }
+.roles .mins i.lo { background: var(--loss); }
+.roles .mins i.hi { background: var(--win); }
+.roles .mins em { position: absolute; left: -2px; right: -2px; border-top: 1px dashed var(--ink-2); }
+.roles .status { font-size: 12.5px; font-weight: 600; padding: 1px 8px; border-radius: 10px; background: var(--bg); white-space: nowrap; }
+.roles .status.debajo { background: #fbe9e4; color: #8a2b12; }
+.roles .status.encima { background: #e3f1e8; color: #0f5a2e; }
+.roles .role-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px 16px; margin: 12px 0 0; font-size: 12.5px; }
+.roles .role-legend dt { font-weight: 600; }
+.roles .role-legend dd { margin: 0; color: var(--ink-2); }

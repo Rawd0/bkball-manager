@@ -58,6 +58,8 @@ Escalas que conviene conocer:
 | `POST /negotiation/:nid/accept` | Acepta la última propuesta del agente → `{ ok, message, agreed, view }` |
 | `POST /negotiation/:nid/cancel` | Deja la negociación |
 | `POST /shortlist` | `{ playerId, on }` añade o quita de la lista de seguimiento (máx. 50). La lista se lee con `GET /transfer-list?where=seguimiento` (filas con `free`, `years`, `negotiating`) |
+| `GET /roles` | Roles y minutos de la plantilla: `{ roles [{ key, label, minutes, text }], squadMinutes (lo que suman los roles de los convocados; un partido tiene 200), players [PlayerRow + role, roleLabel, target, source: 'entrenador'\|'contrato'\|'calidad', promised, promisedLabel, expected, recent (minutos de los últimos 5), recentAvg, seasonAvg, status: 'debajo'\|'cumple'\|'encima'\|'sin datos', traits [{ key, label, text, good }], called }] }` |
+| `POST /roles` | `{ playerId, role \| null }` fija el rol de un jugador (null = el prometido o el que le corresponde). Bajarle del prometido le baja la moral → `{ ok, message, view }` |
 | `POST /offer` | `{ playerId, salary, years }` → `{ ok, message }` |
 | `POST /renew` | `{ playerId, salary, years }` → `{ ok, message }` (solo en el último año de contrato) |
 | `POST /release` | `{ playerId }` → `{ ok, message }` |
@@ -146,7 +148,7 @@ rating (1–20, horquilla o null según el conocimiento), ratingRaw (para ordena
 gp, min, pts, reb, ast, pir` (promedios de la temporada) y `attrs` (20 atributos en 1–20).
 
 **PlayerDetail** = PlayerRow + `positions ([{ position 1–5, name, value 0–100, label: 'Natural'|'Muy cómodo'|'Competente'|'Aceptable'|'Forzado', natural }] solo de los puestos en los que puede jugar; null si no se le conoce bien), positionLong, potential (texto, o "Sin informe de ojeo"), marketSalary (null sin informe), askingSalary,
-seasonChange (evolución de la media esta temporada, escala 1–20, o null), scouting { kind, queued, daysLeft } | null, country, dorsal,
+seasonChange (evolución de la media esta temporada, escala 1–20, o null), scouting { kind, queued, daysLeft } | null, traits [{ key, label, text, good }] | null (de los tuyos o con conocimiento ≥ 50), squadRole { role, label, minutes, status, recent } | null (solo los tuyos), country, dorsal,
 recentPir (últimas valoraciones), history[], shooting { fg2, fg3, ft }, groups` (atributos agrupados con su nombre en español).
 
 **FixtureView**: `id, date, round, phase ('regular'|'playoff'|'group'|'ko'), seriesId, comp ('liga'|'super'|'copa'|'EL'|'EC'|'BCL'), compName,

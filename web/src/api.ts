@@ -115,6 +115,8 @@ export interface PlayerDetail extends PlayerRow {
   groups: { group: string; attrs: { key: string; label: string }[] }[];
   deal: { role: string | null; roleLabel: string | null; roleMinutes: number | null; option: 'none' | 'club' | 'player'; optionExercised: boolean; bonusPlayoffs: number; bonusTitle: number } | null;
   shortlisted: boolean; negotiating: boolean; youth: boolean;
+  traits: { key: string; label: string; text: string; good: boolean }[] | null;
+  squadRole: { role: string; label: string; minutes: number; status: string; recent: number[] } | null;
 }
 export interface Tactic {
   id?: string; name?: string;

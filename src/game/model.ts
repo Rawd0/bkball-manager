@@ -58,6 +58,14 @@ export interface PlayerRecord extends Player {
   /** Juega en un club extranjero (id x-...): no tiene club en la liga, pero tampoco es agente libre */
   abroad?: { clubId: string };
   dorsal?: number;
+  /** Rasgos de personalidad fijados a mano (si no, salen de su identidad: personality.ts) */
+  traits?: string[];
+  /** Rol que le da el entrenador en la plantilla (si no, el prometido en el contrato o el que le corresponde) */
+  squadRole?: ContractRole;
+  /** Minutos de los últimos partidos */
+  recentMin?: number[];
+  /** Último aviso de que está encantado con sus minutos */
+  lastPraise?: string;
   /** Dominio de los sistemas de su club (0–100 por id de sistema). Si cambia de club, empieza de cero */
   tacticFam?: { clubId: string; sys: Record<string, number> };
   stats: SeasonStats;         // temporada actual

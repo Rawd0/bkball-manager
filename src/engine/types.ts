@@ -128,6 +128,12 @@ export interface TeamMods {
   playerFam?: Record<string, Record<string, number>>;
   /** Preparación específica del partido en los entrenamientos, 0–1 */
   prep?: number;
+  /** Minutos que se quieren para cada jugador (según su rol): el asistente reparte la rotación con ellos */
+  minutes?: Record<string, number>;
+  /** Carácter en los finales apretados: +1 clutch, −1 se encoge */
+  clutch?: Record<string, number>;
+  /** Líderes: con ellos en pista el equipo está más cohesionado */
+  leaders?: string[];
 }
 
 export interface Team {

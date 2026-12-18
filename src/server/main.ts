@@ -11,6 +11,8 @@ import { decide } from '../game/inbox.js';
 import { liveAction, liveStep, liveView } from '../game/live.js';
 import { acceptCounter, cancelNegotiation, negotiationView, sendOffer, startNegotiation, type Terms } from '../game/negotiation.js';
 import { setShortlist } from '../game/contracts.js';
+import { setSquadRole } from '../game/roles.js';
+import type { ContractRole } from '../game/model.js';
 import { activeSystem, createSystem, deleteSystem, editSystem, engineTactic, renameSystem, sanitizeTactic, setActiveSystem, setGamePlan, systemsOf, type PlanRule } from '../game/systems.js';
 import { cleanWeek, deleteTemplate, saveTemplate, templateById, weekOf, type DayPlan } from '../game/training.js';
 import { setPrices } from '../game/economy.js';
@@ -28,7 +30,7 @@ import {
   clubSummary, clubsForChoice, fixturesView, teamStatus, freeAgentsView, gameView, leadersView, playerDetail, playerRow, seriesView, stateView,
   competitionView, competitionsView,
   scoutingView,
-  financesView, offersView, transferListView,
+  financesView, offersView, rolesView, transferListView,
   facilitiesView, staffView, youthView,
   PLAY_KEYS, abroadCountries, cleanInstructions, inboxView, prematchView, tacticView, trainingView, validateSquad, weekView,
 } from './views.js';
@@ -453,6 +455,16 @@ export function buildServer(dataDir = DATA_DIR) {
       const r = cancelNegotiation(w, req.params.nid);
       const n = (w.negotiations ?? []).find(x => x.id === req.params.nid);
       return { ...r, view: n ? negotiationView(w, n.playerId) : null };
+    }, true));
+
+  app.get<{ Params: { id: string } }>('/api/saves/:id/roles', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); return rolesView(w); }));
+
+  app.post<{ Params: { id: string }; Body: { playerId: string; role: ContractRole | null } }>('/api/saves/:id/roles', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      userClub(w);
+      const r = setSquadRole(w, String(req.body?.playerId), req.body?.role ?? null);
+      return { ...r, view: rolesView(w) };
     }, true));
 
   app.post<{ Params: { id: string }; Body: { playerId: string; on: boolean } }>('/api/saves/:id/shortlist', async (req, reply) =>

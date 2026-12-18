@@ -1,6 +1,7 @@
 // Evolución de los jugadores mes a mes: crecen hacia su potencial mientras son jóvenes, se estabilizan entre los
 // 26 y los 29 años y después declinan, primero en lo físico. Lo mental (IQ, visión, concentración) madura más tarde.
 // Los atributos internos pueden tener decimales; la interfaz los redondea.
+import { has } from './personality.js';
 import { overall } from '../engine/engine.js';
 import type { Attributes } from '../engine/types.js';
 import type { PlayerRecord, World } from './model.js';
@@ -90,7 +91,9 @@ export function developAll(w: World, months: number): void {
     const share = p.youth ? 0.55 : p.stats.gp ? clamp(p.stats.min / p.stats.gp / 22, 0, 1) : 0.3;
     let d = 0;
     p.attrsSeasonStart ??= { ...p.attrs };
-    for (let i = 0; i < months; i++) d += developMonth(p, rng, share, ctxOf(p));
+    // Los profesionales sacan más de cada entrenamiento
+    const ctx = has(p, 'profesional') ? { ...ctxOf(p), rate: ctxOf(p).rate * 1.12 } : ctxOf(p);
+    for (let i = 0; i < months; i++) d += developMonth(p, rng, share, ctx);
     p.ovrSeasonStart ??= overall(p) - d;
     if (p.teamId === w.userClubId && !p.youth) changes.push({ p, d });
   }

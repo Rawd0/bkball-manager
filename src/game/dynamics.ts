@@ -7,6 +7,8 @@
 //  - Forma, moral y relación con el entrenador → bonus o penalización en todos sus atributos (máx. ±7 en escala interna).
 //  - Dominio del sistema, química entre los cinco en pista y ambiente del vestuario → cohesión del equipo en el motor:
 //    menos pérdidas, mejor selección de tiro y más asistencias.
+import { has, irregularDelta } from './personality.js';
+import { roleMinutes, roleOf } from './roles.js';
 import { overall, pir } from '../engine/engine.js';
 import type { GameResult, Player, PlayerLine, Team } from '../engine/types.js';
 import { pairKey } from '../engine/types.js';
@@ -21,12 +23,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 /** Minutos que espera jugar según su lugar en la jerarquía del equipo */
 export function expectedMinutes(w: World, p: PlayerRecord): number {
   if (!p.teamId) return 0;
-  const club = w.clubs[p.teamId];
-  const rank = roster(w, p.teamId).sort((a, b) => overall(b) - overall(a)).findIndex(x => x.id === p.id);
-  if (club?.starters.includes(p.id) || rank < 5) return 24;
-  if (rank < 8) return 15;
-  if (rank < 10) return 8;
-  return 2;
+  return roleMinutes(roleOf(w, p));
 }
 
 /** Ajuste de atributos por forma, moral y relación con el entrenador (escala interna) */
@@ -44,7 +41,11 @@ export function lockerRoom(w: World, clubId: string): number {
   const weights = players.map(p => 1 + Math.min(1, p.stats.min / Math.max(1, p.stats.gp * 20)));
   const unhappy = players.filter(p => p.morale < 30).length;
   const avg = players.reduce((s, p, i) => s + p.morale * weights[i], 0) / weights.reduce((a, b) => a + b, 0);
-  return clamp(avg - unhappy * 4, 0, 100);
+  // Personalidades: los líderes y los buenos compañeros suman; un conflictivo descontento resta mucho
+  const leaders = Math.min(2, players.filter(p => has(p, 'lider')).length) * 3;
+  const glue = Math.min(2, players.filter(p => has(p, 'integrador')).length) * 1.5;
+  const trouble = players.filter(p => has(p, 'conflictivo') && p.morale < 50).length * 5;
+  return clamp(avg - unhappy * 4 + leaders + glue - trouble, 0, 100);
 }
 
 /** Química media del quinteto inicial, 0–100 */
@@ -62,7 +63,8 @@ export function matchTeamWithState(w: World, clubId: string, quotas = false): Te
   const club = w.clubs[clubId];
   const players: Player[] = base.players.map(p => {
     const rec = w.players[p.id];
-    const d = performanceDelta(rec);
+    // Forma y moral; los irregulares, además, tienen días; los competitivos crecen en playoffs
+    const d = performanceDelta(rec) + irregularDelta(rec, w.date) + (w.phase === 'playoffs' && has(rec, 'competitivo') ? 3 : 0);
     if (Math.abs(d) < 0.5) return p;
     const attrs = { ...p.attrs };
     for (const k of Object.keys(attrs) as (keyof typeof attrs)[]) attrs[k] = clamp(Math.round(attrs[k] + d), 1, 99);
@@ -83,6 +85,9 @@ export function matchTeamWithState(w: World, clubId: string, quotas = false): Te
     mods: {
       familiarity: club.familiarity / 100, lockerRoom: lockerRoom(w, clubId) / 100, pairChem, energy,
       playerFam: famMaps(w, clubId, players.map(p => p.id)), prep,
+      minutes: Object.fromEntries(players.map(p => [p.id, expectedMinutes(w, w.players[p.id])])),
+      clutch: Object.fromEntries(players.flatMap(p => { const r = w.players[p.id]; const c = has(r, 'clutch') ? 1 : has(r, 'frio') ? -1 : 0; return c ? [[p.id, c]] : []; })),
+      leaders: players.filter(p => has(w.players[p.id], 'lider')).map(p => p.id),
     },
   };
 }
@@ -98,7 +103,9 @@ export function afterGame(w: World, game: GameResult, homeId: string, awayId: st
     if (!club) continue;
     // Química: minutos compartidos por cada pareja
     for (const [k, secs] of Object.entries(line.pairSeconds ?? {})) {
-      club.pairMinutes[k] = (club.pairMinutes[k] ?? 0) + secs / 60;
+      // Con un buen compañero en la pareja, la química se hace antes
+      const glue = k.split('|').some(id => w.players[id] && has(w.players[id], 'integrador')) ? 1.5 : 1;
+      club.pairMinutes[k] = (club.pairMinutes[k] ?? 0) + (secs / 60) * glue;
     }
     // Dominio del sistema: cada jugador aprende según los minutos que juega con él
     famAfterGame(w, clubId, line.players);
@@ -120,13 +127,20 @@ export function afterGame(w: World, game: GameResult, homeId: string, awayId: st
       } else {
         p.form *= 0.9;
       }
-      // Moral: minutos frente a lo que espera, resultado y diferencia
+      p.recentMin = [...(p.recentMin ?? []), Math.round(minutes)].slice(-5);
+      // Moral: minutos frente a los de su rol, resultado y diferencia. La personalidad lo matiza
       const exp = expectedMinutes(w, p);
-      let dm = clamp((minutes - exp) * 0.12, -2.5, 2) + (won ? 0.8 : -0.9) + clamp(margin / 30, -0.6, 0.6);
+      const amb = has(p, 'ambicioso') ? 1.5 : 1;
+      let mins = clamp((minutes - exp) * 0.12, -2.5, 2) * amb;
+      if (mins < 0 && (has(p, 'leal') || has(p, 'profesional'))) mins *= 0.6;
+      const result = won ? (has(p, 'competitivo') ? 1.2 : 0.8) : (has(p, 'competitivo') ? -1.4 : has(p, 'leal') ? -0.6 : -0.9);
+      let dm = mins + result + clamp(margin / 30, -0.6, 0.6);
+      if (dm < 0 && has(p, 'profesional')) dm *= 0.7;
       dm += (68 - p.morale) * 0.09; // vuelve poco a poco a su nivel normal
       p.morale = clamp(p.morale + dm, 0, 100);
       // Relación con el entrenador: depende de si se cumple su rol
-      const dr = clamp((minutes - exp) * 0.06, -1.2, 0.8) + (p.morale > 75 ? 0.3 : p.morale < 30 ? -0.4 : 0) + (60 - p.rapport) * 0.01;
+      let dr = clamp((minutes - exp) * 0.06, -1.2, 0.8) + (p.morale > 75 ? 0.3 : p.morale < 30 ? -0.4 : 0) + (60 - p.rapport) * 0.01;
+      if (dr < 0 && has(p, 'conflictivo')) dr *= 1.5;
       p.rapport = clamp(p.rapport + dr, 0, 100);
     }
   }

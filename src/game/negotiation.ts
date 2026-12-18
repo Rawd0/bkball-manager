@@ -3,6 +3,7 @@
 // bonus por playoffs y por título, y cláusula de rescisión. El agente compara el valor de la oferta con lo que pide;
 // si no llega, contraoferta y pierde paciencia. Si se agota, rompe y no vuelve a negociar en 30 días.
 import { overall } from '../engine/engine.js';
+import { has } from './personality.js';
 import { clubInfo } from './competitions.js';
 import { addDays } from './dates.js';
 import { askingSalary, defaultClause, executeTransfer, releaseClause, sellerAsk, sign } from './market.js';
@@ -58,6 +59,12 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 export function expectedRole(w: World, p: PlayerRecord, clubId: string): Role {
   const me = overall(p);
   const better = roster(w, clubId).filter(x => x.id !== p.id && !x.youth && overall(x) > me).length;
+  // Los del quinteto inicial de su club cuentan como titulares (el mejor, como estrella)
+  if (p.teamId === clubId) {
+    if (w.clubs[clubId]?.starters.includes(p.id)) return better === 0 ? 'estrella' : 'titular';
+    if (better <= 8) return p.age <= 21 && better > 5 ? 'proyecto' : 'rotacion';
+    return p.age <= 21 ? 'proyecto' : 'suplente';
+  }
   if (better === 0) return 'estrella';
   if (better <= 4) return 'titular';
   if (better <= 8) return p.age <= 21 ? 'proyecto' : 'rotacion';
@@ -80,9 +87,9 @@ function baseAsk(w: World, p: PlayerRecord, clubId: string, kind: Negotiation['k
     const moraleFactor = 1.1 - p.morale / 500;
     const prestigeFactor = 1.1 - club.prestige / 300;
     const loyalty = Math.min(0.1, p.history.filter(h => h.teamShort === club.short).length * 0.02);
-    return marketSalary(p) * moraleFactor * prestigeFactor * (1 - loyalty);
+    return marketSalary(p) * moraleFactor * prestigeFactor * (1 - loyalty) * (has(p, 'leal') ? 0.9 : has(p, 'ambicioso') ? 1.08 : 1);
   }
-  const ask = askingSalary(w, p, clubId);
+  const ask = askingSalary(w, p, clubId) * (has(p, 'ambicioso') ? 1.08 : 1);
   if (kind === 'transfer') {
     const sellerPrestige = p.abroad ? Math.round((w.foreign?.clubs[p.abroad.clubId]?.level ?? 60) * 1.2) : w.clubs[p.teamId!]?.prestige ?? 50;
     return Math.max(ask, (p.contract?.salary ?? 0) * (club.prestige >= sellerPrestige ? 1 : 1.15));
@@ -238,7 +245,9 @@ export function startNegotiation(w: World, playerId: string, fee?: number): { ok
   const terms = openingTerms(w, p, clubId, kind);
   const n: Negotiation = {
     id: nextId(w, 'ng'), playerId, kind, fee: kind === 'transfer' ? fee : undefined,
-    started: w.date, expires: addDays(w.date, NEG_DAYS), patience: 100, status: 'open',
+    started: w.date, expires: addDays(w.date, NEG_DAYS), status: 'open',
+    // Un leal en su club tiene más paciencia; un conflictivo, menos
+    patience: 100 + (has(p, 'leal') && kind === 'renew' ? 20 : 0) - (has(p, 'conflictivo') ? 20 : 0),
     rounds: [{ date: w.date, by: 'agent', terms, note: openingNote(w, p, clubId, kind, terms) }],
   };
   (w.negotiations ??= []).push(n);

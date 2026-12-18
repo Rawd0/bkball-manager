@@ -90,6 +90,23 @@ export function PlayerPage({ id }: { id: string }) {
               <div><dt>Valor de mercado</dt><dd>{p.marketSalary != null ? `${money(p.marketSalary)} al año` : 'Sin informe'}</dd></div>
             </dl>
           </section>
+          {(p.traits || p.squadRole) && (
+            <section className="panel">
+              <h2>Personalidad y rol</h2>
+              {p.traits ? (
+                p.traits.length ? (
+                  <ul className="trait-list">
+                    {p.traits.map(t => <li key={t.key}><span className={'trait ' + (t.good ? 'good' : 'bad')}>{t.label}</span><small>{t.text}</small></li>)}
+                  </ul>
+                ) : <p className="muted small">Sin rasgos de personalidad destacados.</p>
+              ) : null}
+              {p.squadRole && (
+                <p className="small">Rol en la plantilla: <strong>{p.squadRole.label}</strong> (unos {p.squadRole.minutes} minutos).
+                  {' '}{p.squadRole.recent.length ? `Últimos partidos: ${p.squadRole.recent.join(', ')} min.` : 'Aún no ha jugado.'} <a href="#/tactica">Cambiar roles</a></p>
+              )}
+            </section>
+          )}
+          {!p.traits && !p.own && <section className="panel"><h2>Personalidad</h2><p className="muted small">Hace falta conocerle mejor (ojeo) para saber cómo es.</p></section>}
           <section className="panel">
             <h2>Posiciones</h2>
             {p.positions ? (
