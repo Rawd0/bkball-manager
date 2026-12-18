@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { photoKey, portraitIndex, type PortraitBank } from '../game/portraits.js';
 
 const EXT = new Set(['webp', 'jpg', 'jpeg', 'png']);
-const MAX_BYTES = 2_000_000;
+const MAX_BYTES = 5_000_000;   // algunas fotos de la Euroliga son PNG grandes
 
 export interface PortraitDirs { real: string; generated: string; sources: string }
 

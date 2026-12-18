@@ -1,3 +1,9 @@
+Retratos de jugadores.
+
+- Fotos reales: 749 jugadores de la Liga Endesa y de Euroliga, Eurocup y BCL (de las webs oficiales de la ACB y la Euroliga). Tu servidor las descarga al arrancar y las guarda para verlas sin conexión; no se publican en el repositorio. El estado y los botones para descargar o recargar están en la pantalla de inicio, en Retratos de jugadores.
+- Banco de retratos generados: 325 de momento (genéricos y de cantera con la camiseta de 10 clubes). Los usan los jugadores sin foto real, los canteranos y los que se creen en el futuro. Se irá ampliando.
+- Los retratos aparecen junto al nombre en la plantilla, el buzón, la previa, el directo, los roles, la táctica y la cantera.
+
 Avance más seguro.
 
 - Detener responde al instante («Deteniendo…») y no se empieza ningún día más: solo termina el que ya se estaba jugando.

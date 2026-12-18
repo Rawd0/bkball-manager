@@ -559,7 +559,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   app.listen({ host: '0.0.0.0', port: PORT }).then(() => {
     // Descarga en segundo plano las fotos reales que falten (si hay fuentes)
     const pd = portraitDirs(DATA_DIR, root);
-    if (readSources(pd.sources).length) void fetchPortraits(pd, m => app.log.warn(m)).then(r => app.log.info(`Retratos: ${JSON.stringify(r)}`));
+    // Al arrancar: solo un resumen en el registro (los fallos uno a uno, a nivel debug)
+    if (readSources(pd.sources).length) void fetchPortraits(pd, m => app.log.debug(m)).then(r => app.log.info(`Retratos: ${JSON.stringify(r)}`));
     console.log(`BKBALL MANAGER ${VERSION} escuchando en el puerto ${PORT} (datos en ${DATA_DIR})`);
   });
 }
