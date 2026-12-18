@@ -9,6 +9,7 @@ import type { PlayerInstructions, Tactic } from '../engine/types.js';
 import { advance, advanceDay, chooseClub, confirmPrematch, finishLive, renewContract } from '../game/game.js';
 import { decide } from '../game/inbox.js';
 import { liveAction, liveStep, liveTalk, liveView } from '../game/live.js';
+import { resignNational, setNationalSquad } from '../game/career.js';
 import { preMatchTalk, type HalfTone, type PreTone } from '../game/talks.js';
 import { acceptCounter, cancelNegotiation, negotiationView, sendOffer, startNegotiation, type Terms } from '../game/negotiation.js';
 import { setShortlist } from '../game/contracts.js';
@@ -35,7 +36,7 @@ import {
   scoutingView,
   financesView, offersView, rolesView, transferListView,
   facilitiesView, staffView, youthView,
-  PLAY_KEYS, abroadCountries, cleanInstructions, inboxView, prematchView, tacticView, trainingView, validateSquad, weekView, awardsView } from './views.js';
+  PLAY_KEYS, abroadCountries, cleanInstructions, inboxView, prematchView, tacticView, trainingView, validateSquad, weekView, awardsView, careerView } from './views.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -331,6 +332,13 @@ export function buildServer(dataDir = DATA_DIR) {
   app.get<{ Params: { id: string }; Querystring: { club?: string; all?: string; comp?: string } }>('/api/saves/:id/fixtures', async (req, reply) =>
     withWorld(req.params.id, reply, w => fixturesView(w, req.query.all ? undefined : req.query.club ?? w.userClubId ?? undefined, req.query.comp)));
 
+  // ---------- Mi carrera ----------
+  app.get<{ Params: { id: string } }>('/api/saves/:id/career', async (req, reply) =>
+    withWorld(req.params.id, reply, w => careerView(w)));
+  app.put<{ Params: { id: string }; Body: { squad?: string[] } }>('/api/saves/:id/career/national', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { setNationalSquad(w, (req.body?.squad ?? []).map(String)); return careerView(w); }, true));
+  app.post<{ Params: { id: string } }>('/api/saves/:id/career/national/resign', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { resignNational(w); return careerView(w); }, true));
   app.get<{ Params: { id: string } }>('/api/saves/:id/awards', async (req, reply) =>
     withWorld(req.params.id, reply, w => awardsView(w)));
   app.get<{ Params: { id: string } }>('/api/saves/:id/competitions', async (req, reply) =>

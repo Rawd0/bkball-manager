@@ -1,3 +1,13 @@
+Modo carrera.
+
+- Nueva página Mi carrera (menú Entrenador): tu reputación (de desconocido a leyenda), el club actual con su objetivo y la confianza de la junta, tus ofertas, la selección y el historial de cada temporada (puesto, playoffs, títulos, objetivo y cuánto cambió tu reputación), con tus etapas y tu palmarés.
+- La reputación sube cumpliendo objetivos (más con un club grande), ganando títulos, con el premio al entrenador del año y con la selección; baja al fallar y con cada destitución. Decide qué clubes y selecciones te llaman.
+- La junta revisa cada mes la marcha del equipo frente al objetivo: avisa si pierde la paciencia y puede destituirte a mitad de temporada. Entonces solo puedes fichar por los clubes que te llaman.
+- Al acabar la temporada pueden llegar ofertas de otros clubes: si aceptas, cambias de banquillo al empezar la siguiente. Si te destituyen en verano, también eliges entre los que te quieren.
+- Selecciones nacionales: con reputación suficiente, una federación te ofrece su banquillo, compatible con el club. Eliges la convocatoria (también con jugadores de las ligas europeas), diriges las ventanas FIBA de noviembre y febrero y el torneo de verano (Mundial 2027, Juegos Olímpicos 2028, EuroBasket 2029).
+- Arreglado: en Clasificación, los marcadores de las series de playoffs salían superpuestos.
+- Las partidas que ya tenías empiezan la carrera con la etapa actual y una reputación según el club.
+
 Charlas, informe del rival y premios.
 
 - Charla antes del partido (nueva pestaña Charla en la previa): salid a por ellos, exigencia, quitar presión, confianza o respeto al rival. Cada convocado reacciona según si sois favoritos o no, su carácter (profesional, competitivo, conflictivo, líder, irregular…), su edad y su moral; ves la reacción de cada uno y cuenta en ese partido.

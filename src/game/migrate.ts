@@ -88,6 +88,11 @@ export function migrate(w: World): World {
     // v11: varios sistemas por club y dominio de cada sistema por jugador (parte del dominio que tenía el equipo)
     initFamiliarity(w);
   }
+  if ((w.schema ?? 1) < 12 && !w.career && w.userClubId) {
+    // v12: modo carrera. La etapa actual empieza el día de la migración; la reputación, según el club
+    const club = w.clubs[w.userClubId];
+    w.career = { reputation: Math.max(25, Math.min(60, Math.round(club.prestige * 0.6))), history: [], stints: [{ clubId: club.id, clubName: club.name, from: w.date }], jobOffers: [], nationalLog: [], nationalTitles: [] };
+  }
   w.schema = SCHEMA;
   return w;
 }

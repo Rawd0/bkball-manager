@@ -3,6 +3,7 @@ import { ROLE_INFO, expectedRole } from '../game/negotiation.js';
 import { traitView } from '../game/personality.js';
 import { PRE_TONES, contextLabel, strengthGap, type PreTone } from '../game/talks.js';
 import { awardsOf } from '../game/awards.js';
+import { EXPECTED_PLACE, canChoose, careerOf, nationalPools, nationalRanking, nationalReach, nationalSquad, reachOf, repLabel } from '../game/career.js';
 import { portraitUrl } from '../game/portraits.js';
 import { mpgOf, recentMpg, roleMinutes, roleOf, roleStatus } from '../game/roles.js';
 import { overall, pir } from '../engine/engine.js';
@@ -103,6 +104,50 @@ export function playerRow(w: World, p: PlayerRecord) {
     salary: p.contract?.salary ?? null, years: p.contract?.years ?? null,
     gp: s.gp, min: per(s.min), pts: per(s.pts), reb: per(s.reb), ast: per(s.ast), pir: per(s.pir),
     attrs: known.attrs,
+  };
+}
+
+/** Mi carrera: reputación, club actual y junta, selección, ofertas e historial */
+export function careerView(w: World) {
+  const c = careerOf(w);
+  const user = w.userClubId ? w.clubs[w.userClubId] : null;
+  const table = standings(w);
+  const place = user && table.find(r => r.clubId === user.id)?.gp ? table.findIndex(r => r.clubId === user.id) + 1 : 0;
+  const ranking = nationalRanking(w);
+  const nat = c.national;
+  const pool = nat ? nationalPools(w).get(nat.country) ?? [] : [];
+  const squad = new Set(nationalSquad(w).map(p => p.id));
+  const natRow = (p: PlayerRecord) => ({
+    id: p.id, name: p.name, pos: POS[p.position], age: p.age,
+    club: p.teamId ? w.clubs[p.teamId]?.short ?? '' : p.abroad ? clubInfo(w, p.abroad.clubId).short : '',
+    rating: to20(overall(p)), injury: !!p.injury, chosen: c.national!.squad.includes(p.id), inSquad: squad.has(p.id),
+  });
+  const offers = w.news.filter(n => (n.decision?.type === 'job' || n.decision?.type === 'national') && !n.decision.resolved)
+    .map(n => ({ newsId: n.id, title: n.title, type: n.decision!.type, clubId: n.decision!.payload?.clubId ?? null, country: n.decision!.payload?.country ?? null }));
+  const moveTo = c.moveTo ? w.clubs[c.moveTo] : null;
+  const myTitles = c.history.flatMap(h => h.titles.map(t => ({ season: h.season, title: t, club: h.clubName })));
+  return {
+    manager: w.managerName,
+    reputation: Math.round(c.reputation), label: repLabel(c.reputation),
+    reach: reachOf(c.reputation),
+    club: user ? {
+      id: user.id, name: user.name, short: user.short, color: user.color, prestige: user.prestige,
+      confidence: user.boardConfidence, objective: objectiveText(user.objective), place, expected: EXPECTED_PLACE[user.objective],
+      since: c.stints.at(-1)?.from ?? null,
+    } : null,
+    moveTo: moveTo ? { id: moveTo.id, name: moveTo.name } : null,
+    offers,
+    national: nat ? {
+      country: nat.country, since: nat.since, rank: ranking.findIndex(r => r.country === nat.country) + 1, teams: ranking.length,
+      squad: pool.filter(p => squad.has(p.id)).map(natRow),
+      pool: pool.slice(0, 40).map(natRow),
+      log: c.nationalLog.slice(0, 12), titles: c.nationalTitles,
+    } : null,
+    nationalTeams: ranking.map((r, i) => ({ country: r.country, need: nationalReach(i, ranking.length) })),
+    stints: c.stints.map(s => ({ ...s, short: w.clubs[s.clubId]?.short ?? s.clubName.slice(0, 3).toUpperCase(), color: w.clubs[s.clubId]?.color ?? '#555' })),
+    history: [...c.history].reverse(),
+    titles: myTitles,
+    awards: (w.awards ?? []).filter(a => a.key === 'entrenador' && c.stints.some(s => s.clubId === a.clubId) && c.history.some(h => h.season === a.season && h.clubId === a.clubId)).map(a => ({ season: a.season, label: a.label })),
   };
 }
 
@@ -220,11 +265,13 @@ export function stateView(w: World) {
     /** Previa pendiente de confirmar (el próximo partido es hoy) */
     prematch: !!w.prematch && !w.prematch.confirmed && w.fixtures.some(f => f.id === w.prematch!.fixtureId && !f.result && f.date === w.date),
     pending: w.news.filter(n => n.decision && !n.decision.resolved).length,
+    /** Ya has entrenado antes: al elegir club solo salen los que te llaman */
+    rehire: (w.career?.stints.length ?? 0) > 0,
   };
 }
 
 export function clubsForChoice(w: World) {
-  return Object.values(w.clubs)
+  return Object.values(w.clubs).filter(c => canChoose(w, c.id))
     .map(c => ({ ...clubSummary(w, c), strength: Math.round(overall0(w, c.id)) }))
     .sort((a, b) => b.prestige - a.prestige);
 }

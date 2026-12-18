@@ -32,3 +32,23 @@
 .management .sc-queue { margin: 4px 0 8px; padding-left: 22px; }
 .management .sc-queue li { display: flex; align-items: baseline; gap: 10px; padding: 6px 0; border-bottom: 1px solid #e1e8ee; }
 .management .sc-queue li .link { margin-left: auto; }
+
+/* Mi carrera */
+.career-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.career-top { margin-bottom: 16px; }
+.career-top .panel { margin-bottom: 0; }
+.career-rep { display: flex; align-items: baseline; gap: 6px; margin: 4px 0 0; }
+.career-rep strong { font-family: var(--cond); font-size: 44px; line-height: 1; }
+.career-facts { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: 4px 14px; margin: 6px 0 12px; }
+.career-facts dt { color: var(--ink-2); }
+.career-facts dd { margin: 0; }
+.career-move { margin-top: 12px; padding: 8px 10px; border-left: 3px solid var(--club); background: var(--bg); }
+.career-offers { list-style: none; padding: 0; display: grid; gap: 8px; }
+.career-offers li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.career-offers li span { flex: 1 1 260px; }
+.career-games li { display: flex; gap: 8px; padding: 3px 0; }
+.career-games li span { color: var(--ink-2); min-width: 150px; }
+.career-games li.won { font-weight: 600; }
+.career-nations { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.career-nations li { display: flex; justify-content: space-between; padding: 6px 10px; background: var(--bg); color: var(--ink-2); }
+.career-nations li.ok { color: var(--ink); box-shadow: inset 3px 0 0 var(--win); }

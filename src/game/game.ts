@@ -1,5 +1,6 @@
 // Orquestación de una partida: elegir club, avanzar el tiempo, renovar contratos.
 import { ROSTER_MIN, type World } from './model.js';
+import { canChoose, openStint } from './career.js';
 import { aiMarket } from './market.js';
 import { endSeason, objectiveText, startNewSeason } from './offseason.js';
 import { addDays, buildSchedule, champion, compOf, nextDay, playNextDay, prepareDay } from './season.js';
@@ -14,7 +15,10 @@ export function chooseClub(w: World, clubId: string): void {
   if (w.phase !== 'chooseClub') throw new Error('Ya tienes club.');
   const club = w.clubs[clubId];
   if (!club) throw new Error('Club no encontrado.');
+  if (!canChoose(w, clubId)) throw new Error('Ese club no te ha ofrecido su banquillo.');
   w.userClubId = clubId;
+  openStint(w, clubId);
+  w.prematch = undefined;
   club.boardConfidence = 60;
   if (w.fixtures.length === 0) {
     buildSchedule(w);
@@ -87,6 +91,7 @@ export function advanceDay(w: World, opts: { live?: boolean } = {}): ContinueRes
   const mine = userFixtureOn(w, next.day);
   if (mine && !(w.prematch?.fixtureId === mine.id && w.prematch.confirmed)) {
     prepareDay(w, next.day, weekly);
+    if (!w.userClubId) return withAlerts({ phase: w.phase, message: 'Has sido destituido.', stop: 'phase' });
     w.prematch = { fixtureId: mine.id, confirmed: false };
     return withAlerts({ phase: w.phase, message: 'Previa del partido.', stop: 'preview' });
   }

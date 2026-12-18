@@ -1,4 +1,5 @@
 // Fin de temporada: balance de la junta, desarrollo, retiradas, contratos, ascensos y cantera.
+import { applyMove, careerEndSeason, careerOf, firedInSummer, summerTournament } from './career.js';
 import { clubOptionDecisions, payTitleBonuses, resolveOption, shortlistMoved, tidyShortlist } from './contracts.js';
 import { abroadOffseason } from './abroad.js';
 import { overall } from '../engine/engine.js';
@@ -69,6 +70,7 @@ export function endSeason(w: World): void {
   const isChamp = champId === user;
   const delta = objectiveMet(uClub.objective, place, isChamp, relegated.includes(user));
   uClub.boardConfidence = Math.max(0, Math.min(100, uClub.boardConfidence + delta));
+  careerEndSeason(w, { place, champ: isChamp, relegated: relegated.includes(user), confDelta: delta });
   addNews(w, 'season', `${w.clubs[champId].name}, campeón de liga ${w.season}-${(w.season + 1) % 100}`,
     isChamp ? '¡Tu equipo es campeón! La afición está entusiasmada.' : `Tu equipo terminó la liga regular en el puesto ${place}.`);
   addNews(w, 'board', 'Valoración de la junta',
@@ -201,6 +203,7 @@ export interface NewSeasonOutcome {
 export function startNewSeason(w: World): NewSeasonOutcome {
   const user = w.userClubId!;
   const userConfidence = w.clubs[user]?.boardConfidence ?? 0;
+  summerTournament(w);
   archiveStats(w);
   newSeasonReset(w);
   develop(w);
@@ -225,22 +228,24 @@ export function startNewSeason(w: World): NewSeasonOutcome {
     c.starters = autoStarters(w, c.id);
     if (c.id !== user) c.boardConfidence = 70;
   }
+  const moved = applyMove(w);
   buildSchedule(w);
   setupCompetitions(w);
   // Partidos guardados de la temporada anterior: se borran para no crecer sin límite
   w.games = {};
-  const fired = relegatedUser || userConfidence < 25;
+  const fired = !moved && (relegatedUser || userConfidence < 25);
   if (fired) {
+    firedInSummer(w, user);
     w.userClubId = null;
     w.phase = 'chooseClub';
     addNews(w, 'board', 'Has sido destituido',
-      relegatedUser ? 'El descenso ha terminado con tu etapa en el club. Elige un nuevo equipo para seguir tu carrera.'
-        : 'La junta ha perdido la confianza en ti. Elige un nuevo equipo para seguir tu carrera.');
+      (relegatedUser ? 'El descenso ha terminado con tu etapa en el club.' : 'La junta ha perdido la confianza en ti.') +
+      ` Te llaman ${careerOf(w).jobOffers.map(id => w.clubs[id].name).join(', ')}: elige tu nuevo banquillo.`, { important: true });
   } else {
     w.phase = 'preseason';
-    const c = w.clubs[user];
+    const c = w.clubs[w.userClubId!];
     addNews(w, 'board', `Temporada ${w.season}-${(w.season + 1) % 100}: objetivos de la junta`,
-      `Objetivo: ${objectiveText(c.objective)}. Masa salarial permitida: ${fmtMoney(c.salaryBudget)} (ahora ${fmtMoney(payroll(w, user))}). Presupuesto de fichajes: ${fmtMoney(c.transferBudget)}.`);
+      `Objetivo: ${objectiveText(c.objective)}. Masa salarial permitida: ${fmtMoney(c.salaryBudget)} (ahora ${fmtMoney(payroll(w, w.userClubId!))}). Presupuesto de fichajes: ${fmtMoney(c.transferBudget)}.`);
   }
   if (down.length) {
     addNews(w, 'season', 'Ascensos y descensos', `Descienden: ${down.map(id => id.toUpperCase()).join(', ')}. Suben dos clubes de segunda división.`);

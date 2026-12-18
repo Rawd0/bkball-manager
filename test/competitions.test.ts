@@ -9,7 +9,11 @@ import { realDatabase } from '../src/data/realDatabase.js';
 
 const playSeason = (w: World) => {
   let guard = 0;
-  while (w.phase !== 'offseason') { advance(w); if (++guard > 400) throw new Error('bucle'); }
+  while (w.phase !== 'offseason') {
+    // Si la junta te destituye a mitad de temporada, se acepta la primera oferta
+    if (w.phase === 'chooseClub') chooseClub(w, w.career!.jobOffers[0]);
+    advance(w); if (++guard > 400) throw new Error('bucle');
+  }
 };
 
 /** Mantiene la plantilla del jugador por encima del mínimo para poder seguir avanzando */
@@ -75,7 +79,7 @@ describe('competiciones', { timeout: 120_000 }, () => {
       expect(w.comps.filter(c => c.champion)).toHaveLength(5);
       keepRoster(w);
       advance(w);
-      if ((w.phase as string) === 'chooseClub') { chooseClub(w, Object.keys(w.clubs)[0]); }
+      if ((w.phase as string) === 'chooseClub') { chooseClub(w, w.career!.jobOffers[0]); }
       // En verano se van jugadores (retiradas, fin de contrato): se rellena otra vez para seguir
       keepRoster(w);
       expect(w.comps.map(c => c.id).sort()).toEqual(['BCL', 'EC', 'EL', 'super']);
@@ -84,6 +88,9 @@ describe('competiciones', { timeout: 120_000 }, () => {
       expect(spanish.every(id => w.clubs[id])).toBe(true);
     }
     expect(w.titles.length).toBe(15);
+    // Historial del entrenador: una línea por temporada completa en un club
+    expect(w.career!.history.length).toBeGreaterThanOrEqual(2);
+    expect(w.career!.stints.length).toBeGreaterThanOrEqual(1);
   });
 
   it('cupos: convocatoria con jugadores de formación y extracomunitarios limitados', () => {

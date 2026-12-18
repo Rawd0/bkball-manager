@@ -11,6 +11,7 @@ import { Facilities } from './pages/Facilities';
 import { Youth } from './pages/Youth';
 import { ClubView } from './pages/ClubView';
 import { Finances } from './pages/Finances';
+import { Career } from './pages/Career';
 import { GamePage } from './pages/GamePage';
 import { Home } from './pages/Home';
 import { Market } from './pages/Market';
@@ -110,6 +111,7 @@ const NAV: { title: string; links: [string, string][] }[] = [
   { title: 'Club', links: [
     ['mercado', 'Mercado'], ['ojeo', 'Ojeo'], ['instalaciones', 'Instalaciones'], ['finanzas', 'Finanzas'],
   ] },
+  { title: 'Entrenador', links: [['carrera', 'Mi carrera']] },
 ];
 
 function Shell({ onExit }: { onExit: () => void }) {
@@ -207,6 +209,7 @@ function Shell({ onExit }: { onExit: () => void }) {
     case 'mercado': content = <Market />; break;
     case 'prensa': go('buzon?filtro=prensa'); content = null; break;
     case 'finanzas': content = <Finances />; break;
+    case 'carrera': content = <Career />; break;
     case 'club': content = <ClubView id={route[1]} />; break;
     default: content = <Home />;
   }
@@ -351,12 +354,12 @@ function ChooseClub({ saveId, state, onDone, onExit }: { saveId: string; state: 
     try { await api.post(`/api/saves/${saveId}/club`, { clubId: id }); onDone(); }
     catch (e) { setErr((e as Error).message); }
   };
-  const fired = state.champions.length > 0;
+  const fired = !!state.rehire;
   return (
     <div className="intro wide">
       <div className="intro-head">
         <h1>{fired ? 'Busca un nuevo banquillo' : 'Elige tu club'}</h1>
-        <p>{fired ? 'Tu etapa anterior ha terminado. Elige el club en el que sigues tu carrera.'
+        <p>{fired ? 'Tu etapa anterior ha terminado. Estos clubes te ofrecen su banquillo: elige dónde sigues tu carrera.'
           : `Temporada ${state.season}-${(state.season + 1) % 100}. Los grandes tienen más presupuesto y más presión; los modestos, más margen.`}</p>
       </div>
       {err && <p className="error">{err}</p>}

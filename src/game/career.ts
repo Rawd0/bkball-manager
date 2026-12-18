@@ -1,0 +1,391 @@
+// Modo carrera: reputación del entrenador, valoración de la junta durante la temporada (con destitución),
+// ofertas de otros clubes, selecciones nacionales e historial.
+import { overall } from '../engine/engine.js';
+import { COMP_INFO } from './competitions.js';
+import type { ClubRecord, Objective, PlayerRecord, World } from './model.js';
+import { compOf, standings } from './season.js';
+import { addNews, autoStarters, makeRng } from './world.js';
+
+export interface SeasonRecord {
+  season: number; clubId: string; clubName: string;
+  place: number; won: number; lost: number;
+  /** Hasta dónde llegó en los playoffs de la liga */
+  playoff: string;
+  titles: string[];
+  objective: Objective; met: boolean;
+  repDelta: number;
+}
+export interface Stint { clubId: string; clubName: string; from: string; to?: string; reason?: 'destituido' | 'fichado por otro club' }
+export interface NationalGame { date: string; event: string; opp: string; us: number; them: number }
+export interface Career {
+  reputation: number;
+  history: SeasonRecord[];
+  stints: Stint[];
+  /** Clubes que te ofrecen banquillo mientras estás sin equipo */
+  jobOffers: string[];
+  /** Club con el que ya has firmado para la temporada que viene */
+  moveTo?: string;
+  /** Temporada en la que la junta ya dio el ultimátum */
+  warned?: number;
+  /** Último mes revisado por la junta (AAAA-MM) */
+  reviewed?: string;
+  national?: { country: string; since: number; squad: string[] };
+  nationalLog: NationalGame[];
+  nationalTitles: { season: number; event: string; result: string }[];
+}
+
+export function careerOf(w: World): Career {
+  w.career ??= { reputation: 30, history: [], stints: [], jobOffers: [], nationalLog: [], nationalTitles: [] };
+  return w.career;
+}
+
+export function repLabel(r: number): string {
+  return r < 25 ? 'Desconocido' : r < 40 ? 'Prometedor' : r < 55 ? 'Respetado' : r < 70 ? 'Reputado' : r < 85 ? 'Prestigioso' : 'Leyenda';
+}
+
+export function adjustRep(w: World, d: number): number {
+  const c = careerOf(w);
+  const before = c.reputation;
+  c.reputation = Math.max(1, Math.min(99, Math.round((c.reputation + d) * 10) / 10));
+  return c.reputation - before;
+}
+
+/** Puesto que la junta da por bueno según el objetivo */
+export const EXPECTED_PLACE: Record<Objective, number> = { title: 2, playoffs: 6, midtable: 11, avoidRelegation: 15 };
+
+/** El prestigio máximo de un club que te contrataría con tu reputación */
+export const reachOf = (rep: number) => Math.min(100, rep + 18);
+
+// ---------- Contratación ----------
+
+/** Al empezar la partida se elige cualquier club; después, solo los que te hacen una oferta */
+export function canChoose(w: World, clubId: string): boolean {
+  const c = careerOf(w);
+  return c.stints.length === 0 || c.jobOffers.includes(clubId);
+}
+
+export function openStint(w: World, clubId: string): void {
+  const c = careerOf(w);
+  c.stints.push({ clubId, clubName: w.clubs[clubId].name, from: w.date });
+  c.jobOffers = [];
+  c.warned = undefined;
+}
+
+function closeStint(w: World, reason: Stint['reason']): void {
+  const s = careerOf(w).stints.at(-1);
+  if (s && !s.to) { s.to = w.date; s.reason = reason; }
+}
+
+/** Clubes que llaman a un entrenador sin equipo: los que van peor de lo esperado y están a su alcance */
+export function unemployedOffers(w: World, exclude: string[]): string[] {
+  const rep = careerOf(w).reputation;
+  const table = standings(w);
+  const place = new Map(table.map((r, i) => [r.clubId, i + 1]));
+  const pool = Object.values(w.clubs).filter(c => !exclude.includes(c.id));
+  const score = (c: ClubRecord) => (place.get(c.id) ?? 9) - EXPECTED_PLACE[c.objective] + (c.prestige <= reachOf(rep) ? 0 : -50) + makeRng(w).range(-3, 3);
+  const fit = pool.filter(c => c.prestige <= reachOf(rep)).sort((a, b) => score(b) - score(a)).slice(0, 3);
+  // Siempre hay alguien: los modestos
+  const fallback = [...pool].sort((a, b) => a.prestige - b.prestige).filter(c => !fit.includes(c));
+  while (fit.length < 2 && fallback.length) fit.push(fallback.shift()!);
+  return fit.map(c => c.id);
+}
+
+/** Te quedas sin equipo: el club sigue con otro entrenador y tú eliges entre las ofertas */
+function becomeUnemployed(w: World, why: string): void {
+  const old = w.userClubId!;
+  closeStint(w, 'destituido');
+  adjustRep(w, -6);
+  w.clubs[old].boardConfidence = 70;
+  w.clubs[old].starters = autoStarters(w, old);
+  w.userClubId = null;
+  w.phase = 'chooseClub';
+  w.live = undefined; w.prematch = undefined; w.talk = undefined;
+  w.negotiations = []; w.offers = []; w.promises = [];
+  const c = careerOf(w);
+  c.jobOffers = unemployedOffers(w, [old]);
+  addNews(w, 'board', 'Has sido destituido', `${why} Te llaman ${c.jobOffers.map(id => w.clubs[id].name).join(', ')}: elige tu nuevo banquillo.`, { important: true });
+}
+
+// ---------- La junta durante la temporada ----------
+
+/** Una vez al mes, en liga regular, la junta revisa la marcha del equipo frente al objetivo */
+export function boardReview(w: World): void {
+  if (w.phase !== 'regular' || !w.userClubId) return;
+  const c0 = careerOf(w);
+  const month = w.date.slice(0, 7);
+  if (c0.reviewed === month) return;
+  const user = w.userClubId;
+  const table = standings(w);
+  const row = table.find(r => r.clubId === user);
+  if (!row || row.gp < 6) return;
+  c0.reviewed = month;
+  // Con la liga casi acabada ya no se cambia de entrenador: se decide en verano
+  const left = w.fixtures.filter(f => !f.result && f.phase === 'regular' && (f.homeId === user || f.awayId === user) && compOf(f) === 'liga').length;
+  const club = w.clubs[user];
+  const place = table.indexOf(row) + 1;
+  const gap = EXPECTED_PLACE[club.objective] - place;      // >0: mejor de lo esperado
+  const d = Math.max(-9, Math.min(3, Math.round(gap * 1.3)));
+  club.boardConfidence = Math.max(0, Math.min(100, club.boardConfidence + d));
+  const c = careerOf(w);
+  if (club.boardConfidence < 12 && left >= 3) {
+    becomeUnemployed(w, `Tras ${row.w} victorias y ${row.l} derrotas, puesto ${place}, la junta de ${club.name} ha decidido prescindir de ti.`);
+    return;
+  }
+  if (club.boardConfidence < 30 && c.warned !== w.season) {
+    c.warned = w.season;
+    addNews(w, 'board', 'La junta pierde la paciencia',
+      `Vais ${place}.º y el objetivo es ${OBJ[club.objective]}. La confianza de la junta está en ${club.boardConfidence}/100: si no mejoran los resultados, buscarán otro entrenador.`, { important: true });
+  } else if (d <= -6 && club.boardConfidence < 50) {
+    addNews(w, 'board', 'Preocupación en la junta', `El equipo está ${place}.º, lejos de lo esperado. Confianza: ${club.boardConfidence}/100.`);
+  }
+}
+
+const OBJ: Record<Objective, string> = { title: 'luchar por el título', playoffs: 'entrar en playoffs', midtable: 'la zona media', avoidRelegation: 'la permanencia' };
+
+// ---------- Fin de temporada ----------
+
+const TITLE_REP: Record<string, number> = { liga: 10, EL: 12, EC: 6, BCL: 5, copa: 5, super: 2 };
+
+/** Cierre de la temporada del entrenador: historial, reputación y ofertas */
+export function careerEndSeason(w: World, o: { place: number; champ: boolean; relegated: boolean; confDelta: number }): void {
+  const user = w.userClubId!;
+  const club = w.clubs[user];
+  const c = careerOf(w);
+  const row = standings(w).find(r => r.clubId === user);
+  const fin = w.series.find(s => s.stage === 'F');
+  const reached = (['F', 'SF', 'QF'] as const).find(st => w.series.some(s => s.stage === st && (s.highSeed === user || s.lowSeed === user)));
+  const playoff = o.champ ? 'Campeón' : reached === 'F' ? 'Final' : reached === 'SF' ? 'Semifinales' : reached === 'QF' ? 'Cuartos' : '—';
+  const titles = (w.titles ?? []).filter(t => t.season === w.season && t.clubId === user).map(t => t.comp as string);
+  if (o.champ && fin) titles.unshift('liga');
+  let rep = 0;
+  // Cumplir con un grande pesa más que con un modesto; fallar resta
+  const weight = 1 + Math.max(-0.5, Math.min(0.6, (club.prestige - c.reputation) / 50));
+  rep += o.confDelta > 0 ? (2 + o.confDelta / 10) * weight : o.confDelta < 0 ? Math.max(-8, o.confDelta / 5) : 0;
+  for (const t of titles) rep += TITLE_REP[t] ?? 2;
+  if ((w.awards ?? []).some(a => a.season === w.season && a.key === 'entrenador' && a.clubId === user)) rep += 5;
+  const repDelta = Math.round(adjustRep(w, rep) * 10) / 10;
+  c.history.push({
+    season: w.season, clubId: user, clubName: club.name, place: o.place, won: row?.w ?? 0, lost: row?.l ?? 0,
+    playoff, titles: titles.map(t => t === 'liga' ? 'Liga Endesa' : COMP_INFO[t as keyof typeof COMP_INFO]?.name ?? t),
+    objective: club.objective, met: o.confDelta > 0, repDelta,
+  });
+  addNews(w, 'board', 'Tu reputación como entrenador',
+    `Termina la temporada con una reputación de ${Math.round(c.reputation)}/100 (${repLabel(c.reputation).toLowerCase()}), ${repDelta >= 0 ? '+' : ''}${repDelta} respecto al año pasado.`);
+  seasonJobOffers(w);
+  nationalOffer(w);
+}
+
+/** Ofertas de verano: clubes con más (o parecido) prestigio que el tuyo que buscan entrenador */
+function seasonJobOffers(w: World): void {
+  const c = careerOf(w);
+  const user = w.userClubId!;
+  const rng = makeRng(w);
+  const mine = w.clubs[user].prestige;
+  const cands = Object.values(w.clubs).filter(x => x.id !== user && x.prestige <= reachOf(c.reputation) && x.prestige >= mine - 8);
+  const lastPos = new Map(standings(w).map((r, i) => [r.clubId, i + 1]));
+  // Cambian de entrenador sobre todo los que han decepcionado
+  const offers = cands.filter(x => rng.chance(Math.min(0.6, 0.12 + Math.max(0, (lastPos.get(x.id) ?? 9) - EXPECTED_PLACE[x.objective]) * 0.05)))
+    .sort((a, b) => b.prestige - a.prestige).slice(0, 2);
+  for (const x of offers) {
+    addNews(w, 'board', `${x.name} quiere ficharte`,
+      `${x.name} (prestigio ${x.prestige}) te ofrece su banquillo para la temporada que viene. Masa salarial: ${Math.round(x.salaryBudget / 1e5) / 10} M€. ` +
+      'Si aceptas, al pasar a la nueva temporada dejarás tu club actual.',
+      { important: true, from: x.name, decision: { type: 'job', options: [{ key: 'accept', label: 'Aceptar' }, { key: 'reject', label: 'Rechazar' }], payload: { clubId: x.id } } });
+  }
+}
+
+// ---------- Selecciones ----------
+
+const NO_NATIONAL = new Set(['Estados Unidos', 'EE.UU.']);
+export const countryOf = (p: PlayerRecord) => p.country ?? (p.nationality === 'ESP' ? 'España' : null);
+
+/** Jugadores seleccionables por país (de la liga y de las plantillas europeas) */
+export function nationalPools(w: World): Map<string, PlayerRecord[]> {
+  const out = new Map<string, PlayerRecord[]>();
+  for (const p of Object.values(w.players)) {
+    if ((!p.teamId && !p.abroad) || p.youth) continue;
+    const c = countryOf(p);
+    if (!c || NO_NATIONAL.has(c)) continue;
+    out.set(c, [...(out.get(c) ?? []), p]);
+  }
+  for (const [k, l] of out) {
+    if (l.length < 12) out.delete(k);
+    else l.sort((a, b) => overall(b) - overall(a));
+  }
+  return out;
+}
+
+export const teamLevel = (ps: PlayerRecord[]) => {
+  const top = ps.filter(p => !p.injury).map(p => overall(p)).sort((a, b) => b - a).slice(0, 8);
+  return top.reduce((s, v) => s + v, 0) / Math.max(1, top.length);
+};
+
+/** Selecciones ordenadas de más a menos fuerte */
+export function nationalRanking(w: World): { country: string; level: number }[] {
+  return [...nationalPools(w)].map(([country, ps]) => ({ country, level: teamLevel(ps) })).sort((a, b) => b.level - a.level);
+}
+
+/** Reputación que pide cada selección: la mejor, 85; las más modestas, 40 */
+export const nationalReach = (rank: number, total: number) => Math.round(40 + 45 * (1 - rank / Math.max(1, total - 1)));
+
+function nationalOffer(w: World): void {
+  const c = careerOf(w);
+  if (c.national || c.reputation < 40) return;
+  const ranking = nationalRanking(w);
+  const ok = ranking.map((r, i) => ({ ...r, need: nationalReach(i, ranking.length) })).filter(r => r.need <= c.reputation);
+  if (!ok.length || !makeRng(w).chance(0.6)) return;
+  const pick = ok[Math.min(ok.length - 1, makeRng(w).int(0, 2))];
+  addNews(w, 'board', `La federación de ${pick.country} te quiere de seleccionador`,
+    `${pick.country} te ofrece su banquillo, compatible con tu club: dirigirás las ventanas FIBA de noviembre y febrero y el torneo de verano.`,
+    { important: true, decision: { type: 'national', options: [{ key: 'accept', label: 'Aceptar' }, { key: 'reject', label: 'Rechazar' }], payload: { country: pick.country } } });
+}
+
+export function acceptNational(w: World, country: string): string {
+  const c = careerOf(w);
+  if (c.national) return `Ya eres seleccionador de ${c.national.country}.`;
+  if (!nationalPools(w).has(country)) return 'Esa selección no está disponible.';
+  c.national = { country, since: w.season, squad: [] };
+  adjustRep(w, 2);
+  return `Eres el nuevo seleccionador de ${country}. Elige tu convocatoria en Mi carrera.`;
+}
+
+export function resignNational(w: World): void {
+  const c = careerOf(w);
+  if (!c.national) throw new Error('No diriges ninguna selección.');
+  addNews(w, 'board', `Dejas la selección de ${c.national.country}`, 'Has presentado tu dimisión como seleccionador.');
+  c.national = undefined;
+}
+
+/** Convocatoria: la elegida (si siguen disponibles) completada con los mejores hasta 12 */
+export function nationalSquad(w: World): PlayerRecord[] {
+  const c = careerOf(w);
+  if (!c.national) return [];
+  const pool = nationalPools(w).get(c.national.country) ?? [];
+  const ok = new Set(pool.filter(p => !p.injury).map(p => p.id));
+  const chosen = c.national.squad.filter(id => ok.has(id)).map(id => w.players[id]);
+  for (const p of pool) if (chosen.length < 12 && !p.injury && !chosen.includes(p)) chosen.push(p);
+  return chosen.slice(0, 12);
+}
+
+export function setNationalSquad(w: World, ids: string[]): void {
+  const c = careerOf(w);
+  if (!c.national) throw new Error('No diriges ninguna selección.');
+  const pool = new Set((nationalPools(w).get(c.national.country) ?? []).map(p => p.id));
+  const clean = [...new Set(ids)].filter(id => pool.has(id));
+  if (clean.length > 12) throw new Error('La convocatoria es de 12 jugadores como máximo.');
+  c.national.squad = clean;
+}
+
+/** Partido de selección: diferencia de nivel más azar (y un plus por la mano del seleccionador) */
+export function nationalGame(w: World, ours: number, theirs: number, event: string, opp: string, date: string): NationalGame {
+  const rng = makeRng(w);
+  const rep = careerOf(w).reputation;
+  const margin = Math.round((ours - theirs) * 1.7 + (rep - 50) / 25 + rng.normal(0, 9));
+  const us = Math.round(rng.normal(80, 7));
+  const them = Math.max(48, us - margin);
+  const g: NationalGame = { date, event, opp, us: us === them ? us + 2 : us, them };
+  const c = careerOf(w);
+  c.nationalLog = [g, ...c.nationalLog].slice(0, 40);
+  return g;
+}
+
+/** Ventana FIBA del seleccionador: dos partidos de clasificación ante rivales de su nivel */
+export function userWindow(w: World, end: string): NationalGame[] {
+  const c = careerOf(w);
+  if (!c.national) return [];
+  const ranking = nationalRanking(w);
+  const me = ranking.findIndex(r => r.country === c.national!.country);
+  const squad = nationalSquad(w);
+  const ours = teamLevel(squad);
+  const rng = makeRng(w);
+  const near = ranking.filter((r, i) => i !== me && Math.abs(i - me) <= 8);
+  const games = [0, 1].map(() => {
+    const opp = rng.pick(near.length ? near : ranking);
+    return nationalGame(w, ours, opp.level, 'Ventana FIBA', opp.country, end);
+  });
+  const wins = games.filter(g => g.us > g.them).length;
+  adjustRep(w, wins * 0.8 - (2 - wins) * 0.6);
+  addNews(w, 'board', `${c.national.country}: ${wins === 2 ? 'pleno en la ventana' : wins === 1 ? 'una de dos en la ventana' : 'dos derrotas en la ventana'}`,
+    games.map(g => `${g.us > g.them ? 'Victoria' : 'Derrota'} ante ${g.opp} (${g.us}-${g.them})`).join('. ') +
+    `. Convocados: ${squad.map(p => p.name).join(', ')}.`);
+  return games;
+}
+
+/** Torneo de verano (Mundial, Juegos Olímpicos o EuroBasket) al acabar la temporada */
+export function summerTournament(w: World): void {
+  const c = careerOf(w);
+  if (!c.national) return;
+  const year = w.season + 1;
+  const event = year % 4 === 3 ? `Mundial ${year}` : year % 4 === 0 ? `Juegos Olímpicos ${year}` : year % 4 === 1 ? `EuroBasket ${year}` : null;
+  if (!event) return;
+  const ranking = nationalRanking(w);
+  const me = ranking.findIndex(r => r.country === c.national!.country);
+  const slots = event.startsWith('Juegos') ? 6 : event.startsWith('Euro') ? 18 : 14;   // las de la base de datos que entran (el resto del cuadro son otras)
+  if (me >= slots) {
+    c.nationalTitles.push({ season: w.season, event, result: 'No clasificada' });
+    addNews(w, 'board', `${c.national.country} no estará en el ${event}`, 'La selección no logró la clasificación.');
+    adjustRep(w, -1);
+    return;
+  }
+  const squad = nationalSquad(w);
+  const ours = teamLevel(squad);
+  const rivals = ranking.filter((_, i) => i !== me && i < slots + 2);
+  const rng = makeRng(w);
+  const date = `${year}-08-20`;
+  const play = (opp: { country: string; level: number }) => nationalGame(w, ours, opp.level, event, opp.country, date);
+  // Grupo: tres partidos ante rivales al azar; pasan con dos victorias
+  const group = [...rivals].sort(() => rng.next() - 0.5).slice(0, 3).map(play);
+  const gw = group.filter(g => g.us > g.them).length;
+  let result = 'Fase de grupos';
+  if (gw >= 2 || (gw === 1 && rng.chance(0.35))) {
+    const ko = [...rivals].sort((a, b) => b.level - a.level);
+    const stages = ['Cuartos', 'Semifinales', 'Final'];
+    result = 'Cuartos';
+    for (let i = 0; i < 3; i++) {
+      const opp = ko[Math.min(ko.length - 1, Math.max(0, rng.int(0, 5 - i * 2)))];
+      const g = play(opp);
+      if (g.us < g.them) {
+        if (i === 1) {
+          const bronze = play(ko[rng.int(1, 4)]);
+          result = bronze.us > bronze.them ? 'Bronce' : 'Cuarta';
+        } else result = i === 2 ? 'Plata' : stages[i];
+        break;
+      }
+      if (i === 2) result = 'Oro';
+    }
+  }
+  c.nationalTitles.push({ season: w.season, event, result });
+  const rep = { Oro: 10, Plata: 6, Bronce: 4, Cuarta: 2, Semifinales: 2, Cuartos: 0, 'Fase de grupos': -3 }[result] ?? 0;
+  adjustRep(w, rep);
+  for (const p of squad) p.morale = Math.min(100, p.morale + (rep > 0 ? 6 : 0));
+  addNews(w, 'board', `${c.national.country} en el ${event}: ${result === 'Oro' ? '¡medalla de oro!' : result.toLowerCase()}`,
+    `Resultados: ${c.nationalLog.filter(g => g.event === event).reverse().map(g => `${g.opp} ${g.us}-${g.them}`).join(', ')}.`, { important: rep > 0 });
+}
+
+// ---------- Cambio de club en verano ----------
+
+/** Al empezar la temporada nueva: si firmaste con otro club, cambias de banquillo */
+export function applyMove(w: World): boolean {
+  const c = careerOf(w);
+  const to = c.moveTo;
+  c.moveTo = undefined;
+  if (!to || !w.clubs[to] || to === w.userClubId) return false;
+  const from = w.userClubId!;
+  closeStint(w, 'fichado por otro club');
+  w.clubs[from].boardConfidence = 70;
+  w.clubs[from].starters = autoStarters(w, from);
+  w.negotiations = []; w.offers = []; w.promises = [];
+  w.userClubId = to;
+  w.clubs[to].boardConfidence = 60;
+  w.clubs[to].starters = autoStarters(w, to);
+  openStint(w, to);
+  addNews(w, 'board', `Bienvenido a ${w.clubs[to].name}`, `Empieza tu etapa en ${w.clubs[to].name}. Objetivo de la junta: ${OBJ[w.clubs[to].objective]}.`);
+  return true;
+}
+
+/** Destitución o descenso en verano: ofertas para elegir nuevo club */
+export function firedInSummer(w: World, old: string): void {
+  closeStint(w, 'destituido');
+  adjustRep(w, -6);
+  careerOf(w).jobOffers = unemployedOffers(w, [old]);
+}

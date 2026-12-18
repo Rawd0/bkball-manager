@@ -265,7 +265,7 @@ export interface NewsItem {
 }
 
 export interface Decision {
-  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option';
+  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national';
   options: { key: string; label: string; hint?: string; link?: string }[];
   payload?: Record<string, string>;
   /** Opción elegida (o 'expired' si caducó) */
@@ -348,6 +348,8 @@ export interface World {
   shortlist?: string[];
   /** Promesas de minutos hechas a jugadores (se revisan a los 30 días) */
   promises?: { playerId: string; date: string; minutes: number }[];
+  /** Carrera del entrenador */
+  career?: import('./career.js').Career;
   /** Jugar en directo los partidos del jugador ('all') o simularlos ('off') */
   liveMode?: 'all' | 'off';
   /** Clasificación final de la liga regular de la temporada anterior (ids), para repartir plazas europeas */

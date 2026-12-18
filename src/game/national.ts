@@ -6,6 +6,7 @@ import { addDays } from './season.js';
 import { copaThursday, onOrAfter } from './competitions.js';
 import { injuryRisk } from './injuries.js';
 import { addNews, makeRng } from './world.js';
+import { careerOf, countryOf, nationalSquad, userWindow } from './career.js';
 
 const OPPONENTS = ['Letonia', 'Georgia', 'Ucrania', 'Bélgica', 'Polonia', 'Montenegro', 'Bosnia', 'Islandia', 'Países Bajos', 'Chequia'];
 
@@ -17,7 +18,6 @@ export function fibaWindows(season: number): string[] {
   return [nov, feb];
 }
 
-const countryOf = (p: PlayerRecord) => p.country ?? (p.nationality === 'ESP' ? 'España' : null);
 
 /** Procesa las ventanas que hayan terminado entre dos fechas */
 export function fibaWindowsBetween(w: World, from: string, to: string): void {
@@ -36,10 +36,15 @@ function playWindow(w: World, end: string): void {
     byCountry.set(c, [...(byCountry.get(c) ?? []), p]);
   }
   const mine: string[] = [];
+  // La selección que diriges: convocas tú (también jugadores de fuera de la Liga Endesa)
+  const coached = careerOf(w).national?.country;
+  const userSquad = coached ? nationalSquad(w) : [];
+  if (coached) byCountry.set(coached, userSquad);
   for (const [country, list] of byCountry) {
     list.sort((a, b) => overall(b) - overall(a));
     // España convoca a los 12 mejores de la liga; del resto, solo los que destacan (y como mucho 4 por país)
-    const called = country === 'España' ? list.slice(0, 12) : list.filter(p => overall(p) >= 72).slice(0, 4);
+    const called = country === coached ? userSquad
+      : country === 'España' ? list.slice(0, 12) : list.filter(p => overall(p) >= 72).slice(0, 4);
     called.forEach((p, i) => {
       const minutes = i < 8 ? rng.range(15, 28) : rng.range(0, 10);
       p.fatigue = Math.min(100, (p.fatigue ?? 0) + minutes * 0.5);
@@ -51,7 +56,9 @@ function playWindow(w: World, end: string): void {
       }
       if (p.teamId === w.userClubId) mine.push(`${p.name} (${country})`);
     });
-    if (country === 'España') {
+    if (country === coached) {
+      userWindow(w, end);
+    } else if (country === 'España') {
       const level = called.slice(0, 8).reduce((s, p) => s + overall(p), 0) / Math.max(1, Math.min(8, called.length));
       const games = [0, 1].map(() => {
         const opp = rng.pick(OPPONENTS);

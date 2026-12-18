@@ -16,6 +16,9 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
   salen de la clasificación de liga y de las licencias de Euroliga (el campeón de la Eurocup puede subir).
 - **Doble calendario**: el cansancio acumulado limita el estado físico de quien juega mucho y seguido; rotación automática opcional.
 - **Cupos**: mínimo de 4 jugadores de formación por convocatoria y máximo de 2 extracomunitarios.
+- **Modo carrera**: reputación del entrenador, la junta revisa cada mes la marcha del equipo (aviso y destitución a mitad
+  de temporada), ofertas de otros clubes en verano, solo te contratan los clubes que te llaman, selecciones nacionales
+  (convocatoria, ventanas FIBA y Mundial, Juegos o EuroBasket en verano) e historial de tu carrera.
 - **Charlas, informe del rival y premios**: charla antes del partido y en el descanso (cada jugador reacciona según su carácter),
   informe del rival con su sistema, jugadores clave y recomendaciones del asistente, y premios de la temporada (MVP, quinteto
   ideal, mejor joven, sexto hombre, defensor, entrenador del año y MVP de la final).
@@ -109,6 +112,5 @@ npm run demo             # partida de ejemplo con 12 jornadas jugadas
 
 - Segunda división (Primera FEB) jugable.
 - Rediseño de la interfaz (encargo en docs/REDISENO.md).
-- Modo carrera completo: reputación del entrenador, ofertas de otros clubes y selecciones.
 - Patrocinadores y nacionalización.
 - Ajuste de atributos con prensa especializada (con poco peso) y editor de bases de datos.

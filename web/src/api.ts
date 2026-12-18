@@ -87,7 +87,7 @@ export interface State {
   comps: CompSummary[];
   live: boolean;
   liveMode: 'all' | 'off';
-  prematch: boolean; pending: number;
+  prematch: boolean; pending: number; rehire?: boolean;
 }
 export interface Injury { type: string; severity: 'leve' | 'moderada' | 'grave'; daysLeft: number }
 /** Valor de un atributo tal como se conoce: exacto, horquilla [mín, máx] o desconocido (null) */

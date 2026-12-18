@@ -37,3 +37,6 @@
 .awards .aw-five { flex-direction: column; }
 .awards .aw-mine a { font-weight: 700; }
 .panel details summary { cursor: pointer; margin-top: 12px; }
+
+/* Series de playoffs en Clasificación: cada número en la fila de su equipo */
+.bracket .series b { grid-row: auto; align-self: center; font-size: 17px; }

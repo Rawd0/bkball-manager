@@ -6,6 +6,7 @@ import { answerBid } from './market.js';
 import { addDays } from './dates.js';
 import { addNews, roster } from './world.js';
 import { contractsDaily } from './contracts.js';
+import { acceptNational, boardReview, careerOf } from './career.js';
 
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 
@@ -87,6 +88,8 @@ export function inboxDaily(w: World): void {
   }
 
   contractsDaily(w);
+  boardReview(w);
+  if (!w.userClubId) return;
 
   // 1 de febrero: contratos que terminan en junio
   if (w.date === `${w.season + 1}-02-01`) {
@@ -147,6 +150,20 @@ export function decide(w: World, newsId: string, option: string): { ok: boolean;
         p.contract.optionExercised = option === 'exercise';
         message = option === 'exercise' ? `${p.name} seguirá una temporada más.` : `${p.name} se marchará al terminar el contrato.`;
       } else return { ok: false, message: 'Ese jugador ya no está en el club.' };
+      break;
+    case 'job': {
+      const to = d.payload!.clubId;
+      if (w.phase !== 'offseason') return { ok: false, message: 'Esa oferta ya no está en pie.' };
+      if (option === 'accept') {
+        // Solo una: aceptar otra anula la anterior
+        for (const x of w.news) if (x.decision?.type === 'job' && x !== n && !x.decision.resolved) x.decision.resolved = 'reject';
+        careerOf(w).moveTo = to;
+        message = `Has firmado con ${w.clubs[to].name}: empiezas allí la temporada que viene.`;
+      } else message = 'Has rechazado la oferta.';
+      break;
+    }
+    case 'national':
+      message = option === 'accept' ? acceptNational(w, d.payload!.country) : 'Has rechazado la oferta de la federación.';
       break;
     default:
       message = 'Anotado.';
