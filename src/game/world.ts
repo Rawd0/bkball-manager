@@ -387,5 +387,6 @@ export function addFinance(w: World, clubId: string, concept: string, amount: nu
   if (list.length > 400) list.splice(0, list.length - 400);
 }
 
-export const fmtMoney = (v: number) =>
-  `${(v / 1_000_000).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} M€`;
+export const fmtMoney = (v: number) => (Math.abs(v) >= 1_000_000
+  ? `${(v / 1_000_000).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} M€`
+  : `${Math.round(v / 1000).toLocaleString('es-ES')} mil €`);

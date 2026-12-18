@@ -3,17 +3,14 @@ import { useState } from 'react';
 import { api, money, NAT, type PlayerDetail } from '../api';
 import { useGame } from '../App';
 import { Attr, Condition, Knowledge, Loading, Morale, Trend, useLoad } from './shared';
+import { NegotiationPanel, ShortlistButton } from './Negotiation';
 
 export function PlayerPage({ id }: { id: string }) {
   const { saveId, state, refresh, notify } = useGame();
   const { data: p, error, reload } = useLoad<PlayerDetail>(`/api/saves/${saveId}/players/${id}`, [state.date]);
-  const [salary, setSalary] = useState<number | ''>('');
-  const [years, setYears] = useState(2);
-  const [fee, setFee] = useState<number | ''>('');
   if (!p) return <Loading error={error} />;
   const mine = p.teamId === state.club!.id;
   const free = p.teamId === null && !p.abroad;
-  const ask = p.askingSalary ?? p.marketSalary ?? 0;
   const scout = async () => {
     try {
       const r = await api.post<{ message: string }>(`/api/saves/${saveId}/scouting/assign`, { kind: 'player', targetId: p.id });
@@ -21,7 +18,6 @@ export function PlayerPage({ id }: { id: string }) {
       reload();
     } catch (e) { notify((e as Error).message, { label: 'Ver ojeadores', to: 'ojeo' }); }
   };
-  const offerValue = salary === '' ? Math.round(ask / 5000) * 5000 : salary;
 
   const act = async (url: string, body: unknown) => {
     try {
@@ -40,7 +36,7 @@ export function PlayerPage({ id }: { id: string }) {
           <path d="M10 65Q15 49 29 47Q40 61 51 47Q65 49 70 65Q40 94 10 65" fill="#dbe4ed" />
           <path d="M21 54L28 50Q40 65 52 50L59 54L55 76Q40 83 25 76Z" fill="var(--club)" />
         </svg>
-        <h1>{p.name}</h1>
+        <div className="row-between"><h1>{p.name}</h1>{!mine && <ShortlistButton playerId={p.id} on={p.shortlisted} onChange={reload} />}</div>
         <p className="muted">
           {p.dorsal != null ? `#${p.dorsal}. ` : ''}{p.positionLong}, {p.age} años, {(p.heightCm / 100).toFixed(2)} m. {p.country ?? NAT[p.nationality]}{p.nationality !== 'ESP' ? ` (${NAT[p.nationality].toLowerCase()})` : ''}{p.homegrown ? ', jugador de formación' : ''}.
           {' '}{p.abroad ? <>{p.abroad.name} ({p.abroad.country})</> : p.teamShort ? <a href={'#/club/' + p.teamId}>{p.teamShort}</a> : 'Agente libre'}.
@@ -87,7 +83,9 @@ export function PlayerPage({ id }: { id: string }) {
               {p.own && <div><dt>Moral</dt><dd><Morale v={p.morale} /></dd></div>}
               {p.own && <div><dt>Relación con el entrenador</dt><dd>{p.rapport >= 75 ? 'Excelente' : p.rapport >= 55 ? 'Buena' : p.rapport >= 35 ? 'Fría' : 'Mala'}</dd></div>}
               {p.recentPir.length > 0 && <div><dt>Últimas valoraciones</dt><dd className="recent">{p.recentPir.map((v, i) => <span key={i} className={v >= 15 ? 'hi' : v < 5 ? 'lo' : ''}>{v}</span>)}</dd></div>}
-              <div><dt>Contrato</dt><dd>{p.salary ? `${money(p.salary)} por temporada, ${p.years} ${p.years === 1 ? 'temporada' : 'temporadas'}` : 'Sin contrato'}</dd></div>
+              <div><dt>Contrato</dt><dd>{p.salary ? `${money(p.salary)} por temporada, ${p.years} ${p.years === 1 ? 'temporada' : 'temporadas'}` : 'Sin contrato'}{p.deal?.option && p.deal.option !== 'none' ? ` (+1 a elección del ${p.deal.option === 'club' ? 'club' : 'jugador'}${p.deal.optionExercised ? ', ejercida' : ''})` : ''}</dd></div>
+              {p.deal?.role && <div><dt>Rol prometido</dt><dd>{p.deal.roleLabel} (unos {p.deal.roleMinutes} min; juega {p.gp ? (p.min ?? 0) : 0})</dd></div>}
+              {p.deal && (p.deal.bonusPlayoffs > 0 || p.deal.bonusTitle > 0) && <div><dt>Bonus</dt><dd>{[p.deal.bonusPlayoffs ? `${money(p.deal.bonusPlayoffs)} por playoffs` : '', p.deal.bonusTitle ? `${money(p.deal.bonusTitle)} por título` : ''].filter(Boolean).join(', ')}</dd></div>}
               {p.clause != null && <div><dt>Cláusula</dt><dd>{money(p.clause)}</dd></div>}
               <div><dt>Valor de mercado</dt><dd>{p.marketSalary != null ? `${money(p.marketSalary)} al año` : 'Sin informe'}</dd></div>
             </dl>
@@ -109,56 +107,13 @@ export function PlayerPage({ id }: { id: string }) {
               </>
             ) : <p className="muted small">Hace falta ojearle más para saber en qué otros puestos puede jugar. Su posición natural: {p.positionLong.toLowerCase()}.</p>}
           </section>
-          {(free || (mine && p.years === 1)) && (
-            <section className="panel">
-              <h2>{free ? 'Hacer una oferta' : 'Renovar contrato'}</h2>
-              <p className="muted">{free ? `Su agente pide unos ${money(ask)} por temporada, más una prima de fichaje del 15 % que sale del presupuesto de fichajes (${money(state.club!.transferBudget)}).` : `Último año de contrato. Pide alrededor de ${money(ask)} por temporada.`}</p>
-              <form className="offer" onSubmit={e => {
-                e.preventDefault();
-                act(`/api/saves/${saveId}/${free ? 'offer' : 'renew'}`, { playerId: p.id, salary: offerValue, years });
-              }}>
-                <label className="field">
-                  <span>Salario neto por temporada (€)</span>
-                  <input type="number" step={5000} min={0} value={offerValue} onChange={e => setSalary(e.target.value === '' ? '' : Number(e.target.value))} />
-                </label>
-                <label className="field">
-                  <span>{free ? 'Temporadas' : 'Temporadas más'}</span>
-                  <select value={years} onChange={e => setYears(Number(e.target.value))}>
-                    {[1, 2, 3, 4].map(y => <option key={y} value={y}>{y}</option>)}
-                  </select>
-                </label>
-                <button className="btn primary">{free ? 'Enviar oferta' : 'Proponer renovación'}</button>
-              </form>
-            </section>
+          {(free || (mine && p.years === 1 && !p.youth) || p.negotiating) && (
+            <NegotiationPanel key={p.id + (mine ? 'r' : 'f')} playerId={p.id} name={p.name} mode={mine ? 'renew' : free ? 'free' : 'transfer'} transfer={p.transfer} onDone={reload} />
           )}
-          {!mine && !free && p.transfer && (
-            <section className="panel">
-              <h2>Oferta de traspaso</h2>
-              <p className="muted">
-                Cláusula de rescisión: <strong>{money(p.transfer.clause)}</strong>. {p.transfer.value != null ? <>Valor estimado: <strong>{money(p.transfer.value)}</strong>; su club pedirá más si es de los importantes.</> : 'Sin informe de ojeo no sabemos cuánto vale de verdad.'}
-                {' '}Tienes {money(state.club!.transferBudget)} para fichajes.
-              </p>
-              {p.transfer.onLoan ? <p className="muted">Está cedido: no se puede traspasar ahora.</p> : (
-                <form className="offer" onSubmit={e => {
-                  e.preventDefault();
-                  act(`/api/saves/${saveId}/transfer`, { playerId: p.id, fee: fee === '' ? (p.transfer?.value ?? p.transfer!.clause / 2) : fee, salary: offerValue, years });
-                }}>
-                  <label className="field">
-                    <span>Traspaso (€)</span>
-                    <input type="number" step={10000} min={0} value={fee} placeholder={String(p.transfer.value ?? Math.round(p.transfer.clause / 2))} onChange={e => setFee(e.target.value === '' ? '' : Number(e.target.value))} />
-                  </label>
-                  <label className="field">
-                    <span>Salario neto por temporada (€)</span>
-                    <input type="number" step={5000} min={0} value={offerValue} onChange={e => setSalary(e.target.value === '' ? '' : Number(e.target.value))} />
-                  </label>
-                  <label className="field">
-                    <span>Temporadas</span>
-                    <select value={years} onChange={e => setYears(Number(e.target.value))}>{[1, 2, 3, 4].map(y => <option key={y} value={y}>{y}</option>)}</select>
-                  </label>
-                  <button className="btn primary">Enviar oferta</button>
-                </form>
-              )}
-            </section>
+          {!mine && !free && !p.negotiating && p.transfer && (
+            p.transfer.onLoan
+              ? <section className="panel"><h2>Fichar</h2><p className="muted">Está cedido: no se puede traspasar ahora.</p></section>
+              : <NegotiationPanel key={p.id + 't'} playerId={p.id} name={p.name} mode="transfer" transfer={p.transfer} onDone={reload} />
           )}
           {mine && (
             <section className="panel">

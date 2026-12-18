@@ -30,8 +30,8 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
 - **Economía y directiva**: la junta fija la masa salarial y el presupuesto de fichajes con la previsión de ingresos
   (abonos, taquilla según precios y ánimo de la afición, patrocinio, televisión, merchandising, premios y aportación de la
   entidad) y los revisa en verano y en enero. Buenos resultados → más afición, abonados y patrocinio → más presupuesto.
-- **Mercado**: agentes libres con prima de fichaje, traspasos entre clubes con cláusulas de rescisión, ofertas de otros
-  clubes por tus jugadores, renovaciones y bajas. La junta deja para fichajes la mitad de cada venta.
+- **Mercado**: negociación con el agente (sueldo, años, rol prometido, opción «2+1», prima, bonus y cláusula), traspasos
+  entre clubes con cláusulas de rescisión, ofertas de otros clubes por tus jugadores, renovaciones, bajas y lista de seguimiento. La junta deja para fichajes la mitad de cada venta.
 - **Evolución mensual**: los jugadores crecen hacia su potencial mientras son jóvenes (más si juegan), se estabilizan
   hacia los 26-29 años y luego declinan, primero en lo físico; lo mental madura más tarde.
 - **Ojeo**: de los jugadores ajenos solo ves lo que sabes (horquillas de valores o atributos desconocidos). Se aprende

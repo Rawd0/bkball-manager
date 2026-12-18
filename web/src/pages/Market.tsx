@@ -5,12 +5,12 @@ import { useGame } from '../App';
 import { Loading, PlayerTable, useLoad } from './shared';
 
 const POS = ['Todos', 'B', 'E', 'A', 'AP', 'P'];
-type Row = PlayerRow & { transfer?: { clause: number; value: number | null; onLoan: boolean; abroad?: boolean } | null };
+type Row = PlayerRow & { transfer?: { clause: number; value: number | null; onLoan: boolean; abroad?: boolean } | null; free?: boolean; years?: number | null; negotiating?: boolean };
 interface Offer { id: string; fee: number; expires: string; player: PlayerRow; club: { id: string; name: string; short: string; color: string } | null }
 
 export function Market() {
   const { saveId, state, notify, refresh } = useGame();
-  const [tab, setTab] = useState<'free' | 'contract' | 'europe' | 'offers'>('free');
+  const [tab, setTab] = useState<'free' | 'contract' | 'europe' | 'watch' | 'offers'>('free');
   const [country, setCountry] = useState('');
   const { data: countries } = useLoad<{ country: string; clubs: number; players: number }[]>(`/api/saves/${saveId}/abroad-countries`, [state.date]);
   const [pos, setPos] = useState('Todos');
@@ -20,6 +20,7 @@ export function Market() {
   const url = tab === 'free' ? `/api/saves/${saveId}/free-agents`
     : tab === 'contract' ? `/api/saves/${saveId}/transfer-list`
     : tab === 'europe' ? `/api/saves/${saveId}/transfer-list?where=europa${posIdx > 0 ? `&pos=${posIdx}` : ''}${country ? `&country=${encodeURIComponent(country)}` : ''}`
+    : tab === 'watch' ? `/api/saves/${saveId}/transfer-list?where=seguimiento`
     : `/api/saves/${saveId}/offers`;
   const { data, error, reload } = useLoad<Row[] | Offer[]>(url, [state.date, tab, country, tab === 'europe' ? pos : '']);
   const club = state.club!;
@@ -50,6 +51,7 @@ export function Market() {
           <button role="tab" aria-selected={tab === 'free'} className={tab === 'free' ? 'on' : ''} onClick={() => setTab('free')}>Agentes libres</button>
           <button role="tab" aria-selected={tab === 'contract'} className={tab === 'contract' ? 'on' : ''} onClick={() => setTab('contract')}>Liga Endesa</button>
           <button role="tab" aria-selected={tab === 'europe'} className={tab === 'europe' ? 'on' : ''} onClick={() => setTab('europe')}>Ligas europeas</button>
+          <button role="tab" aria-selected={tab === 'watch'} className={tab === 'watch' ? 'on' : ''} onClick={() => setTab('watch')}>Seguimiento</button>
           <button role="tab" aria-selected={tab === 'offers'} className={tab === 'offers' ? 'on' : ''} onClick={() => setTab('offers')}>Ofertas recibidas</button>
         </div>
       </div>
@@ -73,8 +75,10 @@ export function Market() {
         )
       ) : (
         <>
-          <p className="muted">{tab === 'free'
-            ? 'Sin traspaso: solo sueldo y una prima de fichaje (15 % del primer año) que sale del presupuesto de fichajes.'
+          <p className="muted">{tab === 'watch'
+            ? 'Tu lista de seguimiento: márcalos con «Seguir» en su ficha. Te avisamos si quedan libres o cambian de club.'
+            : tab === 'free'
+            ? 'Sin traspaso: se negocia con su agente el sueldo, los años, el rol y una prima de fichaje que sale del presupuesto de fichajes. Abre su ficha para hablar con él.'
             : tab === 'europe'
               ? `Jugadores de ${countries?.reduce((a, c) => a + c.clubs, 0) ?? 'los'} clubes de otras ligas europeas. Su club pide traspaso (o su cláusula) y el jugador, sueldo. Fíjate en la licencia: los extracomunitarios ocupan una de tus dos plazas. Para conocerlos bien, manda un ojeador a ver a su club.`
               : 'Hay que pagar traspaso a su club (o su cláusula) y convencer al jugador. Abre su ficha para hacer la oferta. Sin informe de ojeo no sabrás cuánto vale de verdad.'}</p>
@@ -93,7 +97,13 @@ export function Market() {
             )}
             <label className="check"><input type="checkbox" checked={affordable} onChange={e => setAffordable(e.target.checked)} /> Solo sueldos que caben en la masa salarial</label>
           </div>
-          {players.length === 0 ? <p className="muted">Ningún jugador cumple los filtros.</p> : tab === 'free' ? (
+          {players.length === 0 ? <p className="muted">{tab === 'watch' && (data as Row[]).length === 0 ? 'Aún no sigues a nadie. Abre la ficha de un jugador y pulsa «Seguir».' : 'Ningún jugador cumple los filtros.'}</p> : tab === 'watch' ? (
+            <PlayerTable players={players} showTeam extra={[
+              { header: 'Situación', cell: p => { const r = p as Row; return r.negotiating ? <strong>Negociando</strong> : r.free ? <strong className="pos-n">Libre</strong> : r.years === 1 ? 'Último año' : r.years ? `${r.years} años` : '—'; } },
+              { header: 'Valor', cell: p => (p as Row).transfer?.value != null ? money((p as Row).transfer!.value) : <span className="muted" title="Necesitas un informe de ojeo">?</span> },
+              { header: 'Cláusula', cell: p => (p as Row).transfer ? money((p as Row).transfer!.clause) : '—' },
+            ]} />
+          ) : tab === 'free' ? (
             <PlayerTable players={players} extra={[{ header: 'Pide', cell: p => <span className={(p.asking ?? 0) > room ? 'neg' : ''}>{money(p.asking)}</span> }]} />
           ) : (
             <PlayerTable players={players} showTeam extra={[

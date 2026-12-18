@@ -9,6 +9,7 @@
 //   BCL: 8 grupos de 4; primeros a octavos, 2.º y 3.º a un play-in al mejor de 3; octavos en 4 grupos de 4;
 //        cuartos al mejor de 3 y Final Four.
 //   Copa del Rey: los 8 primeros al final de la primera vuelta, partido único en sede neutral (jueves a domingo).
+import { payTitleBonuses } from './contracts.js';
 import { ensureAbroad } from './abroad.js';
 import { generatePlayer } from '../engine/generator.js';
 import { Rng } from '../engine/rng.js';
@@ -343,6 +344,7 @@ function crown(w: World, comp: Competition, champion: string, runnerUp: string):
     w.clubs[champion].resultBonus = (w.clubs[champion].resultBonus ?? 0) + bonus / 80;
   }
   if (w.clubs[runnerUp]) w.clubs[runnerUp].prestige = Math.min(98, w.clubs[runnerUp].prestige + Math.round(bonus / 3));
+  payTitleBonuses(w, champion, comp.name);
   if (champion === w.userClubId) {
     addNews(w, 'season', `¡Campeones de la ${comp.name}!`, `El equipo gana la final ante ${name(w, runnerUp)}.`);
     w.clubs[champion].boardConfidence = Math.min(100, w.clubs[champion].boardConfidence + (comp.id === 'EL' ? 25 : 12));

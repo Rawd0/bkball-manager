@@ -9,6 +9,8 @@ import type { PlayerInstructions, Tactic } from '../engine/types.js';
 import { advance, advanceDay, chooseClub, confirmPrematch, finishLive, renewContract } from '../game/game.js';
 import { decide } from '../game/inbox.js';
 import { liveAction, liveStep, liveView } from '../game/live.js';
+import { acceptCounter, cancelNegotiation, negotiationView, sendOffer, startNegotiation, type Terms } from '../game/negotiation.js';
+import { setShortlist } from '../game/contracts.js';
 import { activeSystem, createSystem, deleteSystem, editSystem, engineTactic, renameSystem, sanitizeTactic, setActiveSystem, setGamePlan, systemsOf, type PlanRule } from '../game/systems.js';
 import { cleanWeek, deleteTemplate, saveTemplate, templateById, weekOf, type DayPlan } from '../game/training.js';
 import { setPrices } from '../game/economy.js';
@@ -419,7 +421,47 @@ export function buildServer(dataDir = DATA_DIR) {
     }, true));
 
   // ---------- Traspasos ----------
-  app.get<{ Params: { id: string }; Querystring: { pos?: string; where?: 'liga' | 'europa' | 'todos'; country?: string } }>('/api/saves/:id/transfer-list', async (req, reply) =>
+  // ---------- Negociación de contratos y lista de seguimiento ----------
+  app.get<{ Params: { id: string; pid: string } }>('/api/saves/:id/negotiation/:pid', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); return negotiationView(w, req.params.pid); }));
+
+  app.post<{ Params: { id: string }; Body: { playerId: string; fee?: number } }>('/api/saves/:id/negotiation', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      userClub(w);
+      const r = startNegotiation(w, String(req.body?.playerId), req.body?.fee);
+      return { ok: r.ok, message: r.message, view: negotiationView(w, String(req.body?.playerId)) };
+    }, true));
+
+  app.post<{ Params: { id: string; nid: string }; Body: { terms?: Partial<Terms> } }>('/api/saves/:id/negotiation/:nid/offer', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      userClub(w);
+      const r = sendOffer(w, req.params.nid, req.body?.terms ?? {});
+      const n = (w.negotiations ?? []).find(x => x.id === req.params.nid);
+      return { ...r, view: n ? negotiationView(w, n.playerId) : null };
+    }, true));
+
+  app.post<{ Params: { id: string; nid: string } }>('/api/saves/:id/negotiation/:nid/accept', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      userClub(w);
+      const r = acceptCounter(w, req.params.nid);
+      const n = (w.negotiations ?? []).find(x => x.id === req.params.nid);
+      return { ...r, view: n ? negotiationView(w, n.playerId) : null };
+    }, true));
+
+  app.post<{ Params: { id: string; nid: string } }>('/api/saves/:id/negotiation/:nid/cancel', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      const r = cancelNegotiation(w, req.params.nid);
+      const n = (w.negotiations ?? []).find(x => x.id === req.params.nid);
+      return { ...r, view: n ? negotiationView(w, n.playerId) : null };
+    }, true));
+
+  app.post<{ Params: { id: string }; Body: { playerId: string; on: boolean } }>('/api/saves/:id/shortlist', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      setShortlist(w, String(req.body?.playerId), !!req.body?.on);
+      return { ok: true, shortlist: w.shortlist ?? [], message: req.body?.on ? 'Añadido a tu lista de seguimiento.' : 'Quitado de tu lista de seguimiento.' };
+    }, true));
+
+  app.get<{ Params: { id: string }; Querystring: { pos?: string; where?: 'liga' | 'europa' | 'todos' | 'seguimiento'; country?: string } }>('/api/saves/:id/transfer-list', async (req, reply) =>
     withWorld(req.params.id, reply, w => transferListView(w, req.query.pos ? Number(req.query.pos) : undefined, req.query.where ?? 'liga', req.query.country || undefined)));
   app.get<{ Params: { id: string } }>('/api/saves/:id/abroad-countries', async (req, reply) =>
     withWorld(req.params.id, reply, w => abroadCountries(w)));

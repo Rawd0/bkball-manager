@@ -22,6 +22,7 @@ import { knowledgeFromGame, scoutingDays } from './scouting.js';
 // ---------- Fechas ----------
 import { addDays } from './dates.js';
 import { resetTrainLogs, trainingDay } from './training.js';
+import { payPlayoffBonuses } from './contracts.js';
 export { addDays };
 
 /** Primer sábado en o después de la fecha */
@@ -256,6 +257,7 @@ export function startPlayoffs(w: World): void {
   scheduleNextGames(w);
   const user = w.userClubId!;
   const inPo = table.includes(user);
+  if (inPo) payPlayoffBonuses(w);
   addNews(w, 'season', inPo ? 'Clasificados para los playoffs' : 'Temporada terminada sin playoffs',
     inPo ? `Tu equipo termina la liga regular en el puesto ${table.indexOf(user) + 1}.` : 'El equipo no ha entrado entre los ocho primeros.');
 }

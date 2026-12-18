@@ -1,4 +1,5 @@
 // Fin de temporada: balance de la junta, desarrollo, retiradas, contratos, ascensos y cantera.
+import { clubOptionDecisions, payTitleBonuses, resolveOption, shortlistMoved, tidyShortlist } from './contracts.js';
 import { abroadOffseason } from './abroad.js';
 import { overall } from '../engine/engine.js';
 import type { Position } from '../engine/types.js';
@@ -73,7 +74,9 @@ export function endSeason(w: World): void {
   addNews(w, 'board', 'Valoración de la junta',
     `El objetivo era ${objectiveText(uClub.objective)}. Confianza de la junta: ${uClub.boardConfidence}/100.` +
     (relegated.includes(user) ? ' El equipo ha descendido.' : ''));
-  const expiring = roster(w, user).filter(p => p.contract && p.contract.years <= 1);
+  payTitleBonuses(w, champId, 'Liga Endesa');
+  clubOptionDecisions(w);
+  const expiring = roster(w, user).filter(p => p.contract && p.contract.years <= 1 && !(p.contract.option && p.contract.option !== 'none'));
   if (expiring.length) {
     addNews(w, 'transfer', 'Contratos que terminan',
       `Terminan contrato: ${expiring.map(p => p.name).join(', ')}. Renueva desde la ficha de cada jugador antes de pulsar Continuar o se irán libres.`);
@@ -128,6 +131,8 @@ function contracts(w: World) {
     if (p.contract.years > 0) continue;
     // Contratos de formación: se renuevan solos mientras siguen en la cantera
     if (p.youth && p.age <= 20) { p.contract = { salary: 15_000, years: 2 }; continue; }
+    // Contratos «+1»: opción de club o de jugador
+    if (resolveOption(w, p)) continue;
     const club = w.clubs[p.teamId];
     if (club && club.id !== w.userClubId) {
       // La IA renueva a los jugadores por encima de la media de su plantilla
@@ -141,6 +146,7 @@ function contracts(w: World) {
       addNews(w, 'transfer', `${p.name} termina contrato`, `${p.name} deja el club como agente libre.`);
       (w.knowledge ??= {})[p.id] = 100;
     }
+    shortlistMoved(w, p, null);
     p.teamId = null;
     p.contract = null;
   }
@@ -199,6 +205,7 @@ export function startNewSeason(w: World): NewSeasonOutcome {
   newSeasonReset(w);
   develop(w);
   retirements(w);
+  tidyShortlist(w);
   returnLoans(w);
   contracts(w);
   abroadOffseason(w);

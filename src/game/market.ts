@@ -1,5 +1,6 @@
 // Mercado: agentes libres, ofertas, despidos e IA de fichajes.
 import { abroadRoster } from './abroad.js';
+import { shortlistMoved } from './contracts.js';
 import { clubInfo } from './competitions.js';
 import { overall } from '../engine/engine.js';
 import type { Position } from '../engine/types.js';
@@ -54,11 +55,11 @@ export function makeOffer(w: World, clubId: string, playerId: string, salary: nu
 /** Prima de fichaje de un agente libre: sale del presupuesto de fichajes */
 export const signingBonus = (salary: number) => roundMoney(salary * 0.15);
 
-function sign(w: World, clubId: string, p: PlayerRecord, salary: number, years: number) {
-  const bonus = signingBonus(salary);
+export function sign(w: World, clubId: string, p: PlayerRecord, salary: number, years: number, bonus = signingBonus(salary)) {
   const c = w.clubs[clubId];
-  addFinance(w, clubId, `Prima de fichaje de ${p.name}`, -bonus);
+  if (bonus > 0) addFinance(w, clubId, `Prima de fichaje de ${p.name}`, -bonus);
   c.transferBudget = Math.max(0, c.transferBudget - bonus);
+  shortlistMoved(w, p, c.name);
   p.teamId = clubId;
   p.contract = { salary, years, clause: defaultClause(p, salary, years) };
   p.morale = 75;
@@ -196,7 +197,7 @@ export function sellerAsk(w: World, p: PlayerRecord): number | null {
   return roundMoney(transferValue(p) * imp);
 }
 
-function executeTransfer(w: World, buyerId: string, p: PlayerRecord, fee: number, salary: number, years: number): void {
+export function executeTransfer(w: World, buyerId: string, p: PlayerRecord, fee: number, salary: number, years: number): void {
   const buyer = w.clubs[buyerId];
   const fromAbroad = p.abroad ? clubInfo(w, p.abroad.clubId) : null;
   const sellerId = fromAbroad ? null : p.teamId!;
@@ -209,6 +210,7 @@ function executeTransfer(w: World, buyerId: string, p: PlayerRecord, fee: number
     seller.transferBudget += roundMoney(fee * 0.5);
     seller.starters = seller.starters.filter(id => id !== p.id);
   }
+  shortlistMoved(w, p, buyer.name);
   delete p.abroad;
   p.teamId = buyerId;
   p.contract = { salary, years, clause: defaultClause(p, salary, years) };

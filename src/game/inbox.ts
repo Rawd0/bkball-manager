@@ -5,6 +5,7 @@ import type { NewsItem, World } from './model.js';
 import { answerBid } from './market.js';
 import { addDays } from './dates.js';
 import { addNews, roster } from './world.js';
+import { contractsDaily } from './contracts.js';
 
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 
@@ -85,6 +86,8 @@ export function inboxDaily(w: World): void {
     }
   }
 
+  contractsDaily(w);
+
   // 1 de febrero: contratos que terminan en junio
   if (w.date === `${w.season + 1}-02-01`) {
     const ending = mine.filter(p => p.contract?.years === 1);
@@ -138,6 +141,12 @@ export function decide(w: World, newsId: string, option: string): { ok: boolean;
         p.morale = Math.max(0, p.morale - 5);
         message = `${p.name} acepta, pero no le ha gustado.`;
       }
+      break;
+    case 'option':
+      if (p?.contract && p.teamId === w.userClubId) {
+        p.contract.optionExercised = option === 'exercise';
+        message = option === 'exercise' ? `${p.name} seguirá una temporada más.` : `${p.name} se marchará al terminar el contrato.`;
+      } else return { ok: false, message: 'Ese jugador ya no está en el club.' };
       break;
     default:
       message = 'Anotado.';

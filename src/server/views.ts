@@ -1,4 +1,5 @@
 // Conversión del estado interno a lo que ve la interfaz (escala 1–20, sin datos ocultos).
+import { ROLE_INFO } from '../game/negotiation.js';
 import { overall, pir } from '../engine/engine.js';
 import type { Attributes, GameResult, PlayerInstructions, PlayerLine, Tactic } from '../engine/types.js';
 import { MAX_PLAN_RULES, MAX_SYSTEMS, activeSystem, famLabel, famOf, isNewcomer, systemsOf, teamFamiliarity } from '../game/systems.js';
@@ -117,6 +118,16 @@ export function playerDetail(w: World, p: PlayerRecord) {
     scouting: assignment ? { kind: assignment.kind, queued: !assignment.scoutId, daysLeft: Math.max(0, assignment.days - assignment.done) } : null,
     transfer: transferInfo(w, p),
     clause: p.contract?.clause ?? null,
+    /** Lo pactado (solo de tus jugadores): rol prometido, opción y bonus */
+    deal: p.teamId === w.userClubId && p.contract ? {
+      role: p.contract.role ?? null, roleLabel: p.contract.role ? ROLE_INFO[p.contract.role].label : null,
+      roleMinutes: p.contract.role ? ROLE_INFO[p.contract.role].minutes : null,
+      option: p.contract.option ?? 'none', optionExercised: !!p.contract.optionExercised,
+      bonusPlayoffs: p.contract.bonusPlayoffs ?? 0, bonusTitle: p.contract.bonusTitle ?? 0,
+    } : null,
+    shortlisted: (w.shortlist ?? []).includes(p.id),
+    youth: !!p.youth,
+    negotiating: (w.negotiations ?? []).some(n => n.playerId === p.id && n.status === 'open'),
     askingSalary: w.userClubId ? askingSalary(w, p, w.userClubId) : null,
     history: p.history,
     country: p.country ?? null,
@@ -359,7 +370,16 @@ export function transferInfo(w: World, p: PlayerRecord) {
   return { clause: releaseClause(p), value: k >= 60 ? transferValue(p) : null, onLoan: !!p.loan, abroad: !!p.abroad };
 }
 
-export function transferListView(w: World, pos?: number, where: 'liga' | 'europa' | 'todos' = 'liga', country?: string) {
+export function transferListView(w: World, pos?: number, where: 'liga' | 'europa' | 'todos' | 'seguimiento' = 'liga', country?: string) {
+  if (where === 'seguimiento') {
+    return (w.shortlist ?? []).map(id => w.players[id]).filter(Boolean)
+      .filter(p => !pos || p.position === pos)
+      .map(p => ({
+        ...playerRow(w, p), transfer: p.teamId === w.userClubId ? null : transferInfo(w, p),
+        free: !p.teamId && !p.abroad, years: p.contract?.years ?? null,
+        negotiating: (w.negotiations ?? []).some(n => n.playerId === p.id && n.status === 'open'),
+      }));
+  }
   return Object.values(w.players)
     .filter(p => (where === 'liga' ? !!p.teamId : where === 'europa' ? !!p.abroad : !!(p.teamId || p.abroad)))
     .filter(p => p.teamId !== w.userClubId && !p.youth && (!pos || p.position === pos))

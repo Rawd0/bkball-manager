@@ -121,3 +121,22 @@
   .playbook .opt-grid, .playbook .tactic-grid.wide-left { grid-template-columns: minmax(0, 1fr); }
   .playbook .sys { min-width: 0; flex: 1 1 140px; }
 }
+
+/* ---------- Negociación ---------- */
+.player .shortlist { white-space: nowrap; }
+.player .shortlist.on { background: var(--board); color: var(--amber); border-color: var(--board); }
+.nego .patience { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); margin: 6px 0 10px; }
+.nego .patience .know-bar { flex: 1; }
+.nego .patience .know-bar.low i { background: var(--loss); }
+.nego .nego-log { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-direction: column; gap: 6px; }
+.nego .nego-log li { padding: 8px 10px; border-radius: var(--radius); background: var(--bg); display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.nego .nego-log li.agent { border-left: 3px solid var(--amber); }
+.nego .nego-log li.club { border-left: 3px solid var(--club); margin-left: 18px; }
+.nego .nego-log b { font: 600 13px var(--cond); color: var(--ink-2); }
+.nego .nego-log small { color: var(--ink-2); }
+.nego .nego-form { display: flex; flex-direction: column; gap: 10px; }
+.nego .nego-form .field { display: flex; flex-direction: column; gap: 3px; margin: 0; }
+.nego .nego-form small { font-size: 12px; line-height: 1.35; }
+.nego .nego-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.nego .nego-form input, .nego .nego-form select { width: 100%; box-sizing: border-box; min-width: 0; }
+.nego .nego-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 4px; }

@@ -52,6 +52,12 @@ Escalas que conviene conocer:
 | `GET /games/:gid` | Partido: marcador por cuartos, estadísticas de cada jugador y `events` (jugada a jugada, solo partidos del usuario) |
 | `GET /leaders` | Líderes por partido: `{ pts, reb, ast, pir }`, cada uno `{ id, name, team, value }[]` |
 | `GET /free-agents` | `PlayerRow + asking` (lo que pide a tu club) |
+| `GET /negotiation/:pid` | Negociación con el agente de un jugador: `{ negotiation { id, kind: 'free'\|'transfer'\|'renew', fee?, started, expires, patience 0–100, rounds [{ date, by: 'club'\|'agent', terms, note }], status: 'open'\|'agreed'\|'broken'\|'expired'\|'cancelled' } \| null, expectedRole, preferredYears, blockedUntil, roles [{ key, label, minutes, text }], odds { playoffs, title } (%), budgets { salary, payroll, transfer }, minClause, blocker }`. `terms` = `{ salary, years, role: 'estrella'\|'titular'\|'rotacion'\|'proyecto'\|'suplente', option: 'none'\|'club'\|'player', signingBonus, bonusPlayoffs, bonusTitle, clause }` |
+| `POST /negotiation` | `{ playerId, fee? }` abre la negociación (agente libre, renovación en el último año o, con `fee`, traspaso: antes se valida el precio con su club) → `{ ok, message, view }` |
+| `POST /negotiation/:nid/offer` | `{ terms }` → el agente acepta (`agreed: true`, firma), contraoferta o rompe si se le acaba la paciencia (30 días sin hablar) → `{ ok, message, agreed?, view }` |
+| `POST /negotiation/:nid/accept` | Acepta la última propuesta del agente → `{ ok, message, agreed, view }` |
+| `POST /negotiation/:nid/cancel` | Deja la negociación |
+| `POST /shortlist` | `{ playerId, on }` añade o quita de la lista de seguimiento (máx. 50). La lista se lee con `GET /transfer-list?where=seguimiento` (filas con `free`, `years`, `negotiating`) |
 | `POST /offer` | `{ playerId, salary, years }` → `{ ok, message }` |
 | `POST /renew` | `{ playerId, salary, years }` → `{ ok, message }` (solo en el último año de contrato) |
 | `POST /release` | `{ playerId }` → `{ ok, message }` |

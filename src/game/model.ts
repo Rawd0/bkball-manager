@@ -3,10 +3,23 @@ import type { Attributes, Player, PlayerInstructions, Tactic, Team } from '../en
 
 export type Nationality = 'ESP' | 'UE' | 'EXT'; // español, comunitario, extracomunitario
 
+/** Rol prometido al firmar */
+export type ContractRole = 'estrella' | 'titular' | 'rotacion' | 'proyecto' | 'suplente';
+
 export interface Contract {
   salary: number;   // euros netos por temporada
   years: number;    // temporadas restantes, incluida la actual
   clause?: number;  // cláusula de rescisión
+  /** Rol prometido en la negociación (solo los contratos negociados por el usuario) */
+  role?: ContractRole;
+  /** Año más al terminar: a elección del club o del jugador («2+1») */
+  option?: 'none' | 'club' | 'player';
+  /** El club ya decidió ejercer su opción */
+  optionExercised?: boolean;
+  /** Bonus por clasificarse para los playoffs y por cada título */
+  bonusPlayoffs?: number;
+  bonusTitle?: number;
+  signedOn?: string;
 }
 
 export interface SeasonStats {
@@ -239,7 +252,7 @@ export interface NewsItem {
 }
 
 export interface Decision {
-  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch';
+  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option';
   options: { key: string; label: string; hint?: string; link?: string }[];
   payload?: Record<string, string>;
   /** Opción elegida (o 'expired' si caducó) */
@@ -312,6 +325,10 @@ export interface World {
   preparedDay?: string;
   /** Previa del próximo partido del usuario: se confirma antes de jugarlo */
   prematch?: { fixtureId: string; confirmed: boolean };
+  /** Negociaciones de contrato con agentes (abiertas y las últimas cerradas) */
+  negotiations?: import('./negotiation.js').Negotiation[];
+  /** Lista de seguimiento de jugadores */
+  shortlist?: string[];
   /** Promesas de minutos hechas a jugadores (se revisan a los 30 días) */
   promises?: { playerId: string; date: string; minutes: number }[];
   /** Jugar en directo los partidos del jugador ('all') o simularlos ('off') */

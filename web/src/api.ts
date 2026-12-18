@@ -113,6 +113,8 @@ export interface PlayerDetail extends PlayerRow {
   history: { season: number; teamShort: string; gp: number; pts: number; reb: number; ast: number; pir: number }[];
   shooting: { fg2: number | null; fg3: number | null; ft: number | null };
   groups: { group: string; attrs: { key: string; label: string }[] }[];
+  deal: { role: string | null; roleLabel: string | null; roleMinutes: number | null; option: 'none' | 'club' | 'player'; optionExercised: boolean; bonusPlayoffs: number; bonusTitle: number } | null;
+  shortlisted: boolean; negotiating: boolean; youth: boolean;
 }
 export interface Tactic {
   id?: string; name?: string;
