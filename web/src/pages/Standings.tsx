@@ -1,7 +1,7 @@
 import './Competition.css';
 import { useGame } from '../App';
 import { useState } from 'react';
-import { Loading, useLoad } from './shared';
+import { Loading, useLoad, useSort } from './shared';
 
 interface Row { clubId: string; name: string; short: string; color: string; gp: number; w: number; l: number; pf: number; pa: number; diff: number; streak: string; last5: string }
 interface SeriesV {
@@ -60,6 +60,7 @@ interface FebV {
 function Feb() {
   const { saveId, state } = useGame();
   const { data, error } = useLoad<FebV>(`/api/saves/${saveId}/feb`, [state.date]);
+  const s = useSort((data?.table ?? []).map((r, i) => ({ ...r, rank: i + 1 })));
   if (!data) return <Loading error={error} />;
   const g = (m: { a: string; b: string; x: number; y: number }) => <li key={m.a + m.b}><span className={m.x > m.y ? 'strong' : ''}>{m.a}</span> {m.x}-{m.y} <span className={m.y > m.x ? 'strong' : ''}>{m.b}</span></li>;
   return (
@@ -67,11 +68,11 @@ function Feb() {
       <section className="panel">
         <div className="scroll">
           <table className="grid table-league">
-            <thead><tr><th className="r">#</th><th className="l">Equipo</th><th className="r">PJ</th><th className="r">V</th><th className="r">D</th><th className="r">PF</th><th className="r">PC</th><th className="r">Dif</th></tr></thead>
+            <thead><tr>{s.th('#', 'rank', r => -r.rank)}{s.th('Equipo', 'name', r => r.name, 'l')}{s.th('PJ', 'gp', r => r.gp)}{s.th('V', 'w', r => r.w)}{s.th('D', 'l', r => r.l)}{s.th('PF', 'pf', r => r.pf)}{s.th('PC', 'pa', r => r.pa)}{s.th('Dif', 'diff', r => r.diff)}</tr></thead>
             <tbody>
-              {data.table.map((r, i) => (
-                <tr key={r.short} className={[i === 0 ? 'cut' : '', i === 4 ? 'cut' : '', i === data.table.length - 3 ? 'cut-down' : ''].join(' ')}>
-                  <td className="r">{i + 1}</td>
+              {s.rows.map(r => (
+                <tr key={r.short} className={s.sorted ? '' : [r.rank === 1 ? 'cut' : '', r.rank === 5 ? 'cut' : '', r.rank === data.table.length - 2 ? 'cut-down' : ''].join(' ')}>
+                  <td className="r">{r.rank}</td>
                   <td className="l"><span className="swatch" style={{ background: r.color }} />{r.name}</td>
                   <td className="r">{r.gp}</td><td className="r strong">{r.w}</td><td className="r">{r.l}</td>
                   <td className="r">{r.pf}</td><td className="r">{r.pa}</td>
@@ -129,6 +130,7 @@ function Acb() {
   const { data, error } = useLoad<{ table: Row[]; series: SeriesV[]; userClubId: string }>(`/api/saves/${saveId}/standings`, [state.date]);
   const { data: awards } = useLoad<AwardsV>(`/api/saves/${saveId}/awards`, [state.date]);
   const { data: leaders } = useLoad<Record<'pts' | 'reb' | 'ast' | 'pir', Leader[]>>(`/api/saves/${saveId}/leaders`, [state.date]);
+  const s = useSort((data?.table ?? []).map((r, i) => ({ ...r, rank: i + 1 })));
   if (!data) return <Loading error={error} />;
   const n = data.table.length;
   const place = data.table.findIndex(r => r.clubId === data.userClubId);
@@ -147,12 +149,12 @@ function Acb() {
           <div className="scroll">
             <table className="grid table-league">
               <thead>
-                <tr><th className="r">#</th><th className="l">Equipo</th><th className="r">PJ</th><th className="r">V</th><th className="r">D</th><th className="r">PF</th><th className="r">PC</th><th className="r">Dif</th><th className="l">Últimos</th></tr>
+                <tr>{s.th('#', 'rank', r => -r.rank)}{s.th('Equipo', 'name', r => r.name, 'l')}{s.th('PJ', 'gp', r => r.gp)}{s.th('V', 'w', r => r.w)}{s.th('D', 'l', r => r.l)}{s.th('PF', 'pf', r => r.pf)}{s.th('PC', 'pa', r => r.pa)}{s.th('Dif', 'diff', r => r.diff)}{s.th('Últimos', 'last5', r => r.last5.split('').filter(c => c === 'V').length, 'l', 'Ordena por victorias en los últimos cinco')}</tr>
               </thead>
               <tbody>
-                {data.table.map((r, i) => (
-                  <tr key={r.clubId} className={[r.clubId === data.userClubId ? 'starter' : '', i === 7 ? 'cut' : '', i === n - 3 ? 'cut-down' : ''].join(' ')}>
-                    <td className="r">{i + 1}</td>
+                {s.rows.map(r => (
+                  <tr key={r.clubId} className={[r.clubId === data.userClubId ? 'starter' : '', !s.sorted && r.rank === 8 ? 'cut' : '', !s.sorted && r.rank === n - 2 ? 'cut-down' : ''].join(' ')}>
+                    <td className="r">{r.rank}</td>
                     <td className="l"><span className="swatch" style={{ background: r.color }} /><a href={'#/club/' + r.clubId}>{r.name}</a></td>
                     <td className="r">{r.gp}</td>
                     <td className="r strong">{r.w}</td>

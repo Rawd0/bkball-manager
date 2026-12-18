@@ -2,7 +2,7 @@ import './Team.css';
 import { useState } from 'react';
 import { api, money, NAT, type PlayerDetail } from '../api';
 import { useGame } from '../App';
-import { Attr, Condition, Knowledge, Loading, Morale, Trend, useLoad } from './shared';
+import { Attr, Condition, Knowledge, Loading, Morale, Trend, useLoad, useSort } from './shared';
 import { NegotiationPanel, ShortlistButton } from './Negotiation';
 
 export function PlayerPage({ id }: { id: string }) {
@@ -184,25 +184,37 @@ export function PlayerPage({ id }: { id: string }) {
       <section className="panel">
         <h2>Estadísticas</h2>
         <div className="scroll">
-          <table className="grid">
-            <thead><tr><th className="l">Temporada</th><th className="l">Equipo</th><th className="r">PJ</th><th className="r">Pts</th><th className="r">Reb</th><th className="r">Ast</th><th className="r">Val</th><th className="r">T2 %</th><th className="r">T3 %</th><th className="r">TL %</th></tr></thead>
-            <tbody>
-              <tr className="starter">
-                <td className="l">{state.season}-{(state.season + 1) % 100} (actual)</td><td className="l">{p.teamShort ?? '—'}</td>
-                <td className="r">{p.gp}</td><td className="r">{p.pts}</td><td className="r">{p.reb}</td><td className="r">{p.ast}</td><td className="r">{p.pir}</td>
-                <td className="r">{p.shooting.fg2 ?? '—'}</td><td className="r">{p.shooting.fg3 ?? '—'}</td><td className="r">{p.shooting.ft ?? '—'}</td>
-              </tr>
-              {p.history.slice().reverse().map(h => (
-                <tr key={h.season + h.teamShort}>
-                  <td className="l">{h.season}-{(h.season + 1) % 100}</td><td className="l">{h.teamShort}</td>
-                  <td className="r">{h.gp}</td><td className="r">{h.pts}</td><td className="r">{h.reb}</td><td className="r">{h.ast}</td><td className="r">{h.pir}</td>
-                  <td /><td /><td />
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <SeasonTable rows={[
+            { season: state.season, current: true, team: p.teamShort ?? '—', gp: p.gp, pts: p.pts, reb: p.reb, ast: p.ast, pir: p.pir, fg2: p.shooting.fg2, fg3: p.shooting.fg3, ft: p.shooting.ft },
+            ...p.history.slice().reverse().map(h => ({ season: h.season, current: false, team: h.teamShort, gp: h.gp, pts: h.pts, reb: h.reb, ast: h.ast, pir: h.pir, fg2: null, fg3: null, ft: null })),
+          ]} />
         </div>
       </section>
     </div>
+  );
+}
+
+interface SeasonRow { season: number; current: boolean; team: string; gp: number; pts: number; reb: number; ast: number; pir: number; fg2: number | string | null; fg3: number | string | null; ft: number | string | null }
+
+/** Estadísticas por temporada, ordenables por columna */
+function SeasonTable({ rows }: { rows: SeasonRow[] }) {
+  const s = useSort(rows);
+  const num = (v: number | string | null) => (v == null ? null : typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.')));
+  return (
+    <table className="grid">
+      <thead><tr>
+        {s.th('Temporada', 'season', r => r.season, 'l')}{s.th('Equipo', 'team', r => r.team, 'l')}{s.th('PJ', 'gp', r => r.gp)}{s.th('Pts', 'pts', r => r.pts)}
+        {s.th('Reb', 'reb', r => r.reb)}{s.th('Ast', 'ast', r => r.ast)}{s.th('Val', 'pir', r => r.pir)}{s.th('T2 %', 'fg2', r => num(r.fg2))}{s.th('T3 %', 'fg3', r => num(r.fg3))}{s.th('TL %', 'ft', r => num(r.ft))}
+      </tr></thead>
+      <tbody>
+        {s.rows.map(r => (
+          <tr key={r.season + r.team + r.current} className={r.current ? 'starter' : ''}>
+            <td className="l">{r.season}-{(r.season + 1) % 100}{r.current && ' (actual)'}</td><td className="l">{r.team}</td>
+            <td className="r">{r.gp}</td><td className="r">{r.pts}</td><td className="r">{r.reb}</td><td className="r">{r.ast}</td><td className="r">{r.pir}</td>
+            <td className="r">{r.current ? r.fg2 ?? '—' : ''}</td><td className="r">{r.current ? r.fg3 ?? '—' : ''}</td><td className="r">{r.current ? r.ft ?? '—' : ''}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

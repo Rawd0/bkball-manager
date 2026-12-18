@@ -1,3 +1,10 @@
+Táctica, tablas, buzón y charlas.
+
+- Táctica sin botón de guardar: cada cambio se aplica solo al momento (lo indica «Guardando…» / «Cambios guardados»), también si sales de la página enseguida.
+- Tablas de estadísticas ordenables por columna (clic en el encabezado: los números de mayor a menor, el texto de la A a la Z; otro clic, al revés): acta del partido y directo, clasificación de la Liga Endesa y de la Primera FEB, grupos de Copa y Europa, estadísticas por temporada del jugador, rival en la previa, roles y minutos, cantera y entrenamiento.
+- Buzón: todo ordenado por fecha, lo más reciente arriba. Los mensajes sin leer se resaltan (con un punto junto al título) hasta que los abres; ya no se marcan todos como leídos solos. Botón para marcar todo como leído.
+- Charlas: el directo se para siempre al acabar cada cuarto, también a velocidad rápida, así que el descanso y su charla ya no se saltan. Y en la previa, si aún no has dado la charla, «Confirmar y jugar» te lleva primero a la pestaña Charla (puedes elegir «Sin charla»).
+
 Retratos de jugadores.
 
 - Fotos reales: 749 jugadores de la Liga Endesa y de Euroliga, Eurocup y BCL (de las webs oficiales de la ACB y la Euroliga). Tu servidor las descarga al arrancar y las guarda para verlas sin conexión; no se publican en el repositorio. El estado y los botones para descargar o recargar están en la pantalla de inicio, en Retratos de jugadores.

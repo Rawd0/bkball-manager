@@ -64,7 +64,11 @@ export function liveStep(w: World, mode: number | 'period' | 'end'): Match {
     const p = m.period;
     while (m.tick() && m.period === p && m.clock > 0);
   } else {
-    for (let i = 0; i < Math.max(1, Math.min(40, mode)); i++) if (!m.tick()) break;
+    // Se para siempre al acabar un cuarto, aunque falten pasos: así el descanso (y su charla) nunca se salta
+    for (let i = 0; i < Math.max(1, Math.min(40, mode)); i++) {
+      if (!m.tick()) break;
+      if (m.clock === 0) break;
+    }
   }
   live.ticks = m.ticks;
   return m;

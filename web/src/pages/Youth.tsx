@@ -2,7 +2,7 @@ import { ClubSummaryBar } from './ClubSummary';
 import { useState } from 'react';
 import { api } from '../api';
 import { useGame } from '../App';
-import { Attr, Loading, PlayerAvatar, useLoad } from './shared';
+import { Attr, Loading, PlayerAvatar, useLoad, useSort } from './shared';
 import type { PlayerRow } from '../api';
 
 type Row = PlayerRow & { potential: string; clubName?: string };
@@ -13,12 +13,13 @@ interface YouthView {
 }
 
 function YTable({ rows, actions }: { rows: Row[]; actions: (p: Row) => React.ReactNode }) {
+  const s = useSort(rows);
   return (
     <div className="scroll">
       <table className="grid players">
-        <thead><tr><th className="c">Pos</th><th className="l">Jugador</th><th className="r">Edad</th><th className="r">Media</th><th className="l">Proyección</th><th className="r">PJ</th><th className="r">Min</th><th className="r">Val</th><th /></tr></thead>
+        <thead><tr>{s.th('Pos', 'pos', p => p.pos, 'c')}{s.th('Jugador', 'name', p => p.name, 'l')}{s.th('Edad', 'age', p => p.age)}{s.th('Media', 'rating', (r => (r.rating == null ? null : Array.isArray(r.rating) ? (r.rating[0] + r.rating[1]) / 2 : r.rating)))}{s.th('Proyección', 'pot', p => p.potential, 'l')}{s.th('PJ', 'gp', p => p.gp)}{s.th('Min', 'min', p => p.min)}{s.th('Val', 'pir', p => p.pir)}<th /></tr></thead>
         <tbody>
-          {rows.map(p => (
+          {s.rows.map(p => (
             <tr key={p.id}>
               <td className="c"><span className="pos">{p.pos}</span></td>
               <td className="l"><span className="player-label"><PlayerAvatar portrait={p.portrait} /><a className="strong" href={'#/jugador/' + p.id}>{p.name}</a></span>{p.clubName && <span className="muted"> en {p.clubName}</span>}</td>

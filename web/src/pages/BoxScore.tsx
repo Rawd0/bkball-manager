@@ -1,5 +1,6 @@
 import './Shared.css';
 import { clubVars } from '../api';
+import { useSort } from './shared';
 
 /** Línea de estadísticas de un jugador, igual en directo y en el acta final */
 export interface BoxLine {
@@ -21,6 +22,8 @@ export function BoxTable({ side, live = false }: { side: BoxSide; live?: boolean
     .filter(l => live || l.min > 0 || l.pts > 0)
     .sort((a, b) => Number(b.started) - Number(a.started) || b.min - a.min);
   const dnp = live ? [] : side.lines.filter(l => !played.includes(l));
+  const s = useSort(played);
+  const pc = (m: number, a: number) => (a ? m / a : null);
   const L = side.lines;
   return (
     <div style={clubVars(side.color)}>
@@ -28,13 +31,14 @@ export function BoxTable({ side, live = false }: { side: BoxSide; live?: boolean
         <table className="grid box">
           <thead>
             <tr>
-              <th className="l">Jugador</th><th className="r">Min</th><th className="r">Pts</th><th className="r">T2</th><th className="r">T3</th><th className="r">TL</th>
-              <th className="r" title="Rebotes ofensivos">RO</th><th className="r" title="Rebotes defensivos">RD</th><th className="r">Ast</th><th className="r" title="Robos">Rob</th>
-              <th className="r" title="Pérdidas">Pér</th><th className="r" title="Tapones">Tap</th><th className="r" title="Faltas cometidas">FC</th><th className="r">+/−</th><th className="r" title="Valoración">Val</th>
+              {s.th('Jugador', 'name', l => l.name, 'l')}{s.th('Min', 'min', l => l.min)}{s.th('Pts', 'pts', l => l.pts)}
+              {s.th('T2', 't2', l => pc(l.fg2m, l.fg2a), 'r', 'Tiros de 2 (ordena por porcentaje)')}{s.th('T3', 't3', l => pc(l.fg3m, l.fg3a), 'r', 'Triples (ordena por porcentaje)')}{s.th('TL', 'tl', l => pc(l.ftm, l.fta), 'r', 'Tiros libres (ordena por porcentaje)')}
+              {s.th('RO', 'oreb', l => l.oreb, 'r', 'Rebotes ofensivos')}{s.th('RD', 'dreb', l => l.dreb, 'r', 'Rebotes defensivos')}{s.th('Ast', 'ast', l => l.ast)}{s.th('Rob', 'stl', l => l.stl, 'r', 'Robos')}
+              {s.th('Pér', 'tov', l => l.tov, 'r', 'Pérdidas')}{s.th('Tap', 'blk', l => l.blk, 'r', 'Tapones')}{s.th('FC', 'pf', l => l.pf, 'r', 'Faltas cometidas')}{s.th('+/−', 'pm', l => l.plusMinus)}{s.th('Val', 'pir', l => l.pir, 'r', 'Valoración')}
             </tr>
           </thead>
           <tbody>
-            {played.map(l => (
+            {s.rows.map(l => (
               <tr key={l.playerId} className={(l.started ? 'starter' : '') + (l.onCourt ? ' oncourt' : '')}>
                 <td className="l">
                   {live && <span className={'box-dot' + (l.onCourt ? ' on' : '')} title={l.onCourt ? 'En pista' : 'En el banquillo'} />}

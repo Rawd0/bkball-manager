@@ -38,6 +38,7 @@ Escalas que conviene conocer:
 | `POST /inbox/:nid/read` | Marca un mensaje como leído |
 | `GET /news` | Mensajes del club (formato interno; la interfaz usa `/inbox`) |
 | `POST /news/read` | Marca todo como leído |
+| `POST /news/:nid/read` | Marca como leído un mensaje concreto (al abrirlo en el buzón). Devuelve `{ ok, unread }` |
 | `GET /press?mine=1` | Prensa: `{ id, date, headline, body, tag, clubShort, clubColor, playerId? }[]` (`tag`: jugador, equipo, liga, vestuario) |
 | `GET /squad?club=xxx` | `{ club: ClubSummary, status: TeamStatus, starters: string[], players: PlayerRow[] }` |
 | `GET /players/:pid` | `PlayerDetail` |

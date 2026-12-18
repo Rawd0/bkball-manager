@@ -3,7 +3,7 @@ import './Home.css';
 import { useState } from 'react';
 import { api, clubVars, longDate, type FixtureView, type PlayerRow } from '../api';
 import { go, useGame, type ContinueResponse } from '../App';
-import { Attr, Crest, Loading, PlayerAvatar, useLoad } from './shared';
+import { Attr, Crest, Loading, PlayerAvatar, useLoad, useSort } from './shared';
 import { AttackEditor, DefenseEditor, GameOptionsEditor, GamePlanEditor, InstructionsEditor, LineupEditor, SquadPanel, SystemBar, useTacticDraft } from './TacticPage';
 
 interface Standing { w: number; l: number; streak: string; last5: string }
@@ -56,6 +56,7 @@ export function Prematch() {
   const portraits = new Map(rivalSquad?.players.map(p => [p.id, p.portrait]));
   const [step, setStep] = useState<(typeof STEPS)[number][0]>('rival');
   const [busy, setBusy] = useState(false);
+  const rs = useSort(data?.rivals ?? []);
 
   if (data === null) {
     return <section className="panel"><h1>Previa del partido</h1><p className="muted">No tienes ningún partido pendiente. Pulsa Continuar para avanzar.</p></section>;
@@ -74,6 +75,12 @@ export function Prematch() {
   };
 
   const play = async () => {
+    // La charla no se salta: si aún no se ha dado, se pide antes de salir (vale «Sin charla»)
+    if (data && !data.talk.done) {
+      setStep('charla');
+      notify('Antes de salir a la pista, elige la charla para el equipo (o «Sin charla»).');
+      return;
+    }
     setBusy(true);
     try {
       if (d.dirty && !(await d.save(true))) return;
@@ -108,7 +115,6 @@ export function Prematch() {
         <button className="btn primary pm-play" onClick={play} disabled={busy}>
           {busy ? 'Saliendo a la pista…' : data.live ? 'Confirmar y jugar en directo' : 'Confirmar y jugar'}
         </button>
-        {d.dirty && <p className="pm-note">Tienes cambios sin guardar: se guardan al confirmar.</p>}
       </section>
 
       <div className="tabs page-tabs" role="tablist" aria-label="Pasos de la previa">
@@ -160,9 +166,9 @@ export function Prematch() {
             <h2>{data.rival.name}</h2>
             <p className="muted small">Quinteto probable arriba. Las valoraciones dependen de lo que hayas ojeado.</p>
             <div className="scroll"><table className="grid">
-              <thead><tr><th className="l">Jugador</th><th>Media</th><th className="r">Pts</th><th className="r">Reb</th><th className="r">Ast</th></tr></thead>
+              <thead><tr>{rs.th('Jugador', 'name', p => p.name, 'l')}{rs.th('Media', 'rating', p => (p.rating == null ? null : Array.isArray(p.rating) ? (p.rating[0] + p.rating[1]) / 2 : p.rating), '')}{rs.th('Pts', 'pts', p => p.pts)}{rs.th('Reb', 'reb', p => p.reb)}{rs.th('Ast', 'ast', p => p.ast)}</tr></thead>
               <tbody>
-                {data.rivals.map(p => (
+                {rs.rows.map(p => (
                   <tr key={p.id} className={data.rival.likelyStarters.includes(p.id) ? 'starter' : ''} style={clubVars(data.rival.color)}>
                     <td className="l"><span className="tr-pos">{p.pos}</span><span className="player-label"><PlayerAvatar portrait={p.portrait ?? portraits.get(p.id)} />{data.rival.foreign ? p.name : <a href={'#/jugador/' + p.id}>{p.name}</a>}</span>{p.injury && <span className="injury inj-leve pm-inj">Lesionado</span>}</td>
                     <td><Attr v={p.rating} /></td>
@@ -182,6 +188,7 @@ export function Prematch() {
             <>
               <p><strong>Les has dicho: «{data.talk.done.tone}».</strong></p>
               <Reactions list={data.talk.done.reactions} />
+              <button className="btn primary" onClick={play} disabled={busy}>{data.live ? 'Confirmar y jugar en directo' : 'Confirmar y jugar'}</button>
             </>
           ) : (
             <div className="talk-tones">

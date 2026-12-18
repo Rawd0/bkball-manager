@@ -1,5 +1,5 @@
 import './Home.css';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, longDate, type PlayerRow } from '../api';
 import { go, useGame } from '../App';
 import { PlayerAvatar, useLoad } from './shared';
@@ -35,13 +35,19 @@ export function Inbox() {
   const [expandedById, setExpanded] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
 
-  // Los mensajes se dan por leídos al rato de verlos (las decisiones, no hasta resolverlas)
-  useEffect(() => {
-    if (state.unread > 0) {
-      const t = window.setTimeout(() => { api.post(`/api/saves/${saveId}/news/read`).then(refresh); }, 4000);
-      return () => window.clearTimeout(t);
+  // Un mensaje queda como no leído (resaltado) hasta que se abre
+  const [readNow, setReadNow] = useState<Record<string, boolean>>({});
+  const open = (n: InboxItem, expanded: boolean) => {
+    setExpanded(old => ({ ...old, [n.id]: !expanded }));
+    if (!expanded && !n.read && !readNow[n.id]) {
+      setReadNow(old => ({ ...old, [n.id]: true }));
+      api.post(`/api/saves/${saveId}/news/${n.id}/read`).then(refresh).catch(() => undefined);
     }
-  }, [state.unread, saveId, refresh]);
+  };
+  const readAll = async () => {
+    await api.post(`/api/saves/${saveId}/news/read`);
+    reload(); refresh();
+  };
 
   const choose = async (n: InboxItem, o: Option) => {
     if (o.link) { go(o.link); return; }
@@ -55,17 +61,20 @@ export function Inbox() {
     finally { setBusy(false); }
   };
 
-  // Orden estable dentro de cada bloque. Las decisiones no desaparecen al marcar como leído.
-  const rank = (n: InboxItem) => match('pendiente', n) ? 0 : n.important && !n.read ? 1 : n.important ? 2 : 3;
+  // Todo por fecha, lo más reciente arriba (el servidor ya lo da así)
   const items = (data?.items ?? []).filter(n => match(filter, n) && (!pressMine || n.source !== 'prensa' || n.mine))
-    .sort((a, b) => rank(a) - rank(b));
+    .map(n => (readNow[n.id] ? { ...n, read: true } : n));
+  const unread = items.filter(n => !n.read).length;
   const pending = data?.pending ?? 0;
 
   return (
     <section className="panel inbox">
       <div className="row-between inbox-head">
         <h2>Buzón</h2>
-        {data && <span className="inbox-count" role="status">{pending === 0 ? 'Sin decisiones pendientes' : pending === 1 ? '1 decisión pendiente' : pending + ' decisiones pendientes'}</span>}
+        {data && <span className="inbox-count" role="status">
+          {pending === 0 ? 'Sin decisiones pendientes' : pending === 1 ? '1 decisión pendiente' : pending + ' decisiones pendientes'}
+          {unread > 0 && <>{', '}{unread === 1 ? '1 sin leer' : unread + ' sin leer'} <button className="btn link-btn" onClick={readAll}>Marcar todo como leído</button></>}
+        </span>}
         <div className="tabs" role="tablist" aria-label="Filtrar mensajes">
           {FILTERS.map(([k, label]) => (
             <button key={k} role="tab" aria-selected={filter === k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>
@@ -85,14 +94,15 @@ export function Inbox() {
           const candidates = squad?.players.filter(p => n.playerId ? p.id === n.playerId : p.name === n.from) ?? [];
           const portrait = n.portrait ?? (candidates.length === 1 ? candidates[0].portrait : null);
           const pendingHere = !!n.decision && !n.decision.resolved;
-          const expanded = expandedById[n.id] ?? (pendingHere || (n.important && !n.read));
+          // Las decisiones pendientes se ven abiertas; el resto, cerradas hasta que se abren (y entonces cuentan como leídas)
+          const expanded = expandedById[n.id] ?? pendingHere;
           return (
             <li key={n.id} className={['ib', 'k-' + n.kind, n.source, n.read ? '' : 'unread', n.important ? 'important' : '', pendingHere ? 'pending' : ''].join(' ')}
               style={n.clubColor ? { ['--club' as string]: n.clubColor } : undefined}>
-              <button className="ib-head" onClick={() => setExpanded(old => ({ ...old, [n.id]: !expanded }))} aria-expanded={expanded}>
+              <button className="ib-head" onClick={() => open(n, expanded)} aria-expanded={expanded}>
                 <span className="ib-from">{isPlayer && <PlayerAvatar portrait={portrait} />}{n.from ?? (n.source === 'prensa' ? 'Prensa' : 'Club')}{n.clubShort && n.source === 'prensa' ? `, ${n.clubShort}` : ''}</span>
                 <time>{longDate(n.date)}</time>
-                <strong>{n.title}</strong>
+                <strong>{!n.read && <span className="ib-unread" title="Sin leer"><span className="sr-only">Sin leer: </span></span>}{n.title}</strong>
                 {pendingHere && <em className="ib-flag">Por decidir</em>}
               </button>
               {expanded && (

@@ -253,6 +253,13 @@ export function buildServer(dataDir = DATA_DIR) {
 
   app.post<{ Params: { id: string } }>('/api/saves/:id/news/read', async (req, reply) =>
     withWorld(req.params.id, reply, w => { w.news.forEach(n => { n.read = true; }); return { ok: true }; }, true));
+  // Un mensaje concreto se marca como leído al abrirlo
+  app.post<{ Params: { id: string; nid: string } }>('/api/saves/:id/news/:nid/read', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      const n = w.news.find(x => x.id === req.params.nid);
+      if (n) n.read = true;
+      return { ok: true, unread: w.news.filter(x => !x.read).length };
+    }, true));
 
   // ---------- Plantilla y jugadores ----------
   app.get<{ Params: { id: string }; Querystring: { club?: string } }>('/api/saves/:id/squad', async (req, reply) =>

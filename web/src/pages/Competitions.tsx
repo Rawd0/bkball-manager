@@ -2,7 +2,7 @@ import './Competition.css';
 import { useState } from 'react';
 import { shortDate, fixtureLabel, type CompDetail, type CompSummary, type GroupRow } from '../api';
 import { useGame } from '../App';
-import { ClubLink, Crest, Loading, useLoad } from './shared';
+import { ClubLink, Crest, Loading, useLoad, useSort } from './shared';
 
 interface CompList { season: number; comps: (CompSummary & { mine: boolean })[]; titles: { season: number; comp: string; compName: string; clubId: string; name: string }[] }
 
@@ -15,19 +15,21 @@ const CUTS: Record<string, Record<string, [number, number]>> = {
 
 const ORDER = ['EL', 'EC', 'BCL', 'copa', 'super'];
 
-function GroupTable({ name, rows, cut, userId, single }: { name: string; rows: GroupRow[]; cut?: [number, number]; userId: string | null; single: boolean }) {
+function GroupTable({ name, rows: base, cut, userId, single }: { name: string; rows: GroupRow[]; cut?: [number, number]; userId: string | null; single: boolean }) {
+  const s = useSort(base.map((r, i) => ({ ...r, rank: i + 1 })));
   return (
     <section className={'panel group' + (single ? ' wide' : '')}>
       {!single && <h3>Grupo {name}</h3>}
       <table className="grid standings">
-        <thead><tr><th className="c">#</th><th className="l">Equipo</th><th className="r">PJ</th><th className="r">V</th><th className="r">D</th><th className="r">+/−</th></tr></thead>
+        <thead><tr>{s.th('#', 'rank', r => -r.rank, 'c')}{s.th('Equipo', 'name', r => r.name, 'l')}{s.th('PJ', 'gp', r => r.gp)}{s.th('V', 'w', r => r.w)}{s.th('D', 'l', r => r.l)}{s.th('+/−', 'diff', r => r.diff)}</tr></thead>
         <tbody>
-          {rows.map((r, i) => {
+          {s.rows.map(r => {
+            const i = r.rank - 1;
             const zone = cut ? (i < cut[0] ? 'q' : i < cut[1] ? 'pi' : '') : '';
             const spanish = !r.clubId.startsWith('x-');
             return (
-              <tr key={r.clubId} className={[r.clubId === userId ? 'starter' : '', zone ? 'z-' + zone : '', cut && (i === cut[0] - 1 || i === cut[1] - 1) ? 'cut' : ''].join(' ')}>
-                <td className="c">{i + 1}</td>
+              <tr key={r.clubId} className={[r.clubId === userId ? 'starter' : '', zone ? 'z-' + zone : '', !s.sorted && cut && (i === cut[0] - 1 || i === cut[1] - 1) ? 'cut' : ''].join(' ')}>
+                <td className="c">{r.rank}</td>
                 <td className="l"><span className="swatch" style={{ background: r.color }} />{spanish ? <a className="strong" href={'#/club/' + r.clubId}>{r.name}</a> : r.name}</td>
                 <td className="r">{r.gp}</td><td className="r">{r.w}</td><td className="r">{r.l}</td>
                 <td className={'r ' + (r.diff < 0 ? 'neg' : '')}>{r.diff > 0 ? '+' : ''}{r.diff}</td>

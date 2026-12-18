@@ -127,6 +127,37 @@ export function PlayerAvatar({ portrait }: { portrait?: string | null }) {
   );
 }
 
+/** Orden por columnas para cualquier tabla: el primer clic ordena de mayor a menor, el segundo al revés */
+export function useSort<T>(rows: T[]) {
+  const [sort, setSort] = useState<{ key: string; dir: 1 | -1; get: (r: T) => unknown } | null>(null);
+  const cmp = (a: unknown, b: unknown) => {
+    if (a == null || a === '') return 1;
+    if (b == null || b === '') return -1;
+    if (typeof a === 'number' && typeof b === 'number') return a - b;
+    return String(a).localeCompare(String(b), 'es', { numeric: true });
+  };
+  const sorted = sort
+    ? [...rows].sort((a, b) => {
+      const va = sort.get(a), vb = sort.get(b);
+      // Los vacíos siempre al final, se ordene como se ordene
+      if (va == null || va === '') return vb == null || vb === '' ? 0 : 1;
+      if (vb == null || vb === '') return -1;
+      return cmp(va, vb) * sort.dir;
+    })
+    : rows;
+  const th = (label: React.ReactNode, key: string, get: (r: T) => unknown, cls = 'r', title?: string) => (
+    <th key={key} className={cls + ' sortable'} title={title}
+      aria-sort={sort?.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}>
+      <button type="button" onClick={() => setSort(s => {
+        // Primer clic: el texto de la A a la Z y los números de mayor a menor; el segundo, al revés
+        const first: 1 | -1 = rows.some(r => typeof get(r) === 'string') ? 1 : -1;
+        return { key, get, dir: s?.key === key ? (s.dir === 1 ? -1 : 1) : first };
+      })}>{label}</button>
+    </th>
+  );
+  return { rows: sorted, th, sorted: !!sort, reset: () => setSort(null) };
+}
+
 type SortKey = keyof PlayerRow;
 
 /** Tabla de jugadores con orden por columna */

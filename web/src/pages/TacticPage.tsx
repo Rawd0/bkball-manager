@@ -17,7 +17,7 @@ const DEF_SLIDERS: { key: 'defPressure' | 'fullCourt'; label: string; low: strin
 
 export const SLOT = ['Base', 'Escolta', 'Alero', 'Ala-pívot', 'Pívot'];
 
-/** Borrador de la táctica: se edita en local y se guarda de una vez. Se edita un sistema cada vez */
+/** Táctica en edición: cada cambio se guarda solo, un instante después de hacerlo. Se edita un sistema cada vez */
 export function useTacticDraft() {
   const { saveId, state, notify } = useGame();
   const { data, reload } = useLoad<TacticData>(`/api/saves/${saveId}/tactic`, [state.date]);
@@ -30,6 +30,9 @@ export function useTacticDraft() {
   const [squadSel, setSquadSel] = useState<string[] | null>(null);
   const [instr, setInstr] = useState<Record<string, PlayerInstructions>>({});
   const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  // Cada cambio sube la versión: al terminar un guardado solo se da por guardado si no ha habido cambios después
+  const ver = useRef(0);
   useEffect(() => {
     if (!data) return;
     const id = data.systems.some(x => x.id === selRef.current) ? selRef.current : data.activeSystem;
@@ -38,19 +41,32 @@ export function useTacticDraft() {
     setT(data.systems.find(x => x.id === id)!.tactic);
     setPlan(data.gamePlan); setStarters(data.starters); setSquadSel(data.squad); setInstr(data.instructions); setDirty(false);
   }, [data]);
-  const touch = <T,>(fn: (v: T) => void) => (v: T) => { fn(v); setDirty(true); };
-  const save = useCallback(async (quiet = false) => {
+  const touch = <T,>(fn: (v: T) => void) => (v: T) => { fn(v); ver.current++; setDirty(true); };
+  const save = useCallback(async (quiet = true) => {
+    const v = ver.current;
+    setSaving(true);
     try {
       const r = await api.put<{ familiarity: number; familiarityLoss: number }>(`/api/saves/${saveId}/tactic`,
         { tactic: t, systemId: selRef.current, starters, squad: squadSel, instructions: instr, gamePlan: plan });
-      setDirty(false);
       if (!quiet || r.familiarityLoss > 0) {
-        notify(r.familiarityLoss > 0 ? `Táctica guardada. Los jugadores pierden unos ${r.familiarityLoss} puntos de dominio de este sistema.` : 'Táctica guardada.');
+        notify(r.familiarityLoss > 0 ? `Cambio aplicado. Los jugadores pierden unos ${r.familiarityLoss} puntos de dominio de este sistema.` : 'Táctica guardada.');
       }
-      reload();
+      // Si mientras tanto se ha cambiado algo más, se guarda en la siguiente pasada y no se pisa lo que hay en pantalla
+      if (ver.current === v) { setDirty(false); reload(); }
       return true;
     } catch (e) { notify((e as Error).message); return false; }
+    finally { setSaving(false); }
   }, [saveId, t, starters, squadSel, instr, plan, notify, reload]);
+  // Guardado automático: medio segundo después del último cambio
+  useEffect(() => {
+    if (!dirty) return;
+    const id = window.setTimeout(() => { void save(true); }, 500);
+    return () => window.clearTimeout(id);
+  }, [dirty, save]);
+  // Al salir de la página con algo pendiente, se guarda igualmente
+  const pending = useRef<{ dirty: boolean; save: typeof save }>({ dirty, save });
+  pending.current = { dirty, save };
+  useEffect(() => () => { if (pending.current.dirty) void pending.current.save(true); }, []);
   /** Cambia el sistema que se edita (guarda antes lo pendiente) */
   const select = async (id: string) => {
     if (id === selRef.current) return;
@@ -71,7 +87,7 @@ export function useTacticDraft() {
     } catch (e) { notify((e as Error).message); }
   };
   return {
-    data, players: squad?.players ?? null, t, sel, plan, starters, squadSel, instr, dirty, save, reload, select, system,
+    data, players: squad?.players ?? null, t, sel, plan, starters, squadSel, instr, dirty, saving, save, reload, select, system,
     setT: touch(setT), setPlan: touch(setPlan), setStarters: touch(setStarters), setSquadSel: touch(setSquadSel), setInstr: touch(setInstr),
   };
 }
@@ -502,7 +518,7 @@ export function TacticPage() {
           <h1>Táctica</h1>
           <p className="muted">Hasta {d.data.maxSystems} sistemas: uno de inicio y otros para cambiar en el directo o con el plan de partido. Dominio del sistema de inicio: <strong>{d.data.familiarity}/100</strong>; los cambios grandes en un sistema lo reducen.</p>
         </div>
-        <button className="btn primary" onClick={() => d.save()} disabled={!d.dirty}>{d.dirty ? 'Guardar táctica' : 'Guardada'}</button>
+        <span className="muted small autosave" role="status" aria-live="polite">{d.dirty || d.saving ? 'Guardando…' : 'Cambios guardados'}</span>
       </div>
       <div className="tabs page-tabs" role="tablist">
         {TABS.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{label}</button>)}

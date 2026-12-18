@@ -1,6 +1,6 @@
 import { api, type PlayerRow } from '../api';
 import { useGame } from '../App';
-import { Loading, Morale, PlayerAvatar, useLoad } from './shared';
+import { Loading, Morale, PlayerAvatar, useLoad, useSort } from './shared';
 
 interface Trait { key: string; label: string; text: string; good: boolean }
 interface RoleRow extends PlayerRow {
@@ -23,6 +23,7 @@ export function TraitChips({ traits }: { traits: Trait[] }) {
 export function RolesPanel() {
   const { saveId, state, notify } = useGame();
   const { data, error, reload } = useLoad<RolesData>(`/api/saves/${saveId}/roles`, [state.date]);
+  const s = useSort(data?.players ?? []);
   if (!data) return <Loading error={error} />;
   const setRole = async (p: RoleRow, role: string) => {
     try {
@@ -44,11 +45,11 @@ export function RolesPanel() {
       <div className="scroll">
         <table className="grid roles-table">
           <thead><tr>
-            <th className="l">Jugador</th><th className="l">Rol</th><th className="r">Objetivo</th><th className="l">Últimos partidos</th>
-            <th className="r">Media</th><th className="l">Estado</th><th className="l">Moral</th><th className="l">Personalidad</th>
+            {s.th('Jugador', 'name', p => p.name, 'l')}{s.th('Rol', 'role', p => p.target, 'l', 'Ordena por minutos del rol')}{s.th('Objetivo', 'target', p => p.target)}{s.th('Últimos partidos', 'recent', p => p.recentAvg, 'l')}
+            {s.th('Media', 'avg', p => p.recentAvg, 'r', 'Minutos de media en los últimos partidos')}{s.th('Estado', 'status', p => p.recentAvg - p.target, 'l', 'Ordena por diferencia entre minutos jugados y objetivo')}{s.th('Moral', 'morale', p => p.morale ?? 60, 'l')}<th className="l">Personalidad</th>
           </tr></thead>
           <tbody>
-            {data.players.map(p => (
+            {s.rows.map(p => (
               <tr key={p.id}>
                 <td className="l"><span className="pos-tag">{p.pos}</span> <span className="player-label"><PlayerAvatar portrait={p.portrait} /><a href={'#/jugador/' + p.id}>{p.name}</a></span>{!p.called && <small className="muted"> (no convocado)</small>}</td>
                 <td className="l">

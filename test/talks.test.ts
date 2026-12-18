@@ -46,8 +46,10 @@ describe('charlas', { timeout: 60_000 }, () => {
     expect(guard).toBeLessThan(10);
     expect(w.live).toBeTruthy();
     expect(() => liveTalk(w, 'exigir')).toThrow();
+    // Avanzando a saltos de 40 posesiones (como a velocidad rápida) también se para en el descanso
     let k = 0;
-    while (!(liveView(w).period === 3 && liveView(w).clock === 0) && k++ < 6) liveStep(w, 'period');
+    while (!(liveView(w).period === 3 && liveView(w).clock === 0) && k++ < 40) liveStep(w, 40);
+    expect(k).toBeLessThan(40);
     expect(liveView(w).halftime.available).toBe(true);
     expect(liveView(w).home.quarters).toHaveLength(2);
     const m = liveTalk(w, 'calmar');

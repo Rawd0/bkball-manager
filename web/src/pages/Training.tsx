@@ -2,7 +2,7 @@ import './Team.css';
 import { useState } from 'react';
 import { api, type PlayerRow } from '../api';
 import { useGame } from '../App';
-import { Attr, Condition, Loading, useLoad } from './shared';
+import { Attr, Condition, Loading, useLoad, useSort } from './shared';
 
 interface Delta { key: string; label: string; d: number }
 interface TrainingPlayer extends PlayerRow {
@@ -124,6 +124,7 @@ const sign = (d: number) => (d > 0 ? '+' : '') + d.toFixed(1).replace('.', ',');
 export function Training() {
   const { saveId, state, notify } = useGame();
   const { data, error, reload } = useLoad<TrainingView>(`/api/saves/${saveId}/training`, [state.date]);
+  const ts = useSort(data?.players ?? []);
   const [busy, setBusy] = useState(false);
   if (!data) return <Loading error={error} />;
 
@@ -208,12 +209,12 @@ export function Training() {
           <table className="grid tr-table">
             <thead>
               <tr>
-                <th className="l">Jugador</th><th className="r">Edad</th><th>Media</th><th className="l">Estado</th>
-                <th className="l">Sistema</th><th className="l">Enfoque</th><th className="l">Carga</th><th className="l">Esta temporada</th>
+                {ts.th('Jugador', 'name', p => p.name, 'l')}{ts.th('Edad', 'age', p => p.age)}{ts.th('Media', 'rating', p => (p.rating == null ? null : Array.isArray(p.rating) ? (p.rating[0] + p.rating[1]) / 2 : p.rating), '')}{ts.th('Estado', 'cond', p => p.condition, 'l')}
+                {ts.th('Sistema', 'fam', p => p.fam, 'l', 'Dominio del sistema')}<th className="l">Enfoque</th><th className="l">Carga</th>{ts.th('Esta temporada', 'evo', p => p.seasonChange, 'l')}
               </tr>
             </thead>
             <tbody>
-              {data.players.map(p => (
+              {ts.rows.map(p => (
                 <tr key={p.id} className={p.plan.focus || p.plan.load !== 'normal' ? 'custom' : ''}>
                   <td className="l"><span className="tr-pos">{p.pos}</span><a href={'#/jugador/' + p.id}>{p.name}</a><small className="tr-pot">{p.potential}</small></td>
                   <td className="r">{p.age}</td>
