@@ -1,14 +1,14 @@
 import './Home.css';
 import { useEffect, useState } from 'react';
-import { api, longDate } from '../api';
+import { api, longDate, type PlayerRow } from '../api';
 import { go, useGame } from '../App';
-import { useLoad } from './shared';
+import { PlayerAvatar, useLoad } from './shared';
 
 interface Option { key: string; label: string; hint?: string; link?: string }
 interface Decision { type: string; options: Option[]; resolved?: string; expires?: string }
 export interface InboxItem {
   id: string; date: string; source: 'club' | 'prensa'; kind: string; from: string | null; title: string; body: string;
-  important: boolean; read: boolean; decision: Decision | null; clubShort: string | null; clubColor: string | null; mine: boolean;
+  portrait?: string | null; playerId?: string | null; important: boolean; read: boolean; decision: Decision | null; clubShort: string | null; clubColor: string | null; mine: boolean;
 }
 interface InboxData { items: InboxItem[]; unread: number; pending: number }
 
@@ -31,6 +31,7 @@ export function Inbox() {
   const [filter, setFilter] = useState<Filter>(FILTERS.some(f => f[0] === initial) ? initial : 'todo');
   const [pressMine, setPressMine] = useState(false);
   const { data, reload } = useLoad<InboxData>(`/api/saves/${saveId}/inbox`, [state.date, state.phase]);
+  const { data: squad } = useLoad<{ players: PlayerRow[] }>(`/api/saves/${saveId}/squad`, [state.date]);
   const [expandedById, setExpanded] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
 
@@ -80,13 +81,16 @@ export function Inbox() {
       {data && items.length === 0 && <p className="muted">{filter === 'pendiente' ? 'No hay nada pendiente de decidir.' : 'Sin mensajes.'}</p>}
       <ul className="inbox-list">
         {items.map(n => {
+          const isPlayer = n.source === 'club' && n.kind === 'player';
+          const candidates = squad?.players.filter(p => n.playerId ? p.id === n.playerId : p.name === n.from) ?? [];
+          const portrait = n.portrait ?? (candidates.length === 1 ? candidates[0].portrait : null);
           const pendingHere = !!n.decision && !n.decision.resolved;
           const expanded = expandedById[n.id] ?? (pendingHere || (n.important && !n.read));
           return (
             <li key={n.id} className={['ib', 'k-' + n.kind, n.source, n.read ? '' : 'unread', n.important ? 'important' : '', pendingHere ? 'pending' : ''].join(' ')}
               style={n.clubColor ? { ['--club' as string]: n.clubColor } : undefined}>
               <button className="ib-head" onClick={() => setExpanded(old => ({ ...old, [n.id]: !expanded }))} aria-expanded={expanded}>
-                <span className="ib-from">{n.from ?? (n.source === 'prensa' ? 'Prensa' : 'Club')}{n.clubShort && n.source === 'prensa' ? `, ${n.clubShort}` : ''}</span>
+                <span className="ib-from">{isPlayer && <PlayerAvatar portrait={portrait} />}{n.from ?? (n.source === 'prensa' ? 'Prensa' : 'Club')}{n.clubShort && n.source === 'prensa' ? `, ${n.clubShort}` : ''}</span>
                 <time>{longDate(n.date)}</time>
                 <strong>{n.title}</strong>
                 {pendingHere && <em className="ib-flag">Por decidir</em>}

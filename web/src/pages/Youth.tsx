@@ -2,7 +2,7 @@ import { ClubSummaryBar } from './ClubSummary';
 import { useState } from 'react';
 import { api } from '../api';
 import { useGame } from '../App';
-import { Attr, Loading, useLoad } from './shared';
+import { Attr, Loading, PlayerAvatar, useLoad } from './shared';
 import type { PlayerRow } from '../api';
 
 type Row = PlayerRow & { potential: string; clubName?: string };
@@ -21,7 +21,7 @@ function YTable({ rows, actions }: { rows: Row[]; actions: (p: Row) => React.Rea
           {rows.map(p => (
             <tr key={p.id}>
               <td className="c"><span className="pos">{p.pos}</span></td>
-              <td className="l"><a className="strong" href={'#/jugador/' + p.id}>{p.name}</a>{p.clubName && <span className="muted"> en {p.clubName}</span>}</td>
+              <td className="l"><span className="player-label"><PlayerAvatar portrait={p.portrait} /><a className="strong" href={'#/jugador/' + p.id}>{p.name}</a></span>{p.clubName && <span className="muted"> en {p.clubName}</span>}</td>
               <td className="r">{p.age}</td>
               <td className="r"><Attr v={p.rating} /></td>
               <td className="l">{p.potential}</td>

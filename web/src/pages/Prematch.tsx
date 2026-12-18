@@ -1,13 +1,13 @@
 import { RolesPanel } from './Roles';
 import './Home.css';
 import { useState } from 'react';
-import { api, clubVars, longDate, type FixtureView } from '../api';
+import { api, clubVars, longDate, type FixtureView, type PlayerRow } from '../api';
 import { go, useGame, type ContinueResponse } from '../App';
-import { Attr, Crest, Loading, useLoad } from './shared';
+import { Attr, Crest, Loading, PlayerAvatar, useLoad } from './shared';
 import { AttackEditor, DefenseEditor, GameOptionsEditor, GamePlanEditor, InstructionsEditor, LineupEditor, SquadPanel, SystemBar, useTacticDraft } from './TacticPage';
 
 interface Standing { w: number; l: number; streak: string; last5: string }
-interface RivalPlayer { id: string; name: string; pos: string; position: number; rating: number | [number, number] | null; pts: number; reb: number; ast: number; knowledge: number; injury: boolean }
+interface RivalPlayer { id: string; name: string; portrait?: string | null; pos: string; position: number; rating: number | [number, number] | null; pts: number; reb: number; ast: number; knowledge: number; injury: boolean }
 interface PrematchView {
   fixture: FixtureView; confirmed: boolean; live: boolean;
   rival: { id: string; name: string; short: string; color: string; foreign: boolean; standing: Standing | null; likelyStarters: string[] };
@@ -52,6 +52,8 @@ export function Prematch() {
   const { saveId, state, notify, setGameState } = useGame();
   const { data, error, reload } = useLoad<PrematchView | null>(`/api/saves/${saveId}/prematch`, [state.date]);
   const d = useTacticDraft();
+  const { data: rivalSquad } = useLoad<{ players: PlayerRow[] }>(data && !data.rival.foreign ? `/api/saves/${saveId}/squad?club=${encodeURIComponent(data.rival.id)}` : null, [state.date]);
+  const portraits = new Map(rivalSquad?.players.map(p => [p.id, p.portrait]));
   const [step, setStep] = useState<(typeof STEPS)[number][0]>('rival');
   const [busy, setBusy] = useState(false);
 
@@ -162,7 +164,7 @@ export function Prematch() {
               <tbody>
                 {data.rivals.map(p => (
                   <tr key={p.id} className={data.rival.likelyStarters.includes(p.id) ? 'starter' : ''} style={clubVars(data.rival.color)}>
-                    <td className="l"><span className="tr-pos">{p.pos}</span>{data.rival.foreign ? p.name : <a href={'#/jugador/' + p.id}>{p.name}</a>}{p.injury && <span className="injury inj-leve pm-inj">Lesionado</span>}</td>
+                    <td className="l"><span className="tr-pos">{p.pos}</span><span className="player-label"><PlayerAvatar portrait={p.portrait ?? portraits.get(p.id)} />{data.rival.foreign ? p.name : <a href={'#/jugador/' + p.id}>{p.name}</a>}</span>{p.injury && <span className="injury inj-leve pm-inj">Lesionado</span>}</td>
                     <td><Attr v={p.rating} /></td>
                     <td className="r">{p.pts}</td><td className="r">{p.reb}</td><td className="r">{p.ast}</td>
                   </tr>

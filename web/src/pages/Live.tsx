@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Reactions, type Reaction } from './Prematch';
-import { api, clubVars, type Tactic } from '../api';
+import { api, clubVars, type Tactic, type PlayerRow } from '../api';
 import { go, useGame } from '../App';
 import { LiveCourt, eventDuration } from './LiveCourt';
-import { Crest, Loading } from './shared';
+import { Crest, Loading, PlayerAvatar, useLoad } from './shared';
 import { BoxTable, TeamCompare, type BoxSide } from './BoxScore';
 import './Live.css';
 
 interface LivePlayer {
-  id: string; name: string; pos: string; position: number; onCourt: boolean; energy: number; fouls: number; starter: boolean;
+  id: string; name: string; portrait?: string | null; pos: string; position: number; onCourt: boolean; energy: number; fouls: number; starter: boolean;
   /** Puesto que ocupa en pista (1–5) y comodidad en él (0–100) */
   slot: number | null; fit: number | null;
   /** Comodidad 0–100 en cada puesto (1–5) */
@@ -110,6 +110,8 @@ const views = ['Pista', 'Cambios', 'Datos', 'Táctica', 'Relato'] as const;
 export function Live() {
   const { saveId, state, refresh, notify } = useGame();
   const [v, setV] = useState<LiveView | null>(null);
+  const { data: squad } = useLoad<{ players: PlayerRow[] }>(`/api/saves/${saveId}/squad`, [state.date]);
+  const portraits = new Map(squad?.players.map(p => [p.id, p.portrait]));
   const [error, setError] = useState('');
   const [playing, setPlaying] = useState(false);
   // Modo inmersivo: cuántas acciones se han mostrado ya (las nuevas se revelan una a una)
@@ -356,7 +358,7 @@ export function Live() {
                     setOutSel(outSel === p.id ? null : p.id);
                   }} disabled={v.done}>
                     <span className="pos" title={p.slot && p.slot !== p.position ? `Juega de ${SLOT_NAME[p.slot]} (su puesto: ${p.pos})` : undefined}>{p.slot ? SLOT_SHORT[p.slot] : p.pos}</span>
-                    <span className="nm">{p.name}<small>{p.slot && p.slot !== p.position ? <b className={'lv-oop' + ((p.fit ?? 100) < 70 ? ' bad' : '')}>Fuera de puesto. </b> : null}{p.pts} pts, {p.reb} reb, {p.ast} ast, {p.min} min</small></span>
+                    <span className="lv-player-name"><PlayerAvatar portrait={p.portrait ?? portraits.get(p.id)} /><span className="nm">{p.name}<small>{p.slot && p.slot !== p.position ? <b className={'lv-oop' + ((p.fit ?? 100) < 70 ? ' bad' : '')}>Fuera de puesto. </b> : null}{p.pts} pts, {p.reb} reb, {p.ast} ast, {p.min} min</small></span></span>
                     <Fouls n={p.fouls} />
                     <Energy v={p.energy} />
                   </button>
@@ -372,9 +374,9 @@ export function Live() {
                     <button className={'lv-p bench' + (outSel ? ' pick' : '')} disabled={!selected || out || v.done}
                       onClick={() => { const o = outSel!; setOutSel(null); act({ type: 'sub', outId: o, inId: p.id }); }}>
                       <span className="pos">{p.pos}</span>
-                      <span className="nm">{p.name}<small>{out ? 'Eliminado por faltas'
+                      <span className="lv-player-name"><PlayerAvatar portrait={p.portrait ?? portraits.get(p.id)} /><span className="nm">{p.name}<small>{out ? 'Eliminado por faltas'
                         : selected?.slot && p.posFit ? `Media ${p.rating}. Como ${SLOT_NAME[selected.slot]}: ${comfort(p.posFit[selected.slot] ?? 0)}`
-                        : `Media ${p.rating}, ${p.pts} pts, ${p.min} min`}</small></span>
+                        : `Media ${p.rating}, ${p.pts} pts, ${p.min} min`}</small></span></span>
                       <Fouls n={p.fouls} />
                       <Energy v={p.energy} />
                     </button>

@@ -16,6 +16,7 @@ import { GamePage } from './pages/GamePage';
 import { Home } from './pages/Home';
 import { Market } from './pages/Market';
 import { Prematch } from './pages/Prematch';
+import { PortraitSettings } from './pages/PortraitSettings';
 import { AdvancePanel, type AdvanceState, type WeekData } from './pages/Advance';
 import { PlayerPage } from './pages/PlayerPage';
 import { Squad } from './pages/Squad';
@@ -350,6 +351,7 @@ function Saves({ onOpen, version }: { onOpen: (id: string) => void; version: str
           </table>
         </section>
       )}
+      <PortraitSettings />
       <p className="ver">v{version}</p>
     </div>
   );

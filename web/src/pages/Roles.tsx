@@ -1,6 +1,6 @@
 import { api, type PlayerRow } from '../api';
 import { useGame } from '../App';
-import { Loading, Morale, useLoad } from './shared';
+import { Loading, Morale, PlayerAvatar, useLoad } from './shared';
 
 interface Trait { key: string; label: string; text: string; good: boolean }
 interface RoleRow extends PlayerRow {
@@ -50,7 +50,7 @@ export function RolesPanel() {
           <tbody>
             {data.players.map(p => (
               <tr key={p.id}>
-                <td className="l"><span className="pos-tag">{p.pos}</span> <a href={'#/jugador/' + p.id}>{p.name}</a>{!p.called && <small className="muted"> (no convocado)</small>}</td>
+                <td className="l"><span className="pos-tag">{p.pos}</span> <span className="player-label"><PlayerAvatar portrait={p.portrait} /><a href={'#/jugador/' + p.id}>{p.name}</a></span>{!p.called && <small className="muted"> (no convocado)</small>}</td>
                 <td className="l">
                   <select value={p.source === 'entrenador' ? p.role : ''} onChange={e => setRole(p, e.target.value)} aria-label={`Rol de ${p.name}`}>
                     <option value="">{p.promised ? `Prometido: ${p.promisedLabel}` : `Automático: ${data.roles.find(r => r.key === p.expected)?.label}`}</option>
