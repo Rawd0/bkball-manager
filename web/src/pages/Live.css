@@ -92,7 +92,12 @@
 .lv-p { border-bottom-color: var(--line); }
 .lv-p.sel { background: #fff1d6; }
 .lv-toggle span { color: var(--ink); text-decoration: underline; }
-.lv-views, .lv-cancel { display: none; }
+.lv-views { display: none; }
+.lv-squad .row-between { align-items: center; gap: 6px; }
+.lv-squad .row-between h2 { margin: 0; }
+.lv-squad .lv-cancel { min-height: 44px; }
+.lv-instruction { margin: 6px 0 10px; font-size: 14px; color: var(--ink-2); }
+.lv-squad[data-pick=true] .lv-instruction { color: var(--ink); }
 .lv-final { color: var(--ink); }
 .live button:focus-visible { outline: 3px solid #3475ce; outline-offset: -3px; }
 .live :is(button,input,a) { scroll-margin-top: 250px; }
@@ -107,8 +112,19 @@
   .live:not([data-view="Relato"]) .lv-feed,
   .live:not([data-view="Cambios"]) :is(.lv-squad,.lv-rival),
   .live:not([data-view="Táctica"]) .lv-strategy { display: none; }
-  .lv-squad[data-pick=true] > ul:first-of-type { display: none; }
-  .lv-squad .lv-cancel { display: block; }
+  /* Conserva los botones y el foco al elegir a un compañero o un suplente. */
+  .lv-squad[data-pick=true] .lv-five {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .lv-squad[data-pick=true] .lv-five li:has(.sel) { grid-column: 1 / -1; }
+  .lv-squad[data-pick=true] .lv-five .lv-p {
+    grid-template-columns: 30px minmax(0, 1fr);
+    min-height: 46px; padding: 5px; font-size: 14px;
+  }
+  .lv-squad[data-pick=true] .lv-five .lv-p:not(.sel) { border-color: var(--line); }
+  .lv-squad[data-pick=true] .lv-five :is(.player-avatar, .lv-fouls, .lv-energy, small) { display: none; }
   .lv-squad + .lv-strategy + .lv-rival { margin-top: 10px; }
   .lv-team { gap: 6px; }
   .lv-team strong { font-size: 17px; }
