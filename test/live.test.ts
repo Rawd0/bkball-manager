@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMatch, simulateGame } from '../src/engine/engine.js';
 import { generateLeague } from '../src/engine/generator.js';
-import { advance, chooseClub, finishLive } from '../src/game/game.js';
+import { advance, chooseClub, finishLive, confirmPrematch } from '../src/game/game.js';
 import { liveAction, liveStep, liveView, rebuildLive } from '../src/game/live.js';
 import { createWorld } from '../src/game/world.js';
 import { realDatabase } from '../src/data/realDatabase.js';
@@ -38,7 +38,12 @@ describe('partido en directo', { timeout: 120_000 }, () => {
     chooseClub(w, 'uni');
     let r = advance(w, { live: true });
     let guard = 0;
-    while (!r.live && guard++ < 10) r = advance(w, { live: true });
+    while (!r.live && guard++ < 10) {
+      // Antes del partido siempre está la previa: se confirma y se sigue
+      if (r.stop === 'preview') confirmPrematch(w);
+      r = advance(w, { live: true });
+    }
+    expect(guard).toBeLessThan(10);
     expect(r.live).toBe(true);
     const fx = w.fixtures.find(f => f.id === w.live!.fixtureId)!;
     expect([fx.homeId, fx.awayId]).toContain('uni');

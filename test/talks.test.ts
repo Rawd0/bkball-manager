@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { realDatabase } from '../src/data/realDatabase.js';
-import { advance, advanceDay, chooseClub } from '../src/game/game.js';
+import { advance, advanceDay, chooseClub, confirmPrematch } from '../src/game/game.js';
 import { createWorld, matchTeam } from '../src/game/world.js';
 import { matchTeamWithState } from '../src/game/dynamics.js';
 import { preMatchTalk, talkBoost } from '../src/game/talks.js';
@@ -38,7 +38,12 @@ describe('charlas', { timeout: 60_000 }, () => {
     chooseClub(w, 'uni');
     let r = advance(w, { live: true });
     let guard = 0;
-    while (!r.live && guard++ < 10) r = advance(w, { live: true });
+    while (!r.live && guard++ < 10) {
+      // Antes del partido siempre está la previa: se confirma y se sigue
+      if (r.stop === 'preview') confirmPrematch(w);
+      r = advance(w, { live: true });
+    }
+    expect(guard).toBeLessThan(10);
     expect(w.live).toBeTruthy();
     expect(() => liveTalk(w, 'exigir')).toThrow();
     let k = 0;

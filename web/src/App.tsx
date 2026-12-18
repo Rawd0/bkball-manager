@@ -124,6 +124,8 @@ function Shell({ onExit }: { onExit: () => void }) {
   // ----- Avance día a día: el calendario se mueve hasta que pasa algo o el jugador lo detiene -----
   const [adv, setAdv] = useState<AdvanceState | null>(null);
   const stopRef = useRef(false);
+  // Solo puede haber un avance a la vez: un segundo bucle seguiría avanzando aunque se pulse Detener
+  const runningRef = useRef(false);
   const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const resultText = (r: ContinueResponse) => {
     const last = r.state.lastFixture;
@@ -134,12 +136,15 @@ function Shell({ onExit }: { onExit: () => void }) {
     return `${a > b ? 'Victoria' : 'Derrota'} ${a}-${b} ${us ? 'ante' : 'en'} ${us ? last.away.name : last.home.name}${comp}.`;
   };
   const runAdvance = async () => {
+    if (runningRef.current) return;
+    runningRef.current = true;
     stopRef.current = false;
     setBusy(true);
     const week = await api.get<WeekData>(`/api/saves/${saveId}/week`).catch(() => null);
     setAdv({ running: true, week, message: 'Avanzando…', alerts: [] });
     try {
       for (;;) {
+        if (stopRef.current) { setAdv(null); notify('Avance detenido.'); return; }
         const t0 = Date.now();
         const r = await api.post<ContinueResponse>(`/api/saves/${saveId}/continue`, { mode: 'day' });
         setGameState(r.state);
@@ -169,7 +174,12 @@ function Shell({ onExit }: { onExit: () => void }) {
     } catch (e) {
       setAdv(null);
       notify((e as Error).message);
-    } finally { setBusy(false); refresh(); }
+    } finally { runningRef.current = false; setBusy(false); refresh(); }
+  };
+  const stopAdvance = () => {
+    stopRef.current = true;
+    // Se ve al instante; el día que ya se estaba jugando termina y no se empieza otro
+    setAdv(a => a && { ...a, stopping: true, message: 'Deteniendo al terminar este día…' });
   };
   const cont = () => {
     if (state.live) { go('directo'); return; }
@@ -266,7 +276,7 @@ function Shell({ onExit }: { onExit: () => void }) {
         </div>
       </nav>
       <main className="main">
-        {adv && <AdvancePanel adv={adv} onStop={() => { stopRef.current = true; }} onResume={runAdvance} onClose={() => setAdv(null)} />}
+        {adv && <AdvancePanel adv={adv} onStop={stopAdvance} onResume={runAdvance} onClose={() => setAdv(null)} />}
         {content}
       </main>
     </div>

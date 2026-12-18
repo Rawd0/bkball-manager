@@ -1,3 +1,9 @@
+Avance más seguro.
+
+- Detener responde al instante («Deteniendo…») y no se empieza ningún día más: solo termina el que ya se estaba jugando.
+- Ya no puede haber dos avances a la vez (por ejemplo, con un doble clic en Continuar), que hacían que el calendario siguiera aunque se pulsara Detener.
+- Ningún partido tuyo se juega sin pasar antes por la previa, avances como avances.
+
 Patrocinio, nacionalización, júnior y Primera FEB.
 
 - Patrocinador principal (Finanzas): tres ofertas con fórmulas distintas: más dinero fijo a un año, menos fijo con primas por playoffs, final y títulos a dos años, o un contrato estable a tres. Llegan al elegir club y cuando acaba el contrato; si no eliges, al empezar la liga el club firma la de más dinero fijo. Mientras dura, se cobra lo firmado, vaya como vaya la temporada.

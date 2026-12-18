@@ -145,6 +145,15 @@ export function advance(w: World, opts: { live?: boolean } = {}): ContinueResult
     case 'regular':
     case 'playoffs': {
       if (w.live) return { phase: w.phase, message: 'Tienes un partido en directo a medias.', live: true };
+      // Un partido tuyo nunca se juega sin pasar antes por la previa (también si se avanza por eventos)
+      const nx = nextDay(w);
+      const mine = nx && userFixtureOn(w, nx.day);
+      if (opts.live && mine && !(w.prematch?.fixtureId === mine.id && w.prematch.confirmed)) {
+        prepareDay(w, nx.day, weekly);
+        if (!w.userClubId) return { phase: w.phase, message: 'Has sido destituido.' };
+        w.prematch = { fixtureId: mine.id, confirmed: false };
+        return { phase: w.phase, message: 'Previa del partido.', stop: 'preview' };
+      }
       const lv = liveNow();
       if (lv) return lv;
       return playDay(w);

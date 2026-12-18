@@ -53,6 +53,7 @@ export function WeekStrip() {
 
 export interface AdvanceState {
   running: boolean;
+  stopping?: boolean;
   week: WeekData | null;
   message: string;
   alerts: { id: string; title: string; from?: string }[];
@@ -73,7 +74,7 @@ export function AdvancePanel({ adv, onStop, onResume, onClose }: {
           <span>{adv.message}</span>
         </p>
         {adv.running ? (
-          <button className="btn adv-stop" onClick={onStop}>Detener</button>
+          <button className="btn adv-stop" onClick={onStop} disabled={adv.stopping}>{adv.stopping ? 'Deteniendo…' : 'Detener'}</button>
         ) : (
           <div className="adv-actions">
             <button className="btn" onClick={onClose}>Cerrar</button>
