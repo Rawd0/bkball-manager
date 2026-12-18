@@ -23,6 +23,7 @@ import { knowledgeFromGame, scoutingDays } from './scouting.js';
 import { addDays } from './dates.js';
 import { resetTrainLogs, trainingDay } from './training.js';
 import { payPlayoffBonuses } from './contracts.js';
+import { assignPortraits } from './portraits.js';
 export { addDays };
 
 /** Primer sábado en o después de la fecha */
@@ -166,6 +167,7 @@ export function prepareDay(w: World, day: string, weeklyHook: (w: World) => void
     trainingInjuries(w, date);
   }
   healDays(w, days);
+  assignPortraits(w);
   w.date = day;
   inboxDaily(w);
   developAll(w, months);

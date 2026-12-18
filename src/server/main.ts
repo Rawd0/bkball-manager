@@ -26,6 +26,8 @@ import { standings } from '../game/season.js';
 import { createWorld, roster } from '../game/world.js';
 import { DEFAULT_DATABASE, listDatabases, loadDatabase } from '../data/registry.js';
 import { Storage } from './storage.js';
+import { fetchPortraits, fetchStatus, loadPortraitIndex, portraitDirs, readSources } from './portraits.js';
+import { portraitIndex } from '../game/portraits.js';
 import {
   clubSummary, clubsForChoice, fixturesView, teamStatus, freeAgentsView, gameView, leadersView, playerDetail, playerRow, seriesView, stateView,
   competitionView, competitionsView,
@@ -487,6 +489,29 @@ export function buildServer(dataDir = DATA_DIR) {
   app.post<{ Params: { id: string }; Body: { offerId: string; accept: boolean } }>('/api/saves/:id/offers/answer', async (req, reply) =>
     withWorld(req.params.id, reply, w => { userClub(w); return answerBid(w, String(req.body.offerId), !!req.body.accept); }, true));
 
+  // ---------- Retratos ----------
+  const pdirs = portraitDirs(dataDir, root);
+  loadPortraitIndex(pdirs);
+  if (existsSync(pdirs.generated)) {
+    app.register(fastifyStatic, { root: pdirs.generated, prefix: '/portraits/generated/', decorateReply: false, maxAge: '7d' });
+  }
+  app.get<{ Params: { file: string } }>('/portraits/real/:file', async (req, reply) => {
+    const f = String(req.params.file);
+    if (!/^[a-z0-9-]+\.(webp|jpg|jpeg|png)$/.test(f) || !existsSync(join(pdirs.real, f))) return fail(reply, 404, 'Retrato no encontrado.');
+    const ext = f.split('.').pop()!;
+    reply.header('cache-control', 'public, max-age=604800');
+    return reply.type(ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg').send(readFileSync(join(pdirs.real, f)));
+  });
+  app.get('/api/portraits/status', async () => ({
+    real: portraitIndex.real.size, sources: readSources(pdirs.sources).length,
+    bank: portraitIndex.bank?.items.length ?? 0, fetching: fetchStatus.running, last: fetchStatus.last,
+  }));
+  app.post('/api/portraits/fetch', async () => {
+    const r = await fetchPortraits(pdirs, m => app.log.warn(m));
+    return { ...r, message: `Fotos descargadas: ${r.downloaded}. Fallidas: ${r.failed}. Ya estaban: ${r.skipped}.` };
+  });
+  app.post('/api/portraits/reload', async () => { loadPortraitIndex(pdirs); return { real: portraitIndex.real.size, bank: portraitIndex.bank?.items.length ?? 0 }; });
+
   // ---------- Interfaz web ----------
   const web = join(root, 'web', 'dist');
   if (existsSync(web)) {
@@ -503,6 +528,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   dropPrivileges(DATA_DIR);
   const app = buildServer();
   app.listen({ host: '0.0.0.0', port: PORT }).then(() => {
+    // Descarga en segundo plano las fotos reales que falten (si hay fuentes)
+    const pd = portraitDirs(DATA_DIR, root);
+    if (readSources(pd.sources).length) void fetchPortraits(pd, m => app.log.warn(m)).then(r => app.log.info(`Retratos: ${JSON.stringify(r)}`));
     console.log(`BKBALL MANAGER ${VERSION} escuchando en el puerto ${PORT} (datos en ${DATA_DIR})`);
   });
 }

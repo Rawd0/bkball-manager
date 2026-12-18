@@ -1,0 +1,125 @@
+# Encargo: retratos de los jugadores
+
+Este documento es el encargo para el agente de imágenes. Léelo junto con [AGENTS.md](../AGENTS.md)
+(reglas y flujo de Git) y [docs/API.md](API.md). La parte de la lógica **ya está hecha**: el juego ya sabe buscar,
+descargar, asignar y servir retratos; falta poner las imágenes, las fuentes y mostrarlas en más pantallas.
+
+## Qué se pide
+
+Dos cosas independientes. Haz una rama y un pull request para cada una.
+
+1. **Fotos reales** de los jugadores reales de la base de datos (Liga Endesa y clubes europeos), como **lista de
+   URLs**, no como imágenes en el repositorio.
+2. **Un banco de retratos generados** por ti, de personas que no existen, para los jugadores que no tienen foto
+   real: la base ficticia, los jugadores que se generan al randomizar plantillas o rellenar mercados y, sobre todo,
+   los canteranos que irán saliendo cada temporada. Hay un banco genérico y otro por equipo con su camiseta.
+
+Además, si te da tiempo (tercer PR, en `web/`): mostrar los retratos en más sitios de la interfaz.
+
+## 1. Fotos reales
+
+**Las fotos no se suben al repositorio.** El repositorio es público y las fotos oficiales tienen derechos de autor
+y de imagen. El juego es de uso privado: cada servidor las descarga para sí mismo.
+
+- Lista de jugadores: [docs/retratos/jugadores.csv](retratos/jugadores.csv) (1.295 jugadores: `key;name;club_id;club;competicion;posicion;edad;pais`).
+  Se regenera con `npx tsx scripts/retratos-lista.ts` si cambia la base de datos.
+- Tu entrega: rellenar [src/data/photos/sources.csv](../src/data/photos/sources.csv), separado por `;`, con cabecera
+  `key;name;club;url;source`:
+  - `key`: la de `jugadores.csv`, tal cual (no la inventes: es el nombre en minúsculas, sin tildes y con guiones).
+  - `name`, `club`: para que se pueda revisar a mano.
+  - `url`: enlace **https** directo a la imagen (no a la página), JPG, PNG o WebP, de menos de 2 MB. Mejor de frente,
+    de cabeza y hombros, de la temporada 2026-27.
+  - `source`: de dónde sale (`acb.com`, `euroleaguebasketball.net`, `championsleague.basketball`…).
+- Fuentes preferidas: las fichas oficiales de cada competición (acb.com para la Liga Endesa,
+  euroleaguebasketball.net para Euroliga y Eurocup, championsleague.basketball para la BCL). Si un jugador no tiene
+  foto clara, **no lo pongas**: el juego usará un retrato del banco.
+- Comprueba cada URL (que responde 200 y es una imagen). Si una fuente bloquea descargas automáticas, no la uses.
+- Cómo funciona en el juego (ya hecho):
+  - Al arrancar, el servidor descarga en segundo plano las que falten a `DATA_DIR/portraits/real/<key>.<ext>`
+    (de 4 en 4, con 15 s de límite, y nunca vuelve a bajar las que ya tiene).
+  - `POST /api/portraits/fetch` las descarga a mano; `GET /api/portraits/status` dice cuántas hay.
+  - Solo se usan con la base de datos real, y mandan sobre el banco generado.
+
+## 2. Banco de retratos generados
+
+Imágenes **generadas por ti**, de personas que **no existen**. Nunca uses como referencia la foto de un jugador real
+ni hagas parecidos reconocibles. Estas sí van al repositorio, en `assets/portraits/generated/`.
+
+### Estructura
+
+```
+assets/portraits/generated/
+  manifest.json
+  generic/0001.webp …           banco genérico (camiseta de entrenamiento neutra)
+  clubs/<club_id>/0001.webp …   banco de cada club (con su camiseta), para su cantera
+```
+
+`manifest.json`:
+
+```json
+{
+  "version": 1,
+  "items": [
+    { "file": "generic/0001.webp", "club": null, "age": "adulto", "build": "interior" },
+    { "file": "clubs/uni/0001.webp", "club": "uni", "age": "joven", "build": "exterior" }
+  ]
+}
+```
+
+- `file`: ruta relativa a `assets/portraits/generated/`.
+- `club`: `null` en el banco genérico; el `club_id` de [docs/retratos/equipos.csv](retratos/equipos.csv) en los de club.
+- `age`: `joven` (aspecto de 18 a 22 años), `adulto` (23 a 31) o `veterano` (32 o más).
+- `build`: `exterior` (bases y escoltas: más bajos y ágiles), `alero` o `interior` (ala-pívots y pívots: más altos y
+  corpulentos). El juego elige por edad y físico, así que hace falta de todo.
+
+### Cuántos
+
+- Banco genérico: **400 como mínimo**. Edades: 35 % jóvenes, 45 % adultos, 20 % veteranos. Físico: 40 % exteriores,
+  25 % aleros, 35 % interiores.
+- Banco por club: los **18 clubes de la Liga Endesa** (`competicion = Liga Endesa` en `equipos.csv`), **16 por club**,
+  casi todos `joven` (son los canteranos que suben). Los clubes europeos, más adelante.
+- Variedad realista del baloncesto europeo: españoles y del resto de Europa (Balcanes, Bálticos, Francia, Italia,
+  Grecia, Turquía…), africanos, afroamericanos y latinoamericanos. Distintos peinados, barbas, rasgos y complexiones.
+  Nada de caricaturas ni estereotipos. Sin duplicados ni casi duplicados.
+
+### Estilo (igual en todas)
+
+- 512 × 512 px, WebP con calidad ~80, **40 KB como máximo** cada una (el repositorio y la imagen de Docker importan:
+  todo el banco debería quedarse por debajo de 30 MB).
+- Fotorrealista, de cabeza y hombros, de frente o en tres cuartos, mirada a cámara, expresión neutra o media sonrisa.
+- Encuadre constante: los ojos a un 40 % de la altura, la parte de arriba de los hombros a un 85 %.
+- Fondo de estudio gris liso (#d9dee3), luz suave y uniforme. Sin texto, marcas de agua, logotipos ni objetos.
+- Banco genérico: camiseta de entrenamiento lisa en gris, negro o blanco, **sin logotipos**.
+- Banco de club: camiseta de juego con el **color del club** (columna `color` de `equipos.csv`) y blanco o un tono
+  oscuro como segundo color. **Sin escudo, patrocinadores, nombres ni marcas** (son marcas registradas); como mucho
+  un dorsal.
+
+### Cómo lo usa el juego (ya hecho)
+
+- Cada jugador sin foto real recibe un retrato del banco una sola vez y se lo queda para siempre (aunque cambie de
+  club). A los canteranos les toca uno del banco de su club; al resto, del genérico, según su edad y su físico.
+- Se sirven en `/portraits/generated/<file>`; la API devuelve `portrait` (URL o `null`) en cada fila de jugador.
+- Sin `manifest.json` el juego sigue como ahora (silueta).
+- `test/portrait-bank.test.ts` comprueba el banco (que existen todos los archivos del manifiesto, que los clubes
+  existen, que hay de todas las edades y el tamaño). Tiene que pasar.
+
+## 3. Mostrar los retratos (opcional, en `web/`)
+
+La ficha del jugador ya muestra el retrato si lo hay. Faltaría:
+
+- Avatar pequeño redondo (24–32 px) en las tablas de jugadores (`PlayerTable` en `web/src/pages/shared.tsx`):
+  Plantilla, Mercado, Roles y minutos, Cantera.
+- En el directo, en «En pista» y en el banquillo; en la previa, en el quinteto.
+- En el buzón, junto a los mensajes de un jugador.
+- Una sección pequeña (por ejemplo en la pantalla de partidas) con el estado de `GET /api/portraits/status`
+  y dos botones: «Descargar fotos» (`POST /api/portraits/fetch`) y «Recargar» (`POST /api/portraits/reload`).
+- Si `portrait` es `null`, la silueta de siempre. Con `loading="lazy"` y un fondo mientras carga.
+
+## Criterios de aceptación
+
+- `src/data/photos/sources.csv` válido: solo claves de `jugadores.csv`, URLs https directas que responden con una
+  imagen, y ninguna imagen real en el repositorio.
+- `assets/portraits/generated/` con el manifiesto y las cantidades de arriba, con el estilo indicado, y sin parecidos
+  con personas reales ni logotipos.
+- `npm run typecheck && npm test` y `cd web && npm run build` pasan.
+- En el PR, una hoja de contactos (una imagen con unos 40 retratos en cuadrícula) del banco genérico y de dos clubes.

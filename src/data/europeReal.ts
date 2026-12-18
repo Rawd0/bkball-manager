@@ -7,7 +7,7 @@ import { Rng } from '../engine/rng.js';
 import type { Attributes, Position } from '../engine/types.js';
 import type { Nationality } from '../game/model.js';
 import { FOREIGN_CLUBS } from './europe.js';
-import { type StatLine, deriveAttributes, nationality, potentialFor } from './realDatabase.js';
+import { type StatLine, deriveAttributes, nationality, potentialFor, realDatabase } from './realDatabase.js';
 
 const DIR = new URL('./europe-2026-27/', import.meta.url);
 /** Fecha de referencia para las edades y para descartar a los que ya dejaron el club */
@@ -140,7 +140,8 @@ export function realAbroadRosters(): Map<string, RealAbroadPlayer[]> {
   const rng = new Rng(27262026);
   const clubs = new Map(FOREIGN_CLUBS.map(c => [c.id, c]));
   const st = new Map([...stats('euroleague-stats.csv'), ...stats('eurocup-stats.csv')]);
-  const seen = new Set<string>();
+  // Los que ya están en la Liga Endesa no se repiten en Europa
+  const seen = new Set<string>(realDatabase().players.map(p => key(p.name)));
   const out = new Map<string, RealAbroadPlayer[]>();
 
   interface Row { clubId: string; name: string; pos: string; country?: string; height: number; birth: string; dorsal?: number }

@@ -64,6 +64,8 @@ export interface PlayerRecord extends Player {
   squadRole?: ContractRole;
   /** Minutos de los últimos partidos */
   recentMin?: number[];
+  /** Retrato del banco generado que le tocó (archivo relativo a assets/portraits/generated) */
+  portrait?: string;
   /** Último aviso de que está encantado con sus minutos */
   lastPraise?: string;
   /** Dominio de los sistemas de su club (0–100 por id de sistema). Si cambia de club, empieza de cero */

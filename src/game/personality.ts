@@ -39,7 +39,7 @@ export function traitsOf(p: PlayerRecord): Trait[] {
   const out: Trait[] = [];
   for (const [t, f] of FREQ) {
     if (out.length >= 2) break;
-    if (hash01(`${p.id}|${p.name}|${t}`) * 100 >= f) continue;
+    if (hash01(`${p.id}|${p.heightCm}|${t}`) * 100 >= f) continue;
     if (INCOMPATIBLE.some(([a, b]) => (a === t && out.includes(b)) || (b === t && out.includes(a)))) continue;
     out.push(t);
   }

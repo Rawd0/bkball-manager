@@ -41,6 +41,9 @@ cd web && npm run build                # interfaz (incluye comprobación de tipo
 **Rediseño completo de la interfaz:** lee [docs/REDISENO.md](docs/REDISENO.md) (objetivos, prioridades, inventario
 de pantallas con capturas en `docs/capturas/` y criterios de aceptación).
 
+**Retratos de los jugadores:** lee [docs/RETRATOS.md](docs/RETRATOS.md) (fotos reales como lista de URLs en
+`src/data/photos/sources.csv` y banco de retratos generados en `assets/portraits/generated/`).
+
 ## Reglas para el agente de interfaz (parte gráfica)
 
 1. **Trabaja solo en `web/`.** No cambies `src/` salvo que la tarea lo pida expresamente. Si necesitas un dato
@@ -51,7 +54,8 @@ de pantallas con capturas en `docs/capturas/` y criterios de aceptación).
    Si propones un cambio de estilo global, documéntalo también en ese archivo.
 4. **Sin recursos externos en tiempo de ejecución.** La app corre en un servidor doméstico que puede no tener
    internet: nada de CDN, fuentes de Google ni imágenes remotas. Todo se instala con npm o va en `web/public/`.
-5. **Imágenes y logotipos:** no uses escudos, logotipos ni fotos oficiales de clubes, ligas o jugadores.
+5. **Imágenes y logotipos:** no uses escudos, logotipos ni fotos oficiales de clubes, ligas o jugadores
+   (la única excepción son las fotos de jugadores del encargo de retratos: solo como URLs, nunca en el repositorio).
    Los escudos se dibujan con el color del club y sus siglas. Gráficos propios, iconos SVG con licencia libre
    o generados por ti.
 6. **Accesible y adaptable:** foco visible con teclado, contraste suficiente, funciona en móvil (390 px de ancho)

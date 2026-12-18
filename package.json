@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "tsx watch src/server/main.ts",
     "dev:web": "cd web && npm run dev",
-    "build": "tsc -p tsconfig.build.json && node -e \"for (const d of ['acb-2026-27','europe-2026-27']) require('fs').cpSync('src/data/'+d,'dist/data/'+d,{recursive:true})\" && cd web && npm run build",
+    "build": "tsc -p tsconfig.build.json && node -e \"for (const d of ['acb-2026-27','europe-2026-27','photos']) require('fs').cpSync('src/data/'+d,'dist/data/'+d,{recursive:true})\" && cd web && npm run build",
     "start": "node dist/server/main.js",
     "sim": "tsx src/cli/simulate.ts",
     "calibrate": "tsx src/cli/calibrate.ts",

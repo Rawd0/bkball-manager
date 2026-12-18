@@ -1,3 +1,10 @@
+Preparado para los retratos de los jugadores.
+
+- El juego ya muestra el retrato de cada jugador en su ficha cuando lo hay: foto real (base de datos real) o un retrato generado de un banco de imágenes. Las fotos reales se descargan solas en tu servidor al arrancar, nunca se guardan en el repositorio. Las imágenes y la lista de fotos llegarán en próximas versiones; mientras, se ve la silueta de siempre.
+- Cada jugador sin foto recibe un retrato del banco y se lo queda para siempre; los canteranos, con la camiseta de su club.
+- Los jugadores que estaban a la vez en la Liga Endesa y en una plantilla europea ya no salen repetidos.
+- Las partidas nuevas salen siempre igual con la misma semilla, aunque el servidor haya creado otras antes.
+
 Roles, minutos y personalidad.
 
 - Roles en la plantilla (nueva pestaña Roles y minutos en Táctica y en la previa): cada jugador tiene su rol (estrella, titular, rotación, proyecto o suplente) con sus minutos. Por defecto es el prometido en el contrato o el que le corresponde por calidad; puedes cambiarlo. Bajar a alguien del rol que se le prometió le sienta mal.

@@ -25,6 +25,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/web/dist ./web/dist
 COPY VERSION ./
+COPY assets assets
 # usuario sin privilegios (uid 1000, el mismo que el usuario umbrel)
 RUN mkdir -p /data && chown -R 1000:1000 /data
 EXPOSE 8080

@@ -163,3 +163,15 @@ El estado (`GET /state`) incluye `comps: CompSummary[]` con las competiciones de
 **Tactic**: `pace (0–1), shotBias (−1 a 1), offRebFocus (0–1), defPressure (0–1), plays { pickAndRoll, post, isolation, offScreen, cutsMotion, drive }` (pesos 0–100).
 
 **Evento de partido** (`events[]`): `period` (1–4, 5+ prórrogas), `clock` (segundos restantes del periodo), `teamId`, `text`, `score [local, visitante]`.
+
+## Retratos
+
+| Ruta | Descripción |
+|---|---|
+| `GET /portraits/generated/<file>` | Imagen del banco generado (`assets/portraits/generated/`) |
+| `GET /portraits/real/<key>.<ext>` | Foto real descargada en el servidor (`DATA_DIR/portraits/real/`) |
+| `GET /api/portraits/status` | `{ real, sources, bank, fetching, last }` |
+| `POST /api/portraits/fetch` | Descarga las fotos de `src/data/photos/sources.csv` que falten → `{ downloaded, failed, skipped, message }` |
+| `POST /api/portraits/reload` | Relee las carpetas y el manifiesto |
+
+Todas las filas de jugador (`PlayerRow`) llevan `portrait`: URL del retrato o `null` (silueta).

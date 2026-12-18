@@ -95,6 +95,7 @@ export type Shown = number | [number, number] | null;
 
 export interface PlayerRow {
   id: string; name: string; pos: string; position: number; age: number; heightCm: number; nationality: string; homegrown: boolean;
+  portrait: string | null;
   rating: Shown; ratingRaw: number; knowledge: number; own: boolean; morale: number; condition: number; form: number; formLabel: string; rapport: number;
   fatigue: number; fatigueLabel: string; license: 'JFL' | 'COM' | 'EXT'; injury?: Injury | null;
   posFit?: Record<number, { value: number; label: string }> | null;

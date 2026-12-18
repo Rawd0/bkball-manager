@@ -49,11 +49,14 @@ let counter = 0;
 const usedNames = new Set<string>();
 
 function uniqueName(rng: Rng): string {
-  for (let i = 0; i < 50; i++) {
-    const name = `${rng.pick(FIRST)} ${rng.pick(LAST)}`;
+  // Siempre consume lo mismo del generador aleatorio (dos elecciones), aunque el nombre ya exista:
+  // así una partida sale igual aunque el servidor ya haya creado otras antes
+  const f = Math.floor(rng.next() * FIRST.length), l = Math.floor(rng.next() * LAST.length);
+  for (let i = 0; i < FIRST.length * LAST.length; i++) {
+    const name = `${FIRST[(f + i) % FIRST.length]} ${LAST[(l + Math.floor(i / FIRST.length) * 7 + i) % LAST.length]}`;
     if (!usedNames.has(name)) { usedNames.add(name); return name; }
   }
-  return `${rng.pick(FIRST)} ${rng.pick(LAST)} ${usedNames.size}`;
+  return `${FIRST[f]} ${LAST[l]} ${usedNames.size}`;
 }
 
 /** Vacía el registro de nombres usados (para empezar una base de datos nueva) */

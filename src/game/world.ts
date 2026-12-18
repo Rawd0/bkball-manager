@@ -8,6 +8,7 @@ import { initialKnowledge, initialScouts } from './scouting.js';
 import { initEconomy, ledgerAdd } from './economy.js';
 import { initialStaff } from './club.js';
 import { initFamiliarity } from './systems.js';
+import { assignPortraits } from './portraits.js';
 import { youthIntake } from './youth.js';
 import type { Position, Team } from '../engine/types.js';
 import {
@@ -211,6 +212,7 @@ export function createWorld(seed: number, managerName: string, id: string, db: D
   for (const c of Object.values(w.clubs)) initEconomy(w, c);
   youthIntake(w);
   initFamiliarity(w);
+  assignPortraits(w);
   return w;
 }
 

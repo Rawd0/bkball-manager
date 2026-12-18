@@ -1,0 +1,92 @@
+club_id;nombre;abreviatura;color;competicion;pais
+rma;Real Madrid;RMA;#6b3fa0;Liga Endesa;España
+bar;Barça;BAR;#a50044;Liga Endesa;España
+val;Valencia Basket;VBC;#f47920;Liga Endesa;España
+bkn;Kosner Baskonia;BKN;#1d3f8f;Liga Endesa;España
+uni;Unicaja;UNI;#007a3d;Liga Endesa;España
+tfe;La Laguna Tenerife;TFE;#f2c500;Liga Endesa;España
+ucm;UCAM Murcia;UCM;#c8102e;Liga Endesa;España
+zar;Casademont Zaragoza;ZAR;#e30613;Liga Endesa;España
+bil;Surne Bilbao;BIL;#1a1a1a;Liga Endesa;España
+jov;Asisa Joventut;JOV;#007a33;Liga Endesa;España
+gir;FIATC Girona;GIR;#d40f2d;Liga Endesa;España
+man;Kids&Us Manresa;MAN;#e2001a;Liga Endesa;España
+bre;Río Breogán;BRE;#5ab4e5;Liga Endesa;España
+bur;Recoletas Salud San Pablo Burgos;BUR;#5b2d8e;Liga Endesa;España
+and;MoraBanc Andorra;AND;#003da5;Liga Endesa;España
+lle;iLERNA Lleida;LLE;#d71920;Liga Endesa;España
+cor;Leyma Coruña;COR;#004b93;Liga Endesa;España
+obr;Monbus Obradoiro;OBR;#0b2a55;Liga Endesa;España
+x-oly;Olympiacos;OLY;#c8102e;Europa;Grecia
+x-pao;Panathinaikos;PAO;#007841;Europa;Grecia
+x-efs;Anadolu Efes;EFS;#0b2a6f;Europa;Turquía
+x-fen;Fenerbahçe;FEN;#1b2c5e;Europa;Turquía
+x-bjk;Besiktas;BJK;#111111;Europa;Turquía
+x-hta;Hapoel Tel Aviv;HTA;#d0021b;Europa;Israel
+x-mta;Maccabi Tel Aviv;MTA;#f4c300;Europa;Israel
+x-mil;Olimpia Milano;MIL;#d6001c;Europa;Italia
+x-vir;Virtus Bolonia;VIR;#111111;Europa;Italia
+x-asv;ASVEL Villeurbanne;ASV;#1a1a1a;Europa;Francia
+x-par;Paris Basketball;PAR;#e4002b;Europa;Francia
+x-ptz;Partizán;PTZ;#222222;Europa;Serbia
+x-czv;Estrella Roja;CZV;#d40000;Europa;Serbia
+x-bay;Bayern Múnich;BAY;#dc052d;Europa;Alemania
+x-zal;Zalgiris Kaunas;ZAL;#006a44;Europa;Lituania
+x-dub;Dubai Basketball;DUB;#0a1f44;Europa;Emiratos Árabes
+x-lms;Le Mans Sarthe Basket;LMS;#e94e0f;Europa;Francia
+x-hmj;Hapoel Midtown Jerusalem;HMJ;#d4001a;Europa;Israel
+x-olj;Cedevita Olimpija Ljubljana;OLJ;#00855a;Europa;Eslovenia
+x-tor;Baglietto Derthona Tortona;TOR;#0b4ea2;Europa;Italia
+x-ari;Aris Thessaloniki;ARI;#f6c700;Europa;Grecia
+x-ros;Rostock Seawolves;ROS;#0a3a7a;Europa;Alemania
+x-rig;Riga Zelli;RZE;#8b1d2c;Europa;Letonia
+x-ttk;Turk Telekom Ankara;TTK;#0b2a6f;Europa;Turquía
+x-clu;U-BT Cluj-Napoca;CLU;#e30613;Europa;Rumanía
+x-ven;Umana Reyer Venecia;VEN;#8b1538;Europa;Italia
+x-mrm;Maxima Roma;MRM;#5b2c83;Europa;Italia
+x-sia;Siauliai Basketball;SIA;#d71920;Europa;Lituania
+x-lon;London Lions;LON;#1d1d1b;Europa;Reino Unido
+x-fra;Skyliners Frankfurt;FRA;#00579c;Europa;Alemania
+x-jlb;JL Bourg-en-Bresse;JLB;#e2001a;Europa;Francia
+x-tof;Tofas Bursa;TOF;#003c7d;Europa;Turquía
+x-bud;Budućnost Podgorica;BUD;#1e3f8f;Europa;Montenegro
+x-tre;Dolomiti Energia Trento;TRE;#003e7e;Europa;Italia
+x-nap;Napoli Basketball;NAP;#1aa0db;Europa;Italia
+x-nep;Neptunas Klaipeda;NEP;#002f6c;Europa;Lituania
+x-che;NINERS Chemnitz;CHE;#f39200;Europa;Alemania
+x-wro;Śląsk Wrocław;WRO;#007a3d;Europa;Polonia
+x-bah;Bahçeşehir College;BAH;#ea5b0c;Europa;Turquía
+x-ulm;ratiopharm Ulm;ULM;#f28c00;Europa;Alemania
+x-rom;Roma Basketball;ROM;#7b1e26;Europa;Italia
+x-pan;Lietkabelis Panevėžys;LIE;#e2001a;Europa;Lituania
+x-pao2;PAOK Thessaloniki;PAK;#111111;Europa;Grecia
+x-bos;Bosna BH Telecom;BOS;#1e4fa0;Europa;Bosnia y Herzegovina
+x-bot;Balkan Botevgrad;BOT;#00843d;Europa;Bulgaria
+x-nan;Nanterre 92;NAN;#00539f;Europa;Francia
+x-ryt;Rytas Vilnius;RYT;#0057a8;Europa;Lituania
+x-sab;Sabah BC;SAB;#c8102e;Europa;Azerbaiyán
+x-tra;Trabzonspor;TRA;#7a1631;Europa;Turquía
+x-cib;Cibona;CIB;#003da5;Europa;Croacia
+x-gal;Galatasaray;GAL;#a6192e;Europa;Turquía
+x-leg;Legia Varsovia;LEG;#007a3d;Europa;Polonia
+x-sig;SIG Strasbourg;SIG;#d0021b;Europa;Francia
+x-aek;AEK;AEK;#f5c400;Europa;Grecia
+x-fal;Falco Szombathely;FAL;#007a33;Europa;Hungría
+x-ant;Antwerp Giants;ANT;#e2001a;Europa;Bélgica
+x-vil;Salon Vilpas;VIP;#004b93;Europa;Finlandia
+x-bam;Bamberg Baskets;BAM;#003a70;Europa;Alemania
+x-var;Pallacanestro Varese;VAR;#e30613;Europa;Italia
+x-per;Peristeri;PER;#00329f;Europa;Grecia
+x-ute;Juventus Utena;UTE;#ffd200;Europa;Lituania
+x-pdu;KVIS Pardubice;PDU;#e2001a;Europa;Chequia
+x-reg;Pallacanestro Reggiana;REG;#d40000;Europa;Italia
+x-cho;Cholet Basket;CHO;#e30613;Europa;Francia
+x-hol;Hapoel Holon;HOL;#fdd700;Europa;Israel
+x-spa;Spartak Subotica;SPA;#0b4ea2;Europa;Serbia
+x-vec;RASTA Vechta;VEC;#f39200;Europa;Alemania
+x-alb;ALBA Berlin;ALB;#ffd800;Europa;Alemania
+x-igo;Igokea;IGO;#d40000;Europa;Bosnia y Herzegovina
+x-sla;Slavia Praga;SLA;#e2001a;Europa;Chequia
+x-her;Bnei Herzliya;HER;#1b75bb;Europa;Israel
+x-por;FC Porto;POR;#003da5;Europa;Portugal
+x-bon;Telekom Baskets Bonn;BON;#e20074;Europa;Alemania

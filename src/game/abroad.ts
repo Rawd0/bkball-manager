@@ -62,7 +62,8 @@ export function ensureAbroad(w: World): void {
         p.contract = { salary: roundMoney(marketSalary(p) * (SALARY_FACTOR[def.country] ?? 0.8)), years: rng.int(1, 3) };
         w.players[p.id] = p;
         // Ya los conocemos un poco por la tele y los informes generales
-        (w.knowledge ??= {})[p.id] ??= Math.round(rng.range(8, 30));
+        const k0 = Math.round(rng.range(8, 30));
+        (w.knowledge ??= {})[p.id] ??= k0;
       }
     }
   }
@@ -79,7 +80,8 @@ function addReal(w: World, rng: ReturnType<typeof makeRng>, r: RealAbroadPlayer,
   if (p.nationality === 'EXT' && rng.chance(0.15)) p.passport = true;
   p.contract = { salary: roundMoney(marketSalary(p) * (SALARY_FACTOR[clubCountry] ?? 0.8)), years: rng.int(1, 3) };
   w.players[p.id] = p;
-  (w.knowledge ??= {})[p.id] ??= Math.round(rng.range(10, 32));
+  const k0 = Math.round(rng.range(10, 32));
+  (w.knowledge ??= {})[p.id] ??= k0;
   return p;
 }
 
