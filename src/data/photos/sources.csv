@@ -1,1 +1,750 @@
 key;name;club;url;source
+nick-smith-jr;Nick Smith Jr.;Real Madrid;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/dd5a643e-34e0-4668-bbd8-78889c1a2ca7.png;euroleaguebasketball.net
+timothe-luwawu-cabarrot;Timothé Luwawu-Cabarrot;Real Madrid;https://static.acb.com/media/PRO/00/00/93/56/66/0000935666_5-6_01.jpg;acb.com
+jaime-pradilla;Jaime Pradilla;Real Madrid;https://static.acb.com/media/PRO/00/00/93/54/70/0000935470_5-6_01.jpg;acb.com
+alberto-abalde;Alberto Abalde;Real Madrid;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/5110fa5e-f36a-411c-86ea-09aec7f4ed8e.png;euroleaguebasketball.net
+facu-campazzo;Facu Campazzo;Real Madrid;https://static.acb.com/media/PRO/00/00/93/53/84/0000935384_5-6_01.jpg;acb.com
+chuma-okeke;Chuma Okeke;Real Madrid;https://static.acb.com/media/PRO/00/00/93/53/15/0000935315_5-6_01.jpg;acb.com
+gabriele-procida;Gabriele Procida;Real Madrid;https://static.acb.com/media/PRO/00/00/93/54/39/0000935439_5-6_01.jpg;acb.com
+theo-maledon;Theo Maledon;Real Madrid;https://static.acb.com/media/PRO/00/00/93/56/32/0000935632_5-6_01.jpg;acb.com
+gabriel-deck;Gabriel Deck;Real Madrid;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/c2e5c3f7-97b4-4b9a-98f6-abf2da5b7fad.png;euroleaguebasketball.net
+pablo-mera;Pablo Mera;Real Madrid;https://static.acb.com/media/PRO/00/00/93/77/24/0000937724_5-6_01.jpg;acb.com
+mikael-jantunen;Mikael Jantunen;Real Madrid;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/a7423af2-00f2-48ef-96fa-d3c6d4538905.png;euroleaguebasketball.net
+edy-tavares;Edy Tavares;Real Madrid;https://static.acb.com/media/PRO/00/00/93/57/30/0000935730_5-6_01.jpg;acb.com
+sergio-llull;Sergio Llull;Real Madrid;https://static.acb.com/media/PRO/00/00/93/56/10/0000935610_5-6_01.jpg;acb.com
+andres-feliz;Andrés Feliz;Real Madrid;https://static.acb.com/media/PRO/00/00/93/53/01/0000935301_5-6_01.jpg;acb.com
+damian-jones;Damian Jones;Real Madrid;https://static.acb.com/media/PRO/00/00/93/53/38/0000935338_5-6_01.jpg;acb.com
+olivier-sarr;Olivier Sarr;Real Madrid;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/0e0e6258-b2cc-4e28-b9f8-2311d18f1aaa.png;euroleaguebasketball.net
+eli-ndiaye;Eli Ndiaye;Real Madrid;https://static.acb.com/media/PRO/00/00/95/58/14/0000955814_5-6_01.jpg;acb.com
+kevin-punter;Kevin Punter;Barça;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/675c5bac-7d19-44f6-944d-3c7373e09f3d.png;euroleaguebasketball.net
+umoja-gibson;Umoja Gibson;Barça;https://static.acb.com/media/PRO/00/00/93/02/38/0000930238_5-6_01.jpg;acb.com
+tyrese-martin;Tyrese Martin;Barça;https://static.acb.com/media/PRO/00/00/93/02/15/0000930215_5-6_01.jpg;acb.com
+stanley-umude;Stanley Umude;Barça;https://static.acb.com/media/PRO/00/00/93/01/72/0000930172_5-6_01.jpg;acb.com
+justin-robinson;Justin Robinson;Barça;https://static.acb.com/media/PRO/00/00/93/00/67/0000930067_5-6_01.jpg;acb.com
+dario-brizuela;Darío Brizuela;Barça;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/ce0ebb86-2c93-4aa6-8892-9ef1334d2d45.png;euroleaguebasketball.net
+killian-hayes;Killian Hayes;Barça;https://static.acb.com/media/PRO/00/00/95/21/69/0000952169_5-6_01.jpg;acb.com
+agustin-ubal;Agustín Ubal;Barça;https://static.acb.com/media/PRO/00/00/92/99/38/0000929938_5-6_01.jpg;acb.com
+olivier-nkamhoua;Olivier Nkamhoua;Barça;https://static.acb.com/media/PRO/00/00/93/01/44/0000930144_5-6_01.jpg;acb.com
+juan-nunez;Juan Núñez;Barça;https://static.acb.com/media/PRO/00/00/93/00/20/0000930020_5-6_01.jpg;acb.com
+tosan-evbuomwan;Tosan Evbuomwan;Barça;https://static.acb.com/media/PRO/00/00/93/01/95/0000930195_5-6_01.jpg;acb.com
+olek-balcerowski;Olek Balcerowski;Barça;https://static.acb.com/media/PRO/00/00/93/01/22/0000930122_5-6_01.jpg;acb.com
+justin-minaya;Justin Minaya;Barça;https://static.acb.com/media/PRO/00/00/93/00/46/0000930046_5-6_01.jpg;acb.com
+josh-nebo;Josh Nebo;Barça;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/be29a3c4-23df-47f2-9600-a69b977d1492.png;euroleaguebasketball.net
+abdu-kone;Abdu Kone;Barça;https://static.acb.com/media/PRO/00/00/95/21/91/0000952191_5-6_01.jpg;acb.com
+joel-parra;Joel Parra;Barça;https://static.acb.com/media/PRO/00/00/92/99/77/0000929977_5-6_01.jpg;acb.com
+yoan-makoundou;Yoan Makoundou;Barça;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/cf600197-dfa3-4655-8141-f7b285190c36.png;euroleaguebasketball.net
+tj-shorts;TJ Shorts;Valencia Basket;https://static.acb.com/media/PRO/00/00/93/13/41/0000931341_5-6_01.jpg;acb.com
+kameron-taylor;Kameron Taylor;Valencia Basket;https://static.acb.com/media/PRO/00/00/93/11/54/0000931154_5-6_01.jpg;acb.com
+josep-puerto;Josep Puerto;Valencia Basket;https://static.acb.com/media/PRO/00/00/93/11/25/0000931125_5-6_01.jpg;acb.com
+mario-saint-supery;Mario Saint-Supery;Valencia Basket;https://static.acb.com/media/PRO/00/00/93/12/07/0000931207_5-6_01.jpg;acb.com
+alvaro-cardenas;Álvaro Cárdenas;Valencia Basket;https://static.acb.com/media/PRO/00/00/93/09/50/0000930950_5-6_01.jpg;acb.com
+dylan-osetkowski;Dylan Osetkowski;Valencia Basket;https://static.acb.com/media/PRO/00/00/93/10/08/0000931008_5-6_01.jpg;acb.com
+omari-moore;Omari Moore;Valencia Basket;https://static.acb.com/media/PRO/00/00/93/13/10/0000931310_5-6_01.jpg;acb.com
+armoni-brooks;Armoni Brooks;Valencia Basket;https://static.acb.com/media/PRO/00/00/93/09/79/0000930979_5-6_01.jpg;acb.com
+neal-sako;Neal Sako;Valencia Basket;https://static.acb.com/media/PRO/00/00/93/12/77/0000931277_5-6_01.jpg;acb.com
+gonzalo-corbalan;Gonzalo Corbalán;Valencia Basket;https://static.acb.com/media/PRO/00/00/93/10/60/0000931060_5-6_01.jpg;acb.com
+lucas-mari;Lucas Marí;Valencia Basket;https://static.acb.com/media/PRO/00/00/93/11/83/0000931183_5-6_01.jpg;acb.com
+nikola-mirotic;Nikola Mirotic;Valencia Basket;https://static.acb.com/media/PRO/00/00/93/28/75/0000932875_5-6_01.jpg;acb.com
+jasiel-rivero;Jasiel Rivero;Valencia Basket;https://static.acb.com/media/PRO/00/00/93/11/01/0000931101_5-6_01.jpg;acb.com
+yankuba-sima;Yankuba Sima;Valencia Basket;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/f261acd1-82c0-46d6-a434-3e5618079360.png;euroleaguebasketball.net
+tyler-kalinoski;Tyler Kalinoski;Unicaja;https://static.acb.com/media/PRO/00/00/93/36/40/0000933640_5-6_01.jpg;acb.com
+jonathan-barreiro;Jonathan Barreiro;Unicaja;https://static.acb.com/media/PRO/00/00/93/34/56/0000933456_5-6_01.jpg;acb.com
+alberto-diaz;Alberto Díaz;Unicaja;https://static.acb.com/media/PRO/00/00/93/32/67/0000933267_5-6_01.jpg;acb.com
+kevin-knox;Kevin Knox;Unicaja;https://static.acb.com/media/PRO/00/00/94/89/26/0000948926_5-6_01.jpg;acb.com
+simonas-lukosius;Simonas Lukosius;Unicaja;https://static.acb.com/media/PRO/00/00/93/36/00/0000933600_5-6_01.jpg;acb.com
+nihad-djedovic;Nihad Djedovic;Unicaja;https://static.acb.com/media/PRO/00/00/93/35/65/0000933565_5-6_01.jpg;acb.com
+amine-noua;Amine Noua;Unicaja;https://static.acb.com/media/PRO/00/00/93/32/98/0000933298_5-6_01.jpg;acb.com
+cameron-hunt;Cameron Hunt;Unicaja;https://static.acb.com/media/PRO/00/00/93/33/41/0000933341_5-6_01.jpg;acb.com
+willy-hernangomez;Willy Hernangómez;Unicaja;https://static.acb.com/media/PRO/00/00/93/37/08/0000933708_5-6_01.jpg;acb.com
+david-kravish;David Kravish;Unicaja;https://static.acb.com/media/PRO/00/00/93/33/74/0000933374_5-6_01.jpg;acb.com
+kendrick-perry;Kendrick Perry;Unicaja;https://static.acb.com/media/PRO/00/00/93/34/86/0000933486_5-6_01.jpg;acb.com
+roy-ikponmwosa;Roy Ikponmwosa;Unicaja;https://static.acb.com/media/PRO/00/00/95/96/52/0000959652_5-6_01.jpg;acb.com
+leandro-monteiro;Leandro Monteiro;Unicaja;https://static.acb.com/media/PRO/00/00/93/39/60/0000933960_5-6_01.jpg;acb.com
+gerard-villarejo;Gerard Villarejo;Unicaja;https://static.acb.com/media/PRO/00/00/93/38/96/0000933896_5-6_01.jpg;acb.com
+aj-lawson;AJ Lawson;Kosner Baskonia;https://static.acb.com/media/PRO/00/00/92/77/02/0000927702_5-6_01.jpg;acb.com
+kobi-simmons;Kobi Simmons;Kosner Baskonia;https://static.acb.com/media/PRO/00/00/92/78/64/0000927864_5-6_01.jpg;acb.com
+dj-stewart-jr;DJ Stewart Jr;Kosner Baskonia;https://static.acb.com/media/PRO/00/00/92/77/95/0000927795_5-6_01.jpg;acb.com
+chris-duarte;Chris Duarte;Kosner Baskonia;https://static.acb.com/media/PRO/00/00/92/77/27/0000927727_5-6_01.jpg;acb.com
+stefan-joksimovic;Stefan Joksimovic;Kosner Baskonia;https://static.acb.com/media/PRO/00/00/92/79/71/0000927971_5-6_01.jpg;acb.com
+rodions-kurucs;Rodions Kurucs;Kosner Baskonia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/2c60a5d5-e755-43f1-8783-8810ad15d63a.png;euroleaguebasketball.net
+tadas-sedekerskis;Tadas Sedekerskis;Kosner Baskonia;https://static.acb.com/media/PRO/00/00/92/79/96/0000927996_5-6_01.jpg;acb.com
+matteo-spagnolo;Matteo Spagnolo;Kosner Baskonia;https://static.acb.com/media/PRO/00/00/92/79/19/0000927919_5-6_01.jpg;acb.com
+rolands-smits;Rolands Smits;Kosner Baskonia;https://static.acb.com/media/PRO/00/00/95/12/27/0000951227_5-6_01.jpg;acb.com
+damion-baugh;Damion Baugh;Kosner Baskonia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/b1eb5eea-4457-4ba1-a5c0-4b3c68ce4f48.png;euroleaguebasketball.net
+pedro-souza;Pedro Souza;Kosner Baskonia;https://static.acb.com/media/PRO/00/00/95/12/07/0000951207_5-6_01.jpg;acb.com
+thierry-henry;Thierry Henry;Kosner Baskonia;https://static.acb.com/media/PRO/00/00/95/19/40/0000951940_5-6_01.jpg;acb.com
+marcio-santos;Marcio Santos;Kosner Baskonia;https://static.acb.com/media/PRO/00/00/94/06/32/0000940632_5-6_01.jpg;acb.com
+clement-frisch;Clement Frisch;Kosner Baskonia;https://static.acb.com/media/PRO/00/00/92/77/55/0000927755_5-6_01.jpg;acb.com
+kenan-kamenjas;Kenan Kamenjas;Kosner Baskonia;https://static.acb.com/media/PRO/00/00/95/11/99/0000951199_5-6_01.jpg;acb.com
+kenneth-faried;Kenneth Faried;Kosner Baskonia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/b0840890-3358-47e0-9672-0ef3c5172b90.png;euroleaguebasketball.net
+zach-perrin;Zach Perrin;Kosner Baskonia;https://static.acb.com/media/PRO/00/00/95/34/54/0000953454_5-6_01.jpg;acb.com
+tj-bamba;TJ Bamba;La Laguna Tenerife;https://static.acb.com/media/PRO/00/00/93/17/93/0000931793_5-6_01.jpg;acb.com
+kyle-guy;Kyle Guy;La Laguna Tenerife;https://static.acb.com/media/PRO/00/00/93/16/39/0000931639_5-6_01.jpg;acb.com
+jaime-fernandez;Jaime Fernández;La Laguna Tenerife;https://static.acb.com/media/PRO/00/00/93/15/99/0000931599_5-6_01.jpg;acb.com
+wesley-van-beck;Wesley Van Beck;La Laguna Tenerife;https://static.acb.com/media/PRO/00/00/93/18/56/0000931856_5-6_01.jpg;acb.com
+bruno-fitipaldo;Bruno Fitipaldo;La Laguna Tenerife;https://static.acb.com/media/PRO/00/00/93/14/80/0000931480_5-6_01.jpg;acb.com
+xabi-lopez-arostegui;Xabi López-Arostegui;La Laguna Tenerife;https://static.acb.com/media/PRO/00/00/93/18/86/0000931886_5-6_01.jpg;acb.com
+rafael-rodriguez;Rafael Rodríguez;La Laguna Tenerife;https://static.acb.com/media/PRO/00/00/93/17/28/0000931728_5-6_01.jpg;acb.com
+emilis-prekevicius;Emilis Prekevicius;La Laguna Tenerife;https://static.acb.com/media/PRO/00/00/94/58/16/0000945816_5-6_01.jpg;acb.com
+jaume-segui;Jaume Seguí;La Laguna Tenerife;https://static.acb.com/media/PRO/00/00/94/58/15/0000945815_5-6_01.jpg;acb.com
+giorgi-shermadini;Giorgi Shermadini;La Laguna Tenerife;https://static.acb.com/media/PRO/00/00/93/15/41/0000931541_5-6_01.jpg;acb.com
+tim-abromaitis;Tim Abromaitis;La Laguna Tenerife;https://static.acb.com/media/PRO/00/00/93/17/63/0000931763_5-6_01.jpg;acb.com
+ethan-happ;Ethan Happ;La Laguna Tenerife;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS4/4a489b91-0aa0-478d-83d3-74dc0afe3aae.png;euroleaguebasketball.net
+mohamed-sangare;Mohamed Sangare;La Laguna Tenerife;https://static.acb.com/media/PRO/00/00/95/01/51/0000950151_5-6_01.jpg;acb.com
+vince-hunter;Vince Hunter;La Laguna Tenerife;https://static.acb.com/media/PRO/00/00/93/18/29/0000931829_5-6_01.jpg;acb.com
+hector-alderete;Héctor Alderete;La Laguna Tenerife;https://static.acb.com/media/PRO/00/00/93/15/73/0000931573_5-6_01.jpg;acb.com
+aaron-doornekamp;Aaron Doornekamp;La Laguna Tenerife;https://static.acb.com/media/PRO/00/00/93/14/22/0000931422_5-6_01.jpg;acb.com
+arturs-kurucs;Arturs Kurucs;La Laguna Tenerife;https://static.acb.com/media/PRO/00/00/93/14/53/0000931453_5-6_01.jpg;acb.com
+michael-forrest;Michael Forrest;UCAM Murcia;https://static.acb.com/media/PRO/00/00/92/68/65/0000926865_5-6_01.jpg;acb.com
+kaiser-gates;Kaiser Gates;UCAM Murcia;https://static.acb.com/media/PRO/00/00/92/68/16/0000926816_5-6_01.jpg;acb.com
+juani-marcos;Juani Marcos;UCAM Murcia;https://static.acb.com/media/PRO/00/00/92/67/92/0000926792_5-6_01.jpg;acb.com
+howard-sant-roos;Howard Sant-Roos;UCAM Murcia;https://static.acb.com/media/PRO/00/00/92/67/22/0000926722_5-6_01.jpg;acb.com
+jonah-radebaugh;Jonah Radebaugh;UCAM Murcia;https://static.acb.com/media/PRO/00/00/92/67/65/0000926765_5-6_01.jpg;acb.com
+wilhelm-falk;Wilhelm Falk;UCAM Murcia;https://static.acb.com/media/PRO/00/00/92/70/10/0000927010_5-6_01.jpg;acb.com
+emanuel-cate;Emanuel Cate;UCAM Murcia;https://static.acb.com/media/PRO/00/00/92/66/94/0000926694_5-6_01.jpg;acb.com
+ruben-lopez-de-la-torre;Rubén López De La Torre;UCAM Murcia;https://static.acb.com/media/PRO/00/00/92/69/13/0000926913_5-6_01.jpg;acb.com
+dylan-ennis;Dylan Ennis;UCAM Murcia;https://static.acb.com/media/PRO/00/00/92/66/55/0000926655_5-6_01.jpg;acb.com
+boogie-ellis;Boogie Ellis;Asisa Joventut;https://static.acb.com/media/PRO/00/00/92/71/94/0000927194_5-6_01.jpg;acb.com
+jalen-adams;Jalen Adams;Asisa Joventut;https://static.acb.com/media/PRO/00/00/95/83/14/0000958314_5-6_01.jpg;acb.com
+lucas-beaufort;Lucas Beaufort;Kids&Us Manresa;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS4/fa8a8c38-5ce6-4029-98ec-b8729a7c2024.png;euroleaguebasketball.net
+pablo-tamba;Pablo Tamba;Kids&Us Manresa;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS4/751f6afd-cbe6-4e61-ba01-b4c927bafb20.png;euroleaguebasketball.net
+yordan-minchev;Yordan Minchev;Kids&Us Manresa;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS4/efb72d38-0a47-4c86-a84f-99c792ad6c9a.png;euroleaguebasketball.net
+pablo-almazan;Pablo Almazán;Recoletas Salud San Pablo Burgos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/47a27be8-aa4e-4702-8a47-ccc77b405b7a.png;euroleaguebasketball.net
+sekou-doumbouya;Sekou Doumbouya;Recoletas Salud San Pablo Burgos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/1a945a7a-7667-4b1a-afb0-325abb0e674f.png;euroleaguebasketball.net
+sasha-vezenkov;Sasha Vezenkov;Olympiacos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/cdb64620-0a73-4980-8325-da950d4aeaed.png;euroleaguebasketball.net
+evan-fournier;Evan Fournier;Olympiacos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/eff31705-1ec2-40d5-aaf6-3c83f603b456.png;euroleaguebasketball.net
+tyson-ward;Tyson Ward;Olympiacos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/e73b9650-5c67-4a0a-be28-6412173ac60b.png;euroleaguebasketball.net
+codi-miller-mcintyre;Codi Miller-McIntyre;Olympiacos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/019ea32f-ff90-43cc-b453-9ff2f68012b3.png;euroleaguebasketball.net
+cory-joseph;Cory Joseph;Olympiacos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/52eb1824-f9f5-4265-bb98-b2d7fa918c4f.png;euroleaguebasketball.net
+shaquielle-mckissic;Shaquielle McKissic;Olympiacos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS4/0ba95474-5768-4e6a-80e3-a27ffb1d6192.png;euroleaguebasketball.net
+mbaye-ndiaye;Mbaye Ndiaye;Olympiacos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/c454d847-af62-4eb6-b7e3-b118b86efbb2.png;euroleaguebasketball.net
+nikola-milutinov;Nikola Milutinov;Olympiacos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/330baf1d-0d04-4b6f-8362-6eaf34724d32.png;euroleaguebasketball.net
+tyrique-jones;Tyrique Jones;Olympiacos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/9ac987d0-0116-44c0-8a42-6d4cbe18ed01.png;euroleaguebasketball.net
+donta-hall;Donta Hall;Olympiacos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/32f569ac-f713-4611-9550-2c6a8da3522f.png;euroleaguebasketball.net
+kostas-papanikolaou;Kostas Papanikolaou;Olympiacos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/c96fd3a3-635b-46b9-9a3a-aa416da84968.png;euroleaguebasketball.net
+bryant-dunston;Bryant Dunston;Olympiacos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4pc/ea3c9fd8-d587-4406-814b-41560411dd42.png;euroleaguebasketball.net
+antonis-karagiannidis;Antonis Karagiannidis;Olympiacos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/c7f1ce27-dd93-4e42-870e-005f5cb1bcb0.png;euroleaguebasketball.net
+jean-montero;Jean Montero;Olympiacos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/2d90adc8-c13b-4da8-9b68-e07b39953bf2.png;euroleaguebasketball.net
+nikolaos-plotas;Nikolaos Plotas;Olympiacos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/6ba557e8-0f34-4739-b5b3-2faacce3ce58.png;euroleaguebasketball.net
+nigel-hayes-davis;Nigel Hayes-Davis;Panathinaikos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS1/fabe19c3-ca59-4574-9424-8298198960e6.png;euroleaguebasketball.net
+kendrick-nunn;Kendrick Nunn;Panathinaikos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS1/d913fc4c-1568-43ac-a589-7087cf2f068c.png;euroleaguebasketball.net
+sylvain-francisco;Sylvain Francisco;Panathinaikos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS1/e5467e2c-9009-4189-8e8b-35d8347f5b54.png;euroleaguebasketball.net
+guerschon-yabusele;Guerschon Yabusele;Panathinaikos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/8cff617e-e2d9-4588-af8b-8d1360a1e307.png;euroleaguebasketball.net
+mathias-lessort;Mathias Lessort;Panathinaikos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/c1a76676-300c-4059-9a26-bc18e0b35c9f.png;euroleaguebasketball.net
+isaac-bonga;Isaac Bonga;Panathinaikos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/7a8c7109-5192-4ff2-aa92-51bbaf656f60.png;euroleaguebasketball.net
+brancou-badio;Brancou Badio;Panathinaikos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/b1cbb8a2-0a79-41ff-ad4b-1f1b1feeb615.png;euroleaguebasketball.net
+juancho-hernangomez;Juancho Hernangomez;Panathinaikos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/9eb6f2b2-d265-4965-88bb-8ce2269e00ff.png;euroleaguebasketball.net
+jerian-grant;Jerian Grant;Panathinaikos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS1/4cc9a8ca-6edf-4914-a69e-78e845899b7c.png;euroleaguebasketball.net
+konstantinos-mitoglou;Konstantinos Mitoglou;Panathinaikos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/90d5376e-f240-4e2f-93d5-3fca317e5301.png;euroleaguebasketball.net
+moustapha-fall;Moustapha Fall;Panathinaikos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS1/d325f7f1-d6d8-4766-be1a-451470515697.png;euroleaguebasketball.net
+dimitris-moraitis;Dimitris Moraitis;Panathinaikos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTLn/452e4a09-a9f7-4e6a-b1ad-5afec2b6d891.png;euroleaguebasketball.net
+eleftherios-mantzoukas;Eleftherios Mantzoukas;Panathinaikos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/7800be8a-37bf-41af-88c2-3b9bc954454d.png;euroleaguebasketball.net
+panagiotis-kalaitzakis;Panagiotis Kalaitzakis;Panathinaikos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/d9142339-64d6-403e-a019-0b74bec5611e.png;euroleaguebasketball.net
+kostas-sloukas;Kostas Sloukas;Panathinaikos;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/f366b944-dbc4-4b06-984d-c6cad9800321.png;euroleaguebasketball.net
+dario-saric;Dario Saric;Anadolu Efes;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/afdb2e3e-694e-44f2-a8d9-d97aa89dd86e.png;euroleaguebasketball.net
+collin-malcolm;Collin Malcolm;Anadolu Efes;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/cf5b29e9-6800-41cf-91d0-caf5ef30e20f.png;euroleaguebasketball.net
+jordan-loyd;Jordan Loyd;Anadolu Efes;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/e404b8ed-9a3b-480e-8b3f-ce49905188b5.png;euroleaguebasketball.net
+matthew-strazel;Matthew Strazel;Anadolu Efes;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/d299652d-429d-4226-89d6-8286c61c0533.png;euroleaguebasketball.net
+cameron-payne;Cameron Payne;Anadolu Efes;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4xs/33183699-533f-4f6b-a10f-beec6af2277e.png;euroleaguebasketball.net
+bruno-fernando;Bruno Fernando;Anadolu Efes;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/fc41fa87-3375-43b6-9a1d-f3778bc9f371.png;euroleaguebasketball.net
+ercan-osmani;Ercan Osmani;Anadolu Efes;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/c729041d-5c0b-41be-8118-be3d6ac73cb0.png;euroleaguebasketball.net
+kai-jones;Kai Jones;Anadolu Efes;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/f6863e93-e184-46e1-bae5-00166020bd7f.png;euroleaguebasketball.net
+pj-dozier;PJ Dozier;Anadolu Efes;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/92da8264-e1f6-434c-9923-a86d51b3affd.png;euroleaguebasketball.net
+santi-yusta;Santi Yusta;Anadolu Efes;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/9bdd2088-7719-4be5-a88d-99d2dc6aaed2.png;euroleaguebasketball.net
+georgios-papagiannis;Georgios Papagiannis;Anadolu Efes;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/764bed7f-f762-4b43-b542-6ae1ef78aed0.png;euroleaguebasketball.net
+mike-james;Mike James;Anadolu Efes;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/286b3dbb-72aa-4f86-aa59-d254a86448c5.png;euroleaguebasketball.net
+david-mutaf;David Mutaf;Anadolu Efes;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/b784db84-127d-4604-b2e8-700288d9e097.png;euroleaguebasketball.net
+erkan-yilmaz;Erkan Yilmaz;Anadolu Efes;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/da191ebd-a494-4852-bdc6-d9d2ef8acb20.png;euroleaguebasketball.net
+isaia-cordinier;Isaia Cordinier;Anadolu Efes;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/faf1dbe4-c23a-4b7a-8175-72d536d41d52.png;euroleaguebasketball.net
+shavon-shields;Shavon Shields;Fenerbahçe;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/4adacf26-ab9b-4135-b5e7-fa796201e667.png;euroleaguebasketball.net
+wade-baldwin-iv;Wade Baldwin IV;Fenerbahçe;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/c7d88a3f-13f2-4e71-a0ff-75a4cf3e0885.png;euroleaguebasketball.net
+will-clyburn;Will Clyburn;Fenerbahçe;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/5f169708-cc91-4700-9dc6-2e4b22c90b59.png;euroleaguebasketball.net
+braxton-ellis-key;Braxton Ellis Key;Fenerbahçe;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/527a3b93-eaa7-42ab-9590-3252f456053b.png;euroleaguebasketball.net
+talen-horton-tucker;Talen Horton Tucker;Fenerbahçe;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/442032c1-9577-4b21-abe6-dc14c2f21b05.png;euroleaguebasketball.net
+shane-larkin;Shane Larkin;Fenerbahçe;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/4e1678a4-08c3-426c-b02c-ff8fa990f9c0.png;euroleaguebasketball.net
+nicolo-melli;Nicolo Melli;Fenerbahçe;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/331f05d2-d5d8-4bd4-b95a-b3d2d74ac6a7.png;euroleaguebasketball.net
+trent-forrest;Trent Forrest;Fenerbahçe;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/09ca03e5-06f4-4d5d-acad-20fe31330c78.png;euroleaguebasketball.net
+marcus-bingham;Marcus Bingham;Fenerbahçe;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/3c7e7302-9d1a-44f2-bbe2-7884e4d5e4ef.png;euroleaguebasketball.net
+johnny-juzang;Johnny Juzang;Fenerbahçe;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/f5f7d6b8-b550-4be0-84aa-8fb064a9039b.png;euroleaguebasketball.net
+ignas-sargiunas;Ignas Sargiunas;Fenerbahçe;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/bcfd60fd-93d3-4905-8de0-b4b4fe61e3d7.png;euroleaguebasketball.net
+sertac-sanli;Sertac Sanli;Fenerbahçe;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/a7f9ef94-55fe-45de-a2ea-cdf851d3fb7b.png;euroleaguebasketball.net
+dwight-powell;Dwight Powell;Fenerbahçe;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTLo/0dea57af-3411-4256-8e4b-1a9c8bec30db.png;euroleaguebasketball.net
+melih-mahmutoglu;Melih Mahmutoglu;Fenerbahçe;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/b81636a2-8ff0-4063-89ba-2392813337c5.png;euroleaguebasketball.net
+onuralp-bitim;Onuralp Bitim;Fenerbahçe;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/ff796aeb-4ff5-432b-a4c2-78ded0dded1a.png;euroleaguebasketball.net
+scottie-wilbekin;Scottie Wilbekin;Besiktas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/a66ef548-089c-4cb2-8645-e397472f11be.png;euroleaguebasketball.net
+anthony-brown;Anthony Brown;Besiktas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/6fadd0a7-fdbd-4e56-9a1c-75ba0c800f3c.png;euroleaguebasketball.net
+jaylen-nowell;Jaylen Nowell;Besiktas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/d95bb7c0-778e-4971-8c37-0b346e9017ec.png;euroleaguebasketball.net
+eugene-omoruyi;Eugene Omoruyi;Besiktas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/953f26c1-239a-45b6-b0a1-759f378b9168.png;euroleaguebasketball.net
+conor-morgan;Conor Morgan;Besiktas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/82716e49-3b79-4d6e-a9e1-909f5e456a12.png;euroleaguebasketball.net
+devon-dotson;Devon Dotson;Besiktas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/72093b12-8294-4e00-9a8a-aec2692d2c9b.png;euroleaguebasketball.net
+david-dejulius;David Dejulius;Besiktas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/02472971-b450-4da6-9657-b0453b5bc041.png;euroleaguebasketball.net
+wenyen-gabriel;Wenyen Gabriel;Besiktas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/bffa3555-b896-4e50-83dd-8207c2c08445.png;euroleaguebasketball.net
+ante-zizic;Ante Zizic;Besiktas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/17184188-fa8a-44d6-b2d7-ec3267572455.png;euroleaguebasketball.net
+metecan-birsen;Metecan Birsen;Besiktas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/41c4768b-f1cf-4198-8e2a-f17ed59fdeb1.png;euroleaguebasketball.net
+furkan-korkmaz;Furkan Korkmaz;Besiktas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/f7929b1a-55b7-4f21-b311-028de2616dfb.png;euroleaguebasketball.net
+mady-sissoko;Mady Sissoko;Besiktas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTY8/514fb5ad-7d2b-4755-8933-efe0b08c5c76.png;euroleaguebasketball.net
+berk-ugurlu;Berk Ugurlu;Besiktas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/77ba51f1-2dd6-440d-b07f-8a4d28890f85.png;euroleaguebasketball.net
+lonnie-walker-iv;Lonnie Walker IV;Besiktas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4xm/58919625-2104-4cdd-82a5-497aa2a7a19f.png;euroleaguebasketball.net
+daquan-jeffries;Daquan Jeffries;Besiktas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/5ac70ca2-f381-409d-9e82-71b78112a0d2.png;euroleaguebasketball.net
+elijah-bryant;Elijah Bryant;Hapoel Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/059c5027-93b7-4bad-8924-26c9e4819a84.png;euroleaguebasketball.net
+vasilije-micic;Vasilije Micic;Hapoel Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/cccc5974-56b3-4e34-9b5e-7b0a2f1f344f.png;euroleaguebasketball.net
+tomas-satoransky;Tomas Satoransky;Hapoel Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/d69e270c-f55c-4c4f-a3aa-c9dbf4752d3a.png;euroleaguebasketball.net
+antonio-blakeney;Antonio Blakeney;Hapoel Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/106944f7-27db-4406-ac08-ed59628d5191.png;euroleaguebasketball.net
+dan-oturu;Dan Oturu;Hapoel Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/4f6f71f3-8978-49e7-9c3f-313c81ae0339.png;euroleaguebasketball.net
+zach-leday;Zach Leday;Hapoel Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/637ca732-ad9c-44e2-97b6-37ac6f19deda.png;euroleaguebasketball.net
+amir-coffey;Amir Coffey;Hapoel Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/b350f00d-6100-4b6c-8011-c7a5a5507f1f.png;euroleaguebasketball.net
+ish-wainright;Ish Wainright;Hapoel Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/ffe1d2cd-9843-4d51-8fd6-2eeceac2c7cb.png;euroleaguebasketball.net
+tai-odiase;Tai Odiase;Hapoel Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/8395c88e-47d4-4ef4-b4d7-1a0eef18a4d9.png;euroleaguebasketball.net
+jacob-toppin;Jacob Toppin;Hapoel Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/ab75cdba-6b5b-4813-9777-cb7499db4341.png;euroleaguebasketball.net
+eugene-german;Eugene German;Hapoel Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/8ff2e8e8-b816-4921-9b41-a26a73eb05eb.png;euroleaguebasketball.net
+bruno-caboclo;Bruno Caboclo;Hapoel Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4pZ/1acc0bed-1543-4f26-b8d1-8692d0fedbb9.png;euroleaguebasketball.net
+khadeen-carrington;Khadeen Carrington;Hapoel Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4pZ/5942b2ec-7515-403f-aa23-06d63edb2a46.png;euroleaguebasketball.net
+tomer-ginat;Tomer Ginat;Hapoel Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4pZ/c77105a2-c1a6-4354-a7cb-4063796f320c.png;euroleaguebasketball.net
+jaylen-hoard;Jaylen Hoard;Maccabi Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/f984c4c4-4a29-4483-8f55-b6bb6bb0e2a0.png;euroleaguebasketball.net
+o-shae-j-brissett;O'shae J Brissett;Maccabi Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/a5a60d09-ef95-4264-86a0-a558d353ef58.png;euroleaguebasketball.net
+jimmy-clark-iii;Jimmy Clark III;Maccabi Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/006c60ff-e935-4695-8889-a1ab9a512eff.png;euroleaguebasketball.net
+yam-madar;Yam Madar;Maccabi Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/2ed6fb94-2e87-467d-89f6-67500e3e76b8.png;euroleaguebasketball.net
+bonzie-colson;Bonzie Colson;Maccabi Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/87d131fa-c5bc-4ad6-806f-b8fcf07dd682.png;euroleaguebasketball.net
+roman-sorkin;Roman Sorkin;Maccabi Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/c056fe88-30e4-4adf-81b8-5817e9132d13.png;euroleaguebasketball.net
+daniel-theis;Daniel Theis;Maccabi Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/18a7b04c-9b8b-4999-a57f-936ac7384a4d.png;euroleaguebasketball.net
+kamar-baldwin;Kamar Baldwin;Maccabi Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTPy/9f6079be-1bf1-4606-9461-ef254a4021dd.png;euroleaguebasketball.net
+keaton-wallace;Keaton Wallace;Maccabi Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/e02ac33d-71ab-48ad-a3f9-b80df4096093.png;euroleaguebasketball.net
+armando-bacot-jr;Armando Bacot Jr.;Maccabi Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/e4a07b77-6908-4790-b710-7187f9a57537.png;euroleaguebasketball.net
+tj-leaf;TJ Leaf;Maccabi Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/edfbe4a4-e6d1-41ad-9638-d4638ba18adf.png;euroleaguebasketball.net
+william-rayman;William Rayman;Maccabi Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/8d9e8529-db95-4e71-b212-68e2716504f6.png;euroleaguebasketball.net
+amit-ebo;Amit Ebo;Maccabi Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/75c89b2d-83f3-49b3-a390-c54c82bafa4e.png;euroleaguebasketball.net
+john-dibartolomeo;John Dibartolomeo;Maccabi Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/fa17418f-980a-46d6-a5f3-ebd69bebb92d.png;euroleaguebasketball.net
+shane-hunter;Shane Hunter;Maccabi Tel Aviv;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/3bde9c2e-512f-4143-ad02-0a73806991af.png;euroleaguebasketball.net
+devon-hall;Devon Hall;Olimpia Milano;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/f1f593da-33f7-4d2f-a4f7-7b8ec129e4ad.png;euroleaguebasketball.net
+moses-wright;Moses Wright;Olimpia Milano;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/44aa0f82-0341-41b1-97e4-e1ff901f8578.png;euroleaguebasketball.net
+leandro-bolmaro;Leandro Bolmaro;Olimpia Milano;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/407d3664-5298-4677-bba8-fd4b8fee4928.png;euroleaguebasketball.net
+alec-peters;Alec Peters;Olimpia Milano;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/246ecdad-02e8-4cd5-8fe2-4d2cc3a57d3d.png;euroleaguebasketball.net
+marko-guduric;Marko Guduric;Olimpia Milano;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/afc60d0e-cb89-47a5-969c-95d4c14d883b.png;euroleaguebasketball.net
+darius-thompson;Darius Thompson;Olimpia Milano;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/cd27e6f7-5e0b-45ac-a3e9-6f2c60adb886.png;euroleaguebasketball.net
+rj-cole;RJ Cole;Olimpia Milano;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/692c8bf5-073e-4893-9597-d5dd163f54a0.png;euroleaguebasketball.net
+jason-burnell;Jason Burnell;Olimpia Milano;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/6fd162c7-1372-4d9e-ad83-f8f0f77816b4.png;euroleaguebasketball.net
+garrison-mathews;Garrison Mathews;Olimpia Milano;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/b7bc8ef7-ab26-4867-93e7-843ba2207c2f.png;euroleaguebasketball.net
+giampaolo-ricci;Giampaolo Ricci;Olimpia Milano;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/b9b0b819-b255-41fb-aa35-f450eb2503cb.png;euroleaguebasketball.net
+ousmane-diop;Ousmane Diop;Olimpia Milano;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/49ea9e85-d32d-4d13-ac68-f5d21d39af2a.png;euroleaguebasketball.net
+devin-booker;Devin Booker;Olimpia Milano;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/bac6b071-e029-470a-b5fa-4cb66d11eef7.png;euroleaguebasketball.net
+ze-rik-onyema;Ze'rik Onyema;Olimpia Milano;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHIVrs2/50764464-21a2-4a07-9aae-cf3613720401.png;euroleaguebasketball.net
+stefano-tonut;Stefano Tonut;Olimpia Milano;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/0ded6608-d66e-42a8-a775-2abc02c99bc0.png;euroleaguebasketball.net
+diego-flaccadori;Diego Flaccadori;Olimpia Milano;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/455cdd44-0e90-4237-8ed5-4a439089a24f.png;euroleaguebasketball.net
+trent-frazier;Trent Frazier;Virtus Bolonia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/b8414f77-acc5-4101-bec2-522b8eca7002.png;euroleaguebasketball.net
+wendell-moore;Wendell Moore;Virtus Bolonia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/2d92fbef-34d7-4af0-8786-eda390ffbb6a.png;euroleaguebasketball.net
+kessler-edwards;Kessler Edwards;Virtus Bolonia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/2a8752bb-1e79-44fb-9f45-1f0ebcfb7465.png;euroleaguebasketball.net
+marcus-carr;Marcus Carr;Virtus Bolonia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/3c9492d7-56e9-4a4e-9d49-8d6c7c20b2c7.png;euroleaguebasketball.net
+derrick-alston-jr;Derrick Alston Jr.;Virtus Bolonia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/3351b25e-52eb-478a-ad83-0e1a659b6337.png;euroleaguebasketball.net
+aliou-diarra;Aliou Diarra;Virtus Bolonia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/622f5afe-0cda-41b3-8e86-f73efd580d9a.png;euroleaguebasketball.net
+bo-klintman;Bo Klintman;Virtus Bolonia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/d0274316-1129-4094-87d7-1d434e9badd3.png;euroleaguebasketball.net
+rasheed-bello;Rasheed Bello;Virtus Bolonia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/0cd10838-d234-40a2-869f-c7edb73fbe8b.png;euroleaguebasketball.net
+daniel-hackett;Daniel Hackett;Virtus Bolonia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/f3a04739-9830-4126-8c40-d7ac9b7ef187.png;euroleaguebasketball.net
+mouhamet-diouf;Mouhamet Diouf;Virtus Bolonia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/44fceb26-24ea-4de5-b66b-724b5e569867.png;euroleaguebasketball.net
+kevin-kokila;Kevin Kokila;Virtus Bolonia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/b44a739e-fa05-4702-ac81-474770eccf49.png;euroleaguebasketball.net
+tommaso-baldasso;Tommaso Baldasso;Virtus Bolonia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/3e053ce0-5004-4a46-bce2-367a572df87d.png;euroleaguebasketball.net
+awudu-abass;Awudu Abass;Virtus Bolonia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHIVrs2/7e5420d8-b446-4af9-97d2-3562a938a213.png;euroleaguebasketball.net
+davide-casarin;Davide Casarin;Virtus Bolonia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/9d63c99d-41a5-4a50-91d4-98f14d97fe0d.png;euroleaguebasketball.net
+matteo-baiocchi;Matteo Baiocchi;Virtus Bolonia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/b41b15f2-bc1e-44d6-8eef-c250aa50d95c.png;euroleaguebasketball.net
+jae-crowder;Jae Crowder;ASVEL Villeurbanne;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/40639706-c3c2-478d-9d64-e0e5f20ab561.png;euroleaguebasketball.net
+both-gach;Both Gach;ASVEL Villeurbanne;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/baa64b06-2320-4ee7-8a5c-2eac569b87c1.png;euroleaguebasketball.net
+patty-mills;Patty Mills;ASVEL Villeurbanne;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/5ba43974-6f81-4a02-8adb-ee2fa6b5ea74.png;euroleaguebasketball.net
+tyty-washington-jr;Tyty Washington Jr.;ASVEL Villeurbanne;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/bbfbda68-7ac3-4213-9022-57559320954a.png;euroleaguebasketball.net
+joel-bolomboy;Joel Bolomboy;ASVEL Villeurbanne;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/454d73d1-9f8a-4520-bdb9-2c67f6fcf1b7.png;euroleaguebasketball.net
+tremont-rayshon-waters;Tremont Rayshon Waters;ASVEL Villeurbanne;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/d6e1e61f-236c-478e-920b-0df1f3779bbb.png;euroleaguebasketball.net
+hugo-besson;Hugo Besson;ASVEL Villeurbanne;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/600b9dfa-df21-4159-99e3-b95e4bd180f7.png;euroleaguebasketball.net
+nathan-sestina;Nathan Sestina;ASVEL Villeurbanne;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/8ba46742-6769-488b-b657-85dce431176d.png;euroleaguebasketball.net
+bodian-massa;Bodian Massa;ASVEL Villeurbanne;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/4f3bb25d-b835-4e0e-9159-8c1635c4ce2a.png;euroleaguebasketball.net
+marc-owen-fodzo-dada;Marc-Owen Fodzo Dada;ASVEL Villeurbanne;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/d613be61-305f-4b48-9c51-5fc31e1011d6.png;euroleaguebasketball.net
+yves-pons;Yves Pons;ASVEL Villeurbanne;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/0620101a-be18-44b4-b152-63a5ca49cd74.png;euroleaguebasketball.net
+david-lighty;David Lighty;ASVEL Villeurbanne;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/ca29fd28-aef3-414c-8b78-78525f8ac1eb.png;euroleaguebasketball.net
+mathis-dossou-yovo;Mathis Dossou-Yovo;ASVEL Villeurbanne;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/9aeb9dc2-4447-484d-984d-c7a5e71c1f52.png;euroleaguebasketball.net
+juhann-begarin;Juhann Begarin;ASVEL Villeurbanne;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTLp/0f69867a-6725-446c-a66a-2438206176b0.png;euroleaguebasketball.net
+lorenz-antoine-sanz;Lorenz Antoine Sanz;ASVEL Villeurbanne;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTLp/72a72c1b-0829-45a2-8a05-157fd2a2b0ff.png;euroleaguebasketball.net
+nadir-hifi;Nadir Hifi;Paris Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/c4dc8064-fc52-451a-b27c-0aa9ec164948.png;euroleaguebasketball.net
+jared-rhoden;Jared Rhoden;Paris Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/7934ce9d-4a65-4f45-bc46-e22eb56660bc.png;euroleaguebasketball.net
+sebastian-herrera;Sebastian Herrera;Paris Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS9/b5503d41-21cd-421d-8cfe-bd6149707297.png;euroleaguebasketball.net
+tj-warren-jr;TJ Warren Jr.;Paris Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/2cbebf40-51a9-4b7f-8663-47130a0f2364.png;euroleaguebasketball.net
+tyson-etienne;Tyson Etienne;Paris Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/6ac06b8d-b588-4bcd-8bbe-8b06198c7ff5.png;euroleaguebasketball.net
+allan-dokossi;Allan Dokossi;Paris Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/33d6b1bb-2e42-42de-98e3-c02c475d36d1.png;euroleaguebasketball.net
+mouhamed-faye;Mouhamed Faye;Paris Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/2a94cfc5-db7e-4018-9c6f-b9ee436dd7b4.png;euroleaguebasketball.net
+joel-ayayi;Joel Ayayi;Paris Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4xm/b0b52fb4-2e60-4c10-b800-0035f2a64715.png;euroleaguebasketball.net
+alize-johnson;Alize Johnson;Paris Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/57f5ff79-5f3f-422a-bc74-9f3eafe1a8a7.png;euroleaguebasketball.net
+jeremy-morgan;Jeremy Morgan;Paris Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/86b88bde-0eb8-434c-97c5-1c343473963d.png;euroleaguebasketball.net
+leopold-cavaliere;Leopold Cavaliere;Paris Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/63c6b216-3410-4c21-8ad0-a8277380c6b1.png;euroleaguebasketball.net
+frank-ntilikina;Frank Ntilikina;Paris Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS9/86ce6ae0-a2d5-43d5-82b5-69c551ca1740.png;euroleaguebasketball.net
+daulton-hommes;Daulton Hommes;Paris Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/7a9317da-cdf8-40cb-8098-e6d083d631ac.png;euroleaguebasketball.net
+maozinha-pereira;Maozinha Pereira;Paris Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/619dbb6e-f8f0-4347-a4ee-eb27a43aa5d2.png;euroleaguebasketball.net
+carlik-jones;Carlik Jones;Partizán;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/18dc2e86-95e0-4c68-a949-f6897d477f8b.png;euroleaguebasketball.net
+alessandro-pajola;Alessandro Pajola;Partizán;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/d80ae7ee-8755-47b7-8194-2d74312eefc9.png;euroleaguebasketball.net
+lamar-stevens;Lamar Stevens;Partizán;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/5add268d-bb5b-4c7d-934a-5214df1f201a.png;euroleaguebasketball.net
+kevarrius-hayes;Kevarrius Hayes;Partizán;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/0cd451e5-94a5-46fd-9b80-cb636427977a.png;euroleaguebasketball.net
+ethan-thompson;Ethan Thompson;Partizán;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/2fadad36-f7fa-4856-92c2-60493c034f06.png;euroleaguebasketball.net
+kyle-allman;Kyle Allman;Partizán;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/48a32899-b6b5-4dae-b435-52397b480cf3.png;euroleaguebasketball.net
+nikola-tanaskovic;Nikola Tanaskovic;Partizán;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/006c0b2b-dc89-4472-b380-42b164584efd.png;euroleaguebasketball.net
+luca-vildoza;Luca Vildoza;Partizán;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/8cabc4e6-be71-4962-9876-f7beda50343f.png;euroleaguebasketball.net
+tonye-jekiri;Tonye Jekiri;Partizán;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/ab062502-8a00-4f63-9eab-e01819440e8b.png;euroleaguebasketball.net
+arijan-lakic;Arijan Lakic;Partizán;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/2d7f73eb-ff44-4a2a-8e85-7d535077120e.png;euroleaguebasketball.net
+derek-willis;Derek Willis;Partizán;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/fff78d8f-32e7-48f7-a9c8-f56e536b4c85.png;euroleaguebasketball.net
+chris-silva;Chris Silva;Partizán;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTQ0/548b5d5b-0386-4b1f-82a4-b9de2834a1c9.png;euroleaguebasketball.net
+antonio-reeves;Antonio Reeves;Partizán;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTLo/b6353871-798b-4840-a30e-bfa2f4562700.png;euroleaguebasketball.net
+robert-franks;Robert Franks;Partizán;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTLo/2868241b-ab76-4101-b8ca-ee300f59753e.png;euroleaguebasketball.net
+mario-nakic;Mario Nakic;Partizán;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/5dbfec58-e546-482c-9400-b43f252e1b17.png;euroleaguebasketball.net
+jordan-nwora;Jordan Nwora;Estrella Roja;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/9398d5d9-12c5-4b31-8cd6-5a8ab6e253fb.png;euroleaguebasketball.net
+semi-ojeleye;Semi Ojeleye;Estrella Roja;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/734ca587-f81e-4974-985f-3857a1a66bf8.png;euroleaguebasketball.net
+chima-moneke;Chima Moneke;Estrella Roja;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/08270e7f-2a17-43ae-a234-5b83ebc80a63.png;euroleaguebasketball.net
+tyson-carter;Tyson Carter;Estrella Roja;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/d37da46b-3d80-49da-b17f-da29dc096626.png;euroleaguebasketball.net
+chris-jones;Chris Jones;Estrella Roja;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/2c65eadb-a044-456e-ba03-db9c4790c25d.png;euroleaguebasketball.net
+nick-weiler-babb;Nick Weiler-Babb;Estrella Roja;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/0954bf55-4ff8-4a05-986c-2e60f628276d.png;euroleaguebasketball.net
+jared-butler;Jared Butler;Estrella Roja;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/df3943a2-33b5-43e8-9922-bc85f4c4c84e.png;euroleaguebasketball.net
+david-kramer;David Kramer;Estrella Roja;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/9d36c176-682d-40c2-84f2-db9583dc94cc.png;euroleaguebasketball.net
+ebuka-izundu;Ebuka Izundu;Estrella Roja;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/edc21d49-0112-45b4-b4ab-e5496c5c1600.png;euroleaguebasketball.net
+ognjen-dobric;Ognjen Dobric;Estrella Roja;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/88d6f616-1540-408a-828b-6c2754d939f6.png;euroleaguebasketball.net
+dejan-davidovac;Dejan Davidovac;Estrella Roja;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/1f453365-d6ce-4d90-9074-58a096ea1bbc.png;euroleaguebasketball.net
+johnathan-motley;Johnathan Motley;Estrella Roja;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/94c8ef3f-a59d-44bb-8d91-979ee4e075ec.png;euroleaguebasketball.net
+patrick-baldwin;Patrick Baldwin;Estrella Roja;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/4282092b-c75b-47a1-bc85-50587b8bd108.png;euroleaguebasketball.net
+nikola-djurisic;Nikola Djurisic;Estrella Roja;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/89b556bd-8c28-4908-8139-795baecdf4f2.png;euroleaguebasketball.net
+andreas-obst;Andreas Obst;Bayern Múnich;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/735bad25-9548-4914-ab3b-81729ee9d61c.png;euroleaguebasketball.net
+duane-eddy-washington-jr;Duane Eddy Washington Jr.;Bayern Múnich;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/928b8246-2d1b-49f1-8f9f-47233a53d91d.png;euroleaguebasketball.net
+marjon-beauchamp;Marjon Beauchamp;Bayern Múnich;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/7b8d3aed-53c1-4122-8acb-35ea464443e5.png;euroleaguebasketball.net
+johannes-thiemann;Johannes Thiemann;Bayern Múnich;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/433d3d49-72bc-4d2e-b2e4-7e0af18677d6.png;euroleaguebasketball.net
+rokas-jokubaitis;Rokas Jokubaitis;Bayern Múnich;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/03d55f7c-60e5-4129-9024-38b32702d9fa.png;euroleaguebasketball.net
+vladimir-lucic;Vladimir Lucic;Bayern Múnich;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/97200fba-aa27-4309-bc62-88c7a1688fa1.png;euroleaguebasketball.net
+oscar-da-silva;Oscar Da Silva;Bayern Múnich;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/5c62c23d-0581-4667-a77b-52af033153bc.png;euroleaguebasketball.net
+justinian-jessup;Justinian Jessup;Bayern Múnich;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/ca7c1847-03d2-4271-a334-84de89bcd58d.png;euroleaguebasketball.net
+miles-norris;Miles Norris;Bayern Múnich;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/d6a2fbe4-7f6f-4b84-824f-f41630898d84.png;euroleaguebasketball.net
+austin-wiley;Austin Wiley;Bayern Múnich;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/4fc56322-07ca-494a-8604-ac233c35cf4c.png;euroleaguebasketball.net
+johannes-voigtmann;Johannes Voigtmann;Bayern Múnich;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/28518dcb-f41d-4ea7-b76c-8217072ca3d2.png;euroleaguebasketball.net
+kilian-fischer;Kilian Fischer;Bayern Múnich;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHIVrs2/c3202d3c-e724-4e6f-aca0-29e8eac168cf.png;euroleaguebasketball.net
+tobias-jensen;Tobias Jensen;Bayern Múnich;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/12c30d98-fd4e-4849-a6c5-425a19a3c546.png;euroleaguebasketball.net
+niels-giffey;Niels Giffey;Bayern Múnich;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/848ecece-6f58-4d77-be0a-494e195584bc.png;euroleaguebasketball.net
+justus-hollatz;Justus Hollatz;Bayern Múnich;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/d62edd43-6a87-4c93-91a1-341ce3a104c6.png;euroleaguebasketball.net
+azuolas-tubelis;Azuolas Tubelis;Zalgiris Kaunas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/0f86bd76-5ed2-47f4-b8ef-0bc5a88238d8.png;euroleaguebasketball.net
+carsen-edwards;Carsen Edwards;Zalgiris Kaunas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/bbb31a52-7c6a-4536-9039-9899b5c0f4f8.png;euroleaguebasketball.net
+jonas-valanciunas;Jonas Valanciunas;Zalgiris Kaunas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/45d32050-e6bf-4010-87fb-238db1c6b9ca.png;euroleaguebasketball.net
+arnas-butkevicius;Arnas Butkevicius;Zalgiris Kaunas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/30189b7a-3050-4119-9fbb-165978cd8f71.png;euroleaguebasketball.net
+marius-grigonis;Marius Grigonis;Zalgiris Kaunas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/a937d295-3c94-4248-aa82-8a11f7caa809.png;euroleaguebasketball.net
+sterling-brown;Sterling Brown;Zalgiris Kaunas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/d3819345-099e-4a06-8c2a-399d94b9766e.png;euroleaguebasketball.net
+dustin-sleva;Dustin Sleva;Zalgiris Kaunas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/f37f7850-396e-44d3-8dcc-c6503a4a76d3.png;euroleaguebasketball.net
+saben-lee;Saben Lee;Zalgiris Kaunas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/1d48d694-eec0-4af9-b788-6b3aaa8d12bf.png;euroleaguebasketball.net
+keenan-evans;Keenan Evans;Zalgiris Kaunas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4xq/9ea018fd-b73e-4214-a913-0763f50c35f4.png;euroleaguebasketball.net
+edgaras-ulanovas;Edgaras Ulanovas;Zalgiris Kaunas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/5d1b2a2a-4d68-4723-8389-d86a4d6f8b6b.png;euroleaguebasketball.net
+maodo-lo;Maodo Lo;Zalgiris Kaunas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/b9843075-3b7e-4e22-b4b3-24ab71044c9e.png;euroleaguebasketball.net
+marek-blazevic;Marek Blazevic;Zalgiris Kaunas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/656d0f39-73fb-44a9-8890-1284d8d8489d.png;euroleaguebasketball.net
+nigel-williams-goss;Nigel Williams-Goss;Zalgiris Kaunas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/9f214a9f-c921-4175-abe6-7099abffeb35.png;euroleaguebasketball.net
+kaodirichi-akobundu-ehiogu;Kaodirichi Akobundu-Ehiogu;Zalgiris Kaunas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/a454d11a-9a18-4a6c-979b-b5bbe6cd0f40.png;euroleaguebasketball.net
+dovydas-giedraitis;Dovydas Giedraitis;Zalgiris Kaunas;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/767fb622-9a2b-4fae-ad01-39b3c64f046b.png;euroleaguebasketball.net
+dwayne-bacon;Dwayne Bacon;Dubai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/7fb63419-56e1-48f8-ab5b-e5a6a3042215.png;euroleaguebasketball.net
+elie-okobo;Elie Okobo;Dubai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONy/dc1ea7ec-98de-473b-80ea-8c799a84504a.png;euroleaguebasketball.net
+mckinley-wright-iv;McKinley Wright IV;Dubai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/3ba17637-8f86-49cd-a1ea-33abf8a3a658.png;euroleaguebasketball.net
+mfiondu-kabengele;Mfiondu Kabengele;Dubai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/0bbbab43-98f1-4296-a58b-20f841bb5133.png;euroleaguebasketball.net
+dzanan-musa;Dzanan Musa;Dubai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/23d74c36-1398-44c2-bde6-1a14ba013993.png;euroleaguebasketball.net
+jaron-blossomgame;Jaron Blossomgame;Dubai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/a637e8aa-f631-445b-86ed-3b35a556c867.png;euroleaguebasketball.net
+tornike-shengelia;Tornike Shengelia;Dubai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/e5269ade-cab3-4ddc-84df-0d58fb9adb9b.png;euroleaguebasketball.net
+filip-petrusev;Filip Petrusev;Dubai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/646836ea-3fdd-498b-ab6c-ccbea13061b0.png;euroleaguebasketball.net
+thomas-walkup;Thomas Walkup;Dubai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/821535cc-04f7-4f35-9724-2024d5f3c831.png;euroleaguebasketball.net
+davion-mintz;Davion Mintz;Dubai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/83813e2e-120b-48e7-b65c-fd725e572040.png;euroleaguebasketball.net
+davis-bertans;Davis Bertans;Dubai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/a8eba30d-2ec0-4169-9b31-a393345480c5.png;euroleaguebasketball.net
+mamadi-diakite;Mamadi Diakite;Dubai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/701d7d33-8770-49b9-9a81-210629ef427a.png;euroleaguebasketball.net
+kosta-kondic;Kosta Kondic;Dubai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/bc9bc395-efb1-46ff-8eee-039093e0f397.png;euroleaguebasketball.net
+klemen-prepelic;Klemen Prepelic;Dubai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONx/2b6e8cc2-c349-437c-9512-d5cd7f2eca04.png;euroleaguebasketball.net
+lucas-dufeal;Lucas Dufeal;Le Mans Sarthe Basket;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/ab27101e-2392-4155-b04e-308706bf4bd7.png;euroleaguebasketball.net
+moses-wood;Moses Wood;Le Mans Sarthe Basket;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/c96e1dec-7f29-4e1d-bb0c-655632dfd255.png;euroleaguebasketball.net
+carlos-stewart-jr;Carlos Stewart Jr.;Le Mans Sarthe Basket;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/a3e26535-80a1-4439-a6e6-811e9f5837c4.png;euroleaguebasketball.net
+melvin-ajinca;Melvin Ajinca;Le Mans Sarthe Basket;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/ccdbb53c-5221-4334-ace3-4de0d09965dd.png;euroleaguebasketball.net
+jordan-king;Jordan King;Le Mans Sarthe Basket;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/fbba33a9-8b31-4d60-8996-008c4ec667d5.png;euroleaguebasketball.net
+bastien-grasshoff;Bastien Grasshoff;Le Mans Sarthe Basket;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/8e35a799-2e9b-4be1-b485-9520abf56333.png;euroleaguebasketball.net
+leopold-delaunay;Leopold Delaunay;Le Mans Sarthe Basket;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/98be9d96-20fd-482d-815f-018b3ed4468a.png;euroleaguebasketball.net
+swann-penda;Swann Penda;Le Mans Sarthe Basket;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/5f6c04b6-e1c5-4640-a5d2-0da336c0c878.png;euroleaguebasketball.net
+tashawn-thomas;Tashawn Thomas;Le Mans Sarthe Basket;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/846d211d-4b6d-48c6-a362-9e1a503d52b7.png;euroleaguebasketball.net
+ugo-doumbia-niang;Ugo Doumbia Niang;Le Mans Sarthe Basket;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/ad215cfa-6f25-4b9a-9280-127cd1de33f5.png;euroleaguebasketball.net
+wilfried-yeguete;Wilfried Yeguete;Le Mans Sarthe Basket;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/e37d2820-3f7c-4ea8-babd-a25642081da5.png;euroleaguebasketball.net
+nathan-kuta;Nathan Kuta;Le Mans Sarthe Basket;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTLm/3abbcd0f-7d61-4f6f-956b-29310269cc82.png;euroleaguebasketball.net
+tyler-beracou;Tyler Beracou;Le Mans Sarthe Basket;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/a69aceac-a875-4bf5-97eb-5357b287c95a.png;euroleaguebasketball.net
+afeny-cognet;Afeny Cognet;Le Mans Sarthe Basket;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/0d2e7f69-6532-4a8d-8247-9719b08ee19c.png;euroleaguebasketball.net
+madiba-diaby-cisse;Madiba Diaby-Cisse;Le Mans Sarthe Basket;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/12f35a47-a2dc-40a3-8f2f-8d4f6da036cd.png;euroleaguebasketball.net
+jaleen-smith;Jaleen Smith;Hapoel Midtown Jerusalem;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/9868d08a-f4a4-4785-9df3-b45239b5db34.png;euroleaguebasketball.net
+shake-milton;Shake Milton;Hapoel Midtown Jerusalem;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/69d6e851-c161-4f7c-89b8-275e238ad200.png;euroleaguebasketball.net
+kenny-lofton-jr;Kenny Lofton Jr.;Hapoel Midtown Jerusalem;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/adc66baa-c97f-447c-984e-a09f64728a54.png;euroleaguebasketball.net
+david-roddy;David Roddy;Hapoel Midtown Jerusalem;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/79caccff-92d6-421d-8cad-680be28b5ffe.png;euroleaguebasketball.net
+yovel-zoosman;Yovel Zoosman;Hapoel Midtown Jerusalem;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/32599150-9e8c-472c-8765-ab8d8bcd2c76.png;euroleaguebasketball.net
+devontae-cacok;Devontae Cacok;Hapoel Midtown Jerusalem;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/7b733f2d-d21b-4011-8220-586be46b46b1.png;euroleaguebasketball.net
+lorenzo-brown;Lorenzo Brown;Hapoel Midtown Jerusalem;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4xq/d6b6475c-533c-4959-b7b7-281a3371a073.png;euroleaguebasketball.net
+dusan-miletic;Dusan Miletic;Hapoel Midtown Jerusalem;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/6a70d44e-84b3-4679-bcff-9295f42803a9.png;euroleaguebasketball.net
+nimrod-levi;Nimrod Levi;Hapoel Midtown Jerusalem;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/98f25115-5478-44cc-9ffb-a2baf12a0cef.png;euroleaguebasketball.net
+ethan-burg;Ethan Burg;Hapoel Midtown Jerusalem;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/d15be71a-7fff-4d35-8cb6-b73d7bdd78fa.png;euroleaguebasketball.net
+gabriel-chachashvili;Gabriel Chachashvili;Hapoel Midtown Jerusalem;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/c4ee0b1f-b9a4-4116-85bd-8576fcabb53e.png;euroleaguebasketball.net
+yotam-hanochi;Yotam Hanochi;Hapoel Midtown Jerusalem;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/580b42ea-596c-4b63-8be8-db2b960c2366.png;euroleaguebasketball.net
+jared-harper;Jared Harper;Hapoel Midtown Jerusalem;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/fa87e748-14bd-432e-98d2-aaf6ab2c6d9b.png;euroleaguebasketball.net
+roi-huber;Roi Huber;Hapoel Midtown Jerusalem;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/a1142084-bfa6-4d67-b35e-9d4deef77dce.png;euroleaguebasketball.net
+rihards-lomazs;Rihards Lomazs;Cedevita Olimpija Ljubljana;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/703d3c37-c4a0-45da-80ac-e230b3267073.png;euroleaguebasketball.net
+noah-kirkwood;Noah Kirkwood;Cedevita Olimpija Ljubljana;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/81f48ffd-d09e-43aa-b657-9f60b863898a.png;euroleaguebasketball.net
+matthew-hurt;Matthew Hurt;Cedevita Olimpija Ljubljana;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/500031ac-6b19-4c08-bf04-9f927be01944.png;euroleaguebasketball.net
+anthony-cowan-jr;Anthony Cowan Jr.;Cedevita Olimpija Ljubljana;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/58dfc0ed-506f-4e80-9e9d-15ef95b03440.png;euroleaguebasketball.net
+david-skara;David Skara;Cedevita Olimpija Ljubljana;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/05ce3bd5-e964-4b67-9078-c10fe03fe6fa.png;euroleaguebasketball.net
+urban-kroflic;Urban Kroflic;Cedevita Olimpija Ljubljana;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/aaba1ec9-8450-4516-9d64-7f2fcf963e73.png;euroleaguebasketball.net
+jordan-gainey;Jordan Gainey;Cedevita Olimpija Ljubljana;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/259792df-8fd9-435d-80a6-2d4dcb4cb159.png;euroleaguebasketball.net
+rok-radovic;Rok Radovic;Cedevita Olimpija Ljubljana;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/580614f2-8770-420d-88e9-74da50969a9e.png;euroleaguebasketball.net
+jayce-johnson;Jayce Johnson;Cedevita Olimpija Ljubljana;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/c0e63727-e72f-4c33-8982-ec092fefaa32.png;euroleaguebasketball.net
+miha-cerkvenik;Miha Cerkvenik;Cedevita Olimpija Ljubljana;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/de95f026-a748-4b7a-930f-8663055af5f8.png;euroleaguebasketball.net
+jaka-blazic;Jaka Blazic;Cedevita Olimpija Ljubljana;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/b2048c88-cc8e-4d91-af7b-691157f153cd.png;euroleaguebasketball.net
+cameron-houindo;Cameron Houindo;Cedevita Olimpija Ljubljana;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/984c0588-299c-4ef1-b6cb-efd1135e194f.png;euroleaguebasketball.net
+justin-gorham;Justin Gorham;Baglietto Derthona Tortona;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/578790c4-b601-4d96-a2cb-97a5c4cc9695.png;euroleaguebasketball.net
+prentiss-hubb;Prentiss Hubb;Baglietto Derthona Tortona;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/f4eaa33e-9aff-427a-b7b9-ac101f93a80b.png;euroleaguebasketball.net
+dante-maddox-jr;Dante Maddox Jr.;Baglietto Derthona Tortona;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/c34cdbc7-508a-4714-b3fa-e7cc38bdc2fc.png;euroleaguebasketball.net
+karim-jallow;Karim Jallow;Baglietto Derthona Tortona;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/c9a2314c-b1fb-4fa9-8593-9d3bcbb5712e.png;euroleaguebasketball.net
+giordano-bortolani;Giordano Bortolani;Baglietto Derthona Tortona;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/dd8c8fb6-2f34-4b32-8149-00248ebe2f77.png;euroleaguebasketball.net
+paul-eboua;Paul Eboua;Baglietto Derthona Tortona;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/9d2adc18-c9d3-4009-916a-71e3e6d29fb3.png;euroleaguebasketball.net
+dominik-olejniczak;Dominik Olejniczak;Baglietto Derthona Tortona;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/8a148e79-9700-4758-8098-a72991754549.png;euroleaguebasketball.net
+amar-alibegovic;Amar Alibegovic;Baglietto Derthona Tortona;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/a322ccb6-dc63-4cd9-8763-cc1b2a4513d7.png;euroleaguebasketball.net
+aljami-durham;Aljami Durham;Baglietto Derthona Tortona;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/4ffc8ab6-7086-44bb-9bdc-2a81330bbd33.png;euroleaguebasketball.net
+andrea-pecchia;Andrea Pecchia;Baglietto Derthona Tortona;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/6cbe4bfe-9f43-4987-92ce-1b4041cfa211.png;euroleaguebasketball.net
+christian-vital;Christian Vital;Baglietto Derthona Tortona;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTPs/a39fb19d-cbb6-4a45-988c-4f0a3f68506d.png;euroleaguebasketball.net
+edoardo-di-meo;Edoardo Di Meo;Baglietto Derthona Tortona;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/ab3f95d2-6f72-4de5-9be3-db69a2eb6bfc.png;euroleaguebasketball.net
+brayden-zumstein;Brayden Zumstein;Baglietto Derthona Tortona;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/6c20a85a-38da-492f-8989-db65fd5e429d.png;euroleaguebasketball.net
+giulio-gazzotti;Giulio Gazzotti;Baglietto Derthona Tortona;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/303a1e7a-57fa-4609-a962-1e765784aec1.png;euroleaguebasketball.net
+jeremiah-robinson-earl;Jeremiah Robinson-Earl;Aris Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/39d06a8f-826c-42ee-bd9a-dc4e84a0fba1.png;euroleaguebasketball.net
+adam-mokoka;Adam Mokoka;Aris Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/e3915a0c-0254-4767-87b9-fb0a3b9a32c4.png;euroleaguebasketball.net
+neno-dimitrijevic;Neno Dimitrijevic;Aris Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4xq/e9d7f9fa-2fae-4036-bcca-f8948e0804e3.png;euroleaguebasketball.net
+matthew-morgan;Matthew Morgan;Aris Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/e37ab586-5fff-4427-a522-c73ccad35a11.png;euroleaguebasketball.net
+e-j-liddell;E.J Liddell;Aris Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/bce1908f-9862-4df2-9bbc-81834da99edb.png;euroleaguebasketball.net
+elijah-mitrou-long;Elijah Mitrou-Long;Aris Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/23fcab56-a350-4f32-8eb5-bcadd8791856.png;euroleaguebasketball.net
+vassilis-toliopoulos;Vassilis Toliopoulos;Aris Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4xq/f3447a42-4ae9-43a2-8de7-e19b894e2983.png;euroleaguebasketball.net
+khem-birch;Khem Birch;Aris Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/25bd0bfc-8068-4d02-8b41-f3950708cd9b.png;euroleaguebasketball.net
+kostas-antetokounmpo;Kostas Antetokounmpo;Aris Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/9957364d-7561-45d4-ae68-2c8d8ae38ad7.png;euroleaguebasketball.net
+thanasis-antetokounmpo;Thanasis Antetokounmpo;Aris Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/db760da6-f9ed-40db-913a-b6433de4a892.png;euroleaguebasketball.net
+georgios-tanoulis;Georgios Tanoulis;Aris Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/8c464147-a424-438a-b3ba-cf284df2a421.png;euroleaguebasketball.net
+stylianos-poulianitis;Stylianos Poulianitis;Aris Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/99636e93-9360-4889-9d2b-a34ac69a4632.png;euroleaguebasketball.net
+vasilis-charalampopoulos;Vasilis Charalampopoulos;Aris Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/9e5b7485-d927-420a-8c11-a6715c2095dc.png;euroleaguebasketball.net
+eleftherios-bochoridis;Eleftherios Bochoridis;Aris Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/0027d7eb-9132-4aa6-a8dd-bc9fa0219e78.png;euroleaguebasketball.net
+tj-crockett-jr;TJ Crockett Jr.;Rostock Seawolves;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/8e7bec8e-2b85-4d2f-8772-cc3b0f02ac49.png;euroleaguebasketball.net
+artur-konontsuk;Artur Konontsuk;Rostock Seawolves;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/f2236b29-deeb-4066-b4fa-a5c68f953ad0.png;euroleaguebasketball.net
+zach-copeland;Zach Copeland;Rostock Seawolves;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/d8c27392-c1df-45f6-9c5c-14dae09dfb2a.png;euroleaguebasketball.net
+johnathan-stove;Johnathan Stove;Rostock Seawolves;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/5e2db32b-6ec9-4bc3-ba42-174f44902359.png;euroleaguebasketball.net
+todd-withers;Todd Withers;Rostock Seawolves;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/c35c435b-4c5e-49c5-84e2-6857df3076b4.png;euroleaguebasketball.net
+bent-leuchten;Bent Leuchten;Rostock Seawolves;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/c2f87d76-da0f-4cfc-8d33-a5181c144e5f.png;euroleaguebasketball.net
+deandre-lansdowne;Deandre Lansdowne;Rostock Seawolves;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/02bb04f3-1f85-4953-82fb-2583461f0aad.png;euroleaguebasketball.net
+robin-amaize;Robin Amaize;Rostock Seawolves;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/961643d9-ecd5-4a16-9ace-93b1d4901b57.png;euroleaguebasketball.net
+dominic-lockhart;Dominic Lockhart;Rostock Seawolves;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/a86938ec-123e-49b6-becb-10652418bba9.png;euroleaguebasketball.net
+philipp-hartwich;Philipp Hartwich;Rostock Seawolves;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/38b253e2-6c5f-4100-bd78-69ef9b15cdd6.png;euroleaguebasketball.net
+owen-klassen;Owen Klassen;Rostock Seawolves;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/6a7fa33e-1eae-4b26-a417-0dc17cba937b.png;euroleaguebasketball.net
+isayah-owens;Isayah Owens;Rostock Seawolves;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/1beaad6d-c698-44c6-a908-7b706ed16e1d.png;euroleaguebasketball.net
+bruno-loll;Bruno Loll;Rostock Seawolves;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/617f728b-6d42-4e8e-902d-8dad931adbf3.png;euroleaguebasketball.net
+matthes-tilsen;Matthes Tilsen;Rostock Seawolves;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/f26ce35a-9698-48e6-a9e0-79a76515f56f.png;euroleaguebasketball.net
+tyler-wahl;Tyler Wahl;Riga Zelli;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/335ff917-d155-4f63-8ec3-0b671a56f363.png;euroleaguebasketball.net
+tony-perkins;Tony Perkins;Riga Zelli;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/e8f01d76-85d2-4032-b96d-04b1d74eb0e1.png;euroleaguebasketball.net
+benjamin-shungu;Benjamin Shungu;Riga Zelli;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/26e4b5f3-e7e8-47b2-82de-973ae487f9c7.png;euroleaguebasketball.net
+martynas-varnas;Martynas Varnas;Riga Zelli;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/67756313-34b8-4c3b-bd5e-ce6594997c2b.png;euroleaguebasketball.net
+ivan-tkachenko;Ivan Tkachenko;Riga Zelli;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/e301f54b-b37b-49d1-bf24-77df79cf93d6.png;euroleaguebasketball.net
+klavs-cavars;Klavs Cavars;Riga Zelli;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/24fb285c-81dd-403e-bbd7-1bb19466fcf4.png;euroleaguebasketball.net
+ody-oguama;Ody Oguama;Riga Zelli;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTLo/8d3e553e-c7f5-456e-a096-3c8b6113267b.png;euroleaguebasketball.net
+rolands-sulcs;Rolands Sulcs;Riga Zelli;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/b0064ea1-b6ae-4df8-b321-863cdc282638.png;euroleaguebasketball.net
+toms-skuja;Toms Skuja;Riga Zelli;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/f522f609-6bbb-462c-91b7-fb9ee3186090.png;euroleaguebasketball.net
+janis-berzins;Janis Berzins;Riga Zelli;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/d23d24a7-7216-4cdb-8356-f4978a53fccd.png;euroleaguebasketball.net
+tomas-talcis;Tomas Talcis;Riga Zelli;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/fe15aca8-12ac-4b78-bffc-779618b412ac.png;euroleaguebasketball.net
+jordan-tillmon;Jordan Tillmon;Riga Zelli;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHIVrs8/079ddda5-0c94-451e-a2f9-ad4f5ff13068.png;euroleaguebasketball.net
+oleksandr-kobzystyi;Oleksandr Kobzystyi;Riga Zelli;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHIVrs8/a10efc94-8079-4ef3-b991-7bdee525d62c.png;euroleaguebasketball.net
+kristians-feierbergs;Kristians Feierbergs;Riga Zelli;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/30a508b2-6313-4e56-9355-8c1b8b21140b.png;euroleaguebasketball.net
+ritvars-nikolajevs;Ritvars Nikolajevs;Riga Zelli;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4te/ccac7709-2471-4cd9-960c-9c2f9bd3e243.png;euroleaguebasketball.net
+uros-trifunovic;Uros Trifunovic;Turk Telekom Ankara;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS4/663ac60e-b56c-4390-850f-52ca55823aad.png;euroleaguebasketball.net
+dogus-ozdemiroglu;Dogus Ozdemiroglu;Turk Telekom Ankara;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS4/b1c4f2a0-d486-449d-9d86-d4e162e71818.png;euroleaguebasketball.net
+jerrick-harding;Jerrick Harding;Turk Telekom Ankara;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS4/f38f2616-8c1f-4671-9d27-0b20ca08bddb.png;euroleaguebasketball.net
+anthony-lamb;Anthony Lamb;Turk Telekom Ankara;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS4/9d898b59-08fa-4175-908b-a662cf32224f.png;euroleaguebasketball.net
+ismael-bako;Ismael Bako;Turk Telekom Ankara;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS4/8899b1a5-f5a2-4b51-ba88-3b0e3dac1d19.png;euroleaguebasketball.net
+kris-bankston;Kris Bankston;Turk Telekom Ankara;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS4/18e4c264-1ab0-478e-bf39-678864783eb6.png;euroleaguebasketball.net
+tony-taylor;Tony Taylor;Turk Telekom Ankara;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4te/4fd1b6f8-396f-4c65-98d7-2172ba604516.png;euroleaguebasketball.net
+tim-schneider;Tim Schneider;Turk Telekom Ankara;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS4/7efb52b0-c715-4bb7-80f8-7d2513c2386d.png;euroleaguebasketball.net
+ata-kahraman;Ata Kahraman;Turk Telekom Ankara;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS4/1131e5e0-4ab7-4ac9-a2b6-160ac910c7ef.png;euroleaguebasketball.net
+goktug-bas;Goktug Bas;Turk Telekom Ankara;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS4/c585a706-ace0-4e24-8f41-bb9f1c8b0121.png;euroleaguebasketball.net
+emircan-kosut;Emircan Kosut;Turk Telekom Ankara;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS4/3f4006a4-1263-40f9-86fb-264d612e228d.png;euroleaguebasketball.net
+mete-tekcevik;Mete Tekcevik;Turk Telekom Ankara;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS4/76f86019-d9c4-47bf-9ca5-eaa9272a0bbe.png;euroleaguebasketball.net
+omer-can;Omer Can;Turk Telekom Ankara;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS4/23e2b2dc-93c3-4794-a441-49f4cf00641c.png;euroleaguebasketball.net
+anil-alyanak;Anil Alyanak;Turk Telekom Ankara;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS4/a5a5fc27-99bb-4799-9cda-9c1f32e0da0b.png;euroleaguebasketball.net
+javonte-smart;Javonte Smart;U-BT Cluj-Napoca;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/0e7a87f3-5e6b-46d0-8fe0-2a9d279bb9fb.png;euroleaguebasketball.net
+jalyn-mc-creary;Jalyn MC Creary;U-BT Cluj-Napoca;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/3cc11210-c73a-4624-a28f-0516f25c8ba0.png;euroleaguebasketball.net
+uros-plavsic;Uros Plavsic;U-BT Cluj-Napoca;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/e9a9a947-0a36-442b-9458-9ca559ce4bd2.png;euroleaguebasketball.net
+kristian-kullamae;Kristian Kullamae;U-BT Cluj-Napoca;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/a5bda808-7fcf-4e9e-93b5-9347eb98f98d.png;euroleaguebasketball.net
+malcolm-hill;Malcolm Hill;U-BT Cluj-Napoca;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/e92a56bd-0aaf-42fb-9af6-e6a0c356d9d5.png;euroleaguebasketball.net
+christian-bishop;Christian Bishop;U-BT Cluj-Napoca;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/51e5c911-1136-4594-8df1-12a3fa110e29.png;euroleaguebasketball.net
+bobe-nicolescu;Bobe Nicolescu;U-BT Cluj-Napoca;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/8c548cce-62f4-41ec-8aa7-0bacdc4964ad.png;euroleaguebasketball.net
+patrick-richard;Patrick Richard;U-BT Cluj-Napoca;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/ef781f88-e36f-4dea-b6fd-30dd6e969ac8.png;euroleaguebasketball.net
+luca-ionut-illes;Luca-Ionut Illes;U-BT Cluj-Napoca;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/576cd647-71f0-4b82-89b6-91f8f89d5bf4.png;euroleaguebasketball.net
+andrei-cepoi;Andrei Cepoi;U-BT Cluj-Napoca;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/073d2cc4-be49-4934-aa97-8c4e146a19bc.png;euroleaguebasketball.net
+leland-walker;Leland Walker;U-BT Cluj-Napoca;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTPy/90bd1b0e-c123-4624-8861-228f8f3ee69f.png;euroleaguebasketball.net
+dusan-beslac;Dusan Beslac;U-BT Cluj-Napoca;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/d8a37892-9e2c-47e6-8bb0-0d6a7fb6c6f1.png;euroleaguebasketball.net
+tudor-tancau;Tudor Tancau;U-BT Cluj-Napoca;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/bb15cb4f-41fa-4ccf-90b9-8848f04758a1.png;euroleaguebasketball.net
+thomas-bernat;Thomas Bernat;U-BT Cluj-Napoca;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/09e7e9ba-893a-426b-a48e-6951e6fd4e94.png;euroleaguebasketball.net
+glynn-watson;Glynn Watson;Umana Reyer Venecia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/1f10e4e3-d4b0-400a-b769-29a7db572467.png;euroleaguebasketball.net
+kyle-wiltjer;Kyle Wiltjer;Umana Reyer Venecia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/efcf8757-6a9d-4422-9c8a-22eb2ffd87ee.png;euroleaguebasketball.net
+leonardo-candi;Leonardo Candi;Umana Reyer Venecia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/8677221c-1d25-4747-ae46-1725a582aea2.png;euroleaguebasketball.net
+ky-bowman;Ky Bowman;Umana Reyer Venecia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/587b984b-e793-41b7-b42f-1aed4b972646.png;euroleaguebasketball.net
+jordan-parks;Jordan Parks;Umana Reyer Venecia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/9eadd729-cdd0-4ef5-b7d3-b9a47e1de658.png;euroleaguebasketball.net
+amedeo-tessitori;Amedeo Tessitori;Umana Reyer Venecia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/14ca526b-012b-4a8c-9a92-9a0b67434980.png;euroleaguebasketball.net
+enoch-boakye;Enoch Boakye;Umana Reyer Venecia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/9773a5ae-beec-4741-a842-650974290f4b.png;euroleaguebasketball.net
+louis-olinde;Louis Olinde;Umana Reyer Venecia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/56f35891-a75b-4451-a1e4-fd064b796576.png;euroleaguebasketball.net
+octavio-maretto;Octavio Maretto;Umana Reyer Venecia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/dea92aef-39bd-4e81-a3b6-57f684c84332.png;euroleaguebasketball.net
+sasha-grant;Sasha Grant;Umana Reyer Venecia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/870401e0-92dd-4c5a-b43d-db1cb1161daa.png;euroleaguebasketball.net
+giovanni-de-nicolao;Giovanni De Nicolao;Umana Reyer Venecia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/93d4877f-7a59-4f9d-9f0a-0ccba92571c8.png;euroleaguebasketball.net
+giga-janelidze;Giga Janelidze;Umana Reyer Venecia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/0e7f1c11-7ce4-4133-af34-c8965c5b99d4.png;euroleaguebasketball.net
+federico-fasolo;Federico Fasolo;Umana Reyer Venecia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTPy/c7578d64-44f9-45d5-986f-7fe17a5585d0.png;euroleaguebasketball.net
+sir-jabari-rice;Sir'jabari Rice;Umana Reyer Venecia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/ee4d3233-e8f1-4559-b830-7b5cbdd8554e.png;euroleaguebasketball.net
+gabriele-sarghini;Gabriele Sarghini;Umana Reyer Venecia;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTPy/5d5e9cf5-69e3-4e4b-b2a5-7b93ef17b996.png;euroleaguebasketball.net
+xavier-moon;Xavier Moon;Maxima Roma;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/4da79ca5-7ffc-4150-a299-3371968bddf3.png;euroleaguebasketball.net
+aaron-holiday;Aaron Holiday;Maxima Roma;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/584f7f2a-cfba-4097-8a52-8fb9db13356c.png;euroleaguebasketball.net
+miro-bilan;Miro Bilan;Maxima Roma;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/143972fd-d528-4c3d-b175-dedee27e1d18.png;euroleaguebasketball.net
+hunter-tyson;Hunter Tyson;Maxima Roma;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/6e3ffc1c-3c9a-4302-940d-45d6d78ed208.png;euroleaguebasketball.net
+giovanni-veronesi;Giovanni Veronesi;Maxima Roma;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/0e657946-51d6-4033-bec8-14664bac0df8.png;euroleaguebasketball.net
+john-brown-iii;John Brown III;Maxima Roma;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/531aefd4-89c2-4753-a0e2-d9e1ab553f4c.png;euroleaguebasketball.net
+carl-wheatle;Carl Wheatle;Maxima Roma;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/04c00a98-ad28-413e-95c0-8c69027a0130.png;euroleaguebasketball.net
+mirza-alibegovic;Mirza Alibegovic;Maxima Roma;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/ae153e6b-405d-4caf-998a-e7da23597ad0.png;euroleaguebasketball.net
+gora-camara;Gora Camara;Maxima Roma;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/562ccb65-fd6b-4f75-8f4d-540166c57da8.png;euroleaguebasketball.net
+federico-bonacini;Federico Bonacini;Maxima Roma;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/6de69367-6582-4aec-b356-bcb8017db760.png;euroleaguebasketball.net
+brynton-lemar;Brynton Lemar;Maxima Roma;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/59e021ab-fba0-4125-8628-4cd04f4e1004.png;euroleaguebasketball.net
+daron-russell;Daron Russell;Maxima Roma;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONz/bcca0fec-d463-42c1-942e-4d32eaebec50.png;euroleaguebasketball.net
+francesco-carnevale;Francesco Carnevale;Maxima Roma;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4pW/b3c30825-b7e5-4e40-bab9-641942cb9700.png;euroleaguebasketball.net
+matt-ryan;Matt Ryan;Maxima Roma;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS8/366b18c5-fa03-4847-8fdf-c7d9ccc7af1e.png;euroleaguebasketball.net
+cedric-henderson-jr;Cedric Henderson Jr.;Siauliai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/4efcfe41-f910-4d53-8247-6ae09e2a4e8e.png;euroleaguebasketball.net
+dayvion-mcknight;Dayvion McKnight;Siauliai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/106e92e9-8342-4b8c-8240-b1470f45dcf5.png;euroleaguebasketball.net
+selim-fofana;Selim Fofana;Siauliai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/5fbc9cdc-1781-4944-b7ce-456d852ad03d.png;euroleaguebasketball.net
+simas-jarumbauskas;Simas Jarumbauskas;Siauliai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/b3e9974b-0e62-47cc-9aad-14c401cb4ef9.png;euroleaguebasketball.net
+martynas-pacevicius;Martynas Pacevicius;Siauliai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/f24e0f7f-0a7c-4f95-b5db-2700e101820b.png;euroleaguebasketball.net
+dovydas-romancenko;Dovydas Romancenko;Siauliai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/34e28613-5259-40e7-ac0a-d0825930a6e8.png;euroleaguebasketball.net
+kassim-nicholson;Kassim Nicholson;Siauliai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4pZ/4046d25a-0f81-4dfc-af11-5373c970fc23.png;euroleaguebasketball.net
+efton-reid;Efton Reid;Siauliai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/d7ccc53d-3cd7-42c8-9bcb-dce1edfd2e68.png;euroleaguebasketball.net
+tauras-jogela;Tauras Jogela;Siauliai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/146ea5f6-99be-4295-bf2c-6be088d063c9.png;euroleaguebasketball.net
+karolis-lukosiunas;Karolis Lukosiunas;Siauliai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/5b4c2a70-efc9-4198-8426-1fa9d51f464e.png;euroleaguebasketball.net
+michael-caffey;Michael Caffey;Siauliai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/2bfa65f3-7ca7-40d0-89f8-cc20a822654e.png;euroleaguebasketball.net
+erikas-venskus;Erikas Venskus;Siauliai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/8b82c6dd-16e7-48fe-955f-617439eb93ab.png;euroleaguebasketball.net
+rokas-civilis;Rokas Civilis;Siauliai Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/33a26391-2d6c-49b0-ab76-2fe01d5c4a4e.png;euroleaguebasketball.net
+joel-scott;Joel Scott;London Lions;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONv/a77105ab-7aa6-4717-a29d-27198f8abab1.png;euroleaguebasketball.net
+landrius-horton;Landrius Horton;London Lions;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONv/4f7b8a52-82e0-4ab2-8822-c1b1fba56596.png;euroleaguebasketball.net
+devante-jones;Devante Jones;London Lions;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONv/59b477e4-de93-4f37-9c78-9a1540a1bdaf.png;euroleaguebasketball.net
+thomas-kennedy;Thomas Kennedy;London Lions;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONv/c54671f7-6d91-4cba-b643-c700b5367bec.png;euroleaguebasketball.net
+deane-williams;Deane Williams;London Lions;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONv/b22b80cd-0b52-4083-84ab-0eda34457d35.png;euroleaguebasketball.net
+tarik-phillip;Tarik Phillip;London Lions;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONv/c419edef-7b9f-4363-b494-1899292e2d5f.png;euroleaguebasketball.net
+joshua-o-garro;Joshua O'garro;London Lions;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONv/aadf783d-bdaa-43cd-bde9-111e77bba1a7.png;euroleaguebasketball.net
+maxwell-lewis-iii;Maxwell Lewis III;London Lions;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONv/3d8d811c-f86c-4c56-a614-6b83c1f20c29.png;euroleaguebasketball.net
+mo-soluade;Mo Soluade;London Lions;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONv/30a76460-1379-47ac-834e-0d5c94fea509.png;euroleaguebasketball.net
+ethan-price;Ethan Price;London Lions;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONv/7d8bb7f5-9997-4d63-8cf2-58b905120d2e.png;euroleaguebasketball.net
+jaden-shackelford;Jaden Shackelford;London Lions;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTY8/2b2af082-12a5-4a24-9027-4e071dc52b03.png;euroleaguebasketball.net
+dominykas-grunkis;Dominykas Grunkis;London Lions;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTQ0/d031ff0a-96df-4234-80bd-21c70ef14041.png;euroleaguebasketball.net
+aaryn-rai;Aaryn Rai;London Lions;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONv/9aa558bb-0065-41a1-9792-2f262feee6dd.png;euroleaguebasketball.net
+emilis-zibuda;Emilis Zibuda;London Lions;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnONv/ae75e0aa-8913-4599-845d-c79d0214818d.png;euroleaguebasketball.net
+judah-mintz;Judah Mintz;Skyliners Frankfurt;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/ff6c639f-2f71-415d-84a3-f21751a5a7b0.png;euroleaguebasketball.net
+till-pape;Till Pape;Skyliners Frankfurt;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/b1bf4c35-b339-424a-a84e-669eadbbe717.png;euroleaguebasketball.net
+race-thompson;Race Thompson;Skyliners Frankfurt;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/2e7e8a82-1492-4cc1-9ccb-0e88888a9413.png;euroleaguebasketball.net
+radii-caisin;Radii Caisin;Skyliners Frankfurt;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/b8a6ddef-2eed-47fc-8e5d-fa56bd349f64.png;euroleaguebasketball.net
+nahiem-alleyne;Nahiem Alleyne;Skyliners Frankfurt;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/7b968845-c4f8-4e9f-9f3b-2f7354762240.png;euroleaguebasketball.net
+william-christmas;William Christmas;Skyliners Frankfurt;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/63e996b4-c907-42f5-a4b9-787d7ec21535.png;euroleaguebasketball.net
+isaiah-swope;Isaiah Swope;Skyliners Frankfurt;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/05b49220-3b25-4cdd-b8af-034fe0e63c78.png;euroleaguebasketball.net
+ryan-arcidiacono;Ryan Arcidiacono;Skyliners Frankfurt;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/8e974aa6-3f32-4cf6-b2a2-d663cd97bccd.png;euroleaguebasketball.net
+roman-bedime;Roman Bedime;Skyliners Frankfurt;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/f52b45a2-31f4-4138-bda9-30f69c87f385.png;euroleaguebasketball.net
+thomas-klepeisz;Thomas Klepeisz;Skyliners Frankfurt;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/8f3cfafe-bf35-4ee1-8722-09f2f6fcfaa9.png;euroleaguebasketball.net
+jacob-knauf;Jacob Knauf;Skyliners Frankfurt;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/c608df0f-bbed-431e-b152-41320b95183f.png;euroleaguebasketball.net
+jamie-edoka;Jamie Edoka;Skyliners Frankfurt;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/f1c01050-7a05-48de-9efa-8ab136e8a50b.png;euroleaguebasketball.net
+moses-poelking;Moses Poelking;Skyliners Frankfurt;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/95fd2bb4-3d22-4ab1-8ae4-74ad3012e82b.png;euroleaguebasketball.net
+lukas-smazak;Lukas Smazak;Skyliners Frankfurt;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/85c5830a-eb30-4358-89e9-618db55c2fa5.png;euroleaguebasketball.net
+dusan-nikolic;Dusan Nikolic;Skyliners Frankfurt;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/2a5f09dd-96ac-4ef0-9931-b71ec2e65335.png;euroleaguebasketball.net
+trey-woodbury;Trey Woodbury;JL Bourg-en-Bresse;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS0/c39ee6c2-c11c-4691-8764-8f0873da806e.png;euroleaguebasketball.net
+assemian-moulare;Assemian Moulare;JL Bourg-en-Bresse;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS0/9b35f155-bf4f-4c74-92e8-7789eae80153.png;euroleaguebasketball.net
+lionel-gaudoux;Lionel Gaudoux;JL Bourg-en-Bresse;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS0/1690a530-502d-40f7-9893-00c279414125.png;euroleaguebasketball.net
+keith-jordan-jr;Keith Jordan Jr.;JL Bourg-en-Bresse;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS0/dbf24776-9f18-4cad-bebb-76778b4ef95e.png;euroleaguebasketball.net
+adrian-nelson;Adrian Nelson;JL Bourg-en-Bresse;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS0/f3ff3607-0c25-43a3-9923-83cc37977325.png;euroleaguebasketball.net
+nathan-soliman;Nathan Soliman;JL Bourg-en-Bresse;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS0/224ce7ad-ebd3-4f33-831c-f7a4a15df184.png;euroleaguebasketball.net
+tyrese-samuel;Tyrese Samuel;JL Bourg-en-Bresse;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS0/d1594814-0453-400f-b545-3a6e09db309b.png;euroleaguebasketball.net
+johnny-berhanemeskel;Johnny Berhanemeskel;JL Bourg-en-Bresse;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4tl/40956d3f-110c-4a25-af8e-22ad2cb5f89c.png;euroleaguebasketball.net
+kadin-shedrick;Kadin Shedrick;JL Bourg-en-Bresse;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS0/9b8176d3-3e9c-485d-b51a-172076893de4.png;euroleaguebasketball.net
+tyson-walker;Tyson Walker;JL Bourg-en-Bresse;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS0/93e33b90-995b-443f-a4b4-bf9934c4bef4.png;euroleaguebasketball.net
+tyger-campbell;Tyger Campbell;JL Bourg-en-Bresse;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4tl/74b2d27e-c0dc-4870-9800-88da863d4b41.png;euroleaguebasketball.net
+hugo-robineau;Hugo Robineau;JL Bourg-en-Bresse;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS0/e71fa229-403f-464c-bf25-6c739b9dbdeb.png;euroleaguebasketball.net
+morgan-selebangue;Morgan Selebangue;JL Bourg-en-Bresse;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS0/498cc860-d2f7-41a4-bdc3-440ca5f628d1.png;euroleaguebasketball.net
+antony-labanca;Antony Labanca;JL Bourg-en-Bresse;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS0/1e4bda8a-1f4a-4f13-a6f9-e03de69d45b9.png;euroleaguebasketball.net
+leni-monnet;Leni Monnet;JL Bourg-en-Bresse;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS0/02b97d82-64e4-40c9-8380-7246d4cfcf7c.png;euroleaguebasketball.net
+bryce-jones;Bryce Jones;Tofas Bursa;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/17132ee1-76e4-46f3-a7cc-31730ed60708.png;euroleaguebasketball.net
+shavar-reynolds-jr;Shavar Reynolds Jr.;Tofas Bursa;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/51e6bba4-3d6b-48e8-96ec-171f7c19d274.png;euroleaguebasketball.net
+zach-nutall;Zach Nutall;Tofas Bursa;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/e1d28e45-d48a-4a42-ae42-b75b205945db.png;euroleaguebasketball.net
+gabriel-brown;Gabriel Brown;Tofas Bursa;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/95c99258-011d-473a-a865-214d09328575.png;euroleaguebasketball.net
+tre-shawn-thurman;Tre'shawn Thurman;Tofas Bursa;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/4426d325-39aa-41d6-a186-59ecf5a9df4d.png;euroleaguebasketball.net
+terrell-carter-ii;Terrell Carter II;Tofas Bursa;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS1/5cf63509-e144-4658-a47b-5f1bc02d767b.png;euroleaguebasketball.net
+jamuni-mcneace;Jamuni McNeace;Tofas Bursa;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/aa684f2c-6beb-499f-9719-e06fc568f04e.png;euroleaguebasketball.net
+sadik-kabaca;Sadik Kabaca;Tofas Bursa;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS1/53bc8ec9-62ae-44c2-9397-aa75d5a678c9.png;euroleaguebasketball.net
+efe-postel;Efe Postel;Tofas Bursa;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/4ebdbf50-0905-4d07-afb3-db19bd99b459.png;euroleaguebasketball.net
+leon-apaydin;Leon Apaydin;Tofas Bursa;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/65280af4-bac8-4f04-8271-0c3395391ef0.png;euroleaguebasketball.net
+emirhan-serbest;Emirhan Serbest;Tofas Bursa;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/a8feb07f-7214-4c94-8041-a4545800b3bb.png;euroleaguebasketball.net
+chasson-randle;Chasson Randle;Tofas Bursa;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHIVrs4/1b5d8cea-d9f2-4613-b6b5-2cbb9a54db9a.png;euroleaguebasketball.net
+yigitcan-saybir;Yigitcan Saybir;Tofas Bursa;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS1/33b15683-eff3-4897-ba8c-6204cbd148e9.png;euroleaguebasketball.net
+mantas-rubstavicius;Mantas Rubstavicius;Tofas Bursa;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTPy/c24bd13f-6486-4d7d-8696-fa782b95aab0.png;euroleaguebasketball.net
+kerem-corumlular;Kerem Corumlular;Tofas Bursa;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS1/074d4778-78e9-44ab-ad76-8cfaa1a56be4.png;euroleaguebasketball.net
+yogi-ferrell;Yogi Ferrell;Budućnost Podgorica;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/4b274ff3-a150-411a-ace8-727d6bc6eda7.png;euroleaguebasketball.net
+axel-bouteille;Axel Bouteille;Budućnost Podgorica;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/26c283dd-f277-4607-af5b-9713f02355cb.png;euroleaguebasketball.net
+juwan-morgan;Juwan Morgan;Budućnost Podgorica;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/a00771c0-0d9a-4bf7-b1f9-ccfaac13166e.png;euroleaguebasketball.net
+oleksandr-kovliar;Oleksandr Kovliar;Budućnost Podgorica;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/760505b7-1953-4844-980b-1e380c0dc585.png;euroleaguebasketball.net
+dordije-jovanovic;Dordije Jovanovic;Budućnost Podgorica;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/882cd7d2-ee5d-42b6-a5ed-4368f16b8e73.png;euroleaguebasketball.net
+fletcher-magee;Fletcher Magee;Budućnost Podgorica;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/bf90003c-39e3-4964-9693-ea2a3c20faca.png;euroleaguebasketball.net
+jerry-boutsiele;Jerry Boutsiele;Budućnost Podgorica;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/526379c1-c6f0-40f4-87e6-1e669b94b264.png;euroleaguebasketball.net
+iverson-molinar;Iverson Molinar;Budućnost Podgorica;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/2c8ba360-e31d-43c7-9d99-79fe29037ac7.png;euroleaguebasketball.net
+stefan-dordevic;Stefan Dordevic;Budućnost Podgorica;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/216a8507-db43-4723-833c-ddbcd0790ee1.png;euroleaguebasketball.net
+nate-mason;Nate Mason;Budućnost Podgorica;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHIVrs7/e379c3da-d868-4518-87fe-b849dedbe7c4.png;euroleaguebasketball.net
+emir-hadzibegovic;Emir Hadzibegovic;Budućnost Podgorica;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/da7bef08-79e0-4b4e-a966-0f1d129d0f5c.png;euroleaguebasketball.net
+andrija-slavkovic;Andrija Slavkovic;Budućnost Podgorica;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/b62d7817-13d2-479b-a618-764589701c74.png;euroleaguebasketball.net
+charlie-brown-jr;Charlie Brown Jr.;Dolomiti Energia Trento;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS6/c9c21bd0-0565-4540-8479-2695c04c70df.png;euroleaguebasketball.net
+quincy-olivari;Quincy Olivari;Dolomiti Energia Trento;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS6/87633b7a-c966-4bac-a6e6-5914112eafba.png;euroleaguebasketball.net
+darius-brown-ii;Darius Brown II;Dolomiti Energia Trento;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS6/8abefdba-525e-49c2-8d6f-8de206605c36.png;euroleaguebasketball.net
+isaiah-bigelow;Isaiah Bigelow;Dolomiti Energia Trento;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS6/d3fe7f96-ec09-45f3-8b95-189bda1e3cb3.png;euroleaguebasketball.net
+jordan-bayehe;Jordan Bayehe;Dolomiti Energia Trento;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS6/72d01c26-ad62-4718-8968-72dbae062f38.png;euroleaguebasketball.net
+selom-mawugbe;Selom Mawugbe;Dolomiti Energia Trento;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS6/da8b5855-9f3b-4da8-8f78-fa78e9a78e91.png;euroleaguebasketball.net
+alessandro-bertini;Alessandro Bertini;Dolomiti Energia Trento;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS6/867e9be6-4ec5-4101-bbe1-080c10881ed9.png;euroleaguebasketball.net
+cheickh-niang;Cheickh Niang;Dolomiti Energia Trento;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS6/fd5b0202-8366-46c1-9ac3-7d504f27df8d.png;euroleaguebasketball.net
+jose-medina-bouza;Jose Medina Bouza;Dolomiti Energia Trento;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS6/7b31030b-d9a2-4533-b6cb-d1611490c73c.png;euroleaguebasketball.net
+toto-forray;Toto Forray;Dolomiti Energia Trento;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS6/02f18cd2-0135-4b81-864b-e99e56e2be14.png;euroleaguebasketball.net
+jaylin-henderson;Jaylin Henderson;Dolomiti Energia Trento;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHIVrwC/956ddb0e-d38e-4f77-8bd7-c52a44848bf3.png;euroleaguebasketball.net
+patrick-hassan;Patrick Hassan;Dolomiti Energia Trento;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTLo/fa387ee4-dfb5-4677-acf6-9ae6cd03483e.png;euroleaguebasketball.net
+zachary-seljaas;Zachary Seljaas;Napoli Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/0bd31dd7-a747-4fa7-84ee-e510f14733b1.png;euroleaguebasketball.net
+jeffrey-dowtin-jr;Jeffrey Dowtin Jr.;Napoli Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/41843f35-2811-47af-a44e-d67f5bb5f1e9.png;euroleaguebasketball.net
+jahmi-us-ramsey;Jahmi'us Ramsey;Napoli Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/671c10f6-81d1-4a3c-b505-4047778d0e89.png;euroleaguebasketball.net
+john-petrucelli;John Petrucelli;Napoli Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/33ab6ea8-fe49-4a88-98c5-0758413b131b.png;euroleaguebasketball.net
+marco-spissu;Marco Spissu;Napoli Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/d09816ff-af8e-42d7-9a08-789bd5076780.png;euroleaguebasketball.net
+jack-white;Jack White;Napoli Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/e637266e-4f00-49bd-a757-b309249f664b.png;euroleaguebasketball.net
+guglielmo-caruso;Guglielmo Caruso;Napoli Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/83c26c68-7fa2-44e0-930f-60de637f44ab.png;euroleaguebasketball.net
+leonardo-faggian;Leonardo Faggian;Napoli Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/5982a4d5-728e-45ed-9057-0b72c95a8453.png;euroleaguebasketball.net
+assane-sankare;Assane Sankare;Napoli Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/ec1dd915-1147-45ee-86c7-95c871111677.png;euroleaguebasketball.net
+leonardo-tote;Leonardo Tote;Napoli Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/8cec24db-e108-433d-b73d-9df5ced5c85a.png;euroleaguebasketball.net
+markel-brown;Markel Brown;Napoli Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/b72dcf54-cc82-4bbd-8adf-654d19ce078c.png;euroleaguebasketball.net
+andrej-jakimovski;Andrej Jakimovski;Napoli Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/386d3d86-c47c-4007-948d-b556a9f3ac09.png;euroleaguebasketball.net
+henri-drell;Henri Drell;Neptunas Klaipeda;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/8bcd68eb-4fa7-4fb0-a6a4-c749012ed916.png;euroleaguebasketball.net
+elvar-fridriksson;Elvar Fridriksson;Neptunas Klaipeda;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/7eab1828-c9a2-4893-b661-8aefdafc12f0.png;euroleaguebasketball.net
+yannick-franke;Yannick Franke;Neptunas Klaipeda;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/92b7266b-81e2-4039-be0c-082bfe25a7b4.png;euroleaguebasketball.net
+einaras-tubutis;Einaras Tubutis;Neptunas Klaipeda;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/a23b5b0a-817c-4f99-b183-4be4dab1535a.png;euroleaguebasketball.net
+donatas-tarolis;Donatas Tarolis;Neptunas Klaipeda;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/3214e8a5-a6bf-4e63-a8a1-d7f7d072377f.png;euroleaguebasketball.net
+mindaugas-girdziunas;Mindaugas Girdziunas;Neptunas Klaipeda;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/01061043-7c31-4627-862a-010e0668961e.png;euroleaguebasketball.net
+martynas-echodas;Martynas Echodas;Neptunas Klaipeda;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/75579214-7891-4b5b-a1c0-9e3e8c728973.png;euroleaguebasketball.net
+arnas-berucka;Arnas Berucka;Neptunas Klaipeda;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/ca6a4feb-295d-4e1c-97cf-d6ed532e6ea8.png;euroleaguebasketball.net
+kristupas-zemaitis;Kristupas Zemaitis;Neptunas Klaipeda;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/4a5f5952-3e29-4894-b811-72aeb56253af.png;euroleaguebasketball.net
+lukas-kreismontas;Lukas Kreismontas;Neptunas Klaipeda;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/7abd055f-d8a2-4c90-93b9-16a2d7688a53.png;euroleaguebasketball.net
+simas-sarakauskas;Simas Sarakauskas;Neptunas Klaipeda;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/71062189-d43e-473c-b21b-72ede4f28ddc.png;euroleaguebasketball.net
+ben-burnham;Ben Burnham;NINERS Chemnitz;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/ecdab59c-a4d4-4690-9d32-f14742062f67.png;euroleaguebasketball.net
+stefan-smith;Stefan Smith;NINERS Chemnitz;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/092e8303-6a2d-4287-928c-577bac9eaaa0.png;euroleaguebasketball.net
+phlandrous-fleming-jr;Phlandrous Fleming Jr.;NINERS Chemnitz;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/86c2e636-a68a-4bc5-aaf8-3972869377bb.png;euroleaguebasketball.net
+cobe-williams;Cobe Williams;NINERS Chemnitz;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/9821a14d-052d-4200-9040-ba76dfb8e41d.png;euroleaguebasketball.net
+nighael-ceaser;Nighael Ceaser;NINERS Chemnitz;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/06b5d0c8-d002-4631-b7f2-25adf0db62c1.png;euroleaguebasketball.net
+mateo-seric;Mateo Seric;NINERS Chemnitz;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/a0418d43-3aab-4ac2-b848-d77955175894.png;euroleaguebasketball.net
+urald-king;Urald King;NINERS Chemnitz;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/d6ca8fa9-26ab-4855-81bd-c0b80677f0c9.png;euroleaguebasketball.net
+ryan-mikesell;Ryan Mikesell;NINERS Chemnitz;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTLo/e0ac7329-f444-4991-ac20-97a37865d1a7.png;euroleaguebasketball.net
+darion-atkins;Darion Atkins;NINERS Chemnitz;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/9bacc5e4-f524-4d65-9c23-49f5787b20d0.png;euroleaguebasketball.net
+jannis-von-seckendorff;Jannis Von Seckendorff;NINERS Chemnitz;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTLo/685a15e9-3679-4ed0-be91-5351375089fe.png;euroleaguebasketball.net
+elias-roedl;Elias Roedl;NINERS Chemnitz;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/6e6e6e9d-3981-491e-b04a-d71aeb19773c.png;euroleaguebasketball.net
+anton-bock;Anton Bock;NINERS Chemnitz;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/3c9d2a9b-302b-4fc7-969b-7bae11a360a5.png;euroleaguebasketball.net
+alexander-richardson;Alexander Richardson;NINERS Chemnitz;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/808d2b96-976b-4332-944c-b2d324d65f0b.png;euroleaguebasketball.net
+yohan-choupas;Yohan Choupas;NINERS Chemnitz;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/c1ce1a5d-c3d8-418a-ae77-53b8ac5c780f.png;euroleaguebasketball.net
+luca-kellig;Luca Kellig;NINERS Chemnitz;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/b272b06b-6257-4cb8-a448-6c68368e254b.png;euroleaguebasketball.net
+anthony-hickey;Anthony Hickey;Śląsk Wrocław;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS9/a6759cef-93c3-413d-abdc-9e237b569525.png;euroleaguebasketball.net
+devin-robinson;Devin Robinson;Śląsk Wrocław;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS9/0f268c82-6784-4b27-a326-452aa67cd28f.png;euroleaguebasketball.net
+paul-scruggs;Paul Scruggs;Śląsk Wrocław;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS9/11652fad-bd99-4fe8-94ee-d16ef4fec104.png;euroleaguebasketball.net
+jakub-niziol;Jakub Niziol;Śląsk Wrocław;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS9/37ba8d46-8cab-4138-9e91-b0ddd1d9c9fb.png;euroleaguebasketball.net
+malik-parsons;Malik Parsons;Śląsk Wrocław;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS9/91b993ab-5b0a-4f58-988d-e01c9227dce3.png;euroleaguebasketball.net
+john-egbunu;John Egbunu;Śląsk Wrocław;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS9/fcc1d78a-18d3-4b45-9b9a-2a33b9fa11cc.png;euroleaguebasketball.net
+blazej-kulikowski;Blazej Kulikowski;Śląsk Wrocław;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS9/485dcd46-9de7-44a0-8a48-f421b9767666.png;euroleaguebasketball.net
+tymoteusz-sternicki;Tymoteusz Sternicki;Śląsk Wrocław;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS9/f40e3187-87e2-4364-a261-2b0d56362ce1.png;euroleaguebasketball.net
+anthony-wrzeszcz;Anthony Wrzeszcz;Śląsk Wrocław;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS9/964ef0f5-3aa3-4eaa-a2fa-02b4e182f68f.png;euroleaguebasketball.net
+jared-coleman-jones;Jared Coleman-Jones;Śląsk Wrocław;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTPy/723b7a6e-9216-4000-8cdc-e82fd4410bb7.png;euroleaguebasketball.net
+jakub-urbaniak;Jakub Urbaniak;Śląsk Wrocław;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHIVrs9/2b2a887b-d93a-4e69-9927-173f06166225.png;euroleaguebasketball.net
+leon-dunin-wasowicz;Leon Dunin-Wasowicz;Śląsk Wrocław;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS9/3c1d3845-56cf-4d12-928a-47d8cb4d4dff.png;euroleaguebasketball.net
+blazej-czerniewicz;Blazej Czerniewicz;Śląsk Wrocław;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS9/b048da98-cb76-4292-93fd-15f719da3566.png;euroleaguebasketball.net
+malachi-flynn;Malachi Flynn;Bahçeşehir College;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS1/7aa424a1-ebda-4011-a603-546727dd006a.png;euroleaguebasketball.net
+marcquise-reed;Marcquise Reed;Bahçeşehir College;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS1/317be244-f0bc-490a-b8fa-447e7bdf3739.png;euroleaguebasketball.net
+mateusz-ponitka;Mateusz Ponitka;Bahçeşehir College;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS1/6bcf14d5-2da9-4b2c-ba71-3b53e21a7029.png;euroleaguebasketball.net
+kenan-sipahi;Kenan Sipahi;Bahçeşehir College;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS1/d10c6123-9100-48fc-a310-735854b42cb3.png;euroleaguebasketball.net
+aleksa-avramovic;Aleksa Avramovic;Bahçeşehir College;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS1/09ba6b1f-d3db-41e0-9c87-c80809f73438.png;euroleaguebasketball.net
+damien-inglis;Damien Inglis;Bahçeşehir College;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS1/5edf3b24-2b3e-4273-b19c-8f69f6de4dbb.png;euroleaguebasketball.net
+isiaha-mike;Isiaha Mike;Bahçeşehir College;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS1/92698c1a-11ac-4929-9ec6-801376f1b07a.png;euroleaguebasketball.net
+furkan-haltali;Furkan Haltali;Bahçeşehir College;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS1/06aaf7c1-4b7f-4219-b2a2-2d216f6985b2.png;euroleaguebasketball.net
+luka-mitrovic;Luka Mitrovic;Bahçeşehir College;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4tl/e5d19e96-8eca-4e19-9852-5f08865cf3a7.png;euroleaguebasketball.net
+trevion-lamon-williams;Trevion Lamon Williams;Bahçeşehir College;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS1/843e1a55-485e-4dc6-ac68-b7e506b0a195.png;euroleaguebasketball.net
+ismet-akpinar;Ismet Akpinar;Bahçeşehir College;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS1/8381490d-a9b0-4fbf-9726-63ac1f783b74.png;euroleaguebasketball.net
+tyler-robert-cavanaugh;Tyler Robert Cavanaugh;Bahçeşehir College;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS1/59a17514-475c-482a-90d2-6554e63dc8f0.png;euroleaguebasketball.net
+david-dileo;David Dileo;Bahçeşehir College;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS1/7de8364b-dbb3-4bfb-a46b-164ae2eb803a.png;euroleaguebasketball.net
+maxim-mutaf;Maxim Mutaf;Bahçeşehir College;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS1/14af70dd-549b-4896-b3ad-2f3aea98027e.png;euroleaguebasketball.net
+yigit-acar;Yigit Acar;Bahçeşehir College;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS1/52db3c4a-6afc-4cd8-b1b5-a2430b84e0b3.png;euroleaguebasketball.net
+ibi-watson;Ibi Watson;ratiopharm Ulm;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/96b5acbc-ad99-4d22-88ae-593f3132ff1e.png;euroleaguebasketball.net
+jaylen-sims;Jaylen Sims;ratiopharm Ulm;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/bd76f0e5-a00d-4609-b599-494c44902419.png;euroleaguebasketball.net
+michael-rataj;Michael Rataj;ratiopharm Ulm;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/3c4d9f37-4b6d-4ae8-8aa1-a11dd6fd45b2.png;euroleaguebasketball.net
+armel-traore;Armel Traore;ratiopharm Ulm;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/8cc5d350-fbb3-4840-ad3d-907e7dcbd673.png;euroleaguebasketball.net
+adam-atamna;Adam Atamna;ratiopharm Ulm;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/ec543524-81e6-4acc-95b0-1c2684714401.png;euroleaguebasketball.net
+meissa-faye;Meissa Faye;ratiopharm Ulm;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/ef2fd6d1-39c1-4bd5-9e19-282912378928.png;euroleaguebasketball.net
+simisola-shittu;Simisola Shittu;ratiopharm Ulm;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/7e592247-49d7-458a-9e05-d719a6b7ee57.png;euroleaguebasketball.net
+marvin-heckel;Marvin Heckel;ratiopharm Ulm;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4pW/9d1ea898-2f04-4e84-8cbf-6fa1d530a93d.png;euroleaguebasketball.net
+devin-schmidt;Devin Schmidt;ratiopharm Ulm;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/33d30bec-1f12-469a-92a5-80788ae54f80.png;euroleaguebasketball.net
+lucas-fischer;Lucas Fischer;ratiopharm Ulm;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4te/4c03ac32-d4e5-4620-b3f5-17857804ee08.png;euroleaguebasketball.net
+lenny-liedtke;Lenny Liedtke;ratiopharm Ulm;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/b1466d32-56c1-4c8d-821f-2170ad11476c.png;euroleaguebasketball.net
+dwayne-koroma;Dwayne Koroma;ratiopharm Ulm;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/e7f5cff2-3a73-4c8f-bfb6-eba5c6bde0e8.png;euroleaguebasketball.net
+cj-anthony-jr;CJ Anthony Jr.;ratiopharm Ulm;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4pW/0a3cae1d-0406-477e-9233-3ca1e3435cbc.png;euroleaguebasketball.net
+juom-maker-bol-meen;Juom Maker Bol Meen;ratiopharm Ulm;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4te/3f0e093e-5c3e-4fd5-a850-06566123cc0b.png;euroleaguebasketball.net
+filip-stanic;Filip Stanic;ratiopharm Ulm;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTU3/dfe73065-9b6a-4406-b3f4-0dc14163a4d0.png;euroleaguebasketball.net
+niccolo-mannion;Niccolo Mannion;Roma Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/0725422d-c163-4fe8-b50d-2874f7cc05c5.png;euroleaguebasketball.net
+arturs-strautins;Arturs Strautins;Roma Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/424f5a5b-3365-4c01-8011-890566a9a997.png;euroleaguebasketball.net
+gerald-ayayi;Gerald Ayayi;Roma Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/44c0adda-cc6f-4078-80e1-5fe70cf38468.png;euroleaguebasketball.net
+paul-watson-jr;Paul Watson Jr.;Roma Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/5b79d47d-85e9-4308-948a-18889e91328f.png;euroleaguebasketball.net
+kelly-olynyk;Kelly Olynyk;Roma Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4xs/ba5eb521-c264-409b-b964-947e3290341d.png;euroleaguebasketball.net
+corey-davis-jr;Corey Davis Jr.;Roma Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/57f0e8e6-6c10-487d-b94a-63a12171f0a4.png;euroleaguebasketball.net
+erik-stevenson;Erik Stevenson;Roma Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/e405362c-5d64-4896-9fbe-09456d9482dd.png;euroleaguebasketball.net
+marko-simonovic;Marko Simonovic;Roma Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/0e30734e-6347-435f-a226-d3b3c427bd9a.png;euroleaguebasketball.net
+trentyn-flowers;Trentyn Flowers;Roma Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/4a50562c-14d3-4357-98a3-6bbf1aae791d.png;euroleaguebasketball.net
+giovanni-emejuru;Giovanni Emejuru;Roma Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/b397a00b-caa1-4422-805d-0256618d330f.png;euroleaguebasketball.net
+andrea-mezzanotte;Andrea Mezzanotte;Roma Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/ce554014-1610-4fdc-8be4-4824d19d19d9.png;euroleaguebasketball.net
+michael-iuzzolino;Michael Iuzzolino;Roma Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/3dd1692b-5935-4153-9d4c-7c07fb764158.png;euroleaguebasketball.net
+myles-cale;Myles Cale;Roma Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/f809659a-6ca0-4d54-82db-a19c8e6b33a3.png;euroleaguebasketball.net
+giannis-odzebe;Giannis Odzebe;Roma Basketball;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS5/3216904b-5122-4612-865c-c70aaa3a3965.png;euroleaguebasketball.net
+keondre-kennedy;Keondre Kennedy;Lietkabelis Panevėžys;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/e963103c-5215-48db-b7e3-f91bf685ba08.png;euroleaguebasketball.net
+ognjen-jaramaz;Ognjen Jaramaz;Lietkabelis Panevėžys;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/45bd47e1-f2d2-4803-b490-e0e974a76c46.png;euroleaguebasketball.net
+gabrielius-maldunas;Gabrielius Maldunas;Lietkabelis Panevėžys;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/def61a0c-6a1e-4895-8fbf-a367e0d982d6.png;euroleaguebasketball.net
+daniel-baslyk;Daniel Baslyk;Lietkabelis Panevėžys;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/6dffce13-f676-47ad-b913-29d52ec09df8.png;euroleaguebasketball.net
+milos-ilic;Milos Ilic;Lietkabelis Panevėžys;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/8c54ed0d-6a59-4e42-9a4a-c6188be50459.png;euroleaguebasketball.net
+marius-valinskas;Marius Valinskas;Lietkabelis Panevėžys;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/34e0dcc6-ff97-4dbe-8ad6-af31cf1ca856.png;euroleaguebasketball.net
+nojus-radzius;Nojus Radzius;Lietkabelis Panevėžys;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/8fc48200-4614-46fd-95a7-17d8ede05e89.png;euroleaguebasketball.net
+gytis-nemeiksa;Gytis Nemeiksa;Lietkabelis Panevėžys;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/1028651e-935e-4bed-9acf-9bc59cbb1a4a.png;euroleaguebasketball.net
+veljko-ilic;Veljko Ilic;Lietkabelis Panevėžys;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTLn/c75c6b01-15e3-40bb-854e-d0dac25a9afc.png;euroleaguebasketball.net
+alexander-schumacher-bell;Alexander Schumacher-Bell;Lietkabelis Panevėžys;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/a0d8b307-97d0-49f3-a216-7964d4f112a6.png;euroleaguebasketball.net
+bandja-sy;Bandja Sy;Lietkabelis Panevėžys;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTLn/aac9e241-69d3-4b22-814f-60ab3988f59c.png;euroleaguebasketball.net
+zygimantas-simonis;Zygimantas Simonis;Lietkabelis Panevėžys;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO1/3dabedbf-a434-4b07-93cf-3cc2843a4c35.png;euroleaguebasketball.net
+titas-katauskas;Titas Katauskas;Lietkabelis Panevėžys;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHHNTLn/aa0f75e3-db61-41e7-a949-2c2ae75c7a8e.png;euroleaguebasketball.net
+cedi-osman;Cedi Osman;PAOK Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/73edf161-e304-4cb9-b37b-44cddefb6a27.png;euroleaguebasketball.net
+raiquan-gray;Raiquan Gray;PAOK Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/811ecfae-f953-4c76-b808-04490b770bbc.png;euroleaguebasketball.net
+marcus-foster;Marcus Foster;PAOK Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/f90b8db3-7db9-4904-add0-17b927c51a01.png;euroleaguebasketball.net
+nick-calathes;Nick Calathes;PAOK Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/909be9ee-8d4b-483f-a87a-1d427142a207.png;euroleaguebasketball.net
+kyle-alexander;Kyle Alexander;PAOK Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/53e97977-f93c-47df-bd61-1f2a4f34ee2a.png;euroleaguebasketball.net
+ben-moore;Ben Moore;PAOK Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/dbe24d18-64d5-4021-a427-198b73119b5b.png;euroleaguebasketball.net
+naz-mitrou-long;Naz Mitrou-Long;PAOK Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/46759f73-26e4-46cd-b82e-0556661e2cbe.png;euroleaguebasketball.net
+trevor-hudgins;Trevor Hudgins;PAOK Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/f152f853-8455-4771-898b-9351623a6e80.png;euroleaguebasketball.net
+nikos-chougkaz;Nikos Chougkaz;PAOK Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/284fa91a-ea18-4d06-a28b-1796f8ba58df.png;euroleaguebasketball.net
+athanasios-bazinas;Athanasios Bazinas;PAOK Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/9099376a-f35a-4f76-8170-1b8025a33145.png;euroleaguebasketball.net
+donatas-motiejunas;Donatas Motiejunas;PAOK Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHGF4tg/151159f7-27ac-4169-b2ce-b4293aa2ed91.png;euroleaguebasketball.net
+dimitrios-kaklamanakis;Dimitrios Kaklamanakis;PAOK Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/d43d3cb2-0411-4f5d-8ee8-15a244f2bcef.png;euroleaguebasketball.net
+breein-tyree;Breein Tyree;PAOK Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/349c3b28-2955-440f-9388-6cf6c7558eb6.png;euroleaguebasketball.net
+justin-anderson;Justin Anderson;PAOK Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjHIVrs8/83dd9d9c-b80c-4c57-bef2-51a35970064e.png;euroleaguebasketball.net
+georgios-fillios;Georgios Fillios;PAOK Thessaloniki;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOO0/6b517b85-1752-4e7a-8df5-475585f5d364.png;euroleaguebasketball.net
+shawn-pipes-jr;Shawn Pipes Jr.;Bosna BH Telecom;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/bfcf2ee2-8afa-4150-9b31-94e67c1e4e57.png;euroleaguebasketball.net
+reginald-perry;Reginald Perry;Bosna BH Telecom;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/25727378-bf5d-44de-aa38-15f5e3adc243.png;euroleaguebasketball.net
+darko-talic;Darko Talic;Bosna BH Telecom;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/a7c3921e-302f-4991-9641-300a8029f4d3.png;euroleaguebasketball.net
+edin-atic;Edin Atic;Bosna BH Telecom;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/2e01e187-1e9b-4826-84e3-1cccd3418d9b.png;euroleaguebasketball.net
+adin-vrabac;Adin Vrabac;Bosna BH Telecom;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/c53b076e-fbfb-44d1-a0d2-046a632955a2.png;euroleaguebasketball.net
+ryan-hawkins;Ryan Hawkins;Bosna BH Telecom;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/104aa568-5bc8-401c-8f36-04248db1b962.png;euroleaguebasketball.net
+gary-browne;Gary Browne;Bosna BH Telecom;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/b6449003-3696-4ae4-be4e-c6c6d0c1e11e.png;euroleaguebasketball.net
+nikola-popovic;Nikola Popovic;Bosna BH Telecom;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/3a6d949b-0e14-4e03-9bc4-76d6a29d6620.png;euroleaguebasketball.net
+marcus-domask;Marcus Domask;Bosna BH Telecom;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/e9484cad-6868-43fa-8e90-5076f65d5390.png;euroleaguebasketball.net
+james-banks;James Banks;Bosna BH Telecom;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/0decc157-a249-48df-a035-0d386a81d876.png;euroleaguebasketball.net
+alija-islamovic;Alija Islamovic;Bosna BH Telecom;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/a0afe7c7-170f-4f55-96b1-29a7d1d3ea4e.png;euroleaguebasketball.net
+daut-livadic;Daut Livadic;Bosna BH Telecom;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/692fabe7-e6c6-48ef-af30-58d9fcb5a082.png;euroleaguebasketball.net
+miljan-kljestan;Miljan Kljestan;Bosna BH Telecom;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOW8/f153174f-fe39-4328-b8a5-20508977f0a2.png;euroleaguebasketball.net
+javante-mccoy;Javante McCoy;Balkan Botevgrad;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS6/87605a2a-de4b-4231-ab1f-81a940ce4b63.png;euroleaguebasketball.net
+konstantin-toshkov;Konstantin Toshkov;Balkan Botevgrad;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS6/672a7c36-5640-437d-ad61-e42fc95da06a.png;euroleaguebasketball.net
+gael-bonilla;Gael Bonilla;Balkan Botevgrad;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS6/9aeebd71-4a1e-40df-a885-23d7050b41eb.png;euroleaguebasketball.net
+aleksandar-stoimenov;Aleksandar Stoimenov;Balkan Botevgrad;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS6/2d0126d6-e1a5-4fd2-8041-dd84e32355cf.png;euroleaguebasketball.net
+dimitar-dimitrov;Dimitar Dimitrov;Balkan Botevgrad;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS6/db05cf22-475f-4499-bbc9-f452b4c92bfa.png;euroleaguebasketball.net
+ulrich-chomche;Ulrich Chomche;Balkan Botevgrad;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS6/d1491134-4cd2-45bc-ad16-0ac95e6dda33.png;euroleaguebasketball.net
+david-okwera;David Okwera;Balkan Botevgrad;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS6/a7c75505-d1eb-426e-b33d-d8a18acb5102.png;euroleaguebasketball.net
+pavlin-ivanov;Pavlin Ivanov;Balkan Botevgrad;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS6/2521adf7-4cbd-4cbb-9573-e1ea918cbe75.png;euroleaguebasketball.net
+alex-ducas;Alex Ducas;Balkan Botevgrad;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS6/de64f159-3c38-4f44-892e-ba7a29916869.png;euroleaguebasketball.net
+nikolay-grozev;Nikolay Grozev;Balkan Botevgrad;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS6/ec519db6-53c2-4d98-a923-9f3192660ee7.png;euroleaguebasketball.net
+martin-sotirov;Martin Sotirov;Balkan Botevgrad;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS6/526621fc-206e-4711-abd8-464ba4279724.png;euroleaguebasketball.net
+ivan-alipiev;Ivan Alipiev;Balkan Botevgrad;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS6/6d4a3500-0ed1-4749-af84-f1b0c1c9ffac.png;euroleaguebasketball.net
+ivan-spirov;Ivan Spirov;Balkan Botevgrad;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS6/bc4f4b09-6868-4b3f-981a-017a9af5d5fc.png;euroleaguebasketball.net
+javon-bess;Javon Bess;Antwerp Giants;https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCjnOS3/be0c63b4-ba7c-47b0-9b05-f71da836cc9b.png;euroleaguebasketball.net
