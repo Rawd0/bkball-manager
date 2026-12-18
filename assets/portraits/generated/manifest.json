@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "file": "generic/0001.webp",
+      "club": null,
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "generic/0002.webp",
+      "club": null,
+      "age": "adulto",
+      "build": "alero"
+    },
+    {
+      "file": "generic/0003.webp",
+      "club": null,
+      "age": "veterano",
+      "build": "interior"
+    },
+    {
+      "file": "clubs/uni/0001.webp",
+      "club": "uni",
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "clubs/val/0001.webp",
+      "club": "val",
+      "age": "joven",
+      "build": "interior"
+    }
+  ]
+}
