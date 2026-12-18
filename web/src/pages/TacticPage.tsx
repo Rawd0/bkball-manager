@@ -3,7 +3,7 @@ import './Team.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, LICENSE, type PlanRule, type PlayerInstructions, type PlayerRow, type Tactic, type TacticData } from '../api';
 import { useGame } from '../App';
-import { Attr, Condition, Loading, useLoad } from './shared';
+import { Attr, Condition, Loading, PlayerAvatar, useLoad } from './shared';
 
 const SLIDERS: { key: 'pace' | 'shotBias' | 'offRebFocus'; label: string; low: string; high: string; min: number }[] = [
   { key: 'pace', label: 'Ritmo', low: 'Posesiones largas', high: 'Correr siempre', min: 0 },
@@ -113,7 +113,7 @@ export function LineupEditor({ d }: { d: TacticDraft }) {
           return (
             <li key={label}>
               <span className="slot">{label}</span>
-              <select id={'slot-' + i} aria-label={`Titular de ${label.toLowerCase()}`} value={d.starters[i] ?? ''} onChange={e => {
+              <div className="lineup-player"><PlayerAvatar portrait={p?.portrait} /><select id={'slot-' + i} aria-label={`Titular de ${label.toLowerCase()}`} value={d.starters[i] ?? ''} onChange={e => {
                 const next = [...d.starters];
                 const swapIdx = next.indexOf(e.target.value);
                 if (swapIdx >= 0) next[swapIdx] = next[i];
@@ -121,7 +121,7 @@ export function LineupEditor({ d }: { d: TacticDraft }) {
                 d.setStarters(next);
               }}>
                 {players.map(pl => <option key={pl.id} value={pl.id}>{pl.pos} {pl.name} ({typeof pl.rating === 'number' ? pl.rating : '?'}){pl.injury ? ', lesionado' : ''}</option>)}
-              </select>
+              </select></div>
               {p && <Attr v={p.rating} />}
               {p && <Condition v={p.condition} fatigue={p.fatigue} label={p.fatigueLabel} injury={p.injury} />}
               {p && p.position !== i + 1 && (

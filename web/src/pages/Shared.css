@@ -40,3 +40,22 @@
   .gauge .gauge-v { grid-row: 1; }
   .tc .tc-row { padding-inline: 1px; font-size: 13px; }
 }
+
+/* Los retratos conservan el espacio incluso si el servidor no tiene imagen. */
+.player-avatar {
+  position: relative; display: inline-block; flex: 0 0 28px;
+  width: 28px; height: 28px; overflow: hidden; border-radius: 50%;
+  background: #d9dee3; vertical-align: middle;
+}
+.player-avatar :is(img, svg) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.player-avatar img { object-fit: cover; object-position: center top; background: transparent; }
+.player-label { display: inline-flex; gap: 6px; align-items: center; vertical-align: middle; max-width: 100%; }
+.player-label a { min-width: 0; overflow-wrap: anywhere; }
+.lv-player-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.lineup-player { display: flex; gap: 5px; align-items: center; min-width: 0; }
+.lineup-player select { flex: 1 1 0; min-width: 0; }
+.ib-from .player-avatar { margin-inline-end: 6px; }
+.portrait-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 12px; margin: 12px 0; }
+.portrait-counts div { border: 1px solid var(--line); background: var(--bg); padding: 10px 12px; border-radius: var(--radius); }
+.portrait-counts dt { font-size: 13px; color: var(--ink-2); }
+.portrait-counts dd { margin: 4px 0 0; font: 600 26px/1 var(--cond); font-variant-numeric: tabular-nums; }

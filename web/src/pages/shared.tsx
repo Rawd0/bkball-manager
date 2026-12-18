@@ -111,6 +111,22 @@ export function Loading({ error }: { error?: string }) {
   return error ? <p role="alert" className="error">{error}</p> : <p role="status" className="muted">Cargando…</p>;
 }
 
+/** Retrato local, con silueta durante la carga o cuando no está disponible. */
+export function PlayerAvatar({ portrait }: { portrait?: string | null }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const local = portrait?.startsWith('/portraits/') ? portrait : null;
+  return (
+    <span className="player-avatar" aria-hidden="true">
+      <svg viewBox="0 0 80 80" focusable="false">
+        <circle cx="40" cy="40" r="40" fill="#43586d" />
+        <circle cx="40" cy="29" r="16" fill="#dbe4ed" />
+        <path d="M10 65Q15 49 29 47Q40 61 51 47Q65 49 70 65Q40 94 10 65" fill="#dbe4ed" />
+      </svg>
+      {local && failed !== local && <img src={local} alt="" loading="lazy" decoding="async" onError={() => setFailed(local)} width="28" height="28" />}
+    </span>
+  );
+}
+
 type SortKey = keyof PlayerRow;
 
 /** Tabla de jugadores con orden por columna */
@@ -163,7 +179,7 @@ export function PlayerTable({ players, starters, extra, showTeam }: {
           {rows.map(p => (
             <tr key={p.id} className={starters?.includes(p.id) ? 'starter' : ''}>
               <td className="c"><span className="pos">{p.pos}</span></td>
-              <td className="l"><a className="strong" href={'#/jugador/' + p.id}>{p.name}</a>
+              <td className="l"><span className="player-label"><PlayerAvatar portrait={p.portrait} /><a className="strong" href={'#/jugador/' + p.id}>{p.name}</a></span>
                 {p.license === 'JFL' && <span className="tag" title="Jugador de formación: cuenta para el cupo de la convocatoria">F</span>}
                 {p.license === 'EXT' && <span className="tag ext" title="Extracomunitario: máximo 2 por plantilla">EXT</span>}</td>
               {showTeam && <td className="l">{p.teamShort ?? 'Libre'}</td>}
