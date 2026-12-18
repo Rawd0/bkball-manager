@@ -1,10 +1,12 @@
 // Actualiza partidas guardadas con versiones anteriores al formato actual.
+import { normalizeClubPayroll } from './salaries.js';
+import { rebaseBudgets } from './economy.js';
 import { febOf } from './feb.js';
 import { makeSponsorOffers } from './sponsors.js';
 import { initFamiliarity } from './systems.js';
 import { ensureAbroad } from './abroad.js';
 import type { World } from './model.js';
-import { SCHEMA, capNonEu, facilityLevel } from './world.js';
+import { SCHEMA, addNews, capNonEu, facilityLevel, marketSalary, roundMoney } from './world.js';
 import { estimateSeasonTickets, initEconomy } from './economy.js';
 import { initialStaff } from './club.js';
 import { initialKnowledge, initialScouts } from './scouting.js';
@@ -100,6 +102,13 @@ export function migrate(w: World): World {
     makeSponsorOffers(w);
   }
   if ((w.schema ?? 1) < 13) febOf(w);
+  if ((w.schema ?? 1) < 14) {
+    // v14: salarios realistas. Se reparte de nuevo la masa salarial de cada club según su tamaño y el nivel de cada
+    // jugador, y se recalculan los presupuestos de la junta. Los años de contrato no cambian.
+    for (const c of Object.values(w.clubs)) { normalizeClubPayroll(w, c.id); rebaseBudgets(w, c); }
+    for (const p of Object.values(w.players)) if (p.abroad && p.contract) p.contract.salary = roundMoney(marketSalary(p) * 0.8);
+    if (w.userClubId) addNews(w, 'board', 'Revisión de salarios', 'La liga ha revisado los salarios: las fichas de todos los clubes se ajustan a cifras realistas (las de tu plantilla incluidas) y la junta rehace los presupuestos.', { important: true });
+  }
   w.schema = SCHEMA;
   return w;
 }

@@ -1,0 +1,92 @@
+/* Lobby: el pabellón con las luces a medio encender. Marcador oscuro, ámbar del tanteador y la pista dibujada al fondo */
+.lobby { min-height: 100vh; background: var(--board); color: #e9edf2; }
+.lobby-hero {
+  position: relative; overflow: hidden; padding: 56px 40px 44px;
+  background: radial-gradient(120% 140% at 85% 0%, #2b3a4c 0%, var(--board) 60%);
+  border-bottom: 5px solid var(--amber);
+}
+.lobby-court { position: absolute; right: -60px; top: -40px; width: 560px; height: auto; color: var(--amber); opacity: .13; pointer-events: none; }
+.lobby-brand { position: relative; display: flex; gap: 22px; align-items: center; max-width: 980px; margin: 0 auto; }
+.lobby-brand img { flex: 0 0 76px; border-radius: 16px; box-shadow: 0 0 0 1px rgba(255, 181, 71, .35), 0 10px 30px rgba(0, 0, 0, .35); }
+.lobby-brand h1 { font: 700 clamp(54px, 9vw, 104px)/.86 var(--cond); color: var(--amber); letter-spacing: .01em; }
+.lobby-brand p { margin: 12px 0 0; color: #c9d2dc; font-size: 17px; max-width: 46ch; }
+.lobby-ver { position: absolute; right: 24px; bottom: 14px; font: 600 14px/1 var(--cond); letter-spacing: .04em; color: #9aa7b6; }
+@media (prefers-reduced-motion: no-preference) {
+  .lobby-brand h1 { animation: lobby-in .7s cubic-bezier(.2, .7, .2, 1) both; }
+  .lobby-court { animation: lobby-lights 1.6s ease-out both; }
+  @keyframes lobby-in { from { opacity: 0; transform: translateY(12px); } }
+  @keyframes lobby-lights { from { opacity: 0; } }
+}
+
+.lobby-body { max-width: 980px; margin: 0 auto; padding: 28px 40px 56px; display: grid; gap: 22px; }
+.lobby h2 { font: 600 22px/1.1 var(--cond); color: #fff; }
+.lobby-muted { color: #9aa7b6; margin: 0; }
+
+/* Partida para seguir: la tarjeta grande */
+.lobby-main {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 22px; align-items: center;
+  background: var(--board-2); border-radius: 10px; padding: 22px 24px; box-shadow: inset 6px 0 0 var(--club);
+}
+.lobby-crest {
+  display: grid; place-items: center; width: 74px; height: 74px; border-radius: 50%;
+  background: var(--club); color: #fff; font: 700 22px/1 var(--cond); letter-spacing: .03em;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .12);
+}
+.lobby-crest.small { width: 42px; height: 42px; font-size: 15px; }
+.lobby-main h2 { font-size: 34px; }
+.lobby-main p { margin: 2px 0 10px; color: #c9d2dc; }
+.lobby-main dl { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: 0; }
+.lobby-main dt { font-size: 12.5px; color: #9aa7b6; }
+.lobby-main dd { margin: 0; font: 600 18px/1.2 var(--cond); color: #fff; }
+.lobby-play {
+  background: var(--amber); color: var(--board); border: 0; border-radius: 6px; padding: 14px 28px;
+  font: 700 26px/1 var(--cond); letter-spacing: .02em; cursor: pointer;
+}
+.lobby-play:hover:not(:disabled) { background: #ffc56e; }
+.lobby-play:disabled { opacity: .6; cursor: progress; }
+
+/* Otras partidas */
+.lobby-saves ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.lobby-saves li { display: flex; align-items: stretch; background: var(--board-2); border-radius: 8px; box-shadow: inset 4px 0 0 var(--club); }
+.lobby-save { flex: 1; display: flex; gap: 14px; align-items: center; background: none; border: 0; color: inherit; text-align: left; padding: 12px 16px; cursor: pointer; min-width: 0; }
+.lobby-save:hover { background: rgba(255, 255, 255, .04); }
+.lobby-save-text { display: flex; flex-direction: column; min-width: 0; }
+.lobby-save-text strong { font: 600 19px/1.15 var(--cond); }
+.lobby-save-text small { color: #9aa7b6; }
+.lobby-ago { margin-left: auto; color: #9aa7b6; font-size: 13px; white-space: nowrap; }
+.lobby-del { background: none; border: 0; border-left: 1px solid rgba(255, 255, 255, .06); color: #e98b84; padding: 0 16px; cursor: pointer; }
+.lobby-del:hover { background: rgba(233, 139, 132, .1); }
+
+/* Nueva partida */
+.lobby-new form { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; margin: 12px 0 8px; }
+.lobby-new label { display: flex; flex-direction: column; gap: 4px; flex: 1 1 200px; }
+.lobby-new label span { font-size: 13px; color: #9aa7b6; }
+.lobby-new input, .lobby-new select {
+  background: #121a23; color: #fff; border: 1px solid #3a4a5d; border-radius: 6px; padding: 10px 12px; font: inherit;
+}
+.lobby-new .lobby-play { font-size: 22px; padding: 11px 22px; }
+.lobby-newbtn {
+  width: 100%; background: none; border: 1px dashed #4a5b70; border-radius: 8px; color: #c9d2dc;
+  padding: 14px; font: 600 19px/1 var(--cond); cursor: pointer;
+}
+.lobby-newbtn:hover { border-color: var(--amber); color: var(--amber); }
+
+/* Ajustes: retratos */
+.lobby-settings { background: var(--board-2); border-radius: 8px; padding: 12px 16px; }
+.lobby-settings summary { cursor: pointer; font: 600 18px/1.2 var(--cond); color: #c9d2dc; }
+.lobby-settings .panel { background: transparent; box-shadow: none; border: 0; padding: 12px 0 0; color: #e9edf2; }
+.lobby-settings .panel h2 { display: none; }
+.lobby-settings .portrait-counts div { background: #121a23; border-color: #3a4a5d; }
+.lobby-settings .portrait-counts dt, .lobby-settings .muted { color: #9aa7b6; }
+.lobby-db { font-size: 13px; }
+
+@media (max-width: 720px) {
+  .lobby-hero { padding: 36px 20px 40px; }
+  .lobby-court { width: 380px; right: -120px; }
+  .lobby-brand { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .lobby-body { padding: 22px 16px 40px; }
+  .lobby-main { grid-template-columns: auto 1fr; }
+  .lobby-main .lobby-play { grid-column: 1 / -1; width: 100%; }
+  .lobby-main h2 { font-size: 28px; }
+  .lobby-ago { display: none; }
+}

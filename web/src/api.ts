@@ -94,6 +94,7 @@ export interface Injury { type: string; severity: 'leve' | 'moderada' | 'grave';
 export type Shown = number | [number, number] | null;
 
 export interface PlayerRow {
+  listed?: boolean;
   id: string; name: string; pos: string; position: number; age: number; heightCm: number; nationality: string; homegrown: boolean;
   portrait: string | null;
   rating: Shown; ratingRaw: number; knowledge: number; own: boolean; morale: number; condition: number; form: number; formLabel: string; rapport: number;
@@ -119,6 +120,7 @@ export interface PlayerDetail extends PlayerRow {
   traits: { key: string; label: string; text: string; good: boolean }[] | null;
   awards?: { season: number; label: string; detail: string }[];
   naturalized?: string | null;
+  market?: { listed: boolean; since: string | null; level: 'ninguno' | 'bajo' | 'medio' | 'alto'; clubs: string[]; releaseCost: number } | null;
   naturalization?: {
     years: number; failed: boolean;
     process: { route: 'residencia' | 'carta'; started: string; until: string; chance: number } | null;

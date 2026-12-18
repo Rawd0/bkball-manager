@@ -620,3 +620,19 @@ label.check small { color: var(--ink-2); }
 .advance .btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+/* Avance en curso: el botón pasa a Detener y una línea recorre el marcador */
+.continue.stop { background: #f0e6d6; color: var(--board); }
+.continue.stop:hover:not(:disabled) { background: #fff; }
+.continue.stop:disabled { background: #b9ab92; cursor: progress; }
+.board.advancing::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 4px;
+  background: linear-gradient(90deg, transparent 0 35%, var(--amber) 50%, transparent 65% 100%) 0 0 / 300% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .board.advancing::after { animation: board-run 1.4s linear infinite; }
+  @keyframes board-run { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .board.advancing::after { background: var(--amber); opacity: .6; }
+}

@@ -1,6 +1,7 @@
 // Mercado: agentes libres, ofertas, despidos e IA de fichajes.
 import { abroadRoster } from './abroad.js';
 import { shortlistMoved } from './contracts.js';
+import { marketInterestMonthly, sellAbroad } from './transfers.js';
 import { clubInfo } from './competitions.js';
 import { overall } from '../engine/engine.js';
 import type { Position } from '../engine/types.js';
@@ -250,37 +251,9 @@ export function makeTransferOffer(w: World, buyerId: string, playerId: string, f
   return { ok: true, message: `${p.name} ficha por ${fmtMoney(fee)} de traspaso y ${fmtMoney(salary)} por temporada.` };
 }
 
-/** Ofertas de clubes de la IA por jugadores del usuario (alguna al mes) */
+/** Ofertas de otros clubes por tus jugadores: ver transfers.ts (interés según nivel, sueldo, edad y si está en venta) */
 export function aiBids(w: World, months: number): void {
-  const user = w.userClubId;
-  if (!user || months <= 0 || w.phase === 'playoffs') return;
-  w.offers = (w.offers ?? []).filter(o => o.expires >= w.date && w.players[o.playerId]?.teamId === user);
-  const rng = makeRng(w);
-  for (let m = 0; m < months; m++) {
-    if (!rng.chance(0.3) || (w.offers ?? []).length >= 2) continue;
-    const mine = roster(w, user).sort((a, b) => overall(b) - overall(a)).slice(1, 9);
-    if (!mine.length) return;
-    const p = rng.pick(mine);
-    const value = transferValue(p);
-    const buyers = Object.values(w.clubs).filter(c => c.id !== user && c.transferBudget >= value && roster(w, c.id).length < ROSTER_MAX
-      && c.salaryBudget - payroll(w, c.id) >= (p.contract?.salary ?? 0));
-    if (!buyers.length) continue;
-    const buyer = rng.pick(buyers);
-    const fee = roundMoney(Math.min(buyer.transferBudget, value * rng.range(1, 1.6)));
-    const expires = new Date(Date.parse(w.date + 'T12:00:00Z') + 10 * 864e5).toISOString().slice(0, 10);
-    const offerId = nextId(w, 'of');
-    (w.offers ??= []).push({ id: offerId, playerId: p.id, clubId: buyer.id, fee, date: w.date, expires });
-    addNews(w, 'transfer', `Oferta de ${buyer.name} por ${p.name}`,
-      `${buyer.name} ofrece ${fmtMoney(fee)} por ${p.name} (valor estimado ${fmtMoney(value)}). Tienes hasta el ${expires.slice(8, 10)}/${expires.slice(5, 7)} para responder.`,
-      { decision: {
-        type: 'bid', payload: { offerId, playerId: p.id }, expires,
-        options: [
-          { key: 'accept', label: 'Aceptar la oferta', hint: `${p.name} se marcha y cobras ${fmtMoney(fee)}.` },
-          { key: 'reject', label: 'Rechazarla', hint: 'Se queda; puede molestarle un poco.' },
-          { key: 'player', label: 'Ver su ficha', link: 'jugador/' + p.id },
-        ],
-      } });
-  }
+  marketInterestMonthly(w, months);
 }
 
 export function answerBid(w: World, offerId: string, accept: boolean): OfferResult {
@@ -289,12 +262,20 @@ export function answerBid(w: World, offerId: string, accept: boolean): OfferResu
   w.offers = w.offers!.filter(x => x !== o);
   const p = w.players[o.playerId];
   const buyer = w.clubs[o.clubId];
+  const foreign = !buyer && o.clubId.startsWith('x-');
+  const name = buyer?.name ?? (foreign ? clubInfo(w, o.clubId).name : 'ese club');
   if (!accept) {
-    if (p) p.morale = Math.max(0, p.morale - 3);
-    return { ok: true, message: `Rechazas la oferta de ${buyer?.name ?? 'ese club'}.` };
+    // Si estaba en venta, rechazar no le molesta
+    if (p && !p.listed) p.morale = Math.max(0, p.morale - 3);
+    return { ok: true, message: `Rechazas la oferta de ${name}.` };
   }
-  if (!p || p.teamId !== w.userClubId || !buyer) return { ok: false, message: 'La operación ya no es posible.' };
+  if (!p || p.teamId !== w.userClubId || (!buyer && !foreign)) return { ok: false, message: 'La operación ya no es posible.' };
   if (roster(w, w.userClubId!).length <= ROSTER_MIN) return { ok: false, message: `Te quedarías con menos de ${ROSTER_MIN} jugadores.` };
+  if (foreign) {
+    sellAbroad(w, p, o.clubId, o.fee);
+    return { ok: true, message: `${p.name} se marcha a ${name} por ${fmtMoney(o.fee)}.` };
+  }
+  p.listed = undefined;
   executeTransfer(w, buyer.id, p, o.fee, Math.max(p.contract?.salary ?? 0, marketSalary(p)), Math.max(2, p.contract?.years ?? 2));
   return { ok: true, message: `${p.name} se marcha a ${buyer.name} por ${fmtMoney(o.fee)}.` };
 }

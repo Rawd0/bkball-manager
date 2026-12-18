@@ -42,6 +42,8 @@ export interface PlayerRecord extends Player {
   /** Trámite de nacionalidad en curso, temporada del último intento fallido y país por el que es seleccionable como nacionalizado */
   natProcess?: import('./naturalization.js').NatProcess;
   natFailed?: number;
+  /** En la lista de transferibles (desde cuándo, y si ya se avisó de que nadie lo quiere) */
+  listed?: { since: string; warned: boolean };
   naturalized?: string;
   ovrSeasonStart?: number;
   /** Atributos al empezar la temporada, para ver la evolución en Entrenamiento */
@@ -272,7 +274,7 @@ export interface NewsItem {
 }
 
 export interface Decision {
-  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national';
+  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national' | 'listing';
   options: { key: string; label: string; hint?: string; link?: string }[];
   payload?: Record<string, string>;
   /** Opción elegida (o 'expired' si caducó) */

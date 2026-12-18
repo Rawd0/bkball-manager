@@ -4,6 +4,7 @@ import { api, money, NAT, type PlayerDetail } from '../api';
 import { useGame } from '../App';
 import { Attr, Condition, Knowledge, Loading, Morale, Trend, useLoad, useSort } from './shared';
 import { NegotiationPanel, ShortlistButton } from './Negotiation';
+import { addToCompare } from './Compare';
 
 export function PlayerPage({ id }: { id: string }) {
   const { saveId, state, refresh, notify } = useGame();
@@ -42,7 +43,7 @@ export function PlayerPage({ id }: { id: string }) {
             <path d="M21 54L28 50Q40 65 52 50L59 54L55 76Q40 83 25 76Z" fill="var(--club)" />
           </svg>
         )}
-        <div className="row-between"><h1>{p.name}</h1>{!mine && <ShortlistButton playerId={p.id} on={p.shortlisted} onChange={reload} />}</div>
+        <div className="row-between"><h1>{p.name}</h1><span className="head-actions"><button className="btn" onClick={() => addToCompare(p.id)}>Comparar</button>{!mine && <ShortlistButton playerId={p.id} on={p.shortlisted} onChange={reload} />}</span></div>
         <p className="muted">
           {p.dorsal != null ? `#${p.dorsal}. ` : ''}{p.positionLong}, {p.age} años, {(p.heightCm / 100).toFixed(2)} m. {p.country ?? NAT[p.nationality]}{p.nationality !== 'ESP' ? ` (${NAT[p.nationality].toLowerCase()})` : ''}{p.homegrown ? ', jugador de formación' : ''}.
           {' '}{p.abroad ? <>{p.abroad.name} ({p.abroad.country})</> : p.teamShort ? <a href={'#/club/' + p.teamId}>{p.teamShort}</a> : 'Agente libre'}.
@@ -170,6 +171,23 @@ export function PlayerPage({ id }: { id: string }) {
               ? <section className="panel"><h2>Fichar</h2><p className="muted">Está cedido: no se puede traspasar ahora.</p></section>
               : <NegotiationPanel key={p.id + 't'} playerId={p.id} name={p.name} mode="transfer" transfer={p.transfer} onDone={reload} />
           )}
+          {mine && p.market && (
+            <section className="panel">
+              <h2>Mercado</h2>
+              <p>Interés de otros clubes: <strong className={'interest i-' + p.market.level}>{INTEREST[p.market.level]}</strong>
+                {p.market.clubs.length > 0 && <span className="muted"> ({p.market.clubs.join(', ')})</span>}</p>
+              <p className="muted small">
+                {p.market.listed
+                  ? `En la lista de transferibles desde el ${new Date(p.market.since!).toLocaleDateString('es-ES')}. Las ofertas llegan al buzón; si nadie se interesa, solo queda rescindir.`
+                  : p.market.level === 'ninguno'
+                    ? 'Ahora mismo ningún club lo querría: por nivel, edad o sueldo. Ponerlo como transferible probablemente no traiga ofertas.'
+                    : 'Ponerlo como transferible atrae ofertas más a menudo, aunque más bajas. Si es un talento, pueden llegar ofertas aunque no esté en venta.'}
+              </p>
+              <button className="btn" onClick={() => act(`/api/saves/${saveId}/players/${p.id}/listed`, { on: !p.market!.listed })}>
+                {p.market.listed ? 'Quitar de transferibles' : 'Poner como transferible'}
+              </button>
+            </section>
+          )}
           {mine && (
             <section className="panel">
               <h2>Dar de baja</h2>
@@ -193,6 +211,8 @@ export function PlayerPage({ id }: { id: string }) {
     </div>
   );
 }
+
+const INTEREST: Record<string, string> = { ninguno: 'ninguno', bajo: 'bajo', medio: 'medio', alto: 'alto' };
 
 interface SeasonRow { season: number; current: boolean; team: string; gp: number; pts: number; reb: number; ast: number; pir: number; fg2: number | string | null; fg3: number | string | null; ft: number | string | null }
 

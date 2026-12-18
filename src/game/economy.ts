@@ -51,6 +51,14 @@ export const priceFactor = (price: number, ref: number) => clamp(Math.pow(ref / 
 const HOME_GAMES = 17;
 
 /** Primera puesta a punto de la economía de un club (partidas nuevas y antiguas) */
+/** Vuelve a fijar el apoyo de la entidad y los presupuestos tras cambiar la masa salarial (migraciones) */
+export function rebaseBudgets(w: World, c: ClubRecord): void {
+  c.ambition = roundMoney(payroll(w, c.id) * 1.08);
+  c.ownerSupport = 0;
+  c.ownerSupport = supportFor(w, c);
+  boardBudgets(w, c, 'init');
+}
+
 export function initEconomy(w: World, c: ClubRecord): void {
   c.fanMood ??= 0.5;
   c.fanBase = Math.round(c.arenaCapacity * (0.55 + c.prestige / 220));

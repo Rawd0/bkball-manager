@@ -73,3 +73,11 @@
 .talk-reactions li.up { border-left-color: #1f9d63; }
 .talk-reactions li.down { border-left-color: #c8442b; }
 .talk-reactions li span { font-size: 13px; white-space: nowrap; }
+
+/* Resumen del día, encima del buzón */
+.today { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.today li { background: var(--paper); border-radius: var(--radius); padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; box-shadow: inset 3px 0 0 var(--line); }
+.today li > span { font-size: 12.5px; color: var(--ink-2); }
+.today li > a, .today li > b { font: 600 19px/1.15 var(--cond); }
+.today li.won { box-shadow: inset 3px 0 0 var(--win); }
+.today li.lost { box-shadow: inset 3px 0 0 var(--loss); }

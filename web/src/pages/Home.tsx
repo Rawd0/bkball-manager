@@ -25,6 +25,32 @@ export function Home() {
             {state.live ? 'Volver a la pista' : state.prematch ? 'Preparar partido' : 'Ver calendario'}
           </a>
         </header>
+        <ul className="today" aria-label="Resumen del día">
+          <li>
+            <span>Buzón</span>
+            <a href="#/buzon?filtro=todo"><b>{state.unread}</b> sin leer{state.pending > 0 && <>, <b>{state.pending}</b> por decidir</>}</a>
+          </li>
+          {last?.result && (() => {
+            const us = last.home.id === club.id;
+            const [a, b] = us ? [last.result.home, last.result.away] : [last.result.away, last.result.home];
+            return (
+              <li className={a > b ? 'won' : 'lost'}>
+                <span>Último partido</span>
+                <a href={'#/partido/' + last.result.gameId}>{a > b ? 'Victoria' : 'Derrota'} {a}-{b} {us ? 'ante' : 'en'} {us ? last.away.short : last.home.short}</a>
+              </li>
+            );
+          })()}
+          {next && (
+            <li>
+              <span>Próximo partido</span>
+              <b>{(() => { const d = Math.round((Date.parse(next.date) - Date.parse(state.date)) / 864e5); return d <= 0 ? 'Hoy' : d === 1 ? 'Mañana' : `En ${d} días`; })()}</b>
+            </li>
+          )}
+          <li>
+            <span>Junta</span>
+            <b className={confidence < 30 ? 'neg' : ''}>{confidence}/100</b>
+          </li>
+        </ul>
         <WeekStrip />
         <Inbox />
       </div>

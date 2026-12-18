@@ -1,0 +1,152 @@
+// Mercado de tus jugadores: transferibles e interés real de otros clubes.
+// - Un club se interesa si el jugador mejora su rotación, le cabe el sueldo y la edad y el contrato tienen sentido.
+//   Un veterano caro o un jugador que no mejora a nadie puede no despertar interés: entonces solo queda rescindir.
+// - Poner a un jugador como transferible abarata las ofertas y las hace más frecuentes.
+// - Un talento que no está en venta también recibe ofertas (más altas) de clubes de aquí o de la Euroliga.
+import { overall } from '../engine/engine.js';
+import { abroadRoster } from './abroad.js';
+import { clubInfo } from './competitions.js';
+import { has } from './personality.js';
+import { transferValue } from './market.js';
+import { MAX_NON_EU, ROSTER_MAX, type PlayerRecord, type World } from './model.js';
+import { addFinance, addNews, autoStarters, fmtMoney, licenseOf, makeRng, marketSalary, nextId, payroll, roster, roundMoney } from './world.js';
+
+export interface Interest { clubId: string; name: string; foreign: boolean; score: number }
+
+const fifthBest = (ovrs: number[]) => [...ovrs].sort((a, b) => b - a)[4] ?? 0;
+
+/** Clubes a los que les interesaría el jugador ahora mismo (de más a menos interés) */
+export function interestIn(w: World, p: PlayerRecord): Interest[] {
+  if (!p.contract || (p.injury && p.injury.daysLeft > 30) || p.youth || p.loan) return [];
+  const q = overall(p);
+  const market = marketSalary(p);
+  const overpaid = p.contract.salary / Math.max(1, market);
+  const payF = overpaid > 1.6 ? 0.2 : overpaid > 1.3 ? 0.55 : 1;
+  const ageF = p.age <= 23 ? 1.2 : p.age <= 29 ? 1 : p.age <= 31 ? 0.8 : p.age <= 33 ? 0.45 : 0.15;
+  const potF = p.age <= 23 && p.potential >= q + 6 ? 1.25 : 1;
+  const out: Interest[] = [];
+  const score = (gain: number) => Math.max(0, Math.min(1, (gain + 4) / 10)) * ageF * payF * potF;
+  for (const c of Object.values(w.clubs)) {
+    if (c.id === p.teamId) continue;
+    const r = roster(w, c.id);
+    if (r.length >= ROSTER_MAX) continue;
+    if (c.salaryBudget - payroll(w, c.id) < Math.min(p.contract.salary, market) * 0.8) continue;
+    if (licenseOf(p) === 'EXT' && r.filter(x => licenseOf(x) === 'EXT').length >= MAX_NON_EU) continue;
+    const s = score(q - fifthBest(r.map(x => overall(x))));
+    if (s >= 0.25) out.push({ clubId: c.id, name: c.name, foreign: false, score: s });
+  }
+  // Clubes europeos: solo se fijan en jugadores de nivel
+  if (q >= 74) {
+    for (const [id, fc] of Object.entries(w.foreign?.clubs ?? {})) {
+      if ((fc.level ?? 55) < 60) continue;
+      const r = abroadRoster(w, id);
+      const s = score(q - fifthBest(r.map(x => overall(x)))) * 0.9;
+      if (s >= 0.3) out.push({ clubId: id, name: clubInfo(w, id).name, foreign: true, score: s });
+    }
+  }
+  return out.sort((a, b) => b.score - a.score).slice(0, 6);
+}
+
+export function interestLevel(list: Interest[]): 'ninguno' | 'bajo' | 'medio' | 'alto' {
+  const top = list[0]?.score ?? 0;
+  return !list.length ? 'ninguno' : top >= 0.75 && list.length >= 3 ? 'alto' : top >= 0.5 ? 'medio' : 'bajo';
+}
+
+/** Talento que despierta interés aunque no esté en venta */
+const isTalent = (p: PlayerRecord) => overall(p) >= 78 || (p.age <= 23 && p.potential >= 80);
+
+export function setTransferListed(w: World, playerId: string, on: boolean): string {
+  const p = w.players[playerId];
+  if (!p || p.teamId !== w.userClubId) throw new Error('Ese jugador no es de tu plantilla.');
+  if (!!p.listed === on) return on ? `${p.name} ya está en la lista de transferibles.` : `${p.name} no estaba en la lista de transferibles.`;
+  if (on) {
+    p.listed = { since: w.date, warned: false };
+    const hurt = has(p, 'conflictivo') || has(p, 'ambicioso') || has(p, 'leal') ? 9 : 4;
+    p.morale = Math.max(0, p.morale - hurt);
+    const lvl = interestLevel(interestIn(w, p));
+    return `${p.name} está en la lista de transferibles. Interés ahora mismo: ${lvl}.` + (hurt > 4 ? ' No le ha sentado bien.' : '');
+  }
+  p.listed = undefined;
+  p.morale = Math.min(100, p.morale + 2);
+  return `${p.name} sale de la lista de transferibles.`;
+}
+
+/** Cada mes: ofertas por los transferibles (si alguien los quiere) y por los talentos aunque no estén en venta */
+export function marketInterestMonthly(w: World, months: number): void {
+  const user = w.userClubId;
+  if (!user || months <= 0 || w.phase === 'playoffs') return;
+  w.offers = (w.offers ?? []).filter(o => o.expires >= w.date && w.players[o.playerId]?.teamId === user);
+  const rng = makeRng(w);
+  for (let m = 0; m < months; m++) {
+    for (const p of roster(w, user)) {
+      if ((w.offers ?? []).length >= 3) return;
+      if ((w.offers ?? []).some(o => o.playerId === p.id)) continue;
+      const list = interestIn(w, p);
+      if (p.listed) {
+        if (!list.length) {
+          // Nadie lo quiere: al cabo de dos meses, el director deportivo lo dice claro
+          const months = (Date.parse(w.date) - Date.parse(p.listed.since)) / (30 * 864e5);
+          if (months >= 2 && !p.listed.warned) {
+            p.listed.warned = true;
+            addNews(w, 'transfer', `Nadie pregunta por ${p.name}`,
+              `Lleva dos meses en la lista de transferibles sin una sola llamada. ${p.age >= 32 ? 'Por edad' : p.contract!.salary > marketSalary(p) * 1.3 ? 'Con su sueldo' : 'Con su nivel'} no encaja en ningún club. Si quieres liberar la ficha, solo queda rescindir el contrato (indemnización: ${fmtMoney(roundMoney(p.contract!.salary * p.contract!.years * 0.5))}).`,
+              { important: true, from: 'Dirección deportiva', decision: { type: 'listing', payload: { playerId: p.id }, options: [
+                { key: 'release', label: 'Rescindir el contrato', hint: 'Paga la indemnización y queda libre.' },
+                { key: 'keep', label: 'Seguir intentándolo', hint: 'Sigue en la lista.' },
+                { key: 'unlist', label: 'Quitarlo de la lista', hint: 'Se queda en el equipo.' },
+              ] } });
+          }
+          continue;
+        }
+        if (!rng.chance(Math.min(0.8, 0.3 + list[0].score * 0.5))) continue;
+        bid(w, p, pickBuyer(rng, list), transferValue(p) * rng.range(0.55, 0.95) * (0.8 + list[0].score * 0.3), true);
+      } else if (isTalent(p) && list.length && list[0].score >= 0.6) {
+        if (!rng.chance(0.12 * list[0].score)) continue;
+        bid(w, p, pickBuyer(rng, list), transferValue(p) * rng.range(1.1, 1.6), false);
+      }
+    }
+  }
+}
+
+function pickBuyer(rng: ReturnType<typeof makeRng>, list: Interest[]): Interest {
+  const total = list.reduce((s, x) => s + x.score, 0);
+  let r = rng.next() * total;
+  for (const x of list) { r -= x.score; if (r <= 0) return x; }
+  return list[0];
+}
+
+function bid(w: World, p: PlayerRecord, buyer: Interest, fee: number, listed: boolean): void {
+  const c = buyer.foreign ? null : w.clubs[buyer.clubId];
+  // Un club de aquí no ofrece más de lo que tiene para fichajes
+  fee = roundMoney(Math.max(25_000, c ? Math.min(c.transferBudget > 0 ? c.transferBudget : fee * 0.6, fee) : fee));
+  const expires = new Date(Date.parse(w.date + 'T12:00:00Z') + 10 * 864e5).toISOString().slice(0, 10);
+  const offerId = nextId(w, 'of');
+  (w.offers ??= []).push({ id: offerId, playerId: p.id, clubId: buyer.clubId, fee, date: w.date, expires });
+  addNews(w, 'transfer', `Oferta de ${buyer.name} por ${p.name}`,
+    `${buyer.name}${buyer.foreign ? ` (${clubInfo(w, buyer.clubId).country ?? 'extranjero'})` : ''} ofrece ${fmtMoney(fee)} por ${p.name} (valor estimado ${fmtMoney(transferValue(p))}).` +
+    (listed ? ' Saben que está en venta y ajustan el precio.' : ' No estaba en venta: vienen a por él.') +
+    ` Tienes hasta el ${expires.slice(8, 10)}/${expires.slice(5, 7)} para responder.`,
+    { important: !listed, decision: {
+      type: 'bid', payload: { offerId, playerId: p.id }, expires,
+      options: [
+        { key: 'accept', label: 'Aceptar la oferta', hint: `${p.name} se marcha y cobras ${fmtMoney(fee)}.` },
+        { key: 'reject', label: 'Rechazarla', hint: listed ? 'Sigue en la lista de transferibles.' : 'Se queda; puede molestarle un poco.' },
+        { key: 'player', label: 'Ver su ficha', link: 'jugador/' + p.id },
+      ],
+    } });
+}
+
+/** Venta a un club extranjero: el jugador pasa a su plantilla */
+export function sellAbroad(w: World, p: PlayerRecord, clubId: string, fee: number): void {
+  const seller = w.clubs[p.teamId!];
+  addFinance(w, seller.id, `Venta de ${p.name} a ${clubInfo(w, clubId).name}`, fee);
+  seller.transferBudget += roundMoney(fee * 0.5);
+  seller.starters = seller.starters.filter(id => id !== p.id);
+  if (seller.starters.length < 5) seller.starters = autoStarters(w, seller.id);
+  p.teamId = null;
+  p.listed = undefined;
+  p.abroad = { clubId };
+  p.contract = { salary: roundMoney(Math.max(p.contract?.salary ?? 0, marketSalary(p))), years: Math.max(2, p.contract?.years ?? 2) };
+  p.morale = 75;
+  addNews(w, 'transfer', `Venta: ${p.name}`, `${p.name} se marcha a ${clubInfo(w, clubId).name} por ${fmtMoney(fee)}. La junta deja la mitad para fichajes.`);
+}

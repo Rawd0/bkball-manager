@@ -164,3 +164,9 @@
 .roles .role-legend dt { font-weight: 600; }
 .roles .role-legend dd { margin: 0; color: var(--ink-2); }
 .profile-avatar.photo { aspect-ratio: 1; border-radius: 50%; object-fit: cover; background: #43586d; }
+
+/* Nombres enlazados a la ficha en Táctica */
+.squad-list .nm a, .fam-list .nm a, .tr-table td a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 2px; }
+.squad-list .nm a:hover { text-decoration-color: currentColor; }
+.lineup-player > a { display: inline-flex; border-radius: 50%; }
+.lineup-player > a:focus-visible { outline: 2px solid var(--club); outline-offset: 2px; }

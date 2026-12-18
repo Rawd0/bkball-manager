@@ -14,6 +14,12 @@ export interface SaveSummary {
   season: number;
   date: string;
   updatedAt: string;
+  meta: SaveMeta | null;
+}
+
+export interface SaveMeta {
+  clubShort: string | null; clubColor: string | null; phase: string; database: string | null;
+  reputation: number | null; seasons: number;
 }
 
 export class Storage {
@@ -36,14 +42,20 @@ export class Storage {
         data BLOB NOT NULL
       );
     `);
+    // Datos para la pantalla de inicio (colores del club, fase…): columna añadida en la v0.19
+    try { this.db.exec('ALTER TABLE saves ADD COLUMN meta TEXT'); } catch { /* ya existe */ }
   }
 
   list(): SaveSummary[] {
-    const rows = this.db.prepare('SELECT id, name, manager, club, season, date, updated_at FROM saves ORDER BY updated_at DESC').all() as Record<string, string | number>[];
-    return rows.map(r => ({
-      id: String(r.id), name: String(r.name), managerName: String(r.manager), clubName: r.club ? String(r.club) : null,
-      season: Number(r.season), date: String(r.date), updatedAt: String(r.updated_at),
-    }));
+    const rows = this.db.prepare('SELECT id, name, manager, club, season, date, updated_at, meta FROM saves ORDER BY updated_at DESC').all() as Record<string, string | number | null>[];
+    return rows.map(r => {
+      let meta: SaveMeta | null = null;
+      try { meta = r.meta ? JSON.parse(String(r.meta)) as SaveMeta : null; } catch { meta = null; }
+      return {
+        id: String(r.id), name: String(r.name), managerName: String(r.manager), clubName: r.club ? String(r.club) : null,
+        season: Number(r.season), date: String(r.date), updatedAt: String(r.updated_at), meta,
+      };
+    });
   }
 
   load(id: string): World | null {
@@ -58,14 +70,19 @@ export class Storage {
 
   save(w: World, name?: string): void {
     const club = w.userClubId ? w.clubs[w.userClubId]?.name ?? null : null;
+    const c = w.userClubId ? w.clubs[w.userClubId] : null;
+    const meta: SaveMeta = {
+      clubShort: c?.short ?? null, clubColor: c?.color ?? null, phase: w.phase, database: w.database?.name ?? null,
+      reputation: w.career ? Math.round(w.career.reputation) : null, seasons: (w.career?.history.length ?? 0),
+    };
     const data = gzipSync(Buffer.from(JSON.stringify(w), 'utf8'));
     const existing = this.db.prepare('SELECT name FROM saves WHERE id = ?').get(w.id) as { name: string } | undefined;
     const saveName = name ?? existing?.name ?? `${w.managerName} — ${w.season}`;
     this.db.prepare(`
-      INSERT INTO saves (id, name, manager, club, season, date, updated_at, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO saves (id, name, manager, club, season, date, updated_at, data, meta) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET name = excluded.name, manager = excluded.manager, club = excluded.club,
-        season = excluded.season, date = excluded.date, updated_at = excluded.updated_at, data = excluded.data
-    `).run(w.id, saveName, w.managerName, club, w.season, w.date, new Date().toISOString(), data);
+        season = excluded.season, date = excluded.date, updated_at = excluded.updated_at, data = excluded.data, meta = excluded.meta
+    `).run(w.id, saveName, w.managerName, club, w.season, w.date, new Date().toISOString(), data, JSON.stringify(meta));
     this.cache.set(w.id, w);
   }
 

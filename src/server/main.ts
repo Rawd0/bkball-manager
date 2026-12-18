@@ -11,6 +11,7 @@ import { decide } from '../game/inbox.js';
 import { liveAction, liveStep, liveTalk, liveView } from '../game/live.js';
 import { resignNational, setNationalSquad } from '../game/career.js';
 import { signSponsor } from '../game/sponsors.js';
+import { setTransferListed } from '../game/transfers.js';
 import { startNaturalization, type NatRoute } from '../game/naturalization.js';
 import { preMatchTalk, type HalfTone, type PreTone } from '../game/talks.js';
 import { acceptCounter, cancelNegotiation, negotiationView, sendOffer, startNegotiation, type Terms } from '../game/negotiation.js';
@@ -275,6 +276,15 @@ export function buildServer(dataDir = DATA_DIR) {
       };
     }));
 
+  // Buscador de jugadores (para el comparador): de la liga, de Europa y libres
+  app.get<{ Params: { id: string }; Querystring: { q?: string } }>('/api/saves/:id/player-search', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const q = norm(String(req.query.q ?? '').trim());
+      if (q.length < 2) return [];
+      return Object.values(w.players).filter(p => !p.youth && norm(p.name).includes(q)).slice(0, 15)
+        .map(p => ({ id: p.id, name: p.name, pos: playerRow(w, p).pos, team: playerRow(w, p).teamShort ?? 'Libre', own: p.teamId === w.userClubId }));
+    }));
   app.get<{ Params: { id: string; pid: string } }>('/api/saves/:id/players/:pid', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
       const p = w.players[req.params.pid];
@@ -381,6 +391,8 @@ export function buildServer(dataDir = DATA_DIR) {
   app.post<{ Params: { id: string }; Body: { playerId: string; salary: number; years: number } }>('/api/saves/:id/offer', async (req, reply) =>
     withWorld(req.params.id, reply, w => makeOffer(w, userClub(w), req.body.playerId, Number(req.body.salary), Number(req.body.years)), true));
 
+  app.post<{ Params: { id: string; pid: string }; Body: { on?: boolean } }>('/api/saves/:id/players/:pid/listed', async (req, reply) =>
+    withWorld(req.params.id, reply, w => ({ ok: true, message: setTransferListed(w, req.params.pid, !!req.body?.on) }), true));
   app.post<{ Params: { id: string }; Body: { playerId: string } }>('/api/saves/:id/release', async (req, reply) =>
     withWorld(req.params.id, reply, w => releasePlayer(w, userClub(w), req.body.playerId), true));
 

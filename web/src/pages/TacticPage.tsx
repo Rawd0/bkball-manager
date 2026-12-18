@@ -129,7 +129,7 @@ export function LineupEditor({ d }: { d: TacticDraft }) {
           return (
             <li key={label}>
               <span className="slot">{label}</span>
-              <div className="lineup-player"><PlayerAvatar portrait={p?.portrait} /><select id={'slot-' + i} aria-label={`Titular de ${label.toLowerCase()}`} value={d.starters[i] ?? ''} onChange={e => {
+              <div className="lineup-player">{p ? <a href={'#/jugador/' + p.id} title={`Ficha de ${p.name}`} aria-label={`Ficha de ${p.name}`}><PlayerAvatar portrait={p.portrait} /></a> : <PlayerAvatar />}<select id={'slot-' + i} aria-label={`Titular de ${label.toLowerCase()}`} value={d.starters[i] ?? ''} onChange={e => {
                 const next = [...d.starters];
                 const swapIdx = next.indexOf(e.target.value);
                 if (swapIdx >= 0) next[swapIdx] = next[i];
@@ -169,7 +169,8 @@ export function SquadPanel({ d }: { d: TacticDraft }) {
   const ext = list.filter(p => p.license === 'EXT').length;
   const jfl = list.filter(p => p.license === 'JFL').length;
   const { size, min, maxNonEu, minHomegrown } = data.rules;
-  const order = [...players].sort((a, b) => Number(starters.includes(b.id)) - Number(starters.includes(a.id)) || a.position - b.position || b.ratingRaw - a.ratingRaw);
+  // Primero los convocados y después el resto; dentro de cada grupo, por puesto (base, escolta, alero…)
+  const order = [...players].sort((a, b) => Number(chosen.has(b.id)) - Number(chosen.has(a.id)) || a.position - b.position || b.ratingRaw - a.ratingRaw);
   const toggle = (id: string) => {
     if (!manual || starters.includes(id)) return;
     const cur = sel.filter(x => !starters.includes(x));
@@ -203,7 +204,7 @@ export function SquadPanel({ d }: { d: TacticDraft }) {
               <label>
                 <input type="checkbox" checked={on} disabled={!manual || isStarter} onChange={() => toggle(p.id)} />
                 <span className="pos">{p.pos}</span>
-                <span className="nm">{p.name}{isStarter && <small>Titular</small>}</span>
+                <span className="nm"><a href={'#/jugador/' + p.id}>{p.name}</a>{isStarter && <small>Titular</small>}</span>
                 <span className={'lic lic-' + p.license} title={LICENSE[p.license]}>{p.license}</span>
                 <Attr v={p.rating} />
                 <Condition v={p.condition} fatigue={p.fatigue} label={p.fatigueLabel} injury={p.injury} />
@@ -311,7 +312,7 @@ export function InstructionsEditor({ d, only, opponents }: {
               const custom = Object.keys(i).some(k => (i as Record<string, unknown>)[k] != null && (i as Record<string, unknown>)[k] !== false && (i as Record<string, unknown>)[k] !== 0);
               return (
                 <tr key={p.id} className={custom ? 'custom' : ''}>
-                  <td className="l"><span className="tr-pos">{p.pos}</span>{p.name}</td>
+                  <td className="l"><span className="tr-pos">{p.pos}</span><a href={'#/jugador/' + p.id}>{p.name}</a></td>
                   <td className="l">
                     <select aria-label={`Tiros de ${p.name}`} value={i.shots ?? 0} onChange={e => set(p.id, { shots: Number(e.target.value) as -1 | 0 | 1 })}>
                       <option value={-1}>Menos</option><option value={0}>Normal</option><option value={1}>Más</option>
@@ -495,7 +496,7 @@ export function FamiliarityPanel({ d }: { d: TacticDraft }) {
           const v = f.sys[d.sel] ?? 0;
           return (
             <li key={p.id} className={v < 40 ? 'low' : ''}>
-              <span className="pos">{p.pos}</span><span className="nm">{p.name}{f.newcomer && <small>Recién llegado</small>}</span>
+              <span className="pos">{p.pos}</span><span className="nm"><a href={'#/jugador/' + p.id}>{p.name}</a>{f.newcomer && <small>Recién llegado</small>}</span>
               <span className="know-bar"><i style={{ width: v + '%' }} /></span><b>{v}</b>
             </li>
           );

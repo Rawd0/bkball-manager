@@ -1,5 +1,7 @@
 // Buzón: mensajes del club con decisiones (ofertas, descansos, quejas por minutos, contratos que acaban)
 // y los avisos diarios del cuerpo técnico. Las decisiones se responden desde el buzón.
+import { releasePlayer } from './market.js';
+import { setTransferListed } from './transfers.js';
 import { naturalizationDaily } from './naturalization.js';
 import { overall } from '../engine/engine.js';
 import type { NewsItem, World } from './model.js';
@@ -162,6 +164,16 @@ export function decide(w: World, newsId: string, option: string): { ok: boolean;
         careerOf(w).moveTo = to;
         message = `Has firmado con ${w.clubs[to].name}: empiezas allí la temporada que viene.`;
       } else message = 'Has rechazado la oferta.';
+      break;
+    }
+    case 'listing': {
+      const pid = d.payload!.playerId;
+      if (option === 'release') {
+        const r = releasePlayer(w, w.userClubId!, pid);
+        if (!r.ok) return r;
+        message = r.message;
+      } else if (option === 'unlist') message = setTransferListed(w, pid, false);
+      else message = 'Sigue en la lista de transferibles.';
       break;
     }
     case 'national':

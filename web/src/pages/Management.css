@@ -66,3 +66,26 @@
 .nat-routes li div { display: flex; flex-direction: column; gap: 2px; }
 .nat-routes .btn { white-space: nowrap; }
 .nat-routes .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Mercado de un jugador propio */
+.interest.i-ninguno { color: var(--loss, #b3261e); }
+.interest.i-alto { color: var(--win, #1f7a4d); }
+.tag.listed { background: #fff1d6; color: #8a5300; border-color: #e3b25c; }
+
+/* Comparador */
+.head-actions { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+.cmp-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.cmp-pick label { display: flex; flex-direction: column; gap: 4px; position: relative; }
+.cmp-pick label > span { font-size: 13px; color: var(--ink-2); }
+.cmp-pick select, .cmp-pick input { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); font: inherit; }
+.cmp-hits { position: absolute; top: 100%; left: 0; right: 0; z-index: 5; list-style: none; margin: 4px 0 0; padding: 4px; background: white; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(15, 23, 42, .15); max-height: 300px; overflow: auto; }
+.cmp-hits button { width: 100%; text-align: left; background: none; border: 0; padding: 7px 8px; font: inherit; cursor: pointer; border-radius: 4px; }
+.cmp-hits button:hover, .cmp-hits button:focus-visible { background: var(--bg); }
+.cmp-table { min-width: 520px; }
+.cmp-table th[scope=row] { font-weight: 500; color: var(--ink-2); white-space: nowrap; }
+.cmp-head { vertical-align: bottom; min-width: 140px; }
+.cmp-head .player-avatar { width: 54px; height: 54px; flex-basis: 54px; display: block; margin: 0 auto 6px; }
+.cmp-head a { display: block; font-weight: 700; }
+.cmp-head small { display: block; font-weight: 400; color: var(--ink-2); }
+.cmp-sec th { text-align: left; font: 600 15px/1.2 var(--cond); padding-top: 14px; background: none; border-bottom: 1px solid var(--line); }
+.cmp-best { background: #e3f4ea; font-weight: 700; }

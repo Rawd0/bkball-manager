@@ -16,6 +16,8 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
   salen de la clasificación de liga y de las licencias de Euroliga (el campeón de la Eurocup puede subir).
 - **Doble calendario**: el cansancio acumulado limita el estado físico de quien juega mucho y seguido; rotación automática opcional.
 - **Cupos**: mínimo de 4 jugadores de formación por convocatoria y máximo de 2 extracomunitarios.
+- **Mercado de tus jugadores**: transferibles con interés realista (si nadie los quiere, solo queda rescindir) y ofertas por
+  tus talentos aunque no estén en venta; comparador de jugadores propios y ajenos; salarios calibrados con datos publicados.
 - **Vida del club**: patrocinador principal con tres fórmulas (fijo, primas o largo), nacionalización de extracomunitarios
   (por residencia o carta de naturaleza), Campeonato de España Júnior (U18) en mayo y Primera FEB simulada con sus 18
   clubes reales de 2026-27, Final Four y ascensos a la Liga Endesa.

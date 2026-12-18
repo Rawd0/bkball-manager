@@ -3,6 +3,7 @@ import { ROLE_INFO, expectedRole } from '../game/negotiation.js';
 import { traitView } from '../game/personality.js';
 import { PRE_TONES, contextLabel, strengthGap, type PreTone } from '../game/talks.js';
 import { awardsOf } from '../game/awards.js';
+import { interestIn, interestLevel } from '../game/transfers.js';
 import { KIND_TEXT, sponsorValue } from '../game/sponsors.js';
 import { juniorDate, juniorTeam } from '../game/junior.js';
 import { febOf, febTable } from '../game/feb.js';
@@ -106,6 +107,7 @@ export function playerRow(w: World, p: PlayerRecord) {
     /** Club extranjero en el que juega (si juega fuera de la liga) */
     abroad: p.abroad ? { clubId: p.abroad.clubId, name: clubInfo(w, p.abroad.clubId).name, country: clubInfo(w, p.abroad.clubId).country ?? null } : null,
     salary: p.contract?.salary ?? null, years: p.contract?.years ?? null,
+    listed: !!p.listed,
     gp: s.gp, min: per(s.min), pts: per(s.pts), reb: per(s.reb), ast: per(s.ast), pir: per(s.pir),
     attrs: known.attrs,
   };
@@ -219,6 +221,11 @@ export function playerDetail(w: World, p: PlayerRecord) {
     traits: p.teamId === w.userClubId || k >= 50 ? traitView(p) : null,
     awards: awardsOf(w, p.id).map(a => ({ season: a.season, label: a.label, detail: a.detail })),
     naturalized: p.naturalized ?? null,
+    market: p.teamId === w.userClubId && !p.youth ? (() => {
+      const list = interestIn(w, p);
+      return { listed: !!p.listed, since: p.listed?.since ?? null, level: interestLevel(list), clubs: list.slice(0, 4).map(x => x.name),
+        releaseCost: Math.round((p.contract?.salary ?? 0) * (p.contract?.years ?? 0) * 0.5) };
+    })() : null,
     naturalization: p.teamId === w.userClubId && p.nationality === 'EXT' && !p.passport ? { ...natOptions(w, p), years: seasonsInSpain(p) } : null,
     squadRole: p.teamId === w.userClubId ? { role: roleOf(w, p), label: ROLE_INFO[roleOf(w, p)].label, minutes: roleMinutes(roleOf(w, p)), status: roleStatus(w, p), recent: p.recentMin ?? [] } : null,
     youth: !!p.youth,

@@ -1,4 +1,5 @@
 // Creación de una partida nueva y utilidades comunes.
+import { initialYears, MIN_SALARY, normalizeClubPayroll, salaryForLevel, targetPayroll } from './salaries.js';
 import { febOf } from './feb.js';
 import { positionFitAll } from './positions.js';
 import { overall } from '../engine/engine.js';
@@ -16,7 +17,7 @@ import {
   MATCHDAY_SQUAD, MAX_NON_EU, MIN_HOMEGROWN, type ClubRecord, type Decision, type Nationality, type NewsItem, type Objective, type PlayerRecord, type SeasonStats, type World,
 } from './model.js';
 
-export const SCHEMA = 13;
+export const SCHEMA = 14;
 
 export function emptyStats(): SeasonStats {
   return { gp: 0, min: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, fg2m: 0, fg2a: 0, fg3m: 0, fg3a: 0, ftm: 0, fta: 0, pir: 0 };
@@ -24,12 +25,11 @@ export function emptyStats(): SeasonStats {
 
 /** Salario neto anual de mercado según la valoración global (escala interna) y la edad */
 export function marketSalary(p: PlayerRecord): number {
-  const ovr = overall(p);
-  let s = 150_000 * Math.exp((ovr - 60) * 0.14);
-  s = Math.max(s, 30_000);
+  // Curva calibrada con salarios publicados (ver salaries.ts)
+  let s = salaryForLevel(overall(p));
   if (p.age <= 21) s *= 0.7;
-  if (p.age >= 33) s *= 0.8;
-  return roundMoney(s);
+  if (p.age >= 33) s *= 0.85;
+  return roundMoney(Math.max(MIN_SALARY, s));
 }
 
 export const roundMoney = (v: number) => Math.round(v / 5000) * 5000;
@@ -77,7 +77,7 @@ export function createPlayerRecord(w: World, rng: Rng, position: Position, level
     history: [],
   };
   rec.potential = potentialFor(rng, overall(rec), rec.age);
-  if (teamId) rec.contract = { salary: marketSalary(rec), years: rng.int(1, 3) };
+  if (teamId) rec.contract = { salary: marketSalary(rec), years: initialYears(rng, rec) };
   return rec;
 }
 
@@ -118,8 +118,10 @@ export function capNonEu(w: World, clubId: string): void {
 /** Registro de club a partir de su definición y su plantilla (fija presupuesto, prestigio y finanzas) */
 function clubRecord(w: World, def: { id: string; name: string; short: string; city: string; color: string; level: number; arenaCapacity: number; arenaName?: string }, roster: PlayerRecord[]): ClubRecord {
   const id = def.id;
-  const payroll = roster.reduce((s, p) => s + (p.contract?.salary ?? 0), 0);
   const prestige = Math.round(Math.max(10, Math.min(95, (def.level - 45) * 3.8)));
+  // La masa salarial depende del tamaño del club; se reparte según el nivel de cada jugador
+  normalizeClubPayroll(w, id, targetPayroll(prestige));
+  const payroll = roster.reduce((s, p) => s + (p.contract?.salary ?? 0), 0);
   const club: ClubRecord = {
     id,
     name: def.name,
@@ -156,7 +158,7 @@ function playerFromDb(w: World, rng: Rng, d: DbPlayer): PlayerRecord {
     teamId: d.clubId, contract: null, morale: 70, condition: 100, fatigue: 0, passport: d.passport, form: 0, rapport: 60, recentPir: [],
     stats: emptyStats(), history: [],
   };
-  if (d.clubId) rec.contract = { salary: marketSalary(rec), years: rng.int(1, 3) };
+  if (d.clubId) rec.contract = { salary: marketSalary(rec), years: initialYears(rng, rec) };
   return rec;
 }
 

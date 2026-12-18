@@ -28,3 +28,7 @@ Los atributos NO vienen de ninguna fuente: se calculan con `src/data/realDatabas
 ## Primera FEB 2026-27
 
 Los 18 equipos inscritos según la FEB (julio de 2026), recogidos de la prensa: El Debate (Córdoba), 8 de junio de 2026, «Los 17 rivales del Coto Córdoba en la Primera FEB»; Menorca.info, 23 de julio de 2026. El nivel de cada club es una estimación propia (los descendidos de la ACB, Estudiantes y Palencia, arriba; los recién ascendidos, abajo).
+
+## Salarios (v0.19)
+
+Curva de sueldos y masas salariales calibradas con: Eurohoops, «The Top 10 EuroLeague salaries of 2026-27» (15/09/2026); Talkbasket, récords de contratos de la Euroliga (09/2025); Ara, presupuesto del Real Madrid 2026-27 (44,4 M€ brutos en jugadores y técnicos); encuestas de salarios de la ACB (josecolorado.com). Duraciones reales comprobadas: Pradilla (Real Madrid, 5 temporadas; Ara), Reuvers (Valencia, hasta 2027-28; acb.com), Kalinoski (Unicaja, hasta 2027; Flashscore), Omari Moore (Valencia, hasta 2027; Official Press). El resto de duraciones se estiman por edad.

@@ -17,7 +17,7 @@ Escalas que conviene conocer:
 | `GET /healthz` | `{ ok: true }` |
 | `GET /api/version` | `{ version }` |
 | `GET /api/databases` | Lista de bases de datos: `{ id, name, description, real, clubs, players, source }` |
-| `GET /api/saves` | Partidas: `{ id, name, managerName, clubName, season, date, updatedAt }[]` |
+| `GET /api/saves` | Lista de partidas, la última jugada primero: `[{ id, name, managerName, clubName, season, date, updatedAt, meta { clubShort, clubColor, phase, database, reputation, seasons } \| null }]` |
 | `POST /api/saves` | Crea partida. Cuerpo `{ managerName, database?, seed? }`. Devuelve `{ id }` |
 | `DELETE /api/saves/:id` | Borra la partida |
 
@@ -39,6 +39,8 @@ Escalas que conviene conocer:
 | `GET /news` | Mensajes del club (formato interno; la interfaz usa `/inbox`) |
 | `POST /news/read` | Marca todo como leído |
 | `POST /news/:nid/read` | Marca como leído un mensaje concreto (al abrirlo en el buzón). Devuelve `{ ok, unread }` |
+| `GET /player-search?q=` | Buscador de jugadores (mínimo 2 letras, sin tildes): `[{ id, name, pos, team, own }]`, hasta 15 |
+| `POST /players/:pid/listed` | Pone o quita de la lista de transferibles a un jugador propio `{ on }`. La ficha trae `market { listed, since, level: 'ninguno'\|'bajo'\|'medio'\|'alto', clubs, releaseCost }` y las filas de jugador, `listed`. Las ofertas llegan al buzón (decisión `bid`); si en dos meses nadie se interesa, llega una decisión `listing` (`release`, `keep`, `unlist`) |
 | `GET /press?mine=1` | Prensa: `{ id, date, headline, body, tag, clubShort, clubColor, playerId? }[]` (`tag`: jugador, equipo, liga, vestuario) |
 | `GET /squad?club=xxx` | `{ club: ClubSummary, status: TeamStatus, starters: string[], players: PlayerRow[] }` |
 | `GET /players/:pid` | `PlayerDetail` |
