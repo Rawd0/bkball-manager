@@ -4,7 +4,7 @@ name: BKBALL MANAGER
 tagline: Juego de gestión de baloncesto europeo, en tu propio servidor
 icon: https://raw.githubusercontent.com/Rawd0/bkball-manager/main/web/public/icon.svg
 category: Gaming
-version: "0.13.0"
+version: "0.14.0"
 port: 8742
 description: >-
   Dirige un club de la Liga Endesa como entrenador y director deportivo: plantilla,
@@ -24,6 +24,13 @@ repo: https://github.com/Rawd0/bkball-manager
 support: https://github.com/Rawd0/bkball-manager/issues
 gallery: []
 releaseNotes: >-
+  Roles, minutos y personalidad.
+
+  - Roles en la plantilla (nueva pestaña Roles y minutos en Táctica y en la previa): cada jugador tiene su rol (estrella, titular, rotación, proyecto o suplente) con sus minutos. Por defecto es el prometido en el contrato o el que le corresponde por calidad; puedes cambiarlo. Bajar a alguien del rol que se le prometió le sienta mal.
+  - El asistente reparte la rotación según esos minutos: descansa antes a quien va sobrado y da entrada a quien va corto (en los finales igualados manda el partido). Ves los minutos de los últimos partidos de cada uno frente a su objetivo y si cumple, va por debajo o por encima.
+  - La moral depende de los minutos frente a su rol: quien juega menos acaba quejándose (seguro si se le prometió, y antes si es ambicioso); quien juega más se motiva y gana confianza.
+  - Personalidad: cada jugador puede tener hasta dos rasgos: profesional, líder, buen compañero, clutch, se encoge en los finales, ambicioso, conflictivo, leal, irregular y competitivo. Influyen en la progresión, el aprendizaje de los sistemas, el vestuario, la química, la moral, lo que pide al negociar y la paciencia de su agente, y el rendimiento en los finales apretados y en los playoffs. Se ven en su ficha (de los ajenos, cuando ya se les conoce) y en Roles y minutos.
+
   Negociación de contratos y lista de seguimiento.
 
   - Fichar, traspasar y renovar ahora es una negociación con el agente: sueldo, años, rol prometido (estrella, titular, rotación, proyecto o suplente), opción de un año más («2+1», a elección del club o del jugador), prima, bonus por playoffs y por título, y cláusula de rescisión. El agente abre con su propuesta, contraoferta y tiene una paciencia limitada: si se agota, rompe y no vuelve a hablar en un mes. Cada negociación dura dos semanas.
