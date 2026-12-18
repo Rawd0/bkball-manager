@@ -4,7 +4,7 @@ name: BKBALL MANAGER
 tagline: Juego de gestión de baloncesto europeo, en tu propio servidor
 icon: https://raw.githubusercontent.com/Rawd0/bkball-manager/main/web/public/icon.svg
 category: Gaming
-version: "0.18.1"
+version: "0.19.0"
 port: 8742
 description: >-
   Dirige un club de la Liga Endesa como entrenador y director deportivo: plantilla,
@@ -24,6 +24,16 @@ repo: https://github.com/Rawd0/bkball-manager
 support: https://github.com/Rawd0/bkball-manager/issues
 gallery: []
 releaseNotes: >-
+  Lobby, buzón, mercado y salarios.
+
+  - Lobby de bienvenida: al abrir el juego en una pestaña nueva se entra a una pantalla de inicio con el nombre y el logo, la versión, la última partida lista para continuar (club, temporada, fecha de juego, reputación y cuándo se jugó) y el resto de partidas. Recargar dentro de la misma pestaña sigue en la partida.
+  - El buzón es la pantalla principal: sin avisos emergentes al avanzar. Pares por un aviso, por un partido o porque pulsas Detener (que ahora está en el mismo botón de Continuar), siempre vuelves al buzón; solo la previa y el directo de un partido te llevan a su pantalla. Encima del buzón, un resumen del día: mensajes sin leer y por decidir, último resultado, cuánto falta para el próximo partido y la confianza de la junta.
+  - Comparador de jugadores (Equipo > Comparar, o el botón «Comparar» de cualquier ficha): hasta 4 jugadores, tuyos o de otros equipos (con buscador), con resumen, sueldo y contrato, estadísticas, atributos y personalidad; el mejor de cada fila, resaltado.
+  - Transferibles: desde la ficha de un jugador propio puedes ponerlo en venta. Que llegue alguna oferta depende de que mejore a algún equipo, de que le quepa el sueldo y de su edad; un veterano caro puede no interesar a nadie, y a los dos meses la dirección deportiva te propone rescindir. Los talentos reciben ofertas (más altas) aunque no estén en venta, también de clubes de la Euroliga. La ficha muestra el interés que despierta y quién.
+  - Salarios realistas: la curva de sueldos se ha calibrado con datos publicados (los salarios más altos de la Euroliga, el presupuesto del Real Madrid y los sueldos habituales en la ACB). Cada club tiene una masa salarial acorde a su tamaño y se reparte según el nivel de cada jugador: se acabaron los 10 millones en el Barça o los 4,5 en el Lleida. Las partidas en curso se ajustan al abrirlas (también tu plantilla) y la junta rehace los presupuestos.
+  - Contratos: duraciones según la edad (los veteranos firman por menos años; los jóvenes, por más) y algunas reales comprobadas en prensa, como los cinco años de Pradilla en el Real Madrid.
+  - Táctica: los nombres llevan a la ficha del jugador y la convocatoria se ordena por convocados primero y luego por puesto.
+
   Táctica, tablas, buzón y charlas.
 
   - Táctica sin botón de guardar: cada cambio se aplica solo al momento (lo indica «Guardando…» / «Cambios guardados»), también si sales de la página enseguida.
