@@ -4,7 +4,7 @@ name: BKBALL MANAGER
 tagline: Juego de gestión de baloncesto europeo, en tu propio servidor
 icon: https://raw.githubusercontent.com/Rawd0/bkball-manager/main/web/public/icon.svg
 category: Gaming
-version: "0.14.1"
+version: "0.15.0"
 port: 8742
 description: >-
   Dirige un club de la Liga Endesa como entrenador y director deportivo: plantilla,
@@ -24,6 +24,13 @@ repo: https://github.com/Rawd0/bkball-manager
 support: https://github.com/Rawd0/bkball-manager/issues
 gallery: []
 releaseNotes: >-
+  Charlas, informe del rival y premios.
+
+  - Charla antes del partido (nueva pestaña Charla en la previa): salid a por ellos, exigencia, quitar presión, confianza o respeto al rival. Cada convocado reacciona según si sois favoritos o no, su carácter (profesional, competitivo, conflictivo, líder, irregular…), su edad y su moral; ves la reacción de cada uno y cuenta en ese partido.
+  - Charla del descanso en el directo: elogiar, exigir o calmar. Lo que funciona depende del marcador: una bronca despierta a un equipo que pierde, pero sienta mal si vais ganando. Afecta a la segunda parte.
+  - Informe del rival renovado: sus jugadas con porcentajes, defensa, cobertura del bloqueo directo, ritmo y prioridad defensiva; sus jugadores clave con su par natural en tu equipo, y recomendaciones del asistente. El detalle depende de lo que hayas ojeado y de la calidad de tu segundo entrenador.
+  - Premios de la temporada al acabar la liga regular: MVP, quinteto ideal, mejor jugador joven, mejor sexto hombre, mejor defensor y entrenador del año; y el MVP de la final. Salen en el buzón, suben la moral de los premiados, se ven en Clasificación y en la ficha de cada jugador.
+
   Preparado para los retratos de los jugadores.
 
   - El juego ya muestra el retrato de cada jugador en su ficha cuando lo hay: foto real (base de datos real) o un retrato generado de un banco de imágenes. Las fotos reales se descargan solas en tu servidor al arrancar, nunca se guardan en el repositorio. Las imágenes y la lista de fotos llegarán en próximas versiones; mientras, se ve la silueta de siempre.
