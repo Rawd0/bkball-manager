@@ -4,7 +4,7 @@ name: BKBALL MANAGER
 tagline: Juego de gestión de baloncesto europeo, en tu propio servidor
 icon: https://raw.githubusercontent.com/Rawd0/bkball-manager/main/web/public/icon.svg
 category: Gaming
-version: "0.19.0"
+version: "0.20.0"
 port: 8742
 description: >-
   Dirige un club de la Liga Endesa como entrenador y director deportivo: plantilla,
@@ -24,6 +24,18 @@ repo: https://github.com/Rawd0/bkball-manager
 support: https://github.com/Rawd0/bkball-manager/issues
 gallery: []
 releaseNotes: >-
+  Editor de bases de datos.
+
+  - Nuevo editor, desde la pantalla de inicio («Abrir el editor»). Las bases incluidas no se tocan: haz una copia y edítala.
+  - Clubes: nombre, abreviatura, ciudad, color, nivel (marca la fuerza, el presupuesto y el prestigio iniciales) y aforo; añadir y quitar clubes (sus jugadores quedan libres).
+  - Jugadores: filtro por club y buscador; club, puesto, edad, altura, origen (español, comunitario o extracomunitario), país y si es de formación; atributos y potencial en la escala 1–20 del juego. Añadir y quitar jugadores.
+  - Segunda división (Primera FEB): nombre, abreviatura, ciudad, color y nivel de cada club.
+  - Datos generales: nombre, descripción, temporada y si usa nombres reales.
+  - Sin botón de guardar: cada cambio se guarda solo («Guardando…» / «Cambios guardados»).
+  - Comprobación de reglas: número par de clubes entre 10 y 24, al menos 10 jugadores por club y valores en rango. El editor explica lo que falta, y no se puede crear una partida con esa base hasta que esté bien.
+  - Exportar e importar en JSON para guardar copias o compartir ligas. Una base importada nunca pisa otra.
+  - Cada partida copia la base al crearse: editar una base no cambia tus partidas en curso.
+
   Lobby, buzón, mercado y salarios.
 
   - Lobby de bienvenida: al abrir el juego en una pestaña nueva se entra a una pantalla de inicio con el nombre y el logo, la versión, la última partida lista para continuar (club, temporada, fecha de juego, reputación y cuándo se jugó) y el resto de partidas. Recargar dentro de la misma pestaña sigue en la partida.
