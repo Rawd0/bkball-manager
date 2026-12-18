@@ -108,6 +108,14 @@ export function PlayerPage({ id }: { id: string }) {
               )}
             </section>
           )}
+          {p.awards && p.awards.length > 0 && (
+            <section className="panel">
+              <h2>Premios</h2>
+              <ul className="plain">
+                {p.awards.map((a, i) => <li key={i}><strong>{a.label}</strong> {a.season}-{String((a.season + 1) % 100).padStart(2, '0')}<br /><small className="muted">{a.detail}</small></li>)}
+              </ul>
+            </section>
+          )}
           {!p.traits && !p.own && <section className="panel"><h2>Personalidad</h2><p className="muted small">Hace falta conocerle mejor (ojeo) para saber cómo es.</p></section>}
           <section className="panel">
             <h2>Posiciones</h2>

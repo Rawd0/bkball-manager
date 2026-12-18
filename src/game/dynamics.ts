@@ -7,6 +7,7 @@
 //  - Forma, moral y relación con el entrenador → bonus o penalización en todos sus atributos (máx. ±7 en escala interna).
 //  - Dominio del sistema, química entre los cinco en pista y ambiente del vestuario → cohesión del equipo en el motor:
 //    menos pérdidas, mejor selección de tiro y más asistencias.
+import { talkBoost } from './talks.js';
 import { has, irregularDelta } from './personality.js';
 import { roleMinutes, roleOf } from './roles.js';
 import { overall, pir } from '../engine/engine.js';
@@ -64,7 +65,7 @@ export function matchTeamWithState(w: World, clubId: string, quotas = false): Te
   const players: Player[] = base.players.map(p => {
     const rec = w.players[p.id];
     // Forma y moral; los irregulares, además, tienen días; los competitivos crecen en playoffs
-    const d = performanceDelta(rec) + irregularDelta(rec, w.date) + (w.phase === 'playoffs' && has(rec, 'competitivo') ? 3 : 0);
+    const d = performanceDelta(rec) + irregularDelta(rec, w.date) + (w.phase === 'playoffs' && has(rec, 'competitivo') ? 3 : 0) + talkBoost(w, rec.id);
     if (Math.abs(d) < 0.5) return p;
     const attrs = { ...p.attrs };
     for (const k of Object.keys(attrs) as (keyof typeof attrs)[]) attrs[k] = clamp(Math.round(attrs[k] + d), 1, 99);

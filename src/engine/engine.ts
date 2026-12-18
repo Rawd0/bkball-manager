@@ -218,6 +218,8 @@ export interface Match {
   /** Dominio medio del sistema actual de los cinco en pista, 0–1 */
   familiarity(side: Side): number;
   setAutoSubs(side: Side, on: boolean): void;
+  /** Suma (o resta) puntos a todos los atributos de unos jugadores para el resto del partido */
+  boost(side: Side, deltas: Record<string, number>): void;
   result(): GameResult;
 }
 
@@ -799,6 +801,16 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
     planAuto: side => sideOf(side).planAuto && !!sideOf(side).team.plans?.length,
     familiarity: side => courtFamiliarity(sideOf(side)),
     setAutoSubs(side, on) { sideOf(side).autoSubs = on; },
+    boost(side, deltas) {
+      // Ajuste de atributos para lo que queda de partido (charla del descanso). Copia: no toca los datos de entrada
+      for (const [id, d] of Object.entries(deltas)) {
+        const st = sideOf(side).players.get(id);
+        if (!st || !d) continue;
+        const attrs = { ...st.p.attrs };
+        for (const k of Object.keys(attrs) as (keyof typeof attrs)[]) attrs[k] = Math.max(1, Math.min(99, Math.round(attrs[k] + d)));
+        st.p = { ...st.p, attrs };
+      }
+    },
     result() { if (!final) throw new Error('El partido no ha terminado.'); return final; },
   };
 }

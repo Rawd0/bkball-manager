@@ -16,6 +16,9 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
   salen de la clasificación de liga y de las licencias de Euroliga (el campeón de la Eurocup puede subir).
 - **Doble calendario**: el cansancio acumulado limita el estado físico de quien juega mucho y seguido; rotación automática opcional.
 - **Cupos**: mínimo de 4 jugadores de formación por convocatoria y máximo de 2 extracomunitarios.
+- **Charlas, informe del rival y premios**: charla antes del partido y en el descanso (cada jugador reacciona según su carácter),
+  informe del rival con su sistema, jugadores clave y recomendaciones del asistente, y premios de la temporada (MVP, quinteto
+  ideal, mejor joven, sexto hombre, defensor, entrenador del año y MVP de la final).
 - Motor de partido posesión a posesión, calibrado con medias de la ACB, con estadísticas completas y jugada a jugada.
 - **Partidos en directo**: los partidos de tu equipo se juegan en directo, con pista 2D y jugada a jugada a la velocidad
   que elijas. Puedes parar para hacer cambios, pedir tiempos muertos (2 en la primera parte, 3 en la segunda, 1 por prórroga)
@@ -106,5 +109,6 @@ npm run demo             # partida de ejemplo con 12 jornadas jugadas
 
 - Segunda división (Primera FEB) jugable.
 - Rediseño de la interfaz (encargo en docs/REDISENO.md).
-- Minutos objetivo por jugador, tiempos muertos y gestión de finales.
+- Modo carrera completo: reputación del entrenador, ofertas de otros clubes y selecciones.
+- Patrocinadores y nacionalización.
 - Ajuste de atributos con prensa especializada (con poco peso) y editor de bases de datos.

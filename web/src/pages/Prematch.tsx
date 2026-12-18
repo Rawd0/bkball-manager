@@ -13,15 +13,44 @@ interface PrematchView {
   rival: { id: string; name: string; short: string; color: string; foreign: boolean; standing: Standing | null; likelyStarters: string[] };
   me: { standing: Standing | null };
   rivals: RivalPlayer[]; report: string[];
+  scouting: Scouting; talk: TalkInfo;
   h2h: { date: string; home: string; away: string; score: string; gameId: string | null }[];
 }
 
-const STEPS = [['rival', 'El rival'], ['equipo', 'Convocatoria y quinteto'], ['roles', 'Roles y minutos'], ['sistemas', 'Sistemas y plan'], ['ataque', 'Ataque'], ['defensa', 'Defensa'], ['partido', 'Momento de partido'], ['individual', 'Instrucciones']] as const;
+export interface Reaction { playerId: string; name: string; value: number; label: string }
+interface Scouting {
+  depth: number; depthLabel: string; assistant: number;
+  tactic: { plays: { label: string; pct: number }[]; defense: string; pnr: string; pace: string; defFocus: string } | null;
+  keyPlayers: { id: string; name: string; pos: string; role: string; played: boolean; pts: number; reb: number; ast: number; stopperId: string | null; stopper: string | null }[];
+  form: string[]; advice: string[]; injuries: string[];
+}
+interface TalkInfo {
+  context: 'favoritos' | 'igualado' | 'inferiores'; gap: number;
+  tones: { key: string; label: string; text: string }[];
+  done: { tone: string; reactions: Reaction[] } | null;
+}
+const CONTEXT_TEXT = { favoritos: 'Sois favoritos', igualado: 'Partido igualado', inferiores: 'El rival es superior' };
+
+/** Reacciones de los jugadores a una charla, de más a menos motivado */
+export function Reactions({ list }: { list: Reaction[] }) {
+  const sorted = [...list].sort((a, b) => b.value - a.value);
+  return (
+    <ul className="talk-reactions">
+      {sorted.map(r => (
+        <li key={r.playerId} className={r.value >= 0.8 ? 'up' : r.value <= -0.8 ? 'down' : ''}>
+          <a href={'#/jugador/' + r.playerId}>{r.name}</a><span>{r.label}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const STEPS = [['rival', 'El rival'], ['charla', 'Charla'], ['equipo', 'Convocatoria y quinteto'], ['roles', 'Roles y minutos'], ['sistemas', 'Sistemas y plan'], ['ataque', 'Ataque'], ['defensa', 'Defensa'], ['partido', 'Momento de partido'], ['individual', 'Instrucciones']] as const;
 
 /** Previa del partido: repasar al rival, confirmar convocatoria, táctica e instrucciones, y jugar */
 export function Prematch() {
   const { saveId, state, notify, setGameState } = useGame();
-  const { data, error } = useLoad<PrematchView | null>(`/api/saves/${saveId}/prematch`, [state.date]);
+  const { data, error, reload } = useLoad<PrematchView | null>(`/api/saves/${saveId}/prematch`, [state.date]);
   const d = useTacticDraft();
   const [step, setStep] = useState<(typeof STEPS)[number][0]>('rival');
   const [busy, setBusy] = useState(false);
@@ -34,6 +63,13 @@ export function Prematch() {
   const f = data.fixture;
   const home = f.home.id === state.club!.id;
   const opponents = data.rivals.filter(r => !r.injury).map(r => ({ id: r.id, name: r.name, pos: r.pos }));
+
+  const talk = async (tone: string) => {
+    setBusy(true);
+    try { await api.post(`/api/saves/${saveId}/prematch/talk`, { tone }); reload(); }
+    catch (e) { notify((e as Error).message); }
+    finally { setBusy(false); }
+  };
 
   const play = async () => {
     setBusy(true);
@@ -81,7 +117,34 @@ export function Prematch() {
         <div className="pm-grid">
           <section className="panel">
             <h2>Informe del cuerpo técnico</h2>
-            <ul className="pm-report">{data.report.map((r, i) => <li key={i}>{r}</li>)}</ul>
+            <p className="muted small">{data.scouting.depthLabel}: depende de lo ojeado y de tu asistente (calidad {data.scouting.assistant} de 20).</p>
+            {data.scouting.tactic && (
+              <dl className="pm-facts">
+                <dt>Jugadas</dt><dd>{data.scouting.tactic.plays.map(p => `${p.label} (${p.pct} %)`).join(', ')}</dd>
+                <dt>Defensa</dt><dd>{data.scouting.tactic.defense}{data.scouting.tactic.pnr && `; bloqueo directo: ${data.scouting.tactic.pnr.toLowerCase()}`}</dd>
+                <dt>Ritmo</dt><dd>{data.scouting.tactic.pace}</dd>
+                {data.scouting.tactic.defFocus && <><dt>Prioridad defensiva</dt><dd>{data.scouting.tactic.defFocus}</dd></>}
+              </dl>
+            )}
+            {data.scouting.keyPlayers.length > 0 && (
+              <>
+                <h3 className="sub">Jugadores clave</h3>
+                <ul className="pm-keys">
+                  {data.scouting.keyPlayers.map(k => (
+                    <li key={k.id}>
+                      <strong>{data.rival.foreign ? k.name : <a href={'#/jugador/' + k.id}>{k.name}</a>}</strong>
+                      <span>{k.pos}, {k.role.toLowerCase()}{k.played ? `: ${k.pts} pts, ${k.reb} reb, ${k.ast} ast` : ' (aún sin partidos esta temporada)'}</span>
+                      {k.stopper && <span className="muted small">Su par natural en tu equipo: {k.stopper}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <h3 className="sub">Recomendaciones</h3>
+            <ul className="pm-report">
+              {(data.scouting.advice.length ? data.scouting.advice : data.report.filter(r => !r.startsWith('Bajas'))).map((r, i) => <li key={i}>{r}</li>)}
+            </ul>
+            {data.scouting.injuries.length > 0 && <p className="small">Bajas por lesión: {data.scouting.injuries.join(', ')}.</p>}
             {data.h2h.length > 0 && (
               <>
                 <h3 className="sub">Esta temporada</h3>
@@ -108,6 +171,26 @@ export function Prematch() {
             </table></div>
           </section>
         </div>
+      )}
+      {step === 'charla' && (
+        <section className="panel talk-panel">
+          <h2>Charla antes del partido</h2>
+          <p>{CONTEXT_TEXT[data.talk.context]}. Cada jugador reacciona según su carácter, su edad y su moral; lo que les digas cuenta en este partido.</p>
+          {data.talk.done ? (
+            <>
+              <p><strong>Les has dicho: «{data.talk.done.tone}».</strong></p>
+              <Reactions list={data.talk.done.reactions} />
+            </>
+          ) : (
+            <div className="talk-tones">
+              {data.talk.tones.map(t => (
+                <button key={t.key} className="talk-tone" onClick={() => talk(t.key)} disabled={busy}>
+                  <strong>{t.label}</strong><span>{t.text}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
       )}
       {step === 'equipo' && <div className="tactic-grid"><LineupEditor d={d} /><SquadPanel d={d} /></div>}
       {step === 'roles' && <RolesPanel />}

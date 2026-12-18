@@ -233,7 +233,8 @@ export type LiveAction =
   | { at: number; type: 'timeout'; side: 0 | 1 }
   | { at: number; type: 'tactic'; side: 0 | 1; tactic: Tactic; keepPlan?: boolean }
   | { at: number; type: 'auto'; side: 0 | 1; on: boolean }
-  | { at: number; type: 'plan'; side: 0 | 1; on: boolean };
+  | { at: number; type: 'plan'; side: 0 | 1; on: boolean }
+  | { at: number; type: 'boost'; side: 0 | 1; deltas: Record<string, number> };
 
 /** Partido en directo: se guarda la semilla, los equipos y las decisiones, y se reconstruye cuando hace falta */
 export interface LiveState {
@@ -244,6 +245,8 @@ export interface LiveState {
   userSide: 0 | 1;
   ticks: number;
   actions: LiveAction[];
+  /** Ya se dio la charla del descanso */
+  halftimeTalk?: { tone: string; reactions: { playerId: string; name: string; value: number; label: string }[] };
 }
 
 export interface NewsItem {
@@ -333,6 +336,10 @@ export interface World {
   live?: LiveState;
   /** Último día para el que ya se aplicaron recuperación y pagos */
   preparedDay?: string;
+  /** Charla previa al próximo partido (se aplica el día del partido) */
+  talk?: { fixtureId: string; date: string; tone: string; boosts: Record<string, number>; reactions: { playerId: string; name: string; value: number; label: string }[] };
+  /** Premios individuales por temporada */
+  awards?: import('./awards.js').Award[];
   /** Previa del próximo partido del usuario: se confirma antes de jugarlo */
   prematch?: { fixtureId: string; confirmed: boolean };
   /** Negociaciones de contrato con agentes (abiertas y las últimas cerradas) */

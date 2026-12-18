@@ -11,9 +11,46 @@ interface Leader { id: string; name: string; team: string; value: number }
 
 const STAGE = { QF: 'Cuartos de final', SF: 'Semifinales', F: 'Final' };
 
+interface AwardV { key: string; label: string; playerId: string | null; name: string; detail: string; club: { id: string; short: string; color: string }; mine: boolean }
+interface AwardsV { seasons: { season: number; label: string; awards: AwardV[] }[] }
+
+/** Premios de la liga: la temporada más reciente arriba y las anteriores plegadas */
+function Awards({ data }: { data: AwardsV }) {
+  if (!data.seasons.length) return null;
+  const block = (awards: AwardV[]) => {
+    const five = awards.filter(a => a.key === 'quinteto');
+    const solo = awards.filter(a => a.key !== 'quinteto');
+    const who = (a: AwardV) => (
+      <span className={a.mine ? 'aw-mine' : ''}>
+        {a.playerId ? <a href={'#/jugador/' + a.playerId}>{a.name}</a> : a.name} <small className="muted">{a.club.short}</small>
+      </span>
+    );
+    return (
+      <dl className="awards">
+        {solo.map(a => <div key={a.key}><dt>{a.label}</dt><dd>{who(a)}<small>{a.detail}</small></dd></div>)}
+        {five.length > 0 && <div><dt>Quinteto ideal</dt><dd className="aw-five">{five.map(a => <span key={a.playerId ?? a.name}>{who(a)}</span>)}</dd></div>}
+      </dl>
+    );
+  };
+  const [last, ...older] = data.seasons;
+  return (
+    <section className="panel">
+      <h2>Premios {last.label}</h2>
+      {block(last.awards)}
+      {older.map(s => (
+        <details key={s.season}>
+          <summary>Premios {s.label}</summary>
+          {block(s.awards)}
+        </details>
+      ))}
+    </section>
+  );
+}
+
 export function Standings() {
   const { saveId, state } = useGame();
   const { data, error } = useLoad<{ table: Row[]; series: SeriesV[]; userClubId: string }>(`/api/saves/${saveId}/standings`, [state.date]);
+  const { data: awards } = useLoad<AwardsV>(`/api/saves/${saveId}/awards`, [state.date]);
   const { data: leaders } = useLoad<Record<'pts' | 'reb' | 'ast' | 'pir', Leader[]>>(`/api/saves/${saveId}/leaders`, [state.date]);
   if (!data) return <Loading error={error} />;
   const n = data.table.length;
@@ -90,6 +127,7 @@ export function Standings() {
               {leaders.pts.length === 0 && <p className="muted">Aún no se ha jugado ninguna jornada.</p>}
             </section>
           )}
+          {awards && <Awards data={awards} />}
         </aside>
       </div>
     </div>

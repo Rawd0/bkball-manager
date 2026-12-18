@@ -1,6 +1,7 @@
 // Partido en directo del equipo del jugador.
 // No se guarda el estado interno del motor: se guardan la semilla, los equipos y las decisiones (con el momento en
 // que se tomaron) y el partido se reconstruye jugando de nuevo desde el principio, que es determinista y muy rápido.
+import { HALF_TONES, halftimeTalk, type HalfTone } from './talks.js';
 import { createMatch, overall, pir, type Match, type Side } from '../engine/engine.js';
 import type { Tactic, Team } from '../engine/types.js';
 import { COMP_INFO, clubInfo } from './competitions.js';
@@ -19,6 +20,7 @@ export function rebuildLive(live: LiveState): Match {
       else if (a.type === 'timeout') m.timeout(a.side);
       else if (a.type === 'tactic') m.setTactic(a.side, a.tactic, a.keepPlan);
       else if (a.type === 'plan') m.setPlanAuto(a.side, a.on);
+      else if (a.type === 'boost') m.boost(a.side, a.deltas);
       else m.setAutoSubs(a.side, a.on);
     } catch { /* una decisión que ya no es válida se ignora */ }
   };
@@ -80,6 +82,20 @@ export function liveAction(w: World, a: { type: 'sub'; outId: string; inId: stri
   else if (a.type === 'plan') m.setPlanAuto(side, a.on);
   else m.setAutoSubs(side, a.on);
   live.actions.push({ ...a, at: m.ticks, side } as LiveAction);
+  return m;
+}
+
+/** Charla del descanso: solo con el partido parado al final del segundo cuarto y una vez */
+export function liveTalk(w: World, tone: HalfTone): Match {
+  const live = requireLive(w);
+  const m = rebuildLive(live);
+  if (m.done || m.period !== 3 || m.clock !== 0) throw new Error('La charla del descanso solo se puede dar al llegar al descanso.');
+  if (live.halftimeTalk) throw new Error('Ya has hablado con el equipo en este descanso.');
+  const { deltas } = halftimeTalk(w, m, live.userSide, tone);
+  if (Object.keys(deltas).length) {
+    m.boost(live.userSide, deltas);
+    live.actions.push({ at: m.ticks, type: 'boost', side: live.userSide, deltas });
+  }
   return m;
 }
 
@@ -156,6 +172,12 @@ export function liveView(w: World, m?: Match) {
     },
     /** Dominio del sistema actual de los cinco en pista (0–100) */
     courtFamiliarity: Math.round(m.familiarity(live.userSide) * 100),
+    /** Charla del descanso */
+    halftime: {
+      available: !m.done && m.period === 3 && m.clock === 0 && !live.halftimeTalk,
+      done: live.halftimeTalk ?? null,
+      tones: Object.entries(HALF_TONES).map(([key, v]) => ({ key, ...v })),
+    },
     run: m.run(),
     advice: m.done ? [] : advice(m, live.userSide, live.userSide === 0 ? live.home : live.away),
     events: m.events.slice(-60).reverse(),

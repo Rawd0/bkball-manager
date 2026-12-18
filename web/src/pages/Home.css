@@ -56,3 +56,20 @@
   .inbox .ib-head { grid-template-areas: "from time" "title title" "flag flag"; }
   .inbox .ib-options .btn { max-width: none; }
 }
+
+/* Informe del rival y charlas */
+.pm-facts { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: 6px 14px; margin: 10px 0 14px; }
+.pm-facts dt { font-weight: 600; }
+.pm-facts dd { margin: 0; }
+.pm-keys { list-style: none; padding: 0; display: grid; gap: 8px; }
+.pm-keys li { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; background: var(--bg); }
+.talk-tones { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.talk-tone { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 12px; border: 1px solid var(--line, #d0d4dc); background: white; border-radius: 6px; cursor: pointer; font: inherit; color: inherit; }
+.talk-tone:hover:not(:disabled) { border-color: var(--club); }
+.talk-tone:focus-visible { outline: 3px solid var(--club); }
+.talk-tone span { font-size: 13px; color: var(--muted, #5b6270); }
+.talk-reactions { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
+.talk-reactions li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; background: var(--bg); border-left: 3px solid #b8bec9; }
+.talk-reactions li.up { border-left-color: #1f9d63; }
+.talk-reactions li.down { border-left-color: #c8442b; }
+.talk-reactions li span { font-size: 13px; white-space: nowrap; }

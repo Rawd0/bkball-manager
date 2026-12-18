@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Reactions, type Reaction } from './Prematch';
 import { api, clubVars, type Tactic } from '../api';
 import { go, useGame } from '../App';
 import { LiveCourt, eventDuration } from './LiveCourt';
@@ -30,6 +31,7 @@ interface LiveView {
   systems: { id: string; name: string }[]; currentSystem: string | null; courtFamiliarity: number;
   plan: { auto: boolean; rules: { when: string; margin: number; fromPeriod: number; system: string }[] };
   run: { side: 0 | 1; pts: number } | null; advice: string[]; events: LiveEvent[]; allEvents: number;
+  halftime: { available: boolean; done: { tone: string; reactions: Reaction[] } | null; tones: { key: string; label: string; text: string }[] };
 }
 
 const SPEEDS = [
@@ -288,6 +290,28 @@ export function Live() {
           <button className="btn link-btn" onClick={() => { if (confirm('¿Simular lo que queda de partido? Tus cambios automáticos y la táctica actual se mantienen.')) { setPlaying(false); step('end'); } }}>Simular el resto</button>
         </div>
       )}
+          {v.between && !playing && (v.halftime.available || (v.period === 3 && v.halftime.done)) && (
+            <section className="panel talk-panel lv-talk">
+              <h2>Charla del descanso</h2>
+              {v.halftime.done ? (
+                <>
+                  <p><strong>Les has dicho: «{v.halftime.done.tone}».</strong> Cuenta para la segunda parte.</p>
+                  <Reactions list={v.halftime.done.reactions} />
+                </>
+              ) : (
+                <>
+                  <p className="muted small">Lo que digas ahora cambia cómo salen en la segunda parte. Depende del marcador y del carácter de cada uno.</p>
+                  <div className="talk-tones">
+                    {v.halftime.tones.map(t => (
+                      <button key={t.key} className="talk-tone" onClick={() => act({ type: 'talk', tone: t.key })}>
+                        <strong>{t.label}</strong><span>{t.text}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </section>
+          )}
           {v.advice.length > 0 && !selected && (
             <section className="lv-advice" role="status">
               <h2>Tu asistente</h2>

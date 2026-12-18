@@ -42,6 +42,13 @@ describe('competiciones', { timeout: 120_000 }, () => {
       const c = w.comps.find(x => x.id === id);
       expect(c?.champion, id).toBeTruthy();
     }
+    // Premios de la liga: MVP, quinteto (uno por puesto), joven, defensor, entrenador y MVP de la final
+    const aw = w.awards ?? [];
+    expect(aw.filter(a => a.key === 'mvp')).toHaveLength(1);
+    expect(new Set(aw.filter(a => a.key === 'quinteto').map(a => w.players[a.playerId!].position)).size).toBe(5);
+    for (const k of ['joven', 'defensor', 'entrenador', 'final']) expect(aw.some(a => a.key === k), k).toBe(true);
+    const fin = aw.find(a => a.key === 'final')!;
+    expect(w.clubs[fin.clubId]).toBeTruthy();
     const byClub = new Map<string, string[]>();
     for (const f of w.fixtures) for (const c of [f.homeId, f.awayId]) byClub.set(c, [...(byClub.get(c) ?? []), f.date]);
     for (const [c, ds] of byClub) expect(new Set(ds).size, c).toBe(ds.length);

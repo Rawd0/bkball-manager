@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 import type { PlayerInstructions, Tactic } from '../engine/types.js';
 import { advance, advanceDay, chooseClub, confirmPrematch, finishLive, renewContract } from '../game/game.js';
 import { decide } from '../game/inbox.js';
-import { liveAction, liveStep, liveView } from '../game/live.js';
+import { liveAction, liveStep, liveTalk, liveView } from '../game/live.js';
+import { preMatchTalk, type HalfTone, type PreTone } from '../game/talks.js';
 import { acceptCounter, cancelNegotiation, negotiationView, sendOffer, startNegotiation, type Terms } from '../game/negotiation.js';
 import { setShortlist } from '../game/contracts.js';
 import { setSquadRole } from '../game/roles.js';
@@ -23,7 +24,7 @@ import { assignScout, cancelAssignment, hireScout, queuedAssignments, releaseSco
 import { makeOffer, releasePlayer } from '../game/market.js';
 import { MATCHDAY_SQUAD, type World } from '../game/model.js';
 import { standings } from '../game/season.js';
-import { createWorld, roster } from '../game/world.js';
+import { createWorld, matchTeam, roster } from '../game/world.js';
 import { DEFAULT_DATABASE, listDatabases, loadDatabase } from '../data/registry.js';
 import { Storage } from './storage.js';
 import { fetchPortraits, fetchStatus, loadPortraitIndex, portraitDirs, readSources } from './portraits.js';
@@ -34,8 +35,7 @@ import {
   scoutingView,
   financesView, offersView, rolesView, transferListView,
   facilitiesView, staffView, youthView,
-  PLAY_KEYS, abroadCountries, cleanInstructions, inboxView, prematchView, tacticView, trainingView, validateSquad, weekView,
-} from './views.js';
+  PLAY_KEYS, abroadCountries, cleanInstructions, inboxView, prematchView, tacticView, trainingView, validateSquad, weekView, awardsView } from './views.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -137,6 +137,15 @@ export function buildServer(dataDir = DATA_DIR) {
   // ---------- Previa del partido ----------
   app.get<{ Params: { id: string } }>('/api/saves/:id/prematch', async (req, reply) =>
     withWorld(req.params.id, reply, w => { userClub(w); return prematchView(w); }));
+  app.post<{ Params: { id: string }; Body: { tone?: string } }>('/api/saves/:id/prematch/talk', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      const user = userClub(w);
+      const view = prematchView(w);
+      if (!view) throw new Error('No hay ningún partido tuyo pendiente.');
+      const ids = matchTeam(w, user, true).players.map(p => p.id);
+      preMatchTalk(w, view.fixture.id, view.fixture.date, String(req.body?.tone ?? '') as PreTone, ids, view.talk.gap);
+      return prematchView(w);
+    }, true));
   app.post<{ Params: { id: string } }>('/api/saves/:id/prematch/confirm', async (req, reply) =>
     withWorld(req.params.id, reply, w => { userClub(w); confirmPrematch(w); return { ok: true }; }, true));
 
@@ -163,7 +172,7 @@ export function buildServer(dataDir = DATA_DIR) {
       return liveView(w, m);
     }, true));
 
-  app.post<{ Params: { id: string }; Body: { type: 'sub' | 'swap' | 'timeout' | 'tactic' | 'auto' | 'system' | 'plan'; outId?: string; inId?: string; aId?: string; bId?: string; tactic?: Tactic; systemId?: string; on?: boolean; keepPlan?: boolean } }>('/api/saves/:id/live/action', async (req, reply) =>
+  app.post<{ Params: { id: string }; Body: { type: 'sub' | 'swap' | 'timeout' | 'tactic' | 'auto' | 'system' | 'plan' | 'talk'; tone?: string; outId?: string; inId?: string; aId?: string; bId?: string; tactic?: Tactic; systemId?: string; on?: boolean; keepPlan?: boolean } }>('/api/saves/:id/live/action', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
       const b = req.body ?? ({} as never);
       let m;
@@ -184,6 +193,8 @@ export function buildServer(dataDir = DATA_DIR) {
         m = liveAction(w, { type: 'tactic', tactic: engineTactic(s) });
       } else if (b.type === 'plan') {
         m = liveAction(w, { type: 'plan', on: !!b.on });
+      } else if (b.type === 'talk') {
+        m = liveTalk(w, String(b.tone ?? '') as HalfTone);
       } else throw new Error('Decisión no válida.');
       return liveView(w, m);
     }, true));
@@ -320,6 +331,8 @@ export function buildServer(dataDir = DATA_DIR) {
   app.get<{ Params: { id: string }; Querystring: { club?: string; all?: string; comp?: string } }>('/api/saves/:id/fixtures', async (req, reply) =>
     withWorld(req.params.id, reply, w => fixturesView(w, req.query.all ? undefined : req.query.club ?? w.userClubId ?? undefined, req.query.comp)));
 
+  app.get<{ Params: { id: string } }>('/api/saves/:id/awards', async (req, reply) =>
+    withWorld(req.params.id, reply, w => awardsView(w)));
   app.get<{ Params: { id: string } }>('/api/saves/:id/competitions', async (req, reply) =>
     withWorld(req.params.id, reply, w => competitionsView(w)));
 

@@ -28,3 +28,12 @@
   .standings-grid > .panel, .comp, .game .panel { min-width: 0; }
   .game .sb-q :is(th,td) { padding-inline: 8px; }
 }
+
+/* Premios de la temporada */
+.awards { display: grid; gap: 10px; margin: 0; }
+.awards dt { font-size: 13px; color: var(--muted, #5b6270); }
+.awards dd { margin: 2px 0 0; display: flex; flex-direction: column; gap: 2px; }
+.awards dd small { font-size: 12px; }
+.awards .aw-five { flex-direction: column; }
+.awards .aw-mine a { font-weight: 700; }
+.panel details summary { cursor: pointer; margin-top: 12px; }

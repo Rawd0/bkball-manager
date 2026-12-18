@@ -1,6 +1,8 @@
 // Conversión del estado interno a lo que ve la interfaz (escala 1–20, sin datos ocultos).
 import { ROLE_INFO, expectedRole } from '../game/negotiation.js';
 import { traitView } from '../game/personality.js';
+import { PRE_TONES, contextLabel, strengthGap, type PreTone } from '../game/talks.js';
+import { awardsOf } from '../game/awards.js';
 import { portraitUrl } from '../game/portraits.js';
 import { mpgOf, recentMpg, roleMinutes, roleOf, roleStatus } from '../game/roles.js';
 import { overall, pir } from '../engine/engine.js';
@@ -104,6 +106,22 @@ export function playerRow(w: World, p: PlayerRecord) {
   };
 }
 
+/** Palmarés individual: premios por temporada, la más reciente primero */
+export function awardsView(w: World) {
+  const all = w.awards ?? [];
+  const seasons = [...new Set(all.map(a => a.season))].sort((a, b) => b - a);
+  return {
+    seasons: seasons.map(season => ({
+      season, label: `${season}-${String((season + 1) % 100).padStart(2, '0')}`,
+      awards: all.filter(a => a.season === season).map(a => {
+        const c = clubInfo(w, a.clubId);
+        return { key: a.key, label: a.label, playerId: a.playerId ?? null, name: a.name, detail: a.detail,
+          club: { id: a.clubId, short: c.short, color: c.color }, mine: a.clubId === w.userClubId };
+      }),
+    })),
+  };
+}
+
 export function playerDetail(w: World, p: PlayerRecord) {
   const s = p.stats;
   const pct = (m: number, a: number) => (a ? Math.round((1000 * m) / a) / 10 : null);
@@ -132,6 +150,7 @@ export function playerDetail(w: World, p: PlayerRecord) {
     shortlisted: (w.shortlist ?? []).includes(p.id),
     /** Personalidad: de los tuyos siempre; de los demás, cuando ya se le conoce */
     traits: p.teamId === w.userClubId || k >= 50 ? traitView(p) : null,
+    awards: awardsOf(w, p.id).map(a => ({ season: a.season, label: a.label, detail: a.detail })),
     squadRole: p.teamId === w.userClubId ? { role: roleOf(w, p), label: ROLE_INFO[roleOf(w, p)].label, minutes: roleMinutes(roleOf(w, p)), status: roleStatus(w, p), recent: p.recentMin ?? [] } : null,
     youth: !!p.youth,
     negotiating: (w.negotiations ?? []).some(n => n.playerId === p.id && n.status === 'open'),
@@ -718,6 +737,55 @@ export function prematchView(w: World) {
     const injured = rivals.filter(r => r.injury).map(r => r.name);
     if (injured.length) report.push(`Bajas por lesión: ${injured.join(', ')}.`);
   }
+  // Informe estructurado: cuanto mejor es el asistente y más se conoce al rival, más detalle
+  const asst = staffQuality(w, user, 'assistant');
+  const depth = Math.min(100, known + asst * 2.5);   // calidad del asistente 1–20
+  const pool = foreign ? Object.values(w.players).filter(p => p.abroad?.clubId === rivalId) : roster(w, rivalId);
+  const mine = roster(w, user).filter(p => !p.injury);
+  const label = (list: { key: string; label: string }[], k?: string) => list.find(x => x.key === k)?.label ?? '';
+  let tactic: { plays: { label: string; pct: number }[]; defense: string; pnr: string; pace: string; defFocus: string } | null = null;
+  if (!foreign && depth >= 40) {
+    const t: Tactic = systemsOf(w.clubs[rivalId]).length ? activeSystem(w.clubs[rivalId]).tactic : w.clubs[rivalId].tactic;
+    const plays = Object.entries(t.plays).filter(([, v]) => (v ?? 0) > 0) as [string, number][];
+    const sum = plays.reduce((a, [, v]) => a + v, 0) || 1;
+    tactic = {
+      plays: plays.sort((a, b) => b[1] - a[1]).slice(0, depth >= 70 ? 4 : 2).map(([k, v]) => ({ label: label(TACTIC_OPTIONS.plays, k) || k, pct: Math.round(v / sum * 100) })),
+      defense: label(TACTIC_OPTIONS.defense, t.defense ?? 'individual'),
+      pnr: depth >= 60 ? label(TACTIC_OPTIONS.pnrCoverage, t.pnrCoverage ?? 'drop') : '',
+      pace: t.pace > 0.6 ? 'Rápido' : t.pace < 0.35 ? 'Lento' : 'Normal',
+      defFocus: depth >= 70 ? label(TACTIC_OPTIONS.defFocus, t.defFocus ?? 'equilibrada') : '',
+    };
+  }
+  // Jugadores clave y a quién emparejar con ellos
+  const keyPlayers = rivals.filter(r => !r.injury && r.knowledge >= 15).slice(0, 12).sort((a, b) => b.pts - a.pts || overall(w.players[b.id]) - overall(w.players[a.id])).slice(0, depth >= 60 ? 3 : 2).map(r => {
+    const rec = w.players[r.id];
+    const role = !rec?.stats.gp ? (r.position === 1 ? 'Director' : r.position >= 4 ? 'Interior' : 'Exterior') : r.ast >= Math.max(5, r.pts / 2.5) ? 'Director' : r.reb >= 7 ? 'Reboteador' : rec && rec.attrs.three >= 70 && r.knowledge >= 50 ? 'Tirador' : 'Anotador';
+    const inside = r.position >= 4;
+    const stopper = [...mine].sort((a, b) => (inside ? b.attrs.interiorDef - a.attrs.interiorDef : b.attrs.perimeterDef - a.attrs.perimeterDef))
+      .find(p => inside ? p.position >= 4 : p.position <= 3);
+    return { id: r.id, name: r.name, pos: r.pos, role, played: (rec?.stats.gp ?? 0) > 0, pts: r.pts, reb: r.reb, ast: r.ast, stopperId: stopper?.id ?? null, stopper: stopper?.name ?? null };
+  });
+  const st = row(rivalId);
+  const form = !foreign && st ? st.last5.split('') : [];
+  const advice: string[] = report.filter(r => !r.startsWith('Bajas') && !r.startsWith('Su sistema') && !r.startsWith('Apenas') && !r.startsWith('Equipo extranjero') && !r.startsWith('Tenemos informes'));
+  if (tactic?.defense.startsWith('Zona')) advice.push('Defienden en zona: abre la pista con tiradores y ataca los huecos entre líneas.');
+  if (keyPlayers[0]?.stopper && depth >= 50) advice.push(`Pon a ${keyPlayers[0].stopper} sobre ${keyPlayers[0].name} (Táctica → Individual).`);
+  if (form.length >= 3 && form.slice(-3).every(x => x === 'D')) advice.push('Llegan en mala racha: un inicio fuerte puede hundirles.');
+  if (form.length >= 3 && form.slice(-3).every(x => x === 'V')) advice.push('Llegan lanzados: no conviene concederles un buen arranque.');
+  const scouting = {
+    depth: Math.round(depth),
+    depthLabel: depth >= 70 ? 'Informe completo' : depth >= 40 ? 'Informe parcial' : 'Informe básico',
+    assistant: Math.round(asst),
+    tactic, keyPlayers, form, advice,
+    injuries: rivals.filter(r => r.injury).map(r => r.name),
+  };
+  // Charla previa: contexto (favoritos, igualado, inferiores) y lo que ya se dijo
+  const gap = strengthGap(w, pool.filter(p => !p.injury).map(p => overall(p)).sort((a, b) => b - a), f.homeId === user);
+  const talk = {
+    context: contextLabel(gap), gap: Math.round(gap * 10) / 10,
+    tones: Object.entries(PRE_TONES).map(([key, v]) => ({ key, ...v })),
+    done: w.talk?.fixtureId === f.id ? { tone: PRE_TONES[w.talk.tone as PreTone]?.label ?? w.talk.tone, reactions: w.talk.reactions } : null,
+  };
   const h2h = w.fixtures.filter(x => x.result && x.date.slice(0, 4) >= String(w.season) &&
     ((x.homeId === user && x.awayId === rivalId) || (x.awayId === user && x.homeId === rivalId)))
     .map(x => ({ date: x.date, home: clubInfo(w, x.homeId).short, away: clubInfo(w, x.awayId).short, score: `${x.result!.home}-${x.result!.away}`, gameId: x.result!.gameId || null }));
@@ -726,7 +794,7 @@ export function prematchView(w: World) {
     confirmed: w.prematch?.fixtureId === f.id && w.prematch.confirmed,
     rival: { ...info, foreign, standing: row(rivalId), likelyStarters },
     me: { standing: row(user) },
-    rivals, report, h2h, live: w.liveMode !== 'off',
+    rivals, report, scouting, talk, h2h, live: w.liveMode !== 'off',
   };
 }
 

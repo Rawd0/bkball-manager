@@ -1,4 +1,5 @@
 // Calendario, jornadas, clasificación y playoffs.
+import { giveFinalsMvp, giveSeasonAwards } from './awards.js';
 import { abroadTeam } from './abroad.js';
 import { pir, simulateGame } from '../engine/engine.js';
 import type { PlayerLine } from '../engine/types.js';
@@ -260,6 +261,7 @@ export function startPlayoffs(w: World): void {
   const user = w.userClubId!;
   const inPo = table.includes(user);
   if (inPo) payPlayoffBonuses(w);
+  giveSeasonAwards(w, standings(w).map(r => ({ clubId: r.clubId, won: r.w, lost: r.l })));
   addNews(w, 'season', inPo ? 'Clasificados para los playoffs' : 'Temporada terminada sin playoffs',
     inPo ? `Tu equipo termina la liga regular en el puesto ${table.indexOf(user) + 1}.` : 'El equipo no ha entrado entre los ocho primeros.');
 }
@@ -296,6 +298,7 @@ function advanceSeries(w: World) {
   }
   const stage = (st: Series['stage']) => w.series.filter(s => s.stage === st);
   const qf = stage('QF'), sf = stage('SF'), fin = stage('F');
+  if (fin[0]?.winner) giveFinalsMvp(w, fin[0].id, fin[0].winner);
   if (sf.length === 0 && qf.every(s => s.winner)) {
     const seedOrder = (id: string) => standings(w).findIndex(r => r.clubId === id);
     const mk = (a: string, b: string): Series => {
