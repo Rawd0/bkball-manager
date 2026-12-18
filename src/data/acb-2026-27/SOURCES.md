@@ -22,4 +22,5 @@ Los atributos NO vienen de ninguna fuente: se calculan con `src/data/realDatabas
 - Cupos de la Liga Endesa: mínimo de 4 jugadores de formación en la convocatoria y máximo de 2 extracomunitarios.
   La base de datos no indica pasaportes: a partir del tercer extracomunitario de cada plantilla se supone pasaporte comunitario
   o Cotonou, y como «formación» solo cuentan los jugadores españoles (algunos formados en España con otra nacionalidad no figuran).
-- Los clubes extranjeros llevan su nombre real, pero sus plantillas son generadas y su nivel es un valor de juego.
+- Los clubes extranjeros llevan su nombre real y, desde la versión 0.11.0, su plantilla real 2026-27 (ver `../europe-2026-27/SOURCES.md`).
+  Su nivel sigue siendo un valor de juego.

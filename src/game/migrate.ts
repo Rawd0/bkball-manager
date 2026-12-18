@@ -72,6 +72,17 @@ export function migrate(w: World): World {
     w.foreign.rosters = {};
     ensureAbroad(w);
   }
+  if ((w.schema ?? 1) < 10 && w.database?.real) {
+    // v10: los clubes extranjeros reciben sus plantillas reales 2026-27 en lugar de las generadas.
+    // Los que ya fichó algún club de la liga se quedan donde están.
+    const gone = new Set(Object.values(w.players).filter(p => p.abroad).map(p => p.id));
+    for (const id of gone) { delete w.players[id]; if (w.knowledge) delete w.knowledge[id]; }
+    w.scoutReports = w.scoutReports?.filter(r => r.kind !== 'player' || !gone.has(r.targetId));
+    w.assignments = w.assignments?.filter(a => a.kind !== 'player' || !gone.has(a.targetId));
+    w.press = w.press.filter(n => !n.playerId || !gone.has(n.playerId));
+    for (const c of Object.values(w.foreign?.clubs ?? {})) c.seeded = false;
+    ensureAbroad(w);
+  }
   w.schema = SCHEMA;
   return w;
 }

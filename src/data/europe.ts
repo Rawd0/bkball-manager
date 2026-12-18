@@ -1,7 +1,7 @@
 // Competiciones europeas 2026-27: participantes reales y grupos del sorteo.
 // Fuentes (consultadas el 17 de diciembre de 2026): euroleaguebasketball.net y prensa (Flashscore, Eurohoops)
 // para Euroliga y Eurocup; fiba.basketball para la BCL. Ver SOURCES.md.
-// Los clubes extranjeros llevan su nombre real, pero sus plantillas se generan (no son los jugadores reales).
+// Las plantillas reales de Euroliga, Eurocup y BCL están en europe-2026-27/ (ver SOURCES.md).
 // El nivel de cada club es un valor de juego aproximado, en la misma escala que los clubes de la liga.
 
 export interface ForeignDef { id: string; name: string; short: string; country: string; color: string; level: number }
@@ -56,6 +56,7 @@ export const FOREIGN_CLUBS: ForeignDef[] = [
   f('rom', 'Roma Basketball', 'ROM', 'Italia', '#7b1e26', 58),
   f('pan', 'Lietkabelis Panevėžys', 'LIE', 'Lituania', '#e2001a', 58),
   f('pao2', 'PAOK Thessaloniki', 'PAK', 'Grecia', '#111111', 59),
+  f('bos', 'Bosna BH Telecom', 'BOS', 'Bosnia y Herzegovina', '#1e4fa0', 57),
   f('bot', 'Balkan Botevgrad', 'BOT', 'Bulgaria', '#00843d', 55),
   // Basketball Champions League
   f('nan', 'Nanterre 92', 'NAN', 'Francia', '#00539f', 58),
@@ -97,7 +98,7 @@ export const EUROPE_2026: Record<'EL' | 'EC' | 'BCL', { name: string; clubs: str
     { name: 'A', clubs: [x('lms'), x('hmj'), 'bur', x('olj'), x('tor'), x('ari'), x('ros'), x('rig')] },
     { name: 'B', clubs: [x('ttk'), x('clu'), 'tfe', x('ven'), x('mrm'), x('sia'), x('lon'), x('fra')] },
     { name: 'C', clubs: [x('jlb'), x('tof'), x('bud'), x('tre'), x('nap'), x('nep'), x('che'), x('wro')] },
-    { name: 'D', clubs: [x('mon'), x('bah'), 'man', x('ulm'), x('rom'), x('pan'), x('pao2'), x('bot')] },
+    { name: 'D', clubs: [x('bos'), x('bah'), 'man', x('ulm'), x('rom'), x('pan'), x('pao2'), x('bot')] },
   ],
   BCL: [
     { name: 'A', clubs: [x('nan'), x('ryt'), x('sab'), x('tra')] },

@@ -112,7 +112,7 @@ function prepareForeign(w: World, ids: string[]): void {
     // Pequeña variación de nivel de una temporada a otra
     const prev = w.foreign.clubs[id]?.level ?? def.level;
     const level = Math.round((prev * 0.7 + def.level * 0.3 + rng.normal(0, 1.2)) * 10) / 10;
-    w.foreign.clubs[id] = { ...def, level };
+    w.foreign.clubs[id] = { ...def, level, seeded: w.foreign.clubs[id]?.seeded };
   }
   // Las plantillas son jugadores del mundo (ver abroad.ts); se completan si a algún club le faltan
   ensureAbroad(w);

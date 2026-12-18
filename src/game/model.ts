@@ -150,6 +150,8 @@ export interface ForeignClub {
   country: string;
   color: string;
   level: number;              // nivel deportivo (misma escala que los clubes de la liga)
+  /** Ya recibió su plantilla real (solo una vez: luego evoluciona como el resto del mundo) */
+  seeded?: boolean;
 }
 
 export interface CompGroup {

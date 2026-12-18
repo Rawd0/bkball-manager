@@ -27,9 +27,9 @@ const EU = new Set(['Alemania', 'Austria', 'Bélgica', 'Bulgaria', 'Chequia', 'C
   'Eslovenia', 'Estonia', 'Finlandia', 'Francia', 'Grecia', 'Hungría', 'Irlanda', 'Italia', 'Letonia', 'Lituania',
   'Luxemburgo', 'Malta', 'Países Bajos', 'Polonia', 'Portugal', 'Rumanía', 'Suecia', 'Noruega', 'Islandia']);
 
-const nationality = (country: string): Nationality => (country === 'España' ? 'ESP' : EU.has(country) ? 'UE' : 'EXT');
+export const nationality = (country: string): Nationality => (country === 'España' ? 'ESP' : EU.has(country) ? 'UE' : 'EXT');
 
-interface StatLine {
+export interface StatLine {
   gp: number; min: number; pts: number; t3m: number; t3a: number; t2m: number; t2a: number; ftm: number; fta: number;
   dreb: number; oreb: number; ast: number; stl: number; tov: number; blk: number; val: number;
 }
@@ -96,7 +96,7 @@ export function deriveAttributes(rng: Rng, pos: Position, heightCm: number, age:
   return a;
 }
 
-function potentialFor(rng: Rng, ovr: number, age: number): number {
+export function potentialFor(rng: Rng, ovr: number, age: number): number {
   const extra = age <= 20 ? rng.range(8, 22) : age <= 23 ? rng.range(3, 14) : age <= 26 ? rng.range(0, 6) : rng.range(0, 2);
   return Math.min(92, Math.round(ovr + extra));
 }

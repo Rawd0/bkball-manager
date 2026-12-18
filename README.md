@@ -12,7 +12,7 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
   Descienden los 2 últimos y suben 2 de segunda.
 - **Copa del Rey** (los 8 primeros de la primera vuelta, en febrero) y **competiciones europeas** entre semana: Euroliga,
   Eurocup y Basketball Champions League, con los participantes y grupos reales de 2026-27 y sus formatos (play-in, playoffs,
-  Final Four). Los clubes extranjeros llevan nombre real y plantilla generada. Las plazas de las temporadas siguientes
+  Final Four). Los clubes extranjeros llevan nombre y plantilla reales de 2026-27. Las plazas de las temporadas siguientes
   salen de la clasificación de liga y de las licencias de Euroliga (el campeón de la Eurocup puede subir).
 - **Doble calendario**: el cansancio acumulado limita el estado físico de quien juega mucho y seguido; rotación automática opcional.
 - **Cupos**: mínimo de 4 jugadores de formación por convocatoria y máximo de 2 extracomunitarios.

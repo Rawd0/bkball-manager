@@ -1,3 +1,9 @@
+Jugadores reales en Europa.
+
+- Los clubes extranjeros de Euroliga, Eurocup y BCL ya no tienen jugadores inventados: llevan sus plantillas reales de la temporada 2026-27 (unos 1.000 jugadores, de Vezenkov y Valanciunas a los de la BCL), con atributos calculados como los de la Liga Endesa a partir de su posición, altura, edad y estadísticas europeas de esta temporada.
+- Las partidas guardadas con la base de datos real cambian automáticamente las plantillas generadas por las reales. Los jugadores europeos que ya hubieras fichado (tú u otro club de la liga) se quedan donde están; los informes de ojeo sobre los antiguos jugadores generados se borran.
+- La BCL no publica la nacionalidad en la fuente usada: se ha aproximado y puede tener errores. AS Monaco, que no juega competición europea esta temporada, sigue con plantilla generada.
+
 Nuevo diseño, cambios con sentido y mercado europeo.
 
 - Nuevo diseño de la interfaz: navegación agrupada (Actualidad, Equipo, Competición, Club), directo con los controles siempre a mano, buzón con las decisiones del día primero, pizarra en el quinteto, resúmenes del club y del mercado, y partidas guardadas adaptadas al móvil.

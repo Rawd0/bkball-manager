@@ -1,12 +1,14 @@
 // Jugadores de otras ligas europeas: las plantillas de los clubes extranjeros (Euroliga, Eurocup, BCL y sus ligas)
 // son jugadores completos del mundo. Evolucionan, se pueden ojear y fichar, y juegan contra ti en Europa.
-// Los clubes llevan su nombre real; los jugadores se generan (no son los reales).
+// Con la base de datos real, cada club recibe su plantilla real 2026-27 (europeReal.ts) y se completa
+// con jugadores generados hasta 13 si hace falta; con la ficticia, todos se generan.
 import { overall } from '../engine/engine.js';
 import type { Position, Team } from '../engine/types.js';
 import { FOREIGN_CLUBS } from '../data/europe.js';
+import { type RealAbroadPlayer, realAbroadRosters } from '../data/europeReal.js';
 import type { PlayerRecord, World } from './model.js';
 import { positionFitAll } from './positions.js';
-import { createPlayerRecord, makeRng, marketSalary, roundMoney } from './world.js';
+import { createPlayerRecord, emptyStats, makeRng, marketSalary, nextId, roundMoney } from './world.js';
 
 export const ABROAD_ROSTER = 13;
 /** Países de la Unión Europea (sus jugadores son comunitarios en la liga) */
@@ -36,6 +38,13 @@ export function ensureAbroad(w: World): void {
     w.foreign.clubs[def.id] ??= { ...def };
     const level = levelOf(w, def.id);
     const cur = byClub.get(def.id) ?? [];
+    const fc = w.foreign.clubs[def.id];
+    if (!fc.seeded) {
+      fc.seeded = true;
+      if (w.database?.real && cur.length === 0) {
+        for (const r of realAbroadRosters().get(def.id) ?? []) cur.push(addReal(w, rng, r, def.country));
+      }
+    }
     let i = cur.length;
     for (const pos of [1, 2, 3, 4, 5] as Position[]) {
       for (let k = cur.filter(p => p.position === pos).length; k < target[pos] && i < ABROAD_ROSTER + 2; k++, i++) {
@@ -57,6 +66,21 @@ export function ensureAbroad(w: World): void {
       }
     }
   }
+}
+
+/** Crea el registro de un jugador real de un club extranjero */
+function addReal(w: World, rng: ReturnType<typeof makeRng>, r: RealAbroadPlayer, clubCountry: string): PlayerRecord {
+  const p: PlayerRecord = {
+    id: nextId(w, 'p'), name: r.name, position: r.position, heightCm: r.heightCm, age: r.age, attrs: { ...r.attrs },
+    potential: r.potential, nationality: r.nationality, homegrown: false, country: r.country, dorsal: r.dorsal,
+    teamId: null, contract: null, morale: 70, condition: 100, fatigue: 0, form: 0, rapport: 60, recentPir: [],
+    stats: emptyStats(), history: [], abroad: { clubId: r.clubId },
+  };
+  if (p.nationality === 'EXT' && rng.chance(0.15)) p.passport = true;
+  p.contract = { salary: roundMoney(marketSalary(p) * (SALARY_FACTOR[clubCountry] ?? 0.8)), years: rng.int(1, 3) };
+  w.players[p.id] = p;
+  (w.knowledge ??= {})[p.id] ??= Math.round(rng.range(10, 32));
+  return p;
 }
 
 /** Equipo de un club extranjero para el motor: sus jugadores disponibles, cada uno en su puesto */
