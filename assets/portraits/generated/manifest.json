@@ -20,7 +20,523 @@
       "build": "interior"
     },
     {
+      "file": "generic/0004.webp",
+      "club": null,
+      "age": "adulto",
+      "build": "exterior"
+    },
+    {
+      "file": "generic/0005.webp",
+      "club": null,
+      "age": "adulto",
+      "build": "interior"
+    },
+    {
+      "file": "generic/0006.webp",
+      "club": null,
+      "age": "joven",
+      "build": "interior"
+    },
+    {
+      "file": "generic/0007.webp",
+      "club": null,
+      "age": "joven",
+      "build": "alero"
+    },
+    {
+      "file": "generic/0008.webp",
+      "club": null,
+      "age": "veterano",
+      "build": "exterior"
+    },
+    {
+      "file": "generic/0009.webp",
+      "club": null,
+      "age": "adulto",
+      "build": "exterior"
+    },
+    {
+      "file": "generic/0010.webp",
+      "club": null,
+      "age": "adulto",
+      "build": "interior"
+    },
+    {
+      "file": "generic/0011.webp",
+      "club": null,
+      "age": "veterano",
+      "build": "alero"
+    },
+    {
+      "file": "generic/0012.webp",
+      "club": null,
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "generic/0013.webp",
+      "club": null,
+      "age": "joven",
+      "build": "interior"
+    },
+    {
+      "file": "generic/0014.webp",
+      "club": null,
+      "age": "adulto",
+      "build": "alero"
+    },
+    {
+      "file": "generic/0015.webp",
+      "club": null,
+      "age": "adulto",
+      "build": "exterior"
+    },
+    {
+      "file": "generic/0016.webp",
+      "club": null,
+      "age": "adulto",
+      "build": "interior"
+    },
+    {
+      "file": "generic/0017.webp",
+      "club": null,
+      "age": "joven",
+      "build": "alero"
+    },
+    {
+      "file": "generic/0018.webp",
+      "club": null,
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "generic/0019.webp",
+      "club": null,
+      "age": "veterano",
+      "build": "exterior"
+    },
+    {
+      "file": "generic/0020.webp",
+      "club": null,
+      "age": "adulto",
+      "build": "exterior"
+    },
+    {
+      "file": "generic/0021.webp",
+      "club": null,
+      "age": "joven",
+      "build": "interior"
+    },
+    {
+      "file": "generic/0022.webp",
+      "club": null,
+      "age": "veterano",
+      "build": "interior"
+    },
+    {
+      "file": "generic/0023.webp",
+      "club": null,
+      "age": "adulto",
+      "build": "interior"
+    },
+    {
+      "file": "generic/0024.webp",
+      "club": null,
+      "age": "adulto",
+      "build": "alero"
+    },
+    {
+      "file": "generic/0025.webp",
+      "club": null,
+      "age": "adulto",
+      "build": "exterior"
+    },
+    {
+      "file": "generic/0026.webp",
+      "club": null,
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "generic/0027.webp",
+      "club": null,
+      "age": "joven",
+      "build": "alero"
+    },
+    {
+      "file": "generic/0028.webp",
+      "club": null,
+      "age": "joven",
+      "build": "interior"
+    },
+    {
+      "file": "generic/0029.webp",
+      "club": null,
+      "age": "adulto",
+      "build": "interior"
+    },
+    {
+      "file": "generic/0030.webp",
+      "club": null,
+      "age": "veterano",
+      "build": "alero"
+    },
+    {
+      "file": "generic/0031.webp",
+      "club": null,
+      "age": "adulto",
+      "build": "exterior"
+    },
+    {
+      "file": "generic/0032.webp",
+      "club": null,
+      "age": "adulto",
+      "build": "alero"
+    },
+    {
+      "file": "generic/0033.webp",
+      "club": null,
+      "age": "veterano",
+      "build": "exterior"
+    },
+    {
+      "file": "generic/0034.webp",
+      "club": null,
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "generic/0035.webp",
+      "club": null,
+      "age": "adulto",
+      "build": "interior"
+    },
+    {
+      "file": "generic/0036.webp",
+      "club": null,
+      "age": "veterano",
+      "build": "interior"
+    },
+    {
+      "file": "generic/0037.webp",
+      "club": null,
+      "age": "adulto",
+      "build": "exterior"
+    },
+    {
+      "file": "generic/0038.webp",
+      "club": null,
+      "age": "joven",
+      "build": "interior"
+    },
+    {
+      "file": "generic/0039.webp",
+      "club": null,
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "generic/0040.webp",
+      "club": null,
+      "age": "joven",
+      "build": "alero"
+    },
+    {
+      "file": "generic/0041.webp",
+      "club": null,
+      "age": "adulto",
+      "build": "alero"
+    },
+    {
+      "file": "generic/0042.webp",
+      "club": null,
+      "age": "adulto",
+      "build": "interior"
+    },
+    {
+      "file": "generic/0043.webp",
+      "club": null,
+      "age": "adulto",
+      "build": "exterior"
+    },
+    {
+      "file": "generic/0044.webp",
+      "club": null,
+      "age": "veterano",
+      "build": "exterior"
+    },
+    {
+      "file": "generic/0045.webp",
+      "club": null,
+      "age": "joven",
+      "build": "interior"
+    },
+    {
+      "file": "generic/0046.webp",
+      "club": null,
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "generic/0047.webp",
+      "club": null,
+      "age": "adulto",
+      "build": "exterior"
+    },
+    {
+      "file": "generic/0048.webp",
+      "club": null,
+      "age": "adulto",
+      "build": "interior"
+    },
+    {
+      "file": "generic/0049.webp",
+      "club": null,
+      "age": "adulto",
+      "build": "alero"
+    },
+    {
+      "file": "generic/0050.webp",
+      "club": null,
+      "age": "veterano",
+      "build": "interior"
+    },
+    {
+      "file": "generic/0051.webp",
+      "club": null,
+      "age": "veterano",
+      "build": "alero"
+    },
+    {
+      "file": "clubs/bar/0001.webp",
+      "club": "bar",
+      "age": "adulto",
+      "build": "interior"
+    },
+    {
+      "file": "clubs/bar/0002.webp",
+      "club": "bar",
+      "age": "joven",
+      "build": "alero"
+    },
+    {
+      "file": "clubs/bar/0003.webp",
+      "club": "bar",
+      "age": "joven",
+      "build": "interior"
+    },
+    {
+      "file": "clubs/bar/0004.webp",
+      "club": "bar",
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "clubs/bar/0005.webp",
+      "club": "bar",
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "clubs/bar/0006.webp",
+      "club": "bar",
+      "age": "adulto",
+      "build": "interior"
+    },
+    {
+      "file": "clubs/bar/0007.webp",
+      "club": "bar",
+      "age": "joven",
+      "build": "interior"
+    },
+    {
+      "file": "clubs/bar/0008.webp",
+      "club": "bar",
+      "age": "joven",
+      "build": "interior"
+    },
+    {
+      "file": "clubs/bar/0009.webp",
+      "club": "bar",
+      "age": "joven",
+      "build": "alero"
+    },
+    {
+      "file": "clubs/bar/0010.webp",
+      "club": "bar",
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "clubs/bkn/0001.webp",
+      "club": "bkn",
+      "age": "joven",
+      "build": "alero"
+    },
+    {
+      "file": "clubs/bkn/0002.webp",
+      "club": "bkn",
+      "age": "joven",
+      "build": "alero"
+    },
+    {
+      "file": "clubs/bkn/0003.webp",
+      "club": "bkn",
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "clubs/bkn/0004.webp",
+      "club": "bkn",
+      "age": "adulto",
+      "build": "interior"
+    },
+    {
+      "file": "clubs/bkn/0005.webp",
+      "club": "bkn",
+      "age": "joven",
+      "build": "interior"
+    },
+    {
+      "file": "clubs/bkn/0006.webp",
+      "club": "bkn",
+      "age": "joven",
+      "build": "interior"
+    },
+    {
+      "file": "clubs/bkn/0007.webp",
+      "club": "bkn",
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "clubs/bkn/0008.webp",
+      "club": "bkn",
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "clubs/bkn/0009.webp",
+      "club": "bkn",
+      "age": "joven",
+      "build": "alero"
+    },
+    {
+      "file": "clubs/rma/0001.webp",
+      "club": "rma",
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "clubs/rma/0002.webp",
+      "club": "rma",
+      "age": "joven",
+      "build": "alero"
+    },
+    {
+      "file": "clubs/rma/0003.webp",
+      "club": "rma",
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "clubs/rma/0004.webp",
+      "club": "rma",
+      "age": "adulto",
+      "build": "interior"
+    },
+    {
+      "file": "clubs/rma/0005.webp",
+      "club": "rma",
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "clubs/rma/0006.webp",
+      "club": "rma",
+      "age": "joven",
+      "build": "interior"
+    },
+    {
+      "file": "clubs/rma/0007.webp",
+      "club": "rma",
+      "age": "joven",
+      "build": "alero"
+    },
+    {
+      "file": "clubs/rma/0008.webp",
+      "club": "rma",
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "clubs/rma/0009.webp",
+      "club": "rma",
+      "age": "adulto",
+      "build": "interior"
+    },
+    {
       "file": "clubs/uni/0001.webp",
+      "club": "uni",
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "clubs/uni/0002.webp",
+      "club": "uni",
+      "age": "joven",
+      "build": "interior"
+    },
+    {
+      "file": "clubs/uni/0003.webp",
+      "club": "uni",
+      "age": "joven",
+      "build": "alero"
+    },
+    {
+      "file": "clubs/uni/0004.webp",
+      "club": "uni",
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "clubs/uni/0005.webp",
+      "club": "uni",
+      "age": "joven",
+      "build": "interior"
+    },
+    {
+      "file": "clubs/uni/0006.webp",
+      "club": "uni",
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "clubs/uni/0007.webp",
+      "club": "uni",
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "clubs/uni/0008.webp",
+      "club": "uni",
+      "age": "joven",
+      "build": "alero"
+    },
+    {
+      "file": "clubs/uni/0009.webp",
+      "club": "uni",
+      "age": "joven",
+      "build": "alero"
+    },
+    {
+      "file": "clubs/uni/0010.webp",
+      "club": "uni",
+      "age": "joven",
+      "build": "alero"
+    },
+    {
+      "file": "clubs/uni/0011.webp",
       "club": "uni",
       "age": "joven",
       "build": "exterior"
@@ -30,6 +546,60 @@
       "club": "val",
       "age": "joven",
       "build": "interior"
+    },
+    {
+      "file": "clubs/val/0002.webp",
+      "club": "val",
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "clubs/val/0003.webp",
+      "club": "val",
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "clubs/val/0004.webp",
+      "club": "val",
+      "age": "joven",
+      "build": "alero"
+    },
+    {
+      "file": "clubs/val/0005.webp",
+      "club": "val",
+      "age": "joven",
+      "build": "alero"
+    },
+    {
+      "file": "clubs/val/0006.webp",
+      "club": "val",
+      "age": "joven",
+      "build": "interior"
+    },
+    {
+      "file": "clubs/val/0007.webp",
+      "club": "val",
+      "age": "joven",
+      "build": "exterior"
+    },
+    {
+      "file": "clubs/val/0008.webp",
+      "club": "val",
+      "age": "adulto",
+      "build": "interior"
+    },
+    {
+      "file": "clubs/val/0009.webp",
+      "club": "val",
+      "age": "joven",
+      "build": "alero"
+    },
+    {
+      "file": "clubs/val/0010.webp",
+      "club": "val",
+      "age": "joven",
+      "build": "exterior"
     }
   ]
 }
