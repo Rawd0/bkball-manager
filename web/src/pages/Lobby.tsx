@@ -1,3 +1,4 @@
+import { DbEditor } from './DbEditor';
 import './Lobby.css';
 import { useEffect, useState } from 'react';
 import { api, clubVars, longDate, PHASE, type DatabaseInfo } from '../api';
@@ -42,20 +43,24 @@ export function Lobby({ onOpen, version, last }: { onOpen: (id: string) => void;
   const [dbs, setDbs] = useState<DatabaseInfo[]>([]);
   const [db, setDb] = useState('acb-2026-27');
   const [creating, setCreating] = useState(false);
+  const [editor, setEditor] = useState(false);
+  const [error, setError] = useState('');
   const load = () => api.get<SaveSummary[]>('/api/saves').then(setSaves).catch(() => setSaves([]));
-  useEffect(() => { load(); api.get<DatabaseInfo[]>('/api/databases').then(setDbs).catch(() => {}); }, []);
+  const loadDbs = () => api.get<DatabaseInfo[]>('/api/databases').then(setDbs).catch(() => {});
+  useEffect(() => { load(); void loadDbs(); }, []);
   const create = async () => {
     setBusy(true);
     try {
       const { id } = await api.post<{ id: string }>('/api/saves', { managerName: name || 'Mánager', database: db });
       onOpen(id);
-    } finally { setBusy(false); }
+    } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
   const remove = async (s: SaveSummary) => {
     if (!confirm(`¿Borrar la partida «${s.name}»? No se puede deshacer.`)) return;
     await api.del(`/api/saves/${s.id}`);
     load();
   };
+  if (editor) return <DbEditor onBack={() => { setEditor(false); void loadDbs(); }} />;
   // La que se jugó la última vez en este navegador; si no, la más reciente
   const main = saves?.find(s => s.id === last) ?? saves?.[0] ?? null;
   const others = (saves ?? []).filter(s => s !== main);
@@ -135,10 +140,19 @@ export function Lobby({ onOpen, version, last }: { onOpen: (id: string) => void;
                 <button className="lobby-play" disabled={busy}>{busy ? 'Creando la liga…' : 'Crear partida'}</button>
               </form>
               {dbs.find(d => d.id === db) && <p className="lobby-muted">{dbs.find(d => d.id === db)!.description}</p>}
+              {error && <p className="lobby-error" role="alert">{error}</p>}
             </>
           ) : (
             <button className="lobby-newbtn" id="lobby-new" onClick={() => setCreating(true)}>Empezar una partida nueva</button>
           )}
+        </section>
+
+        <section className="lobby-settings lobby-dbs">
+          <div>
+            <strong>Bases de datos</strong>
+            <span className="lobby-muted">Crea tu propia liga: copia una base, cambia clubes y jugadores, o importa una de otro jugador.</span>
+          </div>
+          <button className="lobby-dbbtn" onClick={() => setEditor(true)}>Abrir el editor</button>
         </section>
 
         <details className="lobby-settings">

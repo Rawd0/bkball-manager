@@ -59,10 +59,15 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
 
 ## Bases de datos y editor
 
-Las bases de datos siguen el formato de `src/data/schema.ts` (`DatabaseFile`). Además de las incluidas, cualquier
-archivo JSON con ese formato que se copie en `DATA_DIR/databases/` aparece al crear una partida. Es la puerta para
-un editor futuro y para publicar el juego sin nombres reales: `anonymizeDatabase()` (en `src/data/fictional.ts`)
-regenera todos los nombres conservando atributos y plantillas.
+Las bases de datos siguen el formato de `src/data/schema.ts` (`DatabaseFile`). El **editor** (botón «Abrir el editor»
+en la pantalla de inicio) hace copias editables de las bases incluidas, que no se modifican, y permite cambiar el nombre,
+la temporada, los clubes (nombre, abreviatura, ciudad, color, nivel, aforo), los jugadores (club, puesto, edad, altura,
+origen, país, formación, atributos y potencial en la escala 1–20) y la segunda división. Guarda solo, al momento.
+Las bases se exportan e importan en JSON (`.bkball-db.json`) y se guardan en `DATA_DIR/databases/`; también vale copiar
+ahí un archivo a mano. Solo se puede jugar con una base que cumpla las reglas (entre 10 y 24 clubes, número par, al menos
+10 jugadores por club, valores en rango); el editor lista lo que falta. Cada partida copia la base al crearse, así que
+editarla después no cambia las partidas existentes. `anonymizeDatabase()` (en `src/data/fictional.ts`) regenera todos
+los nombres conservando atributos y plantillas.
 
 ## Trabajar con otra IA en la parte gráfica
 

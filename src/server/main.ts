@@ -1,4 +1,6 @@
 // Servidor de BKBALL MANAGER: API REST + interfaz web estática.
+import { deleteDatabase, duplicateDatabase, importDatabase, readDatabase, saveDatabase, validateDatabase } from './dbEditor.js';
+import type { DatabaseFile } from '../data/schema.js';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyReply } from 'fastify';
 import { randomUUID } from 'node:crypto';
@@ -100,12 +102,30 @@ export function buildServer(dataDir = DATA_DIR) {
   app.get('/api/saves', async () => storage.list());
 
   app.get('/api/databases', async () => listDatabases(dataDir));
+  // ---------- Editor de bases de datos ----------
+  const dbTry = <T,>(reply: FastifyReply, fn: () => T) => { try { return fn(); } catch (e) { return fail(reply, 400, e instanceof Error ? e.message : String(e)); } };
+  app.get<{ Params: { dbId: string } }>('/api/databases/:dbId', async (req, reply) => dbTry(reply, () => readDatabase(dataDir, req.params.dbId)));
+  app.post<{ Body: { from?: string; name?: string } }>('/api/databases', async (req, reply) =>
+    dbTry(reply, () => { const db = duplicateDatabase(dataDir, String(req.body?.from ?? DEFAULT_DATABASE), req.body?.name); return { id: db.id }; }));
+  app.put<{ Params: { dbId: string }; Body: DatabaseFile }>('/api/databases/:dbId', { bodyLimit: 20 * 1024 * 1024 }, async (req, reply) =>
+    dbTry(reply, () => saveDatabase(dataDir, req.params.dbId, req.body)));
+  app.delete<{ Params: { dbId: string } }>('/api/databases/:dbId', async (req, reply) => dbTry(reply, () => { deleteDatabase(dataDir, req.params.dbId); return { ok: true }; }));
+  app.post<{ Body: unknown }>('/api/databases/import', { bodyLimit: 20 * 1024 * 1024 }, async (req, reply) =>
+    dbTry(reply, () => { const r = importDatabase(dataDir, req.body); return { id: r.db.id, errors: r.errors }; }));
+  app.get<{ Params: { dbId: string } }>('/api/databases/:dbId/export', async (req, reply) =>
+    dbTry(reply, () => {
+      const db = loadDatabase(req.params.dbId, dataDir);
+      reply.header('content-disposition', `attachment; filename="${db.id}.bkball-db.json"`);
+      return db;
+    }));
 
   app.post<{ Body: { managerName?: string; seed?: number; database?: string } }>('/api/saves', async (req, reply) => {
     const name = (req.body?.managerName ?? '').trim().slice(0, 40) || 'Mánager';
     const seed = Number(req.body?.seed) || Math.floor(Math.random() * 2 ** 31);
     try {
       const db = loadDatabase(req.body?.database || DEFAULT_DATABASE, dataDir);
+      const problems = validateDatabase(db);
+      if (problems.length) return fail(reply, 400, `La base «${db.name}» tiene problemas y no se puede jugar todavía: ${problems.slice(0, 3).join(' ')}`);
       const w = createWorld(seed, name, randomUUID(), db);
       storage.save(w);
       return { id: w.id };

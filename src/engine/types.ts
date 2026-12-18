@@ -26,6 +26,10 @@ export interface Attributes {
   clutch: number;         // concentración en finales apretados
 }
 
+/** Todas las claves de atributos (para validar y editar bases de datos) */
+export const ATTR_KEYS: (keyof Attributes)[] = ['three', 'midRange', 'finishing', 'freeThrow', 'post', 'passing', 'ballHandling', 'vision',
+  'perimeterDef', 'interiorDef', 'steal', 'block', 'offReb', 'defReb', 'speed', 'jumping', 'strength', 'stamina', 'iq', 'clutch'];
+
 export interface Player {
   id: string;
   name: string;

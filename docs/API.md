@@ -17,6 +17,12 @@ Escalas que conviene conocer:
 | `GET /healthz` | `{ ok: true }` |
 | `GET /api/version` | `{ version }` |
 | `GET /api/databases` | Lista de bases de datos: `{ id, name, description, real, clubs, players, source }` |
+| `GET /api/databases/:dbId` | Base completa (`DatabaseFile`) más `editable` (solo las personalizadas) y `errors` (lo que impide jugarla) |
+| `POST /api/databases` | Copia editable: `{ from, name? }` → `{ id }` |
+| `PUT /api/databases/:dbId` | Guarda una base personalizada (el `DatabaseFile` entero). Se guarda aunque tenga problemas → `{ ok, errors }`. Las incluidas dan 400 |
+| `DELETE /api/databases/:dbId` | Borra una base personalizada (las partidas creadas con ella no cambian) |
+| `GET /api/databases/:dbId/export` | Descarga el JSON (`<id>.bkball-db.json`) |
+| `POST /api/databases/import` | Importa un `DatabaseFile` con un identificador nuevo → `{ id, errors }` |
 | `GET /api/saves` | Lista de partidas, la última jugada primero: `[{ id, name, managerName, clubName, season, date, updatedAt, meta { clubShort, clubColor, phase, database, reputation, seasons } \| null }]` |
 | `POST /api/saves` | Crea partida. Cuerpo `{ managerName, database?, seed? }`. Devuelve `{ id }` |
 | `DELETE /api/saves/:id` | Borra la partida |
