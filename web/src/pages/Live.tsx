@@ -347,14 +347,23 @@ export function Live() {
 
         <aside className="lv-side">
           <section className="panel lv-squad" data-pick={!!selected}>
-            <div className="row-between"><h2>En pista</h2><span className="muted small">{selected ? 'Elige quién entra, o toca a otro de pista para intercambiar sus puestos' : 'Toca a un jugador para cambiarlo o moverlo de puesto'}</span></div>
-            {selected && <button className="btn lv-cancel" onClick={() => setOutSel(null)}>Cancelar cambio</button>}
-            <ul>
+            <div className="row-between">
+              <h2>En pista</h2>
+              {selected && <button className="btn lv-cancel" onClick={() => setOutSel(null)}>Cancelar cambio</button>}
+            </div>
+            <p className="lv-instruction" role="status">{selected
+              ? `Elige un compañero para intercambiar puestos con ${selected.name} o un suplente para sustituirlo.`
+              : 'Toca a un jugador para cambiarlo o moverlo de puesto.'}</p>
+            <ul className="lv-five" aria-label="Quinteto en pista">
               {onCourt.map(p => (
                 <li key={p.id}>
                   <button className={'lv-p' + (outSel === p.id ? ' sel' : '')} aria-pressed={outSel === p.id} onClick={() => {
                     setPlaying(false);
-                    if (outSel && outSel !== p.id) { const o = outSel; setOutSel(null); act({ type: 'swap', aId: o, bId: p.id }); return; }
+                    if (selected && selected.id !== p.id) {
+                      setOutSel(null);
+                      act({ type: 'swap', aId: selected.id, bId: p.id });
+                      return;
+                    }
                     setOutSel(outSel === p.id ? null : p.id);
                   }} disabled={v.done}>
                     <span className="pos" title={p.slot && p.slot !== p.position ? `Juega de ${SLOT_NAME[p.slot]} (su puesto: ${p.pos})` : undefined}>{p.slot ? SLOT_SHORT[p.slot] : p.pos}</span>
@@ -365,7 +374,7 @@ export function Live() {
                 </li>
               ))}
             </ul>
-            <h3>Banquillo{selected && `: sale ${selected.name}`}</h3>
+            <h3>{selected ? `Sustituir a ${selected.name}` : 'Banquillo'}</h3>
             <ul>
               {(selected?.slot ? [...bench].sort((a, b) => (b.posFit?.[selected.slot!] ?? 0) * b.rating * (0.5 + b.energy / 200) - (a.posFit?.[selected.slot!] ?? 0) * a.rating * (0.5 + a.energy / 200)) : bench).map(p => {
                 const out = p.fouls >= 5;
