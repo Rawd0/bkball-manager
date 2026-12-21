@@ -1,3 +1,8 @@
+Aviso fijo.
+
+- Cuando la táctica no se puede guardar (por ejemplo, una convocatoria con menos de 4 jugadores de formación), el aviso de abajo aparece una sola vez y se queda quieto. Antes el juego reintentaba guardar cada medio segundo y el aviso parpadeaba sin parar. Ahora vuelve a intentarlo solo cuando cambias algo.
+- Los avisos que se repiten con el mismo texto ya no se vuelven a dibujar, y siempre se cierran solos a los 7 segundos.
+
 Editor de bases de datos.
 
 - Nuevo editor, desde la pantalla de inicio («Abrir el editor»). Las bases incluidas no se tocan: haz una copia y edítala.

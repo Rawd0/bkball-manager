@@ -82,11 +82,13 @@ export function App() {
 
   const open = (id: string) => { store.set(id); session.set(true); setLobby(false); setSaveId(id); setState(null); go('buzon'); };
   const toLobby = () => { session.set(false); setLobby(true); setSaveId(null); setState(null); };
-  const notify = (text: string, link?: { label: string; to: string }) => {
-    setToast({ text, link });
-    window.clearTimeout((notify as unknown as { t?: number }).t);
-    (notify as unknown as { t?: number }).t = window.setTimeout(() => setToast(null), 7000);
-  };
+  // Aviso estable: la misma función en todos los renders y, si el texto no cambia, el aviso no se vuelve a montar
+  const toastTimer = useRef<number | undefined>(undefined);
+  const notify = useCallback((text: string, link?: { label: string; to: string }) => {
+    setToast(cur => (cur && cur.text === text && cur.link?.to === link?.to ? cur : { text, link }));
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 7000);
+  }, []);
 
   if (lobby || !saveId) return <Lobby onOpen={open} version={version} last={store.get()} />;
   if (!state) return <div className="loading">Cargando partida…</div>;

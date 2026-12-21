@@ -33,6 +33,8 @@ export function useTacticDraft() {
   const [saving, setSaving] = useState(false);
   // Cada cambio sube la versión: al terminar un guardado solo se da por guardado si no ha habido cambios después
   const ver = useRef(0);
+  // Versión cuyo guardado falló (p. ej. convocatoria que no cumple los cupos): no se reintenta hasta el siguiente cambio
+  const failed = useRef(-1);
   useEffect(() => {
     if (!data) return;
     const id = data.systems.some(x => x.id === selRef.current) ? selRef.current : data.activeSystem;
@@ -54,12 +56,16 @@ export function useTacticDraft() {
       // Si mientras tanto se ha cambiado algo más, se guarda en la siguiente pasada y no se pisa lo que hay en pantalla
       if (ver.current === v) { setDirty(false); reload(); }
       return true;
-    } catch (e) { notify((e as Error).message); return false; }
+    } catch (e) {
+      if (failed.current !== v) notify((e as Error).message);
+      failed.current = v;
+      return false;
+    }
     finally { setSaving(false); }
   }, [saveId, t, starters, squadSel, instr, plan, notify, reload]);
   // Guardado automático: medio segundo después del último cambio
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty || failed.current === ver.current) return;
     const id = window.setTimeout(() => { void save(true); }, 500);
     return () => window.clearTimeout(id);
   }, [dirty, save]);
