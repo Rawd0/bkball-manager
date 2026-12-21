@@ -4,7 +4,7 @@ name: BKBALL MANAGER
 tagline: Juego de gestión de baloncesto europeo, en tu propio servidor
 icon: https://raw.githubusercontent.com/Rawd0/bkball-manager/main/web/public/icon.svg
 category: Gaming
-version: "0.21.0"
+version: "0.22.0"
 port: 8742
 description: >-
   Dirige un club de la Liga Endesa como entrenador y director deportivo: plantilla,
@@ -24,6 +24,14 @@ repo: https://github.com/Rawd0/bkball-manager
 support: https://github.com/Rawd0/bkball-manager/issues
 gallery: []
 releaseNotes: >-
+  Mercado y ojeo.
+
+  - Botones legibles en la ficha del jugador: «Comparar» y «Seguir» ya no salen en blanco sobre la cabecera oscura (y ningún botón hereda texto blanco).
+  - Mercado: arriba, las necesidades de tu plantilla por puesto (hace falta, mejorable, falta fondo o cubierto), comparando tu titular con el titular medio de la liga y avisando de los contratos que acaban. Al pulsar un puesto se filtra la lista.
+  - Mercado: filtros nuevos de licencia (sin extracomunitarios o solo de formación), media mínima, contratos en su último año y solo jugadores bien ojeados, con el número de resultados.
+  - Mercado: en cada fila, botones para seguir al jugador (★) y llevarlo al comparador (⇄) sin abrir su ficha.
+  - Ojeo: búsqueda por perfil. Eliges puesto, edad máxima, sueldo máximo, dónde buscar y licencia; antes de mandarlo ves cuántos jugadores encajan. El ojeador tarda de 10 a 23 días y trae los seis que más le gustan, cada uno con su opinión (mejora al titular, rotación, proyecto de futuro o fondo de armario) y mejor conocidos. Cuanto peor criterio tiene el ojeador, más se equivoca. Como mucho tres búsquedas a la vez.
+
   Revisión de prensa.
 
   - Nueva pestaña «Revisión de prensa» en el editor de bases de datos: propuestas para afinar atributos que las estadísticas miden mal (defensa exterior e interior, IQ, visión y concentración en los finales).
