@@ -80,6 +80,7 @@ export function developAll(w: World, months: number): void {
   if (months <= 0) return;
   const rng = makeRng(w);
   const changes: { p: PlayerRecord; d: number }[] = [];
+  const youthUps: { p: PlayerRecord; d: number }[] = [];
   const ctxs = new Map<string, DevContext>();
   const ctxOf = (p: PlayerRecord) => {
     const key = `${p.teamId}|${p.plan?.focus ?? ''}|${p.plan?.load ?? ''}`;
@@ -96,6 +97,14 @@ export function developAll(w: World, months: number): void {
     for (let i = 0; i < months; i++) d += developMonth(p, rng, share, ctx);
     p.ovrSeasonStart ??= overall(p) - d;
     if (p.teamId === w.userClubId && !p.youth) changes.push({ p, d });
+    if (p.teamId === w.userClubId && p.youth && d >= 0.8) youthUps.push({ p, d });
+  }
+  // Canteranos que dan un salto: aviso del director de cantera con enlace a cada uno
+  if (w.userClubId && youthUps.length) {
+    const top = youthUps.sort((a, b) => b.d - a.d).slice(0, 3);
+    addNews(w, 'staff', top.length === 1 ? `${top[0].p.name} progresa en la cantera` : 'Canteranos que progresan',
+      `${top.map(c => `${c.p.name} (${c.p.age} años)`).join(', ')} ${top.length === 1 ? 'ha dado' : 'han dado'} un paso adelante este mes en el filial.${top.some(c => c.p.age >= 18) ? ' Alguno podría estar pronto para entrenar con el primer equipo.' : ''}`,
+      { from: 'Director de cantera', important: false, links: [...top.map(c => ({ label: `Ver la ficha de ${c.p.name}`, to: `jugador/${c.p.id}` })), { label: 'Ir a la cantera', to: 'cantera' }] });
   }
   if (!w.userClubId || !changes.length) return;
   const up = changes.filter(c => c.d >= 0.6).sort((a, b) => b.d - a.d).slice(0, 3);
@@ -106,7 +115,10 @@ export function developAll(w: World, months: number): void {
     up.length ? `Progresan: ${up.map(fmt).join(', ')}.` : '',
     down.length ? `Pierden nivel: ${down.map(fmt).join(', ')}.` : '',
   ].filter(Boolean);
-  addNews(w, 'staff', 'Informe del cuerpo técnico', parts.join(' ') + ' La evolución de cada jugador está en Entrenamiento.', { from: 'Segundo entrenador', important: false });
+  addNews(w, 'staff', 'Informe del cuerpo técnico', parts.join(' ') + ' La evolución de cada jugador está en Entrenamiento.', {
+    from: 'Segundo entrenador', important: false,
+    links: [...[...up, ...down].map(c => ({ label: c.p.name, to: `jugador/${c.p.id}` })), { label: 'Ir a entrenamiento', to: 'entrenamiento' }],
+  });
 }
 
 /** Número de meses que se cruzan al pasar de una fecha a otra (cambios de mes) */

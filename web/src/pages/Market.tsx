@@ -1,5 +1,5 @@
 import { ClubSummaryBar } from './ClubSummary';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, money, type PlayerRow } from '../api';
 import { useGame } from '../App';
 import { Loading, PlayerTable, useLoad } from './shared';
@@ -16,7 +16,18 @@ interface Offer { id: string; fee: number; expires: string; player: PlayerRow; c
 
 export function Market() {
   const { saveId, state, notify, refresh } = useGame();
-  const [tab, setTab] = useState<'free' | 'contract' | 'europe' | 'watch' | 'offers'>('free');
+  type Tab = 'free' | 'contract' | 'europe' | 'watch' | 'offers';
+  const tabFromHash = (): Tab | null => {
+    const t = new URLSearchParams(location.hash.split('?')[1] ?? '').get('tab');
+    return t && ['free', 'contract', 'europe', 'watch', 'offers'].includes(t) ? (t as Tab) : null;
+  };
+  const [tab, setTab] = useState<Tab>(() => tabFromHash() ?? 'free');
+  // Un enlace del buzón (#/mercado?tab=offers) cambia la pestaña aunque ya estés en el mercado
+  useEffect(() => {
+    const on = () => { const t = tabFromHash(); if (t) setTab(t); };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
   const [country, setCountry] = useState('');
   const { data: countries } = useLoad<{ country: string; clubs: number; players: number }[]>(`/api/saves/${saveId}/abroad-countries`, [state.date]);
   const [pos, setPos] = useState('Todos');
@@ -162,7 +173,12 @@ export function Market() {
             <label className="check"><input type="checkbox" checked={affordable} onChange={e => setAffordable(e.target.checked)} /> Solo sueldos que caben en la masa salarial</label>
             <label className="check"><input type="checkbox" checked={scouted} onChange={e => setScouted(e.target.checked)} /> Solo bien ojeados</label>
           </div>
-          <p className="muted small">{players.length} {players.length === 1 ? 'jugador' : 'jugadores'}. ¿No encuentras lo que buscas? Encarga una búsqueda por perfil en <a href="#/ojeo">Ojeo</a>.</p>
+          <p className="muted small mk-count">{players.length} {players.length === 1 ? 'jugador' : 'jugadores'}. ¿No encuentras lo que buscas?{' '}
+            <a href={'#/ojeo?' + new URLSearchParams({
+              pos: String(Math.max(0, posIdx)), maxAge: String(maxAge), license: { todas: 'todas', JFL: 'jfl', COM: 'com', EXT: 'ext', 'sin-ext': 'sin-ext' }[license],
+              where: tab === 'free' ? 'libres' : tab === 'europe' ? 'europa' : tab === 'contract' ? 'liga' : 'todo',
+              ...(affordable ? { maxSalary: String(Math.max(0, Math.round(room))) } : {}),
+            })}>Encarga a un ojeador que te busque este perfil</a>.</p>
           {players.length === 0 ? <p className="muted">{tab === 'watch' && (data as Row[]).length === 0 ? 'Aún no sigues a nadie. Abre la ficha de un jugador y pulsa «Seguir».' : 'Ningún jugador cumple los filtros.'}</p> : tab === 'watch' ? (
             <PlayerTable players={players} showTeam lead={lead} extra={[
               { header: 'Situación', cell: p => { const r = p as Row; return r.negotiating ? <strong>Negociando</strong> : r.free ? <strong className="pos-n">Libre</strong> : r.years === 1 ? 'Último año' : r.years ? `${r.years} años` : '—'; } },

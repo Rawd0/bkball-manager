@@ -117,8 +117,11 @@
 .sc-results small { grid-column: 1; color: var(--ink-2); }
 .sc-results .mk-actions { grid-row: span 2; }
 .sc-report + .sc-report { margin-top: 14px; }
+.sc-report.focus { outline: 2px solid var(--amber); outline-offset: 6px; border-radius: 4px; }
 .mk-quick { display: inline-flex; gap: 2px; }
 .mk-star, .mk-cmp { border: 1px solid transparent; background: none; border-radius: 4px; width: 28px; height: 28px; cursor: pointer; font-size: 17px; line-height: 1; color: var(--ink-2); }
 .mk-star:hover, .mk-cmp:hover { border-color: var(--line); color: var(--ink); }
 .mk-star.on { color: #c98a00; }
 table.players th.lead, table.players td.lead { width: 1%; white-space: nowrap; padding-left: 2px; padding-right: 2px; }
+.sc-report, #buscar-perfil { scroll-margin-top: 96px; }
+.scouting .panel > .btn.primary + h3 { margin-top: 24px; }

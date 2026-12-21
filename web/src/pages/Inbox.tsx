@@ -9,6 +9,7 @@ interface Decision { type: string; options: Option[]; resolved?: string; expires
 export interface InboxItem {
   id: string; date: string; source: 'club' | 'prensa'; kind: string; from: string | null; title: string; body: string;
   portrait?: string | null; playerId?: string | null; important: boolean; read: boolean; decision: Decision | null; clubShort: string | null; clubColor: string | null; mine: boolean;
+  links?: { label: string; to: string }[];
 }
 interface InboxData { items: InboxItem[]; unread: number; pending: number }
 
@@ -109,6 +110,11 @@ export function Inbox() {
                 <div className="ib-body">
                   {pendingHere && n.decision?.expires && <p className="ib-expiry">Responder antes del {longDate(n.decision.expires)}</p>}
                   <p>{n.body}</p>
+                  {n.links && n.links.length > 0 && (
+                    <nav className="ib-links" aria-label="Enlaces del mensaje">
+                      {n.links.map(l => <a key={l.to} href={'#/' + l.to} className={l.to.startsWith('jugador/') ? 'ib-link player' : 'ib-link'}>{l.label}</a>)}
+                    </nav>
+                  )}
                   {n.decision && (
                     n.decision.resolved && n.decision.type !== 'contracts' ? (
                       <p className="ib-resolved">{n.decision.resolved === 'expired' ? 'Caducó sin respuesta.' : `Decidiste: ${n.decision.options.find(o => o.key === n.decision!.resolved)?.label ?? n.decision.resolved}.`}</p>

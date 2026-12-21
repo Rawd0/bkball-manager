@@ -81,3 +81,9 @@
 .today li > a, .today li > b { font: 600 19px/1.15 var(--cond); }
 .today li.won { box-shadow: inset 3px 0 0 var(--win); }
 .today li.lost { box-shadow: inset 3px 0 0 var(--loss); }
+/* Enlaces de cada mensaje del buzón: a la ficha, al informe, al partido... */
+.ib-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+.ib-link { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font-size: 13px; font-weight: 600; text-decoration: none; }
+.ib-link::after { content: '›'; color: var(--ink-2); }
+.ib-link.player::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--club, var(--board)); }
+.ib-link:hover, .ib-link:focus-visible { border-color: var(--board); background: #f3f5f8; }

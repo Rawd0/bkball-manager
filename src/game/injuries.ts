@@ -68,7 +68,8 @@ export function healDays(w: World, days: number): void {
     if (!p.injury) continue;
     p.injury.daysLeft -= days;
     if (p.injury.daysLeft <= 0) {
-      if (p.teamId === w.userClubId) addNews(w, 'medical', `Alta médica: ${p.name}`, `${p.name} se ha recuperado de su ${p.injury.type.toLowerCase()} y ya puede jugar.`, { important: false });
+      if (p.teamId === w.userClubId) addNews(w, 'medical', `Alta médica: ${p.name}`, `${p.name} se ha recuperado de su ${p.injury.type.toLowerCase()} y ya puede jugar.`,
+        { important: false, links: [{ label: `Ver la ficha de ${p.name}`, to: `jugador/${p.id}` }, { label: 'Ir a la táctica', to: 'tactica' }] });
       delete p.injury;
     }
   }

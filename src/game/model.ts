@@ -271,7 +271,10 @@ export interface NewsItem {
   important?: boolean;
   /** Decisión que tomar desde el buzón */
   decision?: Decision;
+  /** Enlaces a lo relevante: ficha, informe, partido... (`to` es una ruta de la interfaz, p. ej. «jugador/r12») */
+  links?: NewsLink[];
 }
+export interface NewsLink { label: string; to: string }
 
 export interface Decision {
   type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national' | 'listing';

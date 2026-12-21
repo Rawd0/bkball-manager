@@ -14,7 +14,7 @@ import { assignPortraits } from './portraits.js';
 import { youthIntake } from './youth.js';
 import type { Position, Team } from '../engine/types.js';
 import {
-  MATCHDAY_SQUAD, MAX_NON_EU, MIN_HOMEGROWN, type ClubRecord, type Decision, type Nationality, type NewsItem, type Objective, type PlayerRecord, type SeasonStats, type World,
+  MATCHDAY_SQUAD, MAX_NON_EU, MIN_HOMEGROWN, type ClubRecord, type Decision, type NewsLink, type Nationality, type NewsItem, type Objective, type PlayerRecord, type SeasonStats, type World,
 } from './model.js';
 
 export const SCHEMA = 14;
@@ -371,12 +371,13 @@ const DEFAULT_FROM: Partial<Record<NewsItem['kind'], string>> = {
   board: 'Junta directiva', medical: 'Servicios médicos', staff: 'Cuerpo técnico', transfer: 'Dirección deportiva', match: 'Crónica', player: 'Vestuario',
 };
 export function addNews(w: World, kind: NewsItem['kind'], title: string, body: string,
-  extra: { from?: string; important?: boolean; decision?: Decision } = {}): NewsItem {
+  extra: { from?: string; important?: boolean; decision?: Decision; links?: NewsLink[] } = {}): NewsItem {
   const item: NewsItem = {
     id: nextId(w, 'n'), date: w.date, title, body, kind, read: false,
     from: extra.from ?? DEFAULT_FROM[kind],
     important: extra.important ?? (!!extra.decision || kind === 'board' || kind === 'medical'),
     ...(extra.decision ? { decision: extra.decision } : {}),
+    ...(extra.links?.length ? { links: extra.links } : {}),
   };
   w.news.unshift(item);
   if (w.news.length > 250) w.news.length = 250;

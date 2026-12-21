@@ -20,7 +20,23 @@ export interface SearchCriteria {
   maxSalary: number;                     // 0 = sin límite
   where: 'liga' | 'europa' | 'libres' | 'todo';
   license: 'todas' | 'sin-ext' | 'jfl' | 'com' | 'ext';
+  /** Tipo de jugador que se busca: pesa los atributos que importan para ese papel */
+  style?: SearchStyle;
+  /** Altura mínima en cm (0 = cualquiera) */
+  minHeight?: number;
 }
+export type SearchStyle = 'cualquiera' | 'tirador' | 'anotador' | 'director' | 'defensor' | 'protector' | 'reboteador' | 'atleta';
+export const STYLE_ATTRS: Record<Exclude<SearchStyle, 'cualquiera'>, { label: string; attrs: (keyof Attributes)[] }> = {
+  tirador: { label: 'tirador', attrs: ['three', 'midRange', 'freeThrow'] },
+  anotador: { label: 'anotador', attrs: ['finishing', 'midRange', 'three', 'ballHandling', 'clutch'] },
+  director: { label: 'director de juego', attrs: ['passing', 'vision', 'ballHandling', 'iq'] },
+  defensor: { label: 'defensor exterior', attrs: ['perimeterDef', 'steal', 'speed', 'stamina'] },
+  protector: { label: 'protector del aro', attrs: ['interiorDef', 'block', 'defReb', 'jumping'] },
+  reboteador: { label: 'reboteador', attrs: ['offReb', 'defReb', 'strength', 'jumping'] },
+  atleta: { label: 'atleta', attrs: ['speed', 'jumping', 'strength', 'stamina'] },
+};
+const styleAvg = (p: PlayerRecord, st: SearchStyle | undefined) =>
+  !st || st === 'cualquiera' ? overall(p) : STYLE_ATTRS[st].attrs.reduce((s, k) => s + p.attrs[k], 0) / STYLE_ATTRS[st].attrs.length;
 export type SearchVerdict = 'Mejora al titular' | 'Rotación' | 'Proyecto de futuro' | 'Fondo de armario';
 /** Encargo de ojeo. Sin ojeador (scoutId vacío) está en cola: lo coge el primero que quede libre, por orden de llegada. */
 export interface ScoutAssignment { id: string; scoutId: string; kind: ScoutKind; targetId: string; days: number; done: number; criteria?: SearchCriteria }
@@ -124,7 +140,9 @@ export function criteriaLabel(c: SearchCriteria): string {
   const pos = c.pos ? POS_NAME[c.pos][0].toUpperCase() + POS_NAME[c.pos].slice(1) : 'Cualquier puesto';
   const money = c.maxSalary ? `, sueldo hasta ${c.maxSalary >= 1e6 ? (c.maxSalary / 1e6).toLocaleString('es-ES') + ' M€' : Math.round(c.maxSalary / 1000) + '.000 €'}` : '';
   const lic = { todas: '', jfl: ', de formación', com: ', comunitarios', ext: ', extracomunitarios', 'sin-ext': ', sin extracomunitarios' }[c.license];
-  return `${pos}, hasta ${c.maxAge} años${money}${lic}, ${WHERE_NAME[c.where]}`;
+  const style = c.style && c.style !== 'cualquiera' ? ` ${STYLE_ATTRS[c.style].label}` : '';
+  const height = c.minHeight ? `, desde ${(c.minHeight / 100).toFixed(2).replace('.', ',')} m` : '';
+  return `${pos}${style}, hasta ${c.maxAge} años${height}${money}${lic}, ${WHERE_NAME[c.where]}`;
 }
 
 export function normalizeCriteria(raw: Partial<SearchCriteria> | undefined): SearchCriteria {
@@ -136,6 +154,9 @@ export function normalizeCriteria(raw: Partial<SearchCriteria> | undefined): Sea
     where: (['liga', 'europa', 'libres', 'todo'] as const).includes(raw?.where as never) ? raw!.where! : 'todo',
     license: (['todas', 'sin-ext', 'jfl', 'com', 'ext'] as const).includes(raw?.license as never) ? raw!.license! : 'todas',
   };
+  if (raw?.style && raw.style in STYLE_ATTRS) c.style = raw.style;
+  const h = Math.round(Number(raw?.minHeight ?? 0));
+  if (h >= 160 && h <= 230) c.minHeight = h;
   return c;
 }
 
@@ -147,6 +168,9 @@ export function searchPool(w: World, c: SearchCriteria): PlayerRecord[] {
     if (c.where !== 'todo' && c.where !== where) return false;
     if (c.pos && p.position !== c.pos) return false;
     if (p.age > c.maxAge) return false;
+    if (c.minHeight && p.heightCm < c.minHeight) return false;
+    // Para un perfil concreto, que al menos destaque algo en lo que se pide
+    if (c.style && c.style !== 'cualquiera' && styleAvg(p, c.style) < 55) return false;
     const lic = p.homegrown ? 'JFL' : p.nationality === 'EXT' && !p.passport ? 'EXT' : 'COM';
     if (c.license === 'jfl' && lic !== 'JFL') return false;
     if (c.license === 'sin-ext' && lic === 'EXT') return false;
@@ -165,12 +189,15 @@ export function searchPool(w: World, c: SearchCriteria): PlayerRecord[] {
  * Devuelve los mejores con un veredicto respecto a la plantilla del usuario.
  */
 export function runSearch(w: World, c: SearchCriteria, judging: number, n = 6): { playerId: string; verdict: SearchVerdict }[] {
+  // Con un perfil, la mitad de la nota es lo bueno que es en lo que se pide
+  const fit = (p: PlayerRecord) => (c.style && c.style !== 'cualquiera' ? (overall(p) + styleAvg(p, c.style)) / 2 : overall(p));
   const rng = makeRng(w);
   const noise = Math.max(1, (21 - judging) * 0.45);
   const seen = searchPool(w, c).map(p => {
-    const now = overall(p) + rng.normal(0, noise);
+    const err = rng.normal(0, noise);
+    const now = overall(p) + err;
     const growth = p.age <= 23 ? Math.max(0, p.potential - overall(p)) * (0.25 + judging / 50) : 0;
-    return { p, now, score: now + growth * 0.6, pot: now + growth };
+    return { p, now, score: fit(p) + err + growth * 0.6, pot: now + growth };
   }).sort((a, b) => b.score - a.score).slice(0, n);
   const mine = w.userClubId ? roster(w, w.userClubId) : [];
   return seen.map(({ p, now, pot }) => {
@@ -278,6 +305,7 @@ export function scoutingDays(w: World, days: number): void {
     w.assignments = w.assignments!.filter(x => x !== a);
     if (!scout) continue;
     const quality = scout.judging;
+    const rid = nextId(w, 'rp');
     if (a.kind === 'search') {
       const c = a.criteria ?? normalizeCriteria(undefined);
       const results = runSearch(w, c, quality);
@@ -285,8 +313,9 @@ export function scoutingDays(w: World, days: number): void {
       const names = results.slice(0, 3).map(r => w.players[r.playerId]?.name).filter(Boolean);
       addNews(w, 'info', `Búsqueda terminada: ${criteriaLabel(c).split(',')[0]}`, results.length
         ? `${scout.name} ha encontrado ${results.length} candidatos (${criteriaLabel(c)}). Los que más le gustan: ${names.join(', ')}. Tienes el informe completo en Ojeo.`
-        : `${scout.name} no ha encontrado a nadie con ese perfil (${criteriaLabel(c)}). Prueba a abrir un poco la búsqueda.`);
-      (w.scoutReports ??= []).unshift({ id: nextId(w, 'rp'), date: w.date, kind: 'search', targetId: '', scoutName: scout.name, criteria: c, results });
+        : `${scout.name} no ha encontrado a nadie con ese perfil (${criteriaLabel(c)}). Prueba a abrir un poco la búsqueda.`,
+        { links: [{ label: 'Ver el informe', to: `ojeo?informe=${rid}` }, ...results.slice(0, 3).map(r => ({ label: w.players[r.playerId].name, to: `jugador/${r.playerId}` }))] });
+      (w.scoutReports ??= []).unshift({ id: rid, date: w.date, kind: 'search', targetId: '', scoutName: scout.name, criteria: c, results });
       w.scoutReports.length = Math.min(w.scoutReports.length, 30);
       continue;
     }
@@ -294,15 +323,17 @@ export function scoutingDays(w: World, days: number): void {
       const p = w.players[a.targetId];
       if (!p) continue;
       raiseKnowledge(w, p.id, Math.min(100, 72 + quality * 1.4));
-      addNews(w, 'info', `Informe de ojeo: ${p.name}`, `${scout.name} ha terminado su informe. Los atributos de ${p.name} ya se ven con más detalle en su ficha.`);
+      addNews(w, 'info', `Informe de ojeo: ${p.name}`, `${scout.name} ha terminado su informe. Los atributos de ${p.name} ya se ven con más detalle en su ficha.`,
+        { links: [{ label: `Ver la ficha de ${p.name}`, to: `jugador/${p.id}` }, { label: 'Comparar', to: `comparar?ids=${p.id}` }] });
     } else {
       const club = w.clubs[a.targetId] ?? w.foreign?.clubs[a.targetId];
       if (!club) continue;
       const players = w.clubs[a.targetId] ? roster(w, club.id) : Object.values(w.players).filter(p => p.abroad?.clubId === club.id);
       for (const p of players) raiseKnowledge(w, p.id, Math.min(92, 50 + quality * 1.6));
-      addNews(w, 'info', `Informe de ojeo: ${club.name}`, `${scout.name} ha visto a toda la plantilla de ${club.name}. Los datos de sus jugadores ya se ven con más detalle.`);
+      addNews(w, 'info', `Informe de ojeo: ${club.name}`, `${scout.name} ha visto a toda la plantilla de ${club.name}. Los datos de sus jugadores ya se ven con más detalle.`,
+        { links: [{ label: `Ver la plantilla de ${club.name}`, to: `club/${club.id}` }] });
     }
-    (w.scoutReports ??= []).unshift({ id: nextId(w, 'rp'), date: w.date, kind: a.kind, targetId: a.targetId, scoutName: scout.name });
+    (w.scoutReports ??= []).unshift({ id: rid, date: w.date, kind: a.kind, targetId: a.targetId, scoutName: scout.name });
     w.scoutReports.length = Math.min(w.scoutReports.length, 30);
   }
   startQueued(w);

@@ -243,7 +243,8 @@ export function playFixture(w: World, f: Fixture): GameResult | null {
     const where = f.neutral ? 'ante' : userHome ? 'ante' : 'en la pista de';
     const compText = comp === 'liga' ? '' : ` (${f.label ?? COMP_INFO[comp].name})`;
     addNews(w, 'match', `${won ? 'Victoria' : 'Derrota'} ${where} ${opp.name} (${us.pts}-${them.pts})${compText}`,
-      `${top.name} fue el mejor de tu equipo con ${top.pts} puntos y ${pir(top)} de valoración.`);
+      `${top.name} fue el mejor de tu equipo con ${top.pts} puntos y ${pir(top)} de valoración.`,
+      { links: [{ label: 'Ver el partido', to: `partido/${gameId}` }] });
   }
   return game;
 }

@@ -9,7 +9,19 @@ import { ShortlistButton } from './Negotiation';
 import { addToCompare } from './Compare';
 
 type Kind = 'player' | 'club' | 'search';
-interface Criteria { pos: number; maxAge: number; maxSalary: number; where: 'liga' | 'europa' | 'libres' | 'todo'; license: 'todas' | 'sin-ext' | 'jfl' | 'com' | 'ext' }
+interface Criteria { pos: number; maxAge: number; maxSalary: number; where: 'liga' | 'europa' | 'libres' | 'todo'; license: 'todas' | 'sin-ext' | 'jfl' | 'com' | 'ext'; style: string; minHeight: number }
+const STYLES: [string, string][] = [['cualquiera', 'Cualquiera'], ['tirador', 'Tirador'], ['anotador', 'Anotador'], ['director', 'Director de juego'],
+  ['defensor', 'Defensor exterior'], ['protector', 'Protector del aro'], ['reboteador', 'Reboteador'], ['atleta', 'Atleta']];
+/** Parámetros de la dirección (#/ojeo?pos=5&maxAge=27…): búsqueda que llega desde el mercado o informe que abrir */
+const query = () => new URLSearchParams(location.hash.split('?')[1] ?? '');
+function initialCriteria(): Criteria {
+  const q = query();
+  const num = (k: string, d: number) => (q.get(k) != null && !Number.isNaN(Number(q.get(k))) ? Number(q.get(k)) : d);
+  return {
+    pos: num('pos', 0), maxAge: num('maxAge', 27), maxSalary: num('maxSalary', 0), minHeight: num('minHeight', 0),
+    where: (q.get('where') as Criteria['where']) ?? 'todo', license: (q.get('license') as Criteria['license']) ?? 'todas', style: q.get('style') ?? 'cualquiera',
+  };
+}
 type ResultRow = PlayerRow & { verdict: string };
 const VERDICT_CLASS: Record<string, string> = { 'Mejora al titular': 'v-mejora', 'Proyecto de futuro': 'v-futuro' };
 const shown = (v: PlayerRow['rating']) => (Array.isArray(v) ? `${v[0]}–${v[1]}` : v ?? '?');
@@ -31,7 +43,14 @@ export function Scouting() {
   const { saveId, state, notify, refresh } = useGame();
   const { data, error, reload } = useLoad<ScoutingView>(`/api/saves/${saveId}/scouting`, [state.date]);
   const [club, setClub] = useState('');
-  const [crit, setCrit] = useState<Criteria>({ pos: 0, maxAge: 27, maxSalary: 0, where: 'todo', license: 'todas' });
+  const [crit, setCrit] = useState<Criteria>(initialCriteria);
+  const focusReport = query().get('informe');
+  const fromMarket = query().has('pos') || query().has('license');
+  useEffect(() => {
+    if (!data) return;
+    const el = document.getElementById(focusReport ? 'informe-' + focusReport : fromMarket ? 'buscar-perfil' : '');
+    el?.scrollIntoView({ block: 'start' });
+  }, [!!data, focusReport, fromMarket]);
   const [preview, setPreview] = useState<{ count: number; label: string } | null>(null);
   useEffect(() => {
     const t = window.setTimeout(() => {
@@ -107,12 +126,22 @@ export function Scouting() {
 
         <section className="panel">
           <h2>Nuevo encargo</h2>
-          <h3>Buscar un perfil</h3>
+          <h3 id="buscar-perfil">Buscar un perfil</h3>
           <p className="muted">Dile al ojeador qué necesitas y te traerá a los que más le gustan, con su opinión de cada uno comparado con tu plantilla. Cuanto mejor criterio tenga, menos se equivoca.</p>
           <div className="sc-search">
             <label className="field"><span>Puesto</span>
               <select value={crit.pos} onChange={e => setC('pos', Number(e.target.value))}>
                 {['Cualquiera', 'Base', 'Escolta', 'Alero', 'Ala-pívot', 'Pívot'].map((l, i) => <option key={l} value={i}>{l}</option>)}
+              </select>
+            </label>
+            <label className="field"><span>Tipo de jugador</span>
+              <select value={crit.style} onChange={e => setC('style', e.target.value)}>
+                {STYLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </select>
+            </label>
+            <label className="field"><span>Altura mínima</span>
+              <select value={crit.minHeight} onChange={e => setC('minHeight', Number(e.target.value))}>
+                {[0, 185, 190, 195, 200, 205, 210].map(h => <option key={h} value={h}>{h === 0 ? 'Cualquiera' : `${(h / 100).toFixed(2).replace('.', ',')} m`}</option>)}
               </select>
             </label>
             <label className="field"><span>Edad máxima</span>
@@ -122,7 +151,7 @@ export function Scouting() {
             </label>
             <label className="field"><span>Sueldo máximo</span>
               <select value={crit.maxSalary} onChange={e => setC('maxSalary', Number(e.target.value))}>
-                {[0, 150000, 300000, 600000, 1000000, 2000000].map(v => <option key={v} value={v}>{v === 0 ? 'Sin límite' : money(v)}</option>)}
+                {[...new Set([0, 150000, 300000, 600000, 1000000, 2000000, crit.maxSalary])].sort((x, y) => x - y).map(v => <option key={v} value={v}>{v === 0 ? 'Sin límite' : money(v)}</option>)}
               </select>
             </label>
             <label className="field"><span>Dónde</span>
@@ -192,10 +221,11 @@ export function Scouting() {
         <section className="panel">
           <h2>Últimos informes</h2>
           {data.reports.length === 0 && <p className="muted">Todavía no hay informes.</p>}
-          {data.reports.filter(r => r.kind === 'search').slice(0, 3).map(r => (
-            <div key={r.id} className="sc-report">
+          {data.reports.filter((r, i, all) => r.id === focusReport || (r.kind === 'search' && all.filter(x => x.kind === 'search').indexOf(r) < 3)).map(r => (
+            <div key={r.id} id={'informe-' + r.id} className={'sc-report' + (r.id === focusReport ? ' focus' : '')}>
               <h3>{r.targetName}</h3>
-              <p className="muted small">{longDate(r.date)}, por {r.scoutName}.{!r.results?.length && ' No encontró a nadie con ese perfil.'}</p>
+              <p className="muted small">{longDate(r.date)}, por {r.scoutName}.{r.kind === 'search' && !r.results?.length && ' No encontró a nadie con ese perfil.'}
+                {r.kind !== 'search' && <> {link(r.kind, r.targetId, r.kind === 'player' ? 'Ver la ficha' : 'Ver la plantilla')}</>}</p>
               {r.results && r.results.length > 0 && (
                 <ul className="sc-results">
                   {r.results.map(p => (
@@ -214,7 +244,7 @@ export function Scouting() {
           ))}
           <ul className="plain sc-reports">
             {data.reports.filter(r => r.kind !== 'search').map(r => (
-              <li key={r.id}>
+              <li key={r.id} id={r.id === focusReport ? undefined : 'informe-' + r.id}>
                 <time className="muted">{longDate(r.date)}</time>{' '}
                 {link(r.kind, r.targetId, r.targetName)}
                 <span className="muted">, por {r.scoutName}</span>

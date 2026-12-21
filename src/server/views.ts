@@ -929,16 +929,86 @@ export function prematchView(w: World) {
 }
 
 // ---------- Buzón ----------
+type Link = { label: string; to: string };
+/** Secciones a las que lleva un mensaje según su tipo y su título */
+function sectionLinks(kind: string, title: string, body: string): Link[] {
+  const t = `${title} ${body}`.toLowerCase();
+  const out: Link[] = [];
+  const add = (label: string, to: string) => out.push({ label, to });
+  if (/oferta de .* por /.test(title.toLowerCase())) add('Ver ofertas recibidas', 'mercado?tab=offers');
+  if (/nadie pregunta|transferible/.test(t)) add('Ir al mercado', 'mercado');
+  if (/contratos que terminan|termina contrato|opción de club/.test(t)) add('Ver la plantilla', 'plantilla');
+  if (/patrocin|abonos|presupuesto|primas del/.test(t)) add('Ir a finanzas', 'finanzas');
+  if (/obra terminada|instalaci/.test(t)) add('Ir a instalaciones', 'instalaciones');
+  if (/selecci[oó]n|federaci[oó]n|reputaci[oó]n|destituido|quiere ficharte|bienvenido a|objetivos de la junta|valoraci[oó]n de la junta|junta pierde|preocupaci[oó]n en la junta/.test(t)) add('Ir a Mi carrera', 'carrera');
+  if (/copa del rey|supercopa|euroliga|eurocup|champions/.test(t) && kind !== 'match') add('Ir a competiciones', 'competiciones');
+  if (/playoffs|campe[oó]n de liga|mvp|ascensos y descensos|primera feb/.test(t)) add('Ver la clasificación', 'clasificacion');
+  if (/j[uú]nior|juveniles|cantera/.test(t)) add('Ir a la cantera', 'cantera');
+  if (/^nuevo .*:/i.test(title) || kind === 'staff' && /cansancio|agotado/.test(t)) add(/agotado|cansancio/.test(t) ? 'Ir a entrenamiento' : 'Ir al cuerpo técnico', /agotado|cansancio/.test(t) ? 'entrenamiento' : 'cuerpo-tecnico');
+  if (/minutos|papel/.test(t) && kind === 'player') add('Ir a roles y minutos', 'tactica');
+  return out;
+}
+
+/** Índice de nombres para enlazar jugadores y clubes mencionados en un mensaje (se rehace si cambia el número de jugadores) */
+let nameIndex: { w: World; size: number; players: [string, string][]; clubs: [string, string][] } | null = null;
+function namesOf(w: World) {
+  const size = Object.keys(w.players).length;
+  if (nameIndex?.w === w && nameIndex.size === size) return nameIndex;
+  const seen = new Map<string, string | null>();
+  for (const p of Object.values(w.players)) {
+    if (!p.name.includes(' ') || p.name.length < 6) continue;
+    seen.set(p.name, seen.has(p.name) ? null : p.id); // nombres repetidos: no se enlazan
+  }
+  const players = [...seen].filter((e): e is [string, string] => !!e[1]).sort((a, b) => b[0].length - a[0].length);
+  const clubs = Object.values(w.clubs).map(c => [c.name, c.id] as [string, string]).sort((a, b) => b[0].length - a[0].length);
+  nameIndex = { w, size, players, clubs };
+  return nameIndex;
+}
+
+/** Enlaces de un mensaje: los suyos, los jugadores y clubes que nombra (tuyos primero) y la sección que le toca */
+export function newsLinks(w: World, n: { title: string; body: string; kind: string; links?: Link[] }): Link[] {
+  const text = `${n.title} ${n.body}`;
+  const idx = namesOf(w);
+  const people: Link[] = [];
+  let rest = text;
+  for (const [name, id] of idx.players) {
+    if (!rest.includes(name)) continue;
+    rest = rest.split(name).join(' ');
+    people.push({ label: name, to: `jugador/${id}` });
+  }
+  const own = (l: Link) => w.players[l.to.slice(8)]?.teamId === w.userClubId ? 0 : 1;
+  people.sort((a, b) => own(a) - own(b));
+  const clubs: Link[] = [];
+  for (const [name, id] of idx.clubs) {
+    if (id === w.userClubId || !rest.includes(name)) continue;
+    rest = rest.split(name).join(' ');
+    clubs.push({ label: name, to: `club/${id}` });
+  }
+  const all = [...(n.links ?? []), ...people.slice(0, 4), ...clubs.slice(0, 1), ...sectionLinks(n.kind, n.title, n.body)];
+  // Si nada encaja, al menos la sección de ese tipo de mensaje
+  const fallback: Record<string, Link> = {
+    match: { label: 'Ver el calendario', to: 'calendario' }, season: { label: 'Ver el calendario', to: 'calendario' },
+    medical: { label: 'Ver la plantilla', to: 'plantilla' }, staff: { label: 'Ir a entrenamiento', to: 'entrenamiento' },
+    transfer: { label: 'Ir al mercado', to: 'mercado' }, board: { label: 'Ir a Mi carrera', to: 'carrera' },
+  };
+  if (!all.length && fallback[n.kind]) all.push(fallback[n.kind]);
+  const seen = new Set<string>();
+  // Una ficha enlazada a mano («Ver la ficha de X») tapa el enlace con el nombre a secas
+  return all.filter(l => !seen.has(l.to) && seen.add(l.to)).slice(0, 6);
+}
+
 /** Buzón: mensajes del club y noticias de prensa juntos, del más reciente al más antiguo */
 export function inboxView(w: World) {
   const club = w.news.slice(0, 150).map(n => ({
     id: n.id, date: n.date, source: 'club' as const, kind: n.kind, from: n.from ?? null, title: n.title, body: n.body,
     important: !!n.important, read: n.read, decision: n.decision ?? null, clubShort: null as string | null, clubColor: null as string | null, mine: true,
+    links: newsLinks(w, n),
   }));
   const press = w.press.slice(0, 120).map(p => ({
     id: p.id, date: p.date, source: 'prensa' as const, kind: p.tag, from: 'Prensa', title: p.headline, body: p.body,
     important: false, read: true, decision: null, mine: p.clubId === w.userClubId,
     clubShort: p.clubId ? clubInfo(w, p.clubId).short : null, clubColor: p.clubId ? clubInfo(w, p.clubId).color : null,
+    links: newsLinks(w, { title: p.headline, body: p.body, kind: 'press' }),
   }));
   const items = [...club, ...press].sort((a, b) => b.date.localeCompare(a.date) || Number(b.source === 'club') - Number(a.source === 'club'));
   return {

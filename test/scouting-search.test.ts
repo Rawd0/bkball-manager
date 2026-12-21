@@ -68,3 +68,27 @@ describe('lista de fichables', () => {
     expect(transferListView(w, undefined, 'liga', undefined, { maxAge: 22 }).every(r => r.age <= 22)).toBe(true);
   });
 });
+
+describe('buzón con enlaces', () => {
+  it('los mensajes enlazan al informe, a la ficha y a la sección que toca', async () => {
+    const { inboxView } = await import('../src/server/views.js');
+    const { addNews } = await import('../src/game/world.js');
+    const w = createWorld(614, 'T', 'ib', realDatabase());
+    chooseClub(w, 'uni');
+    const c = normalizeCriteria({ pos: 5, maxAge: 30, style: 'protector', minHeight: 205 });
+    expect(criteriaLabel(c)).toBe('Pívot protector del aro, hasta 30 años, desde 2,05 m, en cualquier sitio');
+    for (const p of searchPool(w, c)) expect(p.heightCm).toBeGreaterThanOrEqual(205);
+    const a = assignScout(w, undefined, 'search', '', c);
+    scoutingDays(w, a.days);
+    const rep = w.scoutReports![0];
+    const view = inboxView(w);
+    const msg = view.items.find(n => n.title.startsWith('Búsqueda terminada'))!;
+    expect(msg.links[0]).toEqual({ label: 'Ver el informe', to: `ojeo?informe=${rep.id}` });
+    expect(msg.links.some(l => l.to === `jugador/${rep.results![0].playerId}`)).toBe(true);
+    // Un mensaje cualquiera que nombra a un jugador propio y una oferta
+    const mine = Object.values(w.players).find(p => p.teamId === 'uni' && !p.youth)!;
+    addNews(w, 'transfer', `Oferta de Real Madrid por ${mine.name}`, 'Piden respuesta pronto.');
+    const offer = inboxView(w).items.find(n => n.title.includes('Oferta de Real Madrid'))!;
+    expect(offer.links.map(l => l.to)).toEqual(expect.arrayContaining([`jugador/${mine.id}`, 'club/rma', 'mercado?tab=offers']));
+  });
+});

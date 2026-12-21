@@ -1,3 +1,15 @@
+El buzón enlaza con todo.
+
+- Cada mensaje del buzón trae enlaces a lo que menciona: la ficha de los jugadores (los tuyos primero), el club rival y la sección que toca (ofertas recibidas, finanzas, cantera, Mi carrera, competiciones...).
+- Informes de ojeo: «Ver el informe» lleva directamente al informe en Ojeo, resaltado; el de un jugador enlaza con su ficha y el comparador, y el de una plantilla con el club.
+- Alta médica: enlace a la ficha del jugador y a la táctica para volver a meterlo.
+- Partidos: enlace a la ficha del partido.
+- Cantera: nuevo aviso del director de cantera cuando un canterano da un salto, con enlace a su ficha.
+- Informe del cuerpo técnico: enlaces a los jugadores que progresan o bajan y a Entrenamiento.
+- Búsqueda de ojeo por perfil, ampliada: tipo de jugador (tirador, anotador, director de juego, defensor exterior, protector del aro, reboteador o atleta) y altura mínima. El ojeador valora a los candidatos por lo que se pide, no solo por su media.
+- Desde el mercado, «Encarga a un ojeador que te busque este perfil» abre la búsqueda con los filtros que tengas puestos (puesto, edad, licencia, dónde y, si lo marcas, el sueldo que te cabe).
+- Los enlaces del buzón a «Ofertas recibidas» abren el mercado en esa pestaña.
+
 Lista completa de fichables.
 
 - Al filtrar por puesto en la pestaña Liga Endesa salían muy pocos jugadores: la lista se cortaba en los 150 mejores de la liga antes de aplicar el filtro. Ahora salen todos (por ejemplo, 52 pívots en vez de unos 30).
