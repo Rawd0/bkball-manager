@@ -40,6 +40,7 @@ import {
   competitionView, competitionsView,
   scoutingView,
   squadNeeds,
+  type LicenseFilter,
   financesView, offersView, rolesView, transferListView,
   facilitiesView, staffView, youthView,
   PLAY_KEYS, abroadCountries, cleanInstructions, inboxView, prematchView, tacticView, trainingView, validateSquad, weekView, awardsView, careerView, febView } from './views.js';
@@ -553,8 +554,9 @@ export function buildServer(dataDir = DATA_DIR) {
       return { ok: true, shortlist: w.shortlist ?? [], message: req.body?.on ? 'Añadido a tu lista de seguimiento.' : 'Quitado de tu lista de seguimiento.' };
     }, true));
 
-  app.get<{ Params: { id: string }; Querystring: { pos?: string; where?: 'liga' | 'europa' | 'todos' | 'seguimiento'; country?: string } }>('/api/saves/:id/transfer-list', async (req, reply) =>
-    withWorld(req.params.id, reply, w => transferListView(w, req.query.pos ? Number(req.query.pos) : undefined, req.query.where ?? 'liga', req.query.country || undefined)));
+  app.get<{ Params: { id: string }; Querystring: { pos?: string; where?: 'liga' | 'europa' | 'todos' | 'seguimiento'; country?: string; maxAge?: string; license?: LicenseFilter } }>('/api/saves/:id/transfer-list', async (req, reply) =>
+    withWorld(req.params.id, reply, w => transferListView(w, req.query.pos ? Number(req.query.pos) : undefined, req.query.where ?? 'liga', req.query.country || undefined,
+      { maxAge: req.query.maxAge ? Number(req.query.maxAge) : undefined, license: req.query.license })));
   app.get<{ Params: { id: string } }>('/api/saves/:id/abroad-countries', async (req, reply) =>
     withWorld(req.params.id, reply, w => abroadCountries(w)));
 

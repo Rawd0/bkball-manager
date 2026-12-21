@@ -539,7 +539,12 @@ export function rolesView(w: World) {
   };
 }
 
-export function transferListView(w: World, pos?: number, where: 'liga' | 'europa' | 'todos' | 'seguimiento' = 'liga', country?: string) {
+export type LicenseFilter = 'todas' | 'JFL' | 'COM' | 'EXT' | 'sin-ext';
+export const licenseMatch = (p: PlayerRecord, f: LicenseFilter | undefined) =>
+  !f || f === 'todas' || (f === 'sin-ext' ? licenseOf(p) !== 'EXT' : licenseOf(p) === f);
+
+export function transferListView(w: World, pos?: number, where: 'liga' | 'europa' | 'todos' | 'seguimiento' = 'liga', country?: string,
+  opts: { maxAge?: number; license?: LicenseFilter } = {}) {
   if (where === 'seguimiento') {
     return (w.shortlist ?? []).map(id => w.players[id]).filter(Boolean)
       .filter(p => !pos || p.position === pos)
@@ -553,9 +558,11 @@ export function transferListView(w: World, pos?: number, where: 'liga' | 'europa
     .filter(p => (where === 'liga' ? !!p.teamId : where === 'europa' ? !!p.abroad : !!(p.teamId || p.abroad)))
     .filter(p => p.teamId !== w.userClubId && !p.youth && (!pos || p.position === pos))
     .filter(p => !country || (p.abroad && clubInfo(w, p.abroad.clubId).country === country))
+    .filter(p => (!opts.maxAge || p.age <= opts.maxAge) && licenseMatch(p, opts.license))
     .map(p => ({ ...playerRow(w, p), transfer: transferInfo(w, p) }))
     .sort((a, b) => b.ratingRaw - a.ratingRaw)
-    .slice(0, 150);
+    // La liga entera cabe; de Europa, los 400 mejores que cumplen los filtros (ya filtrados aquí, no después)
+    .slice(0, where === 'liga' ? Infinity : 400);
 }
 
 export function offersView(w: World) {

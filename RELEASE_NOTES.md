@@ -1,3 +1,9 @@
+Lista completa de fichables.
+
+- Al filtrar por puesto en la pestaña Liga Endesa salían muy pocos jugadores: la lista se cortaba en los 150 mejores de la liga antes de aplicar el filtro. Ahora salen todos (por ejemplo, 52 pívots en vez de unos 30).
+- En Ligas europeas los filtros de puesto, edad y licencia se aplican antes de recortar la lista, así que tampoco se pierden jugadores.
+- Filtro de licencia más completo, en el mercado y en la búsqueda de ojeo: de formación, comunitarios (europeos), extracomunitarios o todos menos extracomunitarios.
+
 Mercado y ojeo.
 
 - Botones legibles en la ficha del jugador: «Comparar» y «Seguir» ya no salen en blanco sobre la cabecera oscura (y ningún botón hereda texto blanco).

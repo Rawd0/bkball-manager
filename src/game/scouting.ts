@@ -19,7 +19,7 @@ export interface SearchCriteria {
   maxAge: number;
   maxSalary: number;                     // 0 = sin límite
   where: 'liga' | 'europa' | 'libres' | 'todo';
-  license: 'todas' | 'sin-ext' | 'jfl';
+  license: 'todas' | 'sin-ext' | 'jfl' | 'com' | 'ext';
 }
 export type SearchVerdict = 'Mejora al titular' | 'Rotación' | 'Proyecto de futuro' | 'Fondo de armario';
 /** Encargo de ojeo. Sin ojeador (scoutId vacío) está en cola: lo coge el primero que quede libre, por orden de llegada. */
@@ -123,7 +123,7 @@ const WHERE_NAME = { liga: 'en la Liga Endesa', europa: 'en otras ligas europeas
 export function criteriaLabel(c: SearchCriteria): string {
   const pos = c.pos ? POS_NAME[c.pos][0].toUpperCase() + POS_NAME[c.pos].slice(1) : 'Cualquier puesto';
   const money = c.maxSalary ? `, sueldo hasta ${c.maxSalary >= 1e6 ? (c.maxSalary / 1e6).toLocaleString('es-ES') + ' M€' : Math.round(c.maxSalary / 1000) + '.000 €'}` : '';
-  const lic = c.license === 'jfl' ? ', de formación' : c.license === 'sin-ext' ? ', sin extracomunitarios' : '';
+  const lic = { todas: '', jfl: ', de formación', com: ', comunitarios', ext: ', extracomunitarios', 'sin-ext': ', sin extracomunitarios' }[c.license];
   return `${pos}, hasta ${c.maxAge} años${money}${lic}, ${WHERE_NAME[c.where]}`;
 }
 
@@ -134,7 +134,7 @@ export function normalizeCriteria(raw: Partial<SearchCriteria> | undefined): Sea
     maxAge: Math.max(18, Math.min(40, Math.round(Number(raw?.maxAge ?? 30)))),
     maxSalary: Math.max(0, Math.round(Number(raw?.maxSalary ?? 0))),
     where: (['liga', 'europa', 'libres', 'todo'] as const).includes(raw?.where as never) ? raw!.where! : 'todo',
-    license: (['todas', 'sin-ext', 'jfl'] as const).includes(raw?.license as never) ? raw!.license! : 'todas',
+    license: (['todas', 'sin-ext', 'jfl', 'com', 'ext'] as const).includes(raw?.license as never) ? raw!.license! : 'todas',
   };
   return c;
 }
@@ -150,6 +150,8 @@ export function searchPool(w: World, c: SearchCriteria): PlayerRecord[] {
     const lic = p.homegrown ? 'JFL' : p.nationality === 'EXT' && !p.passport ? 'EXT' : 'COM';
     if (c.license === 'jfl' && lic !== 'JFL') return false;
     if (c.license === 'sin-ext' && lic === 'EXT') return false;
+    if (c.license === 'com' && lic !== 'COM') return false;
+    if (c.license === 'ext' && lic !== 'EXT') return false;
     if (c.maxSalary) {
       const ask = Math.max(p.contract?.salary ?? 0, salaryForLevel(overall(p)) * (p.age <= 21 ? 0.7 : p.age >= 33 ? 0.85 : 1));
       if (ask > c.maxSalary * 1.1) return false;

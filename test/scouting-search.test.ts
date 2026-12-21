@@ -49,3 +49,22 @@ describe('ojeo por perfil y necesidades', () => {
     expect(squadNeeds(w).find(n => n.position === 5)!.need).toBe('urgente');
   });
 });
+
+describe('lista de fichables', () => {
+  it('en la liga salen todos los del puesto y el filtro de licencia distingue formación, comunitarios y extracomunitarios', async () => {
+    const { transferListView } = await import('../src/server/views.js');
+    const { roster, licenseOf } = await import('../src/game/world.js');
+    const w = createWorld(613, 'T', 'tl', realDatabase());
+    chooseClub(w, 'uni');
+    const pivots = Object.keys(w.clubs).filter(id => id !== 'uni').flatMap(id => roster(w, id)).filter(p => p.position === 5);
+    expect(transferListView(w, 5, 'liga').length).toBe(pivots.length);
+    for (const lic of ['JFL', 'COM', 'EXT'] as const) {
+      const rows = transferListView(w, undefined, 'liga', undefined, { license: lic });
+      expect(rows.length).toBeGreaterThan(0);
+      expect(rows.every(r => r.license === lic)).toBe(true);
+    }
+    expect(transferListView(w, undefined, 'liga', undefined, { license: 'sin-ext' }).every(r => r.license !== 'EXT')).toBe(true);
+    expect(licenseOf(w.players[transferListView(w, undefined, 'liga', undefined, { maxAge: 22 })[0].id]).length).toBe(3);
+    expect(transferListView(w, undefined, 'liga', undefined, { maxAge: 22 }).every(r => r.age <= 22)).toBe(true);
+  });
+});

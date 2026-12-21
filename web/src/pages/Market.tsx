@@ -22,15 +22,16 @@ export function Market() {
   const [pos, setPos] = useState('Todos');
   const [maxAge, setMaxAge] = useState(40);
   const [affordable, setAffordable] = useState(false);
+  const [license, setLicense] = useState<'todas' | 'JFL' | 'COM' | 'EXT' | 'sin-ext'>('todas');
   const posIdx = POS.indexOf(pos);
+  const europeQuery = `${posIdx > 0 ? `&pos=${posIdx}` : ''}${country ? `&country=${encodeURIComponent(country)}` : ''}${maxAge < 40 ? `&maxAge=${maxAge}` : ''}${license !== 'todas' ? `&license=${license}` : ''}`;
   const url = tab === 'free' ? `/api/saves/${saveId}/free-agents`
     : tab === 'contract' ? `/api/saves/${saveId}/transfer-list`
-    : tab === 'europe' ? `/api/saves/${saveId}/transfer-list?where=europa${posIdx > 0 ? `&pos=${posIdx}` : ''}${country ? `&country=${encodeURIComponent(country)}` : ''}`
+    : tab === 'europe' ? `/api/saves/${saveId}/transfer-list?where=europa${europeQuery}`
     : tab === 'watch' ? `/api/saves/${saveId}/transfer-list?where=seguimiento`
     : `/api/saves/${saveId}/offers`;
-  const { data, error, reload } = useLoad<Row[] | Offer[]>(url, [state.date, tab, country, tab === 'europe' ? pos : '']);
+  const { data, error, reload } = useLoad<Row[] | Offer[]>(url, [state.date, tab, tab === 'europe' ? europeQuery : '']);
   const { data: needs } = useLoad<Need[]>(`/api/saves/${saveId}/market/needs`, [state.date]);
-  const [license, setLicense] = useState<'todas' | 'sin-ext' | 'jfl'>('todas');
   const [contract, setContract] = useState<'todos' | 'ultimo'>('todos');
   const [minRating, setMinRating] = useState(0);
   const [scouted, setScouted] = useState(false);
@@ -47,7 +48,7 @@ export function Market() {
 
   const players = tab !== 'offers' && data ? (data as Row[]).filter(p => (pos === 'Todos' || p.pos === pos) && p.age <= maxAge
     && (!affordable || (tab === 'free' ? (p.asking ?? 0) <= room : (p.salary ?? 0) <= room))
-    && (license === 'todas' || (license === 'jfl' ? p.license === 'JFL' : p.license !== 'EXT'))
+    && (license === 'todas' || (license === 'sin-ext' ? p.license !== 'EXT' : p.license === license))
     && (contract === 'todos' || (p.years ?? 9) <= 1)
     && (!minRating || seen(p) >= minRating)
     && (!scouted || p.knowledge >= 60)) : [];
@@ -139,8 +140,10 @@ export function Market() {
             <label className="field inline"><span>Licencia</span>
               <select value={license} onChange={e => setLicense(e.target.value as typeof license)}>
                 <option value="todas">Todas</option>
-                <option value="sin-ext">Sin extracomunitarios</option>
-                <option value="jfl">Solo de formación</option>
+                <option value="JFL">De formación</option>
+                <option value="COM">Comunitarios (europeos)</option>
+                <option value="EXT">Extracomunitarios</option>
+                <option value="sin-ext">Todos menos extracomunitarios</option>
               </select>
             </label>
             <label className="field inline"><span>Media mínima</span>

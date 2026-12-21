@@ -9,7 +9,7 @@ import { ShortlistButton } from './Negotiation';
 import { addToCompare } from './Compare';
 
 type Kind = 'player' | 'club' | 'search';
-interface Criteria { pos: number; maxAge: number; maxSalary: number; where: 'liga' | 'europa' | 'libres' | 'todo'; license: 'todas' | 'sin-ext' | 'jfl' }
+interface Criteria { pos: number; maxAge: number; maxSalary: number; where: 'liga' | 'europa' | 'libres' | 'todo'; license: 'todas' | 'sin-ext' | 'jfl' | 'com' | 'ext' }
 type ResultRow = PlayerRow & { verdict: string };
 const VERDICT_CLASS: Record<string, string> = { 'Mejora al titular': 'v-mejora', 'Proyecto de futuro': 'v-futuro' };
 const shown = (v: PlayerRow['rating']) => (Array.isArray(v) ? `${v[0]}–${v[1]}` : v ?? '?');
@@ -133,7 +133,8 @@ export function Scouting() {
             </label>
             <label className="field"><span>Licencia</span>
               <select value={crit.license} onChange={e => setC('license', e.target.value as Criteria['license'])}>
-                <option value="todas">Todas</option><option value="sin-ext">Sin extracomunitarios</option><option value="jfl">Solo de formación</option>
+                <option value="todas">Todas</option><option value="jfl">De formación</option><option value="com">Comunitarios (europeos)</option>
+                <option value="ext">Extracomunitarios</option><option value="sin-ext">Todos menos extracomunitarios</option>
               </select>
             </label>
           </div>

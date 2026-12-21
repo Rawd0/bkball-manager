@@ -84,7 +84,7 @@ Escalas que conviene conocer:
 | `POST /release` | `{ playerId }` → `{ ok, message }` |
 | `GET /finances` | `{ club, board { salaryBudget, payroll, transferBudget, balance, confidence }, season [{ key, label, real, forecast }], totals, fans { fanBase, seasonTickets, capacity, mood, avgAttendance }, prices { ticket, seasonTicket, reference, seasonTicketLocked, estimatedSeasonTickets }, ownerSupport, entries }` |
 | `PUT /prices` | `{ ticketPrice?, seasonTicketPrice? }` (el abono solo antes de la campaña de abonos) → como `GET /finances` |
-| `GET /transfer-list?pos=&where=liga\|europa\|todos&country=` | Jugadores con contrato fichables: de la liga (por defecto) o de clubes de otras ligas europeas (`where=europa`, filtrable por `country`). `PlayerRow + transfer { clause, value, onLoan, abroad }` |
+| `GET /transfer-list?pos=&where=liga\|europa\|todos&country=&maxAge=&license=JFL\|COM\|EXT\|sin-ext` | Jugadores con contrato fichables: de la liga (todos, sin recorte) o de clubes de otras ligas europeas (`where=europa`, filtrable por `country`; los 400 mejores que cumplen los filtros). `PlayerRow + transfer { clause, value, onLoan, abroad }` |
 | `GET /abroad-countries` | Países con clubes y jugadores fichables: `[{ country, clubs, players }]` |
 | `POST /transfer` | `{ playerId, fee, salary, years }` → `{ ok, message }` (traspaso o cláusula + sueldo) |
 | `GET /offers` | Ofertas recibidas por jugadores propios: `{ id, fee, expires, player, club }[]` |
