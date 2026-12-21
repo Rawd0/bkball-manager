@@ -134,7 +134,9 @@ El directo no guarda el estado del motor: guarda semilla, equipos y decisiones, 
 | Método y ruta | Devuelve |
 | --- | --- |
 | `GET /scouting` | `{ max, scouts[] (con assignment o null), queue [{ id, kind, targetId, targetName }] (encargos esperando ojeador, en orden), pool[] (ojeadores libres), reports[], clubs[], abroad[] }` |
-| `POST /scouting/assign` (también `kind: 'search'` con `criteria`; el informe trae `results` con veredicto) | `{ kind: 'player' \| 'club', targetId, scoutId? }` (sin scoutId: el mejor libre; si están todos ocupados, queda en cola y `queued: true`; nunca se quita un encargo en curso) → `{ ok, queued?, message, view }` |
+| `POST /scouting/assign` | `{ kind: 'player' \| 'club' \| 'search', targetId, scoutId?, criteria? }` (`search`: búsqueda por perfil con `criteria`; su informe en `reports[].results` trae `PlayerRow + verdict`) (sin scoutId: el mejor libre; si están todos ocupados, queda en cola y `queued: true`; nunca se quita un encargo en curso) → `{ ok, queued?, message, view }` |
+| `POST /scouting/preview` | Perfil `{ pos (0–5), maxAge, maxSalary (0 = sin límite), where: 'liga' \| 'europa' \| 'libres' \| 'todo', license: 'todas' \| 'sin-ext' \| 'jfl' }` → `{ count, label }` |
+| `GET /market/needs` | Necesidades por puesto: `{ position, pos, count, first, second, leagueStarter, expiring, need: 'urgente' \| 'mejorable' \| 'profundidad' \| 'cubierto', note }` (medias 1–20) |
 | `POST /scouting/cancel` | `{ assignmentId }` → vista de ojeo |
 | `POST /scouting/hire` | `{ scoutId }` → vista de ojeo (máximo 4 ojeadores) |
 | `POST /scouting/release` | `{ scoutId }` → vista de ojeo |
