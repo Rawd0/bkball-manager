@@ -26,7 +26,7 @@ import { setPrices } from '../game/economy.js';
 import { FOCUS_LABEL, INTENSITY_LABEL, LOAD_LABEL, hireStaff, releaseStaff, requestFacility, trainingOf } from '../game/club.js';
 import { demote, loanOut, loanTargets, promote, releaseYouth } from '../game/youth.js';
 import { answerBid, makeTransferOffer } from '../game/market.js';
-import { assignScout, cancelAssignment, hireScout, queuedAssignments, releaseScout } from '../game/scouting.js';
+import { assignScout, cancelAssignment, criteriaLabel, hireScout, normalizeCriteria, queuedAssignments, releaseScout, searchPool, type SearchCriteria } from '../game/scouting.js';
 import { makeOffer, releasePlayer } from '../game/market.js';
 import { MATCHDAY_SQUAD, type World } from '../game/model.js';
 import { standings } from '../game/season.js';
@@ -39,6 +39,7 @@ import {
   clubSummary, clubsForChoice, fixturesView, teamStatus, freeAgentsView, gameView, leadersView, playerDetail, playerRow, seriesView, stateView,
   competitionView, competitionsView,
   scoutingView,
+  squadNeeds,
   financesView, offersView, rolesView, transferListView,
   facilitiesView, staffView, youthView,
   PLAY_KEYS, abroadCountries, cleanInstructions, inboxView, prematchView, tacticView, trainingView, validateSquad, weekView, awardsView, careerView, febView } from './views.js';
@@ -244,11 +245,11 @@ export function buildServer(dataDir = DATA_DIR) {
   app.get<{ Params: { id: string } }>('/api/saves/:id/scouting', async (req, reply) =>
     withWorld(req.params.id, reply, w => { userClub(w); return scoutingView(w); }));
 
-  app.post<{ Params: { id: string }; Body: { kind: 'player' | 'club'; targetId: string; scoutId?: string } }>('/api/saves/:id/scouting/assign', async (req, reply) =>
+  app.post<{ Params: { id: string }; Body: { kind: 'player' | 'club' | 'search'; targetId?: string; scoutId?: string; criteria?: Partial<SearchCriteria> } }>('/api/saves/:id/scouting/assign', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
       userClub(w);
-      const kind = req.body?.kind === 'club' ? 'club' : 'player';
-      const a = assignScout(w, req.body?.scoutId, kind, String(req.body?.targetId));
+      const kind = req.body?.kind === 'club' || req.body?.kind === 'search' ? req.body.kind : 'player';
+      const a = assignScout(w, req.body?.scoutId, kind, String(req.body?.targetId ?? ''), req.body?.criteria as SearchCriteria);
       const s = w.scouts!.find(x => x.id === a.scoutId);
       if (!s) {
         const pos = queuedAssignments(w).findIndex(x => x.id === a.id) + 1;
@@ -256,6 +257,12 @@ export function buildServer(dataDir = DATA_DIR) {
       }
       return { ok: true, message: `${s.name} se pone con el informe. Tardará unos ${a.days} días.`, view: scoutingView(w) };
     }, true));
+
+  // Cuántos jugadores encajan en un perfil (antes de mandar al ojeador)
+  app.post<{ Params: { id: string }; Body: Partial<SearchCriteria> }>('/api/saves/:id/scouting/preview', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); const c = normalizeCriteria(req.body); return { count: searchPool(w, c).length, label: criteriaLabel(c) }; }));
+  app.get<{ Params: { id: string } }>('/api/saves/:id/market/needs', async (req, reply) =>
+    withWorld(req.params.id, reply, w => squadNeeds(w)));
 
   app.post<{ Params: { id: string }; Body: { assignmentId: string } }>('/api/saves/:id/scouting/cancel', async (req, reply) =>
     withWorld(req.params.id, reply, w => { cancelAssignment(w, String(req.body?.assignmentId)); return scoutingView(w); }, true));

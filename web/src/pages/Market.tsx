@@ -3,6 +3,12 @@ import { useState } from 'react';
 import { api, money, type PlayerRow } from '../api';
 import { useGame } from '../App';
 import { Loading, PlayerTable, useLoad } from './shared';
+import { addToCompare } from './Compare';
+
+interface Need { position: number; pos: string; count: number; first: number | null; second: number | null; leagueStarter: number; expiring: number; need: 'urgente' | 'mejorable' | 'profundidad' | 'cubierto'; note: string; firstName: string | null }
+const NEED_LABEL = { urgente: 'Hace falta', mejorable: 'Mejorable', profundidad: 'Falta fondo', cubierto: 'Cubierto' };
+/** Media que se ve (punto medio si es una horquilla), en 1–20 */
+const seen = (r: PlayerRow) => (Array.isArray(r.rating) ? (r.rating[0] + r.rating[1]) / 2 : typeof r.rating === 'number' ? r.rating : 0);
 
 const POS = ['Todos', 'B', 'E', 'A', 'AP', 'P'];
 type Row = PlayerRow & { transfer?: { clause: number; value: number | null; onLoan: boolean; abroad?: boolean } | null; free?: boolean; years?: number | null; negotiating?: boolean };
@@ -23,6 +29,11 @@ export function Market() {
     : tab === 'watch' ? `/api/saves/${saveId}/transfer-list?where=seguimiento`
     : `/api/saves/${saveId}/offers`;
   const { data, error, reload } = useLoad<Row[] | Offer[]>(url, [state.date, tab, country, tab === 'europe' ? pos : '']);
+  const { data: needs } = useLoad<Need[]>(`/api/saves/${saveId}/market/needs`, [state.date]);
+  const [license, setLicense] = useState<'todas' | 'sin-ext' | 'jfl'>('todas');
+  const [contract, setContract] = useState<'todos' | 'ultimo'>('todos');
+  const [minRating, setMinRating] = useState(0);
+  const [scouted, setScouted] = useState(false);
   const club = state.club!;
   const room = club.salaryBudget - club.payroll;
 
@@ -35,7 +46,25 @@ export function Market() {
   };
 
   const players = tab !== 'offers' && data ? (data as Row[]).filter(p => (pos === 'Todos' || p.pos === pos) && p.age <= maxAge
-    && (!affordable || (tab === 'free' ? (p.asking ?? 0) <= room : (p.salary ?? 0) <= room))) : [];
+    && (!affordable || (tab === 'free' ? (p.asking ?? 0) <= room : (p.salary ?? 0) <= room))
+    && (license === 'todas' || (license === 'jfl' ? p.license === 'JFL' : p.license !== 'EXT'))
+    && (contract === 'todos' || (p.years ?? 9) <= 1)
+    && (!minRating || seen(p) >= minRating)
+    && (!scouted || p.knowledge >= 60)) : [];
+  // Acciones rápidas en cada fila: seguir y comparar
+  const follow = async (p: PlayerRow) => {
+    try {
+      const r = await api.post<{ message: string }>(`/api/saves/${saveId}/shortlist`, { playerId: p.id, on: !p.shortlisted });
+      notify(r.message); reload();
+    } catch (e) { notify((e as Error).message); }
+  };
+  const lead = (p: PlayerRow) => (
+    <span className="mk-quick">
+      <button className={'mk-star' + (p.shortlisted ? ' on' : '')} aria-pressed={!!p.shortlisted} onClick={() => follow(p)}
+        title={p.shortlisted ? 'Dejar de seguir' : 'Seguir'} aria-label={(p.shortlisted ? 'Dejar de seguir a ' : 'Seguir a ') + p.name}>{p.shortlisted ? '★' : '☆'}</button>
+      <button className="mk-cmp" onClick={() => addToCompare(p.id)} title="Comparar" aria-label={'Comparar a ' + p.name}>⇄</button>
+    </span>
+  );
 
   return (
     <div className="management">
@@ -56,6 +85,18 @@ export function Market() {
         </div>
       </div>
       <ClubSummaryBar items={[['Margen salarial', money(room)], ['Para fichajes', money(club.transferBudget)], ['Plazas ocupadas', club.rosterSize + ' de 18']]} />
+      {needs && tab !== 'offers' && (
+        <section className="mk-needs" aria-label="Necesidades de tu plantilla">
+          {needs.map(n => (
+            <button key={n.position} className={'mk-need ' + n.need + (pos === n.pos ? ' on' : '')} title={n.note}
+              onClick={() => setPos(pos === n.pos ? 'Todos' : n.pos)} aria-pressed={pos === n.pos}>
+              <span className="mk-need-pos">{n.pos}</span>
+              <span className="mk-need-state">{NEED_LABEL[n.need]}</span>
+              <small>{n.count} {n.count === 1 ? 'jugador' : 'jugadores'}{n.first != null ? `, titular ${n.first} (liga ${n.leagueStarter})` : ''}{n.expiring ? `, ${n.expiring} acaba${n.expiring > 1 ? 'n' : ''} contrato` : ''}</small>
+            </button>
+          ))}
+        </section>
+      )}
       {!data ? <Loading error={error} /> : tab === 'offers' ? (
         (data as Offer[]).length === 0 ? <p className="panel muted">No hay ofertas por tus jugadores. Los clubes con dinero preguntan de vez en cuando por los que rinden.</p> : (
           <ul className="offers">
@@ -95,18 +136,40 @@ export function Market() {
                 </select>
               </label>
             )}
+            <label className="field inline"><span>Licencia</span>
+              <select value={license} onChange={e => setLicense(e.target.value as typeof license)}>
+                <option value="todas">Todas</option>
+                <option value="sin-ext">Sin extracomunitarios</option>
+                <option value="jfl">Solo de formación</option>
+              </select>
+            </label>
+            <label className="field inline"><span>Media mínima</span>
+              <select value={minRating} onChange={e => setMinRating(Number(e.target.value))}>
+                {[0, 10, 11, 12, 13, 14, 15, 16].map(v => <option key={v} value={v}>{v === 0 ? 'Cualquiera' : v}</option>)}
+              </select>
+            </label>
+            {tab !== 'free' && (
+              <label className="field inline"><span>Contrato</span>
+                <select value={contract} onChange={e => setContract(e.target.value as typeof contract)}>
+                  <option value="todos">Cualquiera</option>
+                  <option value="ultimo">En su último año</option>
+                </select>
+              </label>
+            )}
             <label className="check"><input type="checkbox" checked={affordable} onChange={e => setAffordable(e.target.checked)} /> Solo sueldos que caben en la masa salarial</label>
+            <label className="check"><input type="checkbox" checked={scouted} onChange={e => setScouted(e.target.checked)} /> Solo bien ojeados</label>
           </div>
+          <p className="muted small">{players.length} {players.length === 1 ? 'jugador' : 'jugadores'}. ¿No encuentras lo que buscas? Encarga una búsqueda por perfil en <a href="#/ojeo">Ojeo</a>.</p>
           {players.length === 0 ? <p className="muted">{tab === 'watch' && (data as Row[]).length === 0 ? 'Aún no sigues a nadie. Abre la ficha de un jugador y pulsa «Seguir».' : 'Ningún jugador cumple los filtros.'}</p> : tab === 'watch' ? (
-            <PlayerTable players={players} showTeam extra={[
+            <PlayerTable players={players} showTeam lead={lead} extra={[
               { header: 'Situación', cell: p => { const r = p as Row; return r.negotiating ? <strong>Negociando</strong> : r.free ? <strong className="pos-n">Libre</strong> : r.years === 1 ? 'Último año' : r.years ? `${r.years} años` : '—'; } },
               { header: 'Valor', cell: p => (p as Row).transfer?.value != null ? money((p as Row).transfer!.value) : <span className="muted" title="Necesitas un informe de ojeo">?</span> },
               { header: 'Cláusula', cell: p => (p as Row).transfer ? money((p as Row).transfer!.clause) : '—' },
             ]} />
           ) : tab === 'free' ? (
-            <PlayerTable players={players} extra={[{ header: 'Pide', cell: p => <span className={(p.asking ?? 0) > room ? 'neg' : ''}>{money(p.asking)}</span> }]} />
+            <PlayerTable players={players} extra={[{ header: 'Pide', cell: p => <span className={(p.asking ?? 0) > room ? 'neg' : ''}>{money(p.asking)}</span> }]} lead={lead} />
           ) : (
-            <PlayerTable players={players} showTeam extra={[
+            <PlayerTable players={players} showTeam lead={lead} extra={[
               { header: 'Valor', cell: p => (p as Row).transfer?.value != null ? money((p as Row).transfer!.value) : <span className="muted" title="Necesitas un informe de ojeo">?</span> },
               { header: 'Cláusula', cell: p => money((p as Row).transfer?.clause) },
             ]} />

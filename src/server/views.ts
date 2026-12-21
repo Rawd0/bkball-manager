@@ -30,7 +30,7 @@ import { abroadByClub } from '../game/abroad.js';
 import { LOAN_MAX_AGE, YOUTH_MAX, loanedOut } from '../game/youth.js';
 import { CAT_LABEL, estimateSeasonTickets, ledgerTotals, projection, refPrice, type FinCat } from '../game/economy.js';
 import { releaseClause, transferValue } from '../game/market.js';
-import { MAX_SCOUTS, VISIBLE, knowledgeOf, overallShown, potentialKnown, shownValue, type Shown } from '../game/scouting.js';
+import { MAX_SCOUTS, VISIBLE, criteriaLabel, knowledgeOf, normalizeCriteria, overallShown, potentialKnown, shownValue, type ScoutKind, type SearchCriteria, type Shown } from '../game/scouting.js';
 
 const COMP_NAME = (f: Fixture) => (compOf(f) === 'liga' ? 'Liga Endesa' : COMP_INFO[compOf(f) as Exclude<ReturnType<typeof compOf>, 'liga'>].name);
 
@@ -108,6 +108,7 @@ export function playerRow(w: World, p: PlayerRecord) {
     abroad: p.abroad ? { clubId: p.abroad.clubId, name: clubInfo(w, p.abroad.clubId).name, country: clubInfo(w, p.abroad.clubId).country ?? null } : null,
     salary: p.contract?.salary ?? null, years: p.contract?.years ?? null,
     listed: !!p.listed,
+    shortlisted: !!w.shortlist?.includes(p.id),
     gp: s.gp, min: per(s.min), pts: per(s.pts), reb: per(s.reb), ast: per(s.ast), pir: per(s.pir),
     attrs: known.attrs,
   };
@@ -411,18 +412,24 @@ export function leadersView(w: World) {
 
 // ---------- Ojeo ----------
 export function scoutingView(w: World) {
-  const targetName = (kind: 'player' | 'club', id: string) =>
-    kind === 'player' ? (w.players[id]?.name ?? 'Jugador retirado') : (w.clubs[id]?.name ?? w.foreign?.clubs[id]?.name ?? 'Club desaparecido');
+  const targetName = (a: { kind: ScoutKind; targetId: string; criteria?: SearchCriteria }) =>
+    a.kind === 'search' ? criteriaLabel(a.criteria ?? normalizeCriteria(undefined))
+      : a.kind === 'player' ? (w.players[a.targetId]?.name ?? 'Jugador retirado') : (w.clubs[a.targetId]?.name ?? w.foreign?.clubs[a.targetId]?.name ?? 'Club desaparecido');
   return {
     max: MAX_SCOUTS,
     scouts: (w.scouts ?? []).map(s => {
       const a = (w.assignments ?? []).find(x => x.scoutId === s.id);
-      return { ...s, assignment: a ? { id: a.id, kind: a.kind, targetId: a.targetId, targetName: targetName(a.kind, a.targetId), days: a.days, done: Math.min(a.days, a.done) } : null };
+      return { ...s, assignment: a ? { id: a.id, kind: a.kind, targetId: a.targetId, targetName: targetName(a), days: a.days, done: Math.min(a.days, a.done) } : null };
     }),
     /** Encargos esperando a que quede libre un ojeador, por orden */
-    queue: (w.assignments ?? []).filter(a => !a.scoutId).map(a => ({ id: a.id, kind: a.kind, targetId: a.targetId, targetName: targetName(a.kind, a.targetId) })),
+    queue: (w.assignments ?? []).filter(a => !a.scoutId).map(a => ({ id: a.id, kind: a.kind, targetId: a.targetId, targetName: targetName(a) })),
     pool: w.scoutPool ?? [],
-    reports: (w.scoutReports ?? []).map(r => ({ ...r, targetName: targetName(r.kind, r.targetId) })),
+    reports: (w.scoutReports ?? []).map(r => ({
+      id: r.id, date: r.date, kind: r.kind, targetId: r.targetId, scoutName: r.scoutName, targetName: targetName(r),
+      results: r.results?.filter(x => w.players[x.playerId]).map(x => ({
+        ...playerRow(w, w.players[x.playerId]), verdict: x.verdict, shortlisted: !!w.shortlist?.includes(x.playerId),
+      })) ?? null,
+    })),
     clubs: Object.values(w.clubs).filter(c => c.id !== w.userClubId).map(c => {
       const players = roster(w, c.id);
       const avg = players.length ? Math.round(players.reduce((s, p) => s + knowledgeOf(w, p), 0) / players.length) : 0;
@@ -435,6 +442,38 @@ export function scoutingView(w: World) {
       return { id, name: c.name, short: c.short, color: c.color, country: c.country ?? 'Otros', knowledge: avg };
     }).sort((a, b) => a.country.localeCompare(b.country) || a.name.localeCompare(b.name)),
   };
+}
+
+// ---------- Necesidades de la plantilla (mercado) ----------
+/**
+ * Por puesto: cuántos hay, la media del titular y la del segundo (escala 1–20), y qué falta.
+ * Se compara con lo habitual en la liga para el titular: el punto débil es el puesto más lejos de la media de la liga.
+ */
+export function squadNeeds(w: World) {
+  const uid = w.userClubId;
+  if (!uid) return [];
+  const r20 = (v: number) => Math.round(v / 5);
+  const mine = roster(w, uid);
+  const league = Object.keys(w.clubs).filter(id => id !== uid);
+  const rows = [1, 2, 3, 4, 5].map(pos => {
+    const here = mine.filter(p => p.position === pos).sort((a, b) => overall(b) - overall(a));
+    const starters = league.map(id => roster(w, id).filter(p => p.position === pos).map(overall).sort((a, b) => b - a)[0] ?? 0);
+    const leagueTop = starters.reduce((s, x) => s + x, 0) / Math.max(1, starters.length);
+    const first = here[0] ? overall(here[0]) : 0, second = here[1] ? overall(here[1]) : 0;
+    const expiring = here.filter(p => (p.contract?.years ?? 9) <= 1).length;
+    const gap = leagueTop - first;
+    const need: 'urgente' | 'mejorable' | 'profundidad' | 'cubierto' =
+      here.length === 0 || gap >= 6 ? 'urgente' : gap >= 2 ? 'mejorable' : here.length < 2 || first - second > 8 ? 'profundidad' : 'cubierto';
+    return {
+      position: pos, pos: POS[pos], count: here.length, first: here[0] ? r20(first) : null, second: here[1] ? r20(second) : null,
+      leagueStarter: r20(leagueTop), expiring, need, firstName: here[0]?.name ?? null,
+      note: need === 'urgente' ? (here.length ? `Tu titular está bastante por debajo del titular medio de la liga (${r20(first)} frente a ${r20(leagueTop)}).` : 'No tienes a nadie en este puesto.')
+        : need === 'mejorable' ? `Tu titular (${r20(first)}) está algo por debajo del titular medio de la liga (${r20(leagueTop)}).`
+        : need === 'profundidad' ? (here.length < 2 ? 'Solo tienes un jugador: si se lesiona, no hay recambio.' : 'Mucha distancia entre el titular y el suplente.')
+        : 'Bien cubierto.',
+    };
+  });
+  return rows;
 }
 
 // ---------- Finanzas ----------

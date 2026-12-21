@@ -95,6 +95,7 @@ export type Shown = number | [number, number] | null;
 
 export interface PlayerRow {
   listed?: boolean;
+  shortlisted?: boolean;
   id: string; name: string; pos: string; position: number; age: number; heightCm: number; nationality: string; homegrown: boolean;
   portrait: string | null;
   rating: Shown; ratingRaw: number; knowledge: number; own: boolean; morale: number; condition: number; form: number; formLabel: string; rapport: number;

@@ -3,14 +3,24 @@ import { useState } from 'react';
 import { api, longDate, money } from '../api';
 import { useGame } from '../App';
 import { Loading, useLoad } from './shared';
+import { useEffect } from 'react';
+import type { PlayerRow } from '../api';
+import { ShortlistButton } from './Negotiation';
+import { addToCompare } from './Compare';
+
+type Kind = 'player' | 'club' | 'search';
+interface Criteria { pos: number; maxAge: number; maxSalary: number; where: 'liga' | 'europa' | 'libres' | 'todo'; license: 'todas' | 'sin-ext' | 'jfl' }
+type ResultRow = PlayerRow & { verdict: string };
+const VERDICT_CLASS: Record<string, string> = { 'Mejora al titular': 'v-mejora', 'Proyecto de futuro': 'v-futuro' };
+const shown = (v: PlayerRow['rating']) => (Array.isArray(v) ? `${v[0]}–${v[1]}` : v ?? '?');
 
 interface Scout { id: string; name: string; age: number; judging: number; salary: number }
 interface ScoutingView {
   max: number;
-  scouts: (Scout & { assignment: { id: string; kind: 'player' | 'club'; targetId: string; targetName: string; days: number; done: number } | null })[];
-  queue: { id: string; kind: 'player' | 'club'; targetId: string; targetName: string }[];
+  scouts: (Scout & { assignment: { id: string; kind: Kind; targetId: string; targetName: string; days: number; done: number } | null })[];
+  queue: { id: string; kind: Kind; targetId: string; targetName: string }[];
   pool: Scout[];
-  reports: { id: string; date: string; kind: 'player' | 'club'; targetId: string; targetName: string; scoutName: string }[];
+  reports: { id: string; date: string; kind: Kind; targetId: string; targetName: string; scoutName: string; results: ResultRow[] | null }[];
   clubs: { id: string; name: string; short: string; color: string; knowledge: number }[];
   abroad: { id: string; name: string; short: string; color: string; country: string; knowledge: number }[];
 }
@@ -21,7 +31,18 @@ export function Scouting() {
   const { saveId, state, notify, refresh } = useGame();
   const { data, error, reload } = useLoad<ScoutingView>(`/api/saves/${saveId}/scouting`, [state.date]);
   const [club, setClub] = useState('');
+  const [crit, setCrit] = useState<Criteria>({ pos: 0, maxAge: 27, maxSalary: 0, where: 'todo', license: 'todas' });
+  const [preview, setPreview] = useState<{ count: number; label: string } | null>(null);
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      api.post<{ count: number; label: string }>(`/api/saves/${saveId}/scouting/preview`, crit).then(setPreview).catch(() => setPreview(null));
+    }, 250);
+    return () => window.clearTimeout(t);
+  }, [crit, saveId, state.date]);
   if (!data) return <Loading error={error} />;
+  const link = (kind: Kind, id: string, name: string) => kind === 'search' ? <span>{name}</span>
+    : <a href={kind === 'player' ? '#/jugador/' + id : '#/club/' + id}>{name}</a>;
+  const setC = <K extends keyof Criteria>(k: K, v: Criteria[K]) => setCrit(c => ({ ...c, [k]: v }));
 
   const call = async (path: string, body: unknown, ok?: string) => {
     try {
@@ -55,8 +76,8 @@ export function Scouting() {
                 </div>
                 {s.assignment ? (
                   <div className="sc-task">
-                    <span>{s.assignment.kind === 'player' ? 'Siguiendo a ' : 'Viendo a '}
-                      <a href={s.assignment.kind === 'player' ? '#/jugador/' + s.assignment.targetId : '#/club/' + s.assignment.targetId}>{s.assignment.targetName}</a></span>
+                    <span>{s.assignment.kind === 'player' ? 'Siguiendo a ' : s.assignment.kind === 'club' ? 'Viendo a ' : 'Buscando: '}
+                      {link(s.assignment.kind, s.assignment.targetId, s.assignment.targetName)}</span>
                     <div className="meter"><div className="mid" style={{ width: Math.round((100 * s.assignment.done) / s.assignment.days) + '%' }} /></div>
                     <small className="muted">Faltan unos {s.assignment.days - s.assignment.done} días.</small>
                     <button className="link" onClick={() => call('cancel', { assignmentId: s.assignment!.id }, 'Encargo cancelado.')}>Cancelar encargo</button>
@@ -72,8 +93,8 @@ export function Scouting() {
               <ol className="sc-queue">
                 {data.queue.map(q => (
                   <li key={q.id}>
-                    <a href={q.kind === 'player' ? '#/jugador/' + q.targetId : '#/club/' + q.targetId}>{q.targetName}</a>
-                    <small className="muted">{q.kind === 'player' ? 'jugador' : 'plantilla'}</small>
+                    {link(q.kind, q.targetId, q.targetName)}
+                    <small className="muted">{q.kind === 'player' ? 'jugador' : q.kind === 'club' ? 'plantilla' : 'búsqueda'}</small>
                     <button className="link" onClick={() => call('cancel', { assignmentId: q.id }, 'Encargo quitado de la cola.')}>Quitar</button>
                   </li>
                 ))}
@@ -81,11 +102,46 @@ export function Scouting() {
               <p className="muted small">Cuando un ojeador termina, coge el primer encargo de la cola.</p>
             </>
           )}
-          <p className="muted small">Un informe de un jugador tarda entre 4 y 11 días; el de una plantilla entera, de 8 a 28. Los ojeadores con mejor criterio trabajan más rápido y afinan más.</p>
+          <p className="muted small">Un informe de un jugador tarda entre 4 y 11 días; una búsqueda por perfil, de 10 a 23; el de una plantilla entera, de 8 a 28. Los ojeadores con mejor criterio trabajan más rápido y afinan más.</p>
         </section>
 
         <section className="panel">
           <h2>Nuevo encargo</h2>
+          <h3>Buscar un perfil</h3>
+          <p className="muted">Dile al ojeador qué necesitas y te traerá a los que más le gustan, con su opinión de cada uno comparado con tu plantilla. Cuanto mejor criterio tenga, menos se equivoca.</p>
+          <div className="sc-search">
+            <label className="field"><span>Puesto</span>
+              <select value={crit.pos} onChange={e => setC('pos', Number(e.target.value))}>
+                {['Cualquiera', 'Base', 'Escolta', 'Alero', 'Ala-pívot', 'Pívot'].map((l, i) => <option key={l} value={i}>{l}</option>)}
+              </select>
+            </label>
+            <label className="field"><span>Edad máxima</span>
+              <select value={crit.maxAge} onChange={e => setC('maxAge', Number(e.target.value))}>
+                {[21, 23, 25, 27, 30, 33, 40].map(a => <option key={a} value={a}>{a === 40 ? 'Cualquiera' : `${a} años`}</option>)}
+              </select>
+            </label>
+            <label className="field"><span>Sueldo máximo</span>
+              <select value={crit.maxSalary} onChange={e => setC('maxSalary', Number(e.target.value))}>
+                {[0, 150000, 300000, 600000, 1000000, 2000000].map(v => <option key={v} value={v}>{v === 0 ? 'Sin límite' : money(v)}</option>)}
+              </select>
+            </label>
+            <label className="field"><span>Dónde</span>
+              <select value={crit.where} onChange={e => setC('where', e.target.value as Criteria['where'])}>
+                <option value="todo">En cualquier sitio</option><option value="liga">Liga Endesa</option>
+                <option value="europa">Otras ligas europeas</option><option value="libres">Agentes libres</option>
+              </select>
+            </label>
+            <label className="field"><span>Licencia</span>
+              <select value={crit.license} onChange={e => setC('license', e.target.value as Criteria['license'])}>
+                <option value="todas">Todas</option><option value="sin-ext">Sin extracomunitarios</option><option value="jfl">Solo de formación</option>
+              </select>
+            </label>
+          </div>
+          {preview && <p className="muted small sc-search-count">{preview.count === 0 ? 'Nadie encaja en ese perfil: abre algo la búsqueda.' : `${preview.count} jugadores encajan en el perfil. El ojeador te traerá los seis que más le gusten.`}</p>}
+          <button className="btn primary" disabled={data.scouts.length === 0 || preview?.count === 0} onClick={() => call('assign', { kind: 'search', criteria: crit })}>
+            {free === 0 ? 'Poner la búsqueda en cola' : 'Encargar la búsqueda'}
+          </button>
+          <h3>Ver una plantilla entera</h3>
           <p className="muted">Para ojear a un jugador concreto, ábrelo (desde Mercado, Clasificación o el calendario) y pulsa Enviar a un ojeador.</p>
           <label className="field">
             <span>Ver a toda la plantilla de</span>
@@ -135,11 +191,31 @@ export function Scouting() {
         <section className="panel">
           <h2>Últimos informes</h2>
           {data.reports.length === 0 && <p className="muted">Todavía no hay informes.</p>}
+          {data.reports.filter(r => r.kind === 'search').slice(0, 3).map(r => (
+            <div key={r.id} className="sc-report">
+              <h3>{r.targetName}</h3>
+              <p className="muted small">{longDate(r.date)}, por {r.scoutName}.{!r.results?.length && ' No encontró a nadie con ese perfil.'}</p>
+              {r.results && r.results.length > 0 && (
+                <ul className="sc-results">
+                  {r.results.map(p => (
+                    <li key={p.id}>
+                      <span><a href={'#/jugador/' + p.id}>{p.name}</a> <span className={'verdict ' + (VERDICT_CLASS[p.verdict] ?? '')}>{p.verdict}</span></span>
+                      <span className="mk-actions">
+                        <ShortlistButton playerId={p.id} on={!!p.shortlisted} onChange={reload} />
+                        <button className="btn" onClick={() => addToCompare(p.id)}>Comparar</button>
+                      </span>
+                      <small>{p.pos}, {p.age} años, {p.abroad ? `${p.abroad.name} (${p.abroad.country})` : p.teamShort ?? 'agente libre'}. Media {shown(p.rating)}. {p.salary ? `Cobra ${money(p.salary)}.` : ''}</small>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
           <ul className="plain sc-reports">
-            {data.reports.map(r => (
+            {data.reports.filter(r => r.kind !== 'search').map(r => (
               <li key={r.id}>
                 <time className="muted">{longDate(r.date)}</time>{' '}
-                <a href={r.kind === 'player' ? '#/jugador/' + r.targetId : '#/club/' + r.targetId}>{r.targetName}</a>
+                {link(r.kind, r.targetId, r.targetName)}
                 <span className="muted">, por {r.scoutName}</span>
               </li>
             ))}

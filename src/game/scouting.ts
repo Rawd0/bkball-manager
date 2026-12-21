@@ -8,11 +8,28 @@ import type { Attributes } from '../engine/types.js';
 import type { GameResult } from '../engine/types.js';
 import type { PlayerRecord, World } from './model.js';
 import { addFinance, addNews, makeRng, nextId, roster, roundMoney } from './world.js';
+import { salaryForLevel } from './salaries.js';
 
 export interface Scout { id: string; name: string; age: number; judging: number; salary: number }
 /** Encargo de ojeo. Sin ojeador (scoutId vacío) está en cola: lo coge el primero que quede libre, por orden de llegada. */
-export interface ScoutAssignment { id: string; scoutId: string; kind: 'player' | 'club'; targetId: string; days: number; done: number }
-export interface ScoutReport { id: string; date: string; kind: 'player' | 'club'; targetId: string; scoutName: string }
+export type ScoutKind = 'player' | 'club' | 'search';
+/** Perfil que se le pide a un ojeador que busque */
+export interface SearchCriteria {
+  pos: 0 | 1 | 2 | 3 | 4 | 5;            // 0 = cualquier puesto
+  maxAge: number;
+  maxSalary: number;                     // 0 = sin límite
+  where: 'liga' | 'europa' | 'libres' | 'todo';
+  license: 'todas' | 'sin-ext' | 'jfl';
+}
+export type SearchVerdict = 'Mejora al titular' | 'Rotación' | 'Proyecto de futuro' | 'Fondo de armario';
+/** Encargo de ojeo. Sin ojeador (scoutId vacío) está en cola: lo coge el primero que quede libre, por orden de llegada. */
+export interface ScoutAssignment { id: string; scoutId: string; kind: ScoutKind; targetId: string; days: number; done: number; criteria?: SearchCriteria }
+export interface ScoutReport {
+  id: string; date: string; kind: ScoutKind; targetId: string; scoutName: string;
+  criteria?: SearchCriteria;
+  /** Búsqueda por perfil: candidatos ordenados por lo que vio el ojeador */
+  results?: { playerId: string; verdict: SearchVerdict }[];
+}
 
 export const MAX_SCOUTS = 4;
 
@@ -95,13 +112,83 @@ export function initialScouts(w: World): void {
   w.scoutReports = [];
 }
 
-const durationDays = (kind: 'player' | 'club', judging: number) =>
-  kind === 'player' ? Math.max(4, Math.round(12 - judging / 2.5)) : Math.max(8, Math.round(30 - judging));
+const durationDays = (kind: ScoutKind, judging: number) =>
+  kind === 'player' ? Math.max(4, Math.round(12 - judging / 2.5))
+    : kind === 'club' ? Math.max(8, Math.round(30 - judging))
+    : Math.max(10, Math.round(24 - judging * 0.7));
+
+const POS_NAME = ['cualquier puesto', 'base', 'escolta', 'alero', 'ala-pívot', 'pívot'];
+const WHERE_NAME = { liga: 'en la Liga Endesa', europa: 'en otras ligas europeas', libres: 'entre los agentes libres', todo: 'en cualquier sitio' };
+/** Descripción corta del perfil: «Base, hasta 27 años, hasta 600.000 €, en la Liga Endesa» */
+export function criteriaLabel(c: SearchCriteria): string {
+  const pos = c.pos ? POS_NAME[c.pos][0].toUpperCase() + POS_NAME[c.pos].slice(1) : 'Cualquier puesto';
+  const money = c.maxSalary ? `, sueldo hasta ${c.maxSalary >= 1e6 ? (c.maxSalary / 1e6).toLocaleString('es-ES') + ' M€' : Math.round(c.maxSalary / 1000) + '.000 €'}` : '';
+  const lic = c.license === 'jfl' ? ', de formación' : c.license === 'sin-ext' ? ', sin extracomunitarios' : '';
+  return `${pos}, hasta ${c.maxAge} años${money}${lic}, ${WHERE_NAME[c.where]}`;
+}
+
+export function normalizeCriteria(raw: Partial<SearchCriteria> | undefined): SearchCriteria {
+  const pos = Number(raw?.pos ?? 0);
+  const c: SearchCriteria = {
+    pos: ([0, 1, 2, 3, 4, 5].includes(pos) ? pos : 0) as SearchCriteria['pos'],
+    maxAge: Math.max(18, Math.min(40, Math.round(Number(raw?.maxAge ?? 30)))),
+    maxSalary: Math.max(0, Math.round(Number(raw?.maxSalary ?? 0))),
+    where: (['liga', 'europa', 'libres', 'todo'] as const).includes(raw?.where as never) ? raw!.where! : 'todo',
+    license: (['todas', 'sin-ext', 'jfl'] as const).includes(raw?.license as never) ? raw!.license! : 'todas',
+  };
+  return c;
+}
+
+/** Jugadores que encajan en el perfil (sin contar los propios ni los de cantera) */
+export function searchPool(w: World, c: SearchCriteria): PlayerRecord[] {
+  return Object.values(w.players).filter(p => {
+    if (p.youth || p.teamId === w.userClubId || p.loan?.from === w.userClubId) return false;
+    const where = p.abroad ? 'europa' : p.teamId ? 'liga' : 'libres';
+    if (c.where !== 'todo' && c.where !== where) return false;
+    if (c.pos && p.position !== c.pos) return false;
+    if (p.age > c.maxAge) return false;
+    const lic = p.homegrown ? 'JFL' : p.nationality === 'EXT' && !p.passport ? 'EXT' : 'COM';
+    if (c.license === 'jfl' && lic !== 'JFL') return false;
+    if (c.license === 'sin-ext' && lic === 'EXT') return false;
+    if (c.maxSalary) {
+      const ask = Math.max(p.contract?.salary ?? 0, salaryForLevel(overall(p)) * (p.age <= 21 ? 0.7 : p.age >= 33 ? 0.85 : 1));
+      if (ask > c.maxSalary * 1.1) return false;
+    }
+    return true;
+  });
+}
+
+/**
+ * Lo que ve el ojeador: media con un error que depende de su criterio, y en los jóvenes una parte del margen de mejora.
+ * Devuelve los mejores con un veredicto respecto a la plantilla del usuario.
+ */
+export function runSearch(w: World, c: SearchCriteria, judging: number, n = 6): { playerId: string; verdict: SearchVerdict }[] {
+  const rng = makeRng(w);
+  const noise = Math.max(1, (21 - judging) * 0.45);
+  const seen = searchPool(w, c).map(p => {
+    const now = overall(p) + rng.normal(0, noise);
+    const growth = p.age <= 23 ? Math.max(0, p.potential - overall(p)) * (0.25 + judging / 50) : 0;
+    return { p, now, score: now + growth * 0.6, pot: now + growth };
+  }).sort((a, b) => b.score - a.score).slice(0, n);
+  const mine = w.userClubId ? roster(w, w.userClubId) : [];
+  return seen.map(({ p, now, pot }) => {
+    const same = mine.filter(x => x.position === p.position).map(overall).sort((a, b) => b - a);
+    const best = same[0] ?? 0, second = same[1] ?? 0;
+    const verdict: SearchVerdict = now >= best - 1 ? 'Mejora al titular'
+      : p.age <= 23 && pot >= best ? 'Proyecto de futuro'
+      : now >= second - 1 ? 'Rotación' : 'Fondo de armario';
+    return { playerId: p.id, verdict };
+  });
+}
 
 /** Encargos en cola (todavía sin ojeador), en orden */
 export const queuedAssignments = (w: World) => (w.assignments ?? []).filter(a => !a.scoutId);
 
-function checkTarget(w: World, kind: 'player' | 'club', targetId: string): void {
+function checkTarget(w: World, kind: ScoutKind, targetId: string): void {
+  if (kind === 'search') {
+    if ((w.assignments ?? []).filter(a => a.kind === 'search').length >= 3) throw new Error('Ya hay tres búsquedas en marcha o en cola. Espera a que termine alguna.');
+    return;
+  }
   if (kind === 'player') {
     const p = w.players[targetId];
     if (!p) throw new Error('Jugador no encontrado.');
@@ -119,7 +206,7 @@ function checkTarget(w: World, kind: 'player' | 'club', targetId: string): void 
  * Pide un informe. Si se indica ojeador, debe estar libre; si no, lo coge el mejor libre y,
  * si todos están ocupados, el encargo queda en cola (nunca se quita a nadie su trabajo en curso).
  */
-export function assignScout(w: World, scoutId: string | undefined, kind: 'player' | 'club', targetId: string): ScoutAssignment {
+export function assignScout(w: World, scoutId: string | undefined, kind: ScoutKind, targetId: string, criteria?: SearchCriteria): ScoutAssignment {
   checkTarget(w, kind, targetId);
   let scout: Scout | undefined;
   if (scoutId) {
@@ -128,7 +215,8 @@ export function assignScout(w: World, scoutId: string | undefined, kind: 'player
     if ((w.assignments ?? []).some(a => a.scoutId === scoutId)) throw new Error(`${scout.name} ya tiene un encargo. Elige otro ojeador o deja el informe en cola.`);
   } else scout = freeScout(w);
   if (!scout && !(w.scouts ?? []).length) throw new Error('No tienes ojeadores. Contrata uno en la página de Ojeo.');
-  const a: ScoutAssignment = { id: nextId(w, 'as'), scoutId: scout?.id ?? '', kind, targetId, days: scout ? durationDays(kind, scout.judging) : 0, done: 0 };
+  const a: ScoutAssignment = { id: nextId(w, 'as'), scoutId: scout?.id ?? '', kind, targetId: kind === 'search' ? '' : targetId, days: scout ? durationDays(kind, scout.judging) : 0, done: 0 };
+  if (kind === 'search') a.criteria = normalizeCriteria(criteria);
   (w.assignments ??= []).push(a);
   return a;
 }
@@ -188,6 +276,18 @@ export function scoutingDays(w: World, days: number): void {
     w.assignments = w.assignments!.filter(x => x !== a);
     if (!scout) continue;
     const quality = scout.judging;
+    if (a.kind === 'search') {
+      const c = a.criteria ?? normalizeCriteria(undefined);
+      const results = runSearch(w, c, quality);
+      for (const r of results) raiseKnowledge(w, r.playerId, Math.min(88, 55 + quality * 1.6));
+      const names = results.slice(0, 3).map(r => w.players[r.playerId]?.name).filter(Boolean);
+      addNews(w, 'info', `Búsqueda terminada: ${criteriaLabel(c).split(',')[0]}`, results.length
+        ? `${scout.name} ha encontrado ${results.length} candidatos (${criteriaLabel(c)}). Los que más le gustan: ${names.join(', ')}. Tienes el informe completo en Ojeo.`
+        : `${scout.name} no ha encontrado a nadie con ese perfil (${criteriaLabel(c)}). Prueba a abrir un poco la búsqueda.`);
+      (w.scoutReports ??= []).unshift({ id: nextId(w, 'rp'), date: w.date, kind: 'search', targetId: '', scoutName: scout.name, criteria: c, results });
+      w.scoutReports.length = Math.min(w.scoutReports.length, 30);
+      continue;
+    }
     if (a.kind === 'player') {
       const p = w.players[a.targetId];
       if (!p) continue;

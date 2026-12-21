@@ -86,7 +86,7 @@ p { margin: 0 0 8px; }
 .legend { font-size: 13px; margin-top: 8px; }
 .sp { margin-top: 20px; }
 
-.btn { border: 1px solid var(--line); background: var(--paper); border-radius: var(--radius); padding: 9px 18px; font-weight: 600; cursor: pointer; }
+.btn { border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: var(--radius); padding: 9px 18px; font-weight: 600; cursor: pointer; }
 .btn.primary { background: var(--board); color: #fff; border-color: var(--board); }
 .btn.primary:hover:not(:disabled) { background: #2b394a; }
 .btn.primary:disabled { opacity: .5; cursor: default; }

@@ -161,9 +161,11 @@ export function useSort<T>(rows: T[]) {
 type SortKey = keyof PlayerRow;
 
 /** Tabla de jugadores con orden por columna */
-export function PlayerTable({ players, starters, extra, showTeam }: {
+export function PlayerTable({ players, starters, extra, showTeam, lead }: {
   players: PlayerRow[];
   starters?: string[];
+  /** Columna estrecha antes del nombre (acciones rápidas) */
+  lead?: (p: PlayerRow) => React.ReactNode;
   extra?: { header: string; cell: (p: PlayerRow) => React.ReactNode }[];
   showTeam?: boolean;
 }) {
@@ -186,6 +188,7 @@ export function PlayerTable({ players, starters, extra, showTeam }: {
         <thead>
           <tr>
             {th('Pos', 'position', 'c')}
+            {lead && <th className="c lead"><span className="sr-only">Acciones</span></th>}
             {th('Jugador', 'name', 'l')}
             {showTeam && th('Equipo', 'teamShort', 'l')}
             {th('Edad', 'age')}
@@ -210,6 +213,7 @@ export function PlayerTable({ players, starters, extra, showTeam }: {
           {rows.map(p => (
             <tr key={p.id} className={starters?.includes(p.id) ? 'starter' : ''}>
               <td className="c"><span className="pos">{p.pos}</span></td>
+              {lead && <td className="c lead">{lead(p)}</td>}
               <td className="l"><span className="player-label"><PlayerAvatar portrait={p.portrait} /><a className="strong" href={'#/jugador/' + p.id}>{p.name}</a></span>
                 {p.license === 'JFL' && <span className="tag" title="Jugador de formación: cuenta para el cupo de la convocatoria">F</span>}
                 {p.license === 'EXT' && <span className="tag ext" title="Extracomunitario: máximo 2 por plantilla">EXT</span>}

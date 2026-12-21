@@ -6,6 +6,12 @@
 .profile-avatar { width: clamp(62px, 8vw, 94px); grid-row: span 2; }
 :is(.player,.training) > .page-head .muted, .roster-head .muted, .page-head:has(+ .tactic-grid) .muted { color: #d3deeb; margin: 0; }
 .training > .page-head strong { color: var(--amber); }
+/* Botones sobre la cabecera oscura: contorno claro, legibles */
+:is(.player, .training) > .page-head .btn, .roster-head .btn, .page-head:has(+ .tactic-grid) .btn {
+  background: transparent; color: #eef2f6; border-color: #5b6d80;
+}
+:is(.player, .training) > .page-head .btn:hover, .roster-head .btn:hover { border-color: var(--amber); color: var(--amber); }
+:is(.player, .training) > .page-head .btn.on, .roster-head .btn.on { background: var(--amber); border-color: var(--amber); color: var(--board); }
 .player .attr-cols h3 { color: var(--ink); background: var(--bg); padding: 6px; border-left: 3px solid var(--club); }
 .roster-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
 .roster-links a { background: white; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line); font-weight: 600; }
