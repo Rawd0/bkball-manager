@@ -43,6 +43,8 @@ export interface DatabaseFile {
   players: DbPlayer[];
   /** Clubes de segunda división que pueden ascender */
   secondDivision: { name: string; short: string; city: string; color: string; level?: number }[];
+  /** Revisión de los ajustes de prensa: clave `jugador:atributo` → decisión (solo bases personalizadas) */
+  pressReview?: Record<string, 'aceptada' | 'rechazada'>;
 }
 
 export interface DatabaseInfo {

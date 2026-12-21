@@ -1,5 +1,5 @@
 // Servidor de BKBALL MANAGER: API REST + interfaz web estática.
-import { deleteDatabase, duplicateDatabase, importDatabase, readDatabase, saveDatabase, validateDatabase } from './dbEditor.js';
+import { decidePress, deleteDatabase, duplicateDatabase, importDatabase, pressProposals, readDatabase, saveDatabase, validateDatabase, type PressDecision } from './dbEditor.js';
 import type { DatabaseFile } from '../data/schema.js';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyReply } from 'fastify';
@@ -112,6 +112,9 @@ export function buildServer(dataDir = DATA_DIR) {
   app.delete<{ Params: { dbId: string } }>('/api/databases/:dbId', async (req, reply) => dbTry(reply, () => { deleteDatabase(dataDir, req.params.dbId); return { ok: true }; }));
   app.post<{ Body: unknown }>('/api/databases/import', { bodyLimit: 20 * 1024 * 1024 }, async (req, reply) =>
     dbTry(reply, () => { const r = importDatabase(dataDir, req.body); return { id: r.db.id, errors: r.errors }; }));
+  app.get<{ Params: { dbId: string } }>('/api/databases/:dbId/press', async (req, reply) => dbTry(reply, () => pressProposals(dataDir, req.params.dbId)));
+  app.post<{ Params: { dbId: string }; Body: { key: string; decision: PressDecision } }>('/api/databases/:dbId/press', async (req, reply) =>
+    dbTry(reply, () => decidePress(dataDir, req.params.dbId, String(req.body?.key), req.body?.decision)));
   app.get<{ Params: { dbId: string } }>('/api/databases/:dbId/export', async (req, reply) =>
     dbTry(reply, () => {
       const db = loadDatabase(req.params.dbId, dataDir);

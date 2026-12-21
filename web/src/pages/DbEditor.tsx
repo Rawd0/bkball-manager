@@ -92,7 +92,7 @@ export function DbEditor({ onBack }: { onBack: () => void }) {
   );
 }
 
-type Tab = 'general' | 'clubes' | 'jugadores' | 'segunda';
+type Tab = 'general' | 'clubes' | 'jugadores' | 'segunda' | 'prensa';
 
 function Editor({ id, onBack }: { id: string; onBack: () => void }) {
   const [db, setDb] = useState<Db | null>(null);
@@ -144,7 +144,7 @@ function Editor({ id, onBack }: { id: string; onBack: () => void }) {
         </details>
       ) : <p className="dbe-ok">Lista para jugar: aparece al crear una partida nueva.</p>}
       <div className="dbe-tabbar"><div className="tabs" role="tablist">
-        {([['general', 'General'], ['clubes', 'Clubes'], ['jugadores', 'Jugadores'], ['segunda', 'Segunda división']] as [Tab, string][]).map(([k, l]) => (
+        {([['general', 'General'], ['clubes', 'Clubes'], ['jugadores', 'Jugadores'], ['segunda', 'Segunda división'], ['prensa', 'Revisión de prensa']] as [Tab, string][]).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div></div>
@@ -152,11 +152,67 @@ function Editor({ id, onBack }: { id: string; onBack: () => void }) {
       {tab === 'clubes' && <Clubs db={db} change={change} />}
       {tab === 'jugadores' && <Players db={db} change={change} />}
       {tab === 'segunda' && <Second db={db} change={change} />}
+      {tab === 'prensa' && <Press id={id} db={db} saved={status === 'guardado'}
+        onApplied={() => api.get<Db>(`/api/databases/${id}`).then(d => { setDb(d); setErrors(d.errors ?? []); })} />}
     </div>
   );
 }
 
 type Change = (fn: (d: Db) => Db) => void;
+
+interface PressItem {
+  key: string; playerId: string; name: string; realName: string; clubId: string | null; attr: string; delta: number;
+  before: number; after: number; summary: string; sources: { outlet: string; title: string; url: string; date?: string }[];
+  status: 'aceptada' | 'rechazada' | 'pendiente';
+}
+const STATUS_LABEL = { aceptada: 'Aceptado', rechazada: 'Rechazado', pendiente: 'Sin revisar' };
+
+/** Ajustes de atributos propuestos a partir de la prensa: se aceptan o rechazan uno a uno */
+function Press({ id, db, saved, onApplied }: { id: string; db: Db; saved: boolean; onApplied: () => void }) {
+  const [items, setItems] = useState<PressItem[] | null>(null);
+  const [err, setErr] = useState('');
+  useEffect(() => { api.get<PressItem[]>(`/api/databases/${id}/press`).then(setItems).catch(e => setErr((e as Error).message)); }, [id]);
+  const decide = async (key: string, decision: PressItem['status']) => {
+    try { setItems(await api.post<PressItem[]>(`/api/databases/${id}/press`, { key, decision })); onApplied(); }
+    catch (e) { setErr((e as Error).message); }
+  };
+  const label = (k: string) => ATTRS.find(([a]) => a === k)?.[1] ?? k;
+  const club = (cid: string | null) => db.clubs.find(c => c.id === cid)?.short ?? 'Libre';
+  return (
+    <section className="dbe-panel">
+      <p className="dbe-hint">
+        Propuestas para afinar atributos que las estadísticas no miden bien (defensa, IQ, visión, concentración en los finales).
+        Cada una se apoya en al menos tres medios distintos y mueve como mucho 2 puntos. Al aceptarla se aplica a esta base; puedes deshacerla cuando quieras.
+      </p>
+      {err && <p className="dbe-msg">{err}</p>}
+      {!saved && <p className="dbe-hint">Guardando los últimos cambios…</p>}
+      {items && items.length === 0 && <p className="dbe-hint">No hay ajustes de prensa para los jugadores de esta base.</p>}
+      <ul className="press-list">
+        {items?.map(it => (
+          <li key={it.key} className={'press-' + it.status}>
+            <div className="press-head">
+              <strong>{it.name}</strong>
+              {it.name !== it.realName && <small>({it.realName})</small>}
+              <span className="press-club">{club(it.clubId)}</span>
+              <span className="press-change">{label(it.attr)}: <b>{it.before}</b> → <b>{it.after}</b> <em>{it.delta > 0 ? '+' : ''}{it.delta}</em></span>
+              <span className="press-status">{STATUS_LABEL[it.status]}</span>
+            </div>
+            <p>{it.summary}</p>
+            <details>
+              <summary>{it.sources.length} fuentes</summary>
+              <ul>{it.sources.map(s => <li key={s.url}><a href={s.url} target="_blank" rel="noreferrer">{s.title}</a> <small>{s.outlet}{s.date ? `, ${s.date.split('-').reverse().join('/')}` : ''}</small></li>)}</ul>
+            </details>
+            <div className="press-actions">
+              {it.status !== 'aceptada' && <button className="btn primary" disabled={!saved} onClick={() => decide(it.key, 'aceptada')}>Aceptar</button>}
+              {it.status !== 'rechazada' && <button className="btn" disabled={!saved} onClick={() => decide(it.key, 'rechazada')}>Rechazar</button>}
+              {it.status !== 'pendiente' && <button className="btn" disabled={!saved} onClick={() => decide(it.key, 'pendiente')}>{it.status === 'aceptada' ? 'Deshacer' : 'Volver a revisar'}</button>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 function General({ db, change }: { db: Db; change: Change }) {
   return (

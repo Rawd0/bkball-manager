@@ -6,6 +6,7 @@ import { realDatabase } from '../src/data/realDatabase.js';
 import { fictionalDatabase } from '../src/data/fictional.js';
 import { validateDatabase } from '../src/server/dbEditor.js';
 import { buildServer } from '../src/server/main.js';
+import { PRESS_ADJUSTMENTS, pressRuleError } from '../src/data/acb-2026-27/press.js';
 
 describe('editor de bases de datos', () => {
   it('las bases incluidas son válidas y los errores se explican', () => {
@@ -70,4 +71,35 @@ describe('editor de bases de datos', () => {
     expect(list.map(d => d.id)).toContain(id);
     expect(list.map(d => d.id)).not.toContain(imp.id);
   }, 60000);
+
+  it('ajustes de prensa: cumplen las reglas y se aceptan, rechazan y deshacen', async () => {
+    const real = realDatabase();
+    for (const a of PRESS_ADJUSTMENTS) {
+      expect(pressRuleError(a)).toBeNull();
+      expect(real.players.find(p => p.id === a.playerId)?.name).toBe(a.playerName);
+    }
+    expect(pressRuleError({ ...PRESS_ADJUSTMENTS[0], delta: 3 })).toMatch(/±1 o ±2/);
+    expect(pressRuleError({ ...PRESS_ADJUSTMENTS[0], attr: 'three' as never })).toMatch(/no es un atributo/);
+    expect(pressRuleError({ ...PRESS_ADJUSTMENTS[0], sources: PRESS_ADJUSTMENTS[0].sources.slice(0, 2) })).toMatch(/medios distintos/);
+
+    const app = buildServer(mkdtempSync(join(tmpdir(), 'bk-press-')));
+    expect((await app.inject({ method: 'POST', url: '/api/databases/acb-2026-27/press', payload: { key: 'r12:interiorDef', decision: 'aceptada' } })).statusCode).toBe(400);
+    const { id } = (await app.inject({ method: 'POST', url: '/api/databases', payload: { from: 'acb-2026-27', name: 'Prensa' } })).json();
+    const list = (await app.inject({ url: `/api/databases/${id}/press` })).json() as { key: string; before: number; after: number; status: string }[];
+    expect(list.length).toBe(PRESS_ADJUSTMENTS.length);
+    const t = list.find(x => x.key === 'r12:interiorDef')!;
+    expect(t.status).toBe('pendiente');
+    const attr = async () => (await app.inject({ url: `/api/databases/${id}` })).json().players.find((p: { id: string }) => p.id === 'r12').attrs.interiorDef as number;
+    const v0 = await attr();
+    const decide = (decision: string) => app.inject({ method: 'POST', url: `/api/databases/${id}/press`, payload: { key: t.key, decision } });
+    const after = (await decide('aceptada')).json().find((x: { key: string }) => x.key === t.key);
+    expect(after).toMatchObject({ status: 'aceptada', before: t.before, after: t.after });
+    expect(await attr()).toBe(v0 + 10);
+    await decide('aceptada'); // repetir no suma dos veces
+    expect(await attr()).toBe(v0 + 10);
+    await decide('rechazada');
+    expect(await attr()).toBe(v0);
+    await decide('pendiente');
+    expect(await attr()).toBe(v0);
+  });
 });

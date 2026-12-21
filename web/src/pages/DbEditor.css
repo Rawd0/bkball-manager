@@ -56,3 +56,22 @@
   .dbe-actions { justify-content: flex-start; }
   .dbe-head h1 { font-size: 32px; }
 }
+.press-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.press-list > li { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; box-shadow: inset 4px 0 0 var(--line); }
+.press-list > li.press-aceptada { box-shadow: inset 4px 0 0 var(--win); }
+.press-list > li.press-rechazada { box-shadow: inset 4px 0 0 #b8c0ca; opacity: .75; }
+.press-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.press-head strong { font: 600 19px/1.2 var(--cond); }
+.press-head small { color: var(--ink-2); }
+.press-club { font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: 10px; background: #e7ebef; color: var(--ink-2); }
+.press-change { font-variant-numeric: tabular-nums; }
+.press-change em { font-style: normal; font-weight: 600; color: var(--win); margin-left: 4px; }
+.press-status { margin-left: auto; font-size: 13px; color: var(--ink-2); }
+.press-aceptada .press-status { color: var(--win); font-weight: 600; }
+.press-list p { margin: 6px 0; max-width: 80ch; }
+.press-list details summary { cursor: pointer; color: var(--ink-2); font-size: 14px; }
+.press-list details ul { margin: 6px 0 0; padding-left: 18px; font-size: 14px; }
+.press-list details a { text-decoration: underline; text-decoration-color: var(--line); }
+.press-list details small { color: var(--ink-2); }
+.press-actions { display: flex; gap: 8px; margin-top: 8px; }
+.press-actions .btn { padding: 6px 14px; }

@@ -66,7 +66,8 @@ origen, país, formación, atributos y potencial en la escala 1–20) y la segun
 Las bases se exportan e importan en JSON (`.bkball-db.json`) y se guardan en `DATA_DIR/databases/`; también vale copiar
 ahí un archivo a mano. Solo se puede jugar con una base que cumpla las reglas (entre 10 y 24 clubes, número par, al menos
 10 jugadores por club, valores en rango); el editor lista lo que falta. Cada partida copia la base al crearse, así que
-editarla después no cambia las partidas existentes. `anonymizeDatabase()` (en `src/data/fictional.ts`) regenera todos
+editarla después no cambia las partidas existentes. En la pestaña «Revisión de prensa» se aceptan o rechazan, uno a uno, los ajustes de atributos
+basados en prensa (`src/data/acb-2026-27/press.ts`: como mucho ±2, al menos tres medios distintos, solo atributos poco visibles). `anonymizeDatabase()` (en `src/data/fictional.ts`) regenera todos
 los nombres conservando atributos y plantillas.
 
 ## Trabajar con otra IA en la parte gráfica

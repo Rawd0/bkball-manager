@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { customDatabaseDir, listDatabases, loadDatabase } from '../data/registry.js';
 import type { DatabaseFile, DbClub, DbPlayer } from '../data/schema.js';
 import { ATTR_KEYS } from '../engine/types.js';
+import { PRESS_ADJUSTMENTS, pressRuleError } from '../data/acb-2026-27/press.js';
 
 export const MIN_CLUBS = 10;
 export const MAX_CLUBS = 24;
@@ -121,3 +122,46 @@ export function blankPlayer(id: string, clubId: string | null): DbPlayer {
   return { id, clubId, name: 'Jugador nuevo', position: 3, heightCm: 200, age: 24, nationality: 'ESP', country: 'España', homegrown: false, attrs, potential: 60 };
 }
 export const blankClub = (id: string): DbClub => ({ id, name: 'Club nuevo', short: 'NUE', city: '', color: '#2a8c4a', level: 55, arenaCapacity: 6000 });
+
+// ---------- Revisión de prensa ----------
+export type PressDecision = 'aceptada' | 'rechazada' | 'pendiente';
+const pressKey = (a: { playerId: string; attr: string }) => `${a.playerId}:${a.attr}`;
+const scale20 = (v: number) => Math.max(1, Math.min(20, Math.round(v / 5)));
+
+/** Ajustes de prensa aplicables a esta base (los de jugadores que siguen en ella), con su estado */
+export function pressProposals(dataDir: string, id: string) {
+  const db = loadDatabase(id, dataDir);
+  const review = db.pressReview ?? {};
+  return PRESS_ADJUSTMENTS.filter(a => !pressRuleError(a)).flatMap(a => {
+    const p = db.players.find(x => x.id === a.playerId);
+    if (!p) return [];
+    const status: PressDecision = review[pressKey(a)] ?? 'pendiente';
+    const now = scale20(p.attrs[a.attr]);
+    // Si está aceptada, el valor actual ya lleva el ajuste
+    const before = status === 'aceptada' ? Math.max(1, Math.min(20, now - a.delta)) : now;
+    return [{
+      key: pressKey(a), playerId: p.id, name: p.name, realName: a.playerName, clubId: p.clubId, attr: a.attr, delta: a.delta,
+      before, after: Math.max(1, Math.min(20, before + a.delta)), summary: a.summary, sources: a.sources, status,
+    }];
+  });
+}
+
+/** Acepta (aplica el ajuste), rechaza o deja pendiente; deshacer una aceptación devuelve el valor anterior */
+export function decidePress(dataDir: string, id: string, key: string, decision: PressDecision) {
+  if (!isCustom(dataDir, id)) throw new Error('Las bases incluidas no se modifican: haz una copia para revisar los ajustes.');
+  if (!['aceptada', 'rechazada', 'pendiente'].includes(decision)) throw new Error('Decisión no válida.');
+  const adj = PRESS_ADJUSTMENTS.find(a => pressKey(a) === key && !pressRuleError(a));
+  if (!adj) throw new Error('Ese ajuste de prensa no existe.');
+  const db = loadDatabase(id, dataDir);
+  const p = db.players.find(x => x.id === adj.playerId);
+  if (!p) throw new Error('Ese jugador ya no está en la base.');
+  const review = { ...(db.pressReview ?? {}) };
+  const was: PressDecision = review[key] ?? 'pendiente';
+  const shift = (d: number) => { p.attrs[adj.attr] = Math.max(1, Math.min(100, p.attrs[adj.attr] + d * 5)); };
+  if (was === 'aceptada' && decision !== 'aceptada') shift(-adj.delta);
+  if (was !== 'aceptada' && decision === 'aceptada') shift(adj.delta);
+  if (decision === 'pendiente') delete review[key]; else review[key] = decision;
+  db.pressReview = review;
+  writeFileSync(fileOf(dataDir, id), JSON.stringify(db));
+  return pressProposals(dataDir, id);
+}

@@ -32,3 +32,10 @@ Los 18 equipos inscritos según la FEB (julio de 2026), recogidos de la prensa: 
 ## Salarios (v0.19)
 
 Curva de sueldos y masas salariales calibradas con: Eurohoops, «The Top 10 EuroLeague salaries of 2026-27» (15/09/2026); Talkbasket, récords de contratos de la Euroliga (09/2025); Ara, presupuesto del Real Madrid 2026-27 (44,4 M€ brutos en jugadores y técnicos); encuestas de salarios de la ACB (josecolorado.com). Duraciones reales comprobadas: Pradilla (Real Madrid, 5 temporadas; Ara), Reuvers (Valencia, hasta 2027-28; acb.com), Kalinoski (Unicaja, hasta 2027; Flashscore), Omari Moore (Valencia, hasta 2027; Official Press). El resto de duraciones se estiman por edad.
+
+## Ajustes de prensa (v0.21)
+
+Propuestas en `press.ts`, con todas las fuentes enlazadas. Se revisan a mano en el editor; ninguna se aplica a las bases incluidas.
+Consultadas en diciembre de 2026: realmadrid.com (premios al mejor defensor de la Liga Endesa 2023-24 a 2025-26),
+euroleaguebasketball.net y eurohoops.net (mejor defensor de la Euroliga), unicajabaloncesto.com, valenciabasket.com,
+lapatilla.com (EFE), esdiario.com, es.soccerway.com, menorca.info, diretta.it y ui1.es.

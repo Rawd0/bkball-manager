@@ -1,3 +1,10 @@
+Revisión de prensa.
+
+- Nueva pestaña «Revisión de prensa» en el editor de bases de datos: propuestas para afinar atributos que las estadísticas miden mal (defensa exterior e interior, IQ, visión y concentración en los finales).
+- Reglas: cada propuesta mueve como mucho 2 puntos en la escala 1–20 y se apoya en al menos tres medios distintos, con enlace a cada artículo.
+- Nada se aplica solo: aceptas, rechazas o dejas pendiente cada propuesta en tu copia de la base, y puedes deshacerla. Las bases incluidas no cambian.
+- Primera tanda: Tavares (defensa interior +2), Llull (concentración +2), Alberto Díaz (defensa exterior +2) y Kameron Taylor (defensa exterior +1).
+
 Aviso fijo.
 
 - Cuando la táctica no se puede guardar (por ejemplo, una convocatoria con menos de 4 jugadores de formación), el aviso de abajo aparece una sola vez y se queda quieto. Antes el juego reintentaba guardar cada medio segundo y el aviso parpadeaba sin parar. Ahora vuelve a intentarlo solo cuando cambias algo.

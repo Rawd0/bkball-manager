@@ -21,6 +21,8 @@ Escalas que conviene conocer:
 | `POST /api/databases` | Copia editable: `{ from, name? }` → `{ id }` |
 | `PUT /api/databases/:dbId` | Guarda una base personalizada (el `DatabaseFile` entero). Se guarda aunque tenga problemas → `{ ok, errors }`. Las incluidas dan 400 |
 | `DELETE /api/databases/:dbId` | Borra una base personalizada (las partidas creadas con ella no cambian) |
+| `GET /api/databases/:dbId/press` | Ajustes de prensa aplicables: `{ key, playerId, name, realName, clubId, attr, delta, before, after, summary, sources[], status }` (escala 1–20) |
+| `POST /api/databases/:dbId/press` | `{ key, decision: 'aceptada' \| 'rechazada' \| 'pendiente' }`: aplica o deshace el ajuste en una base personalizada → lista actualizada |
 | `GET /api/databases/:dbId/export` | Descarga el JSON (`<id>.bkball-db.json`) |
 | `POST /api/databases/import` | Importa un `DatabaseFile` con un identificador nuevo → `{ id, errors }` |
 | `GET /api/saves` | Lista de partidas, la última jugada primero: `[{ id, name, managerName, clubName, season, date, updatedAt, meta { clubShort, clubColor, phase, database, reputation, seasons } \| null }]` |
