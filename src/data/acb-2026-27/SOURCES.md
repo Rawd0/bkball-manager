@@ -50,6 +50,17 @@ Los 18 equipos inscritos según la FEB (julio de 2026), recogidos de la prensa: 
 
 Curva de sueldos y masas salariales calibradas con: Eurohoops, «The Top 10 EuroLeague salaries of 2026-27» (15/09/2026); Talkbasket, récords de contratos de la Euroliga (09/2025); Ara, presupuesto del Real Madrid 2026-27 (44,4 M€ brutos en jugadores y técnicos); encuestas de salarios de la ACB (josecolorado.com). Duraciones reales comprobadas: Pradilla (Real Madrid, 5 temporadas; Ara), Reuvers (Valencia, hasta 2027-28; acb.com), Kalinoski (Unicaja, hasta 2027; Flashscore), Omari Moore (Valencia, hasta 2027; Official Press). El resto de duraciones se estiman por edad.
 
+## Economía de los clubes (v0.27)
+
+- Abonados: 107.460 entre los 18 clubes en la temporada 2025-26, 5.970 de media (comunicado de la acb recogido por Lanza Digital y
+  Teleprensa, octubre de 2025); Valencia Basket, más de 10.800 (Solobasket). En el juego: unos 106.600 al empezar.
+- Asistencia: 2.268.020 espectadores en 2025-26, 6.936 por partido (Wikipedia, «2025–26 ACB season»). En el juego: unos 6.900.
+  Euroliga: Baskonia, 9.485 de media; el pabellón del Real Madrid al 65 % y el Palau al 82 % (Gasteiz Hoy, temporada 2024-25).
+- Reparto de los ingresos: taquilla y abonos 24-25 %, televisión 7-10 %, publicidad y comercialización alrededor del 40 %, según el
+  informe del Consejo Superior de Deportes citado en un trabajo académico (core.ac.uk/download/521879781.pdf). El mismo trabajo recoge
+  las pérdidas de los grandes que cubre su entidad: Real Madrid y Barcelona, más de 25 M€ al año; Valencia Basket, unos 13,5 M€.
+- Los precios de las entradas, los patrocinadores secundarios (marcas inventadas) y los préstamos son valores de juego.
+
 ## Reglas del mercado (v0.25)
 
 Normas Internas de la ACB 2023/24 (acb.com, transparencia), arts. 15 y 17: hasta 20 jugadores inscritos por temporada (los de la

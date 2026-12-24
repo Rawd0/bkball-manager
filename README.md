@@ -48,7 +48,10 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
   solo según el marcador.
 - **Economía y directiva**: la junta fija la masa salarial y el presupuesto de fichajes con la previsión de ingresos
   (abonos, taquilla según precios y ánimo de la afición, patrocinio, televisión, merchandising, premios y aportación de la
-  entidad) y los revisa en verano y en enero. Buenos resultados → más afición, abonados y patrocinio → más presupuesto.
+  entidad) y los revisa en verano y en enero. Cuentas mes a mes con previsión de caja, salud económica, sueldos comprometidos,
+  precios por tipo de partido con su curva de demanda, campañas, patrocinadores secundarios que se negocian, préstamos,
+  peticiones a la junta, primas de equipo y consecuencias si la caja baja de cero. Abonados y asistencia, calibrados con los
+  datos reales de la liga.
 - **Mercado vivo**: los demás clubes fichan, renuevan y cubren lesiones durante toda la temporada, con rumores en la prensa (con su
   fiabilidad), rivales que se meten en tus negociaciones, cláusulas que pagan otros y jugadores que piden salir. Reglas reales de la ACB:
   20 inscripciones por temporada y cambios entre clubes de la liga hasta el 28 de febrero. Contratos temporales, cesiones, traspasos a

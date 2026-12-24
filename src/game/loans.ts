@@ -1,4 +1,6 @@
 // Cesiones de jugadores de otros clubes hasta final de temporada: piden minutos que en su club no tienen.
+import { setAbroad, setTeam } from './rosters.js';
+import { signingsBlocked } from './finance.js';
 import { overall } from '../engine/engine.js';
 import { abroadRoster } from './abroad.js';
 import { clubInfo } from './competitions.js';
@@ -31,6 +33,8 @@ export function loanIn(w: World, playerId: string): { ok: boolean; message: stri
   if (!p || !user) return { ok: false, message: 'Jugador no encontrado.' };
   const q = loanQuote(w, p), c = w.clubs[user];
   if (!q.ok) return { ok: false, message: q.why! };
+  const blocked = signingsBlocked(w, user);
+  if (blocked) return { ok: false, message: blocked };
   if (roster(w, user).length >= ROSTER_MAX) return { ok: false, message: `La plantilla ya tiene ${ROSTER_MAX} jugadores.` };
   if (!canInscribe(w, user, p.id)) return { ok: false, message: `Has llegado al máximo de ${MAX_INSCRIPTIONS} jugadores inscritos esta temporada.` };
   if (licenseOf(p) === 'EXT' && nonEuCount(w, user) >= MAX_NON_EU) return { ok: false, message: `Ya tienes ${MAX_NON_EU} extracomunitarios.` };
@@ -49,8 +53,8 @@ export function loanIn(w: World, playerId: string): { ok: boolean; message: stri
   }
   logMove(w, p, { kind: 'cesion', from, to: user, fee: q.fee, salary: q.salary });
   p.loan = { from, until: w.season };
-  delete p.abroad;
-  p.teamId = user;
+  setAbroad(p, undefined);
+  setTeam(p, user);
   p.morale = 75;
   settle(w, p);
   inscriptions(w, user);

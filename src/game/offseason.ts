@@ -1,5 +1,7 @@
 // Fin de temporada: balance de la junta, desarrollo, retiradas, contratos, ascensos y cantera.
-import { makeSponsorOffers, sponsorSummer } from './sponsors.js';
+import { rosterChanged, setTeam, setYouth } from './rosters.js';
+import { makeSponsorOffers, partnersSummer, sponsorOnNewClub, sponsorSummer } from './sponsors.js';
+import { closeSeason, leaveClub, seasonTicketTalk } from './finance.js';
 import { febSummer, type FebClub } from './feb.js';
 import { applyMove, careerEndSeason, careerOf, firedInSummer, summerTournament } from './career.js';
 import { clubOptionDecisions, payTitleBonuses, resolveOption, shortlistMoved, tidyShortlist } from './contracts.js';
@@ -125,7 +127,7 @@ function retirements(w: World) {
     const chance = p.age >= 37 ? 0.9 : p.age >= 34 ? 0.25 + (p.age - 34) * 0.2 : p.teamId === null && p.age >= 31 && ovr < 50 ? 0.4 : 0;
     if (rng.chance(chance)) {
       if (p.teamId === w.userClubId) addNews(w, 'info', `${p.name} se retira`, `A los ${p.age} años, ${p.name} pone fin a su carrera.`);
-      delete w.players[p.id];
+      delete w.players[p.id]; rosterChanged();
     }
   }
 }
@@ -162,7 +164,7 @@ function contracts(w: World) {
     }
     shortlistMoved(w, p, null);
     logMove(w, p, { kind: 'baja', from: p.teamId, to: null });
-    p.teamId = null;
+    setTeam(p, null);
     p.contract = null;
     settle(w, p);
   }
@@ -178,8 +180,8 @@ function promotionRelegation(w: World): string[] {
     // Los jugadores con contrato se van con el club a segunda (salen del juego), salvo algunos que quedan libres
     for (const p of Object.values(w.players).filter(x => x.teamId === id)) {
       if (p.loan) continue; // los cedidos ya han vuelto a su club
-      p.youth = false;
-      if (rng.chance(0.5)) { p.teamId = null; p.contract = null; } else delete w.players[p.id];
+      setYouth(p, false);
+      if (rng.chance(0.5)) { setTeam(p, null); p.contract = null; } else delete w.players[p.id]; rosterChanged();
     }
     toFeb.push({ name: c.name, short: c.short, city: c.city, color: c.color, level: Math.min(57, Math.round(c.level - 2)) });
     delete w.clubs[id];
@@ -195,12 +197,13 @@ function promotionRelegation(w: World): string[] {
 /** Verano: patrocinio y aportación según resultados, y presupuestos de la junta para la nueva temporada */
 function budgets(w: World) {
   for (const c of Object.values(w.clubs)) {
+    // En los demás clubes, lo que sobra en caja vuelve a la entidad: no se acumula sin gastarse. Va antes de calcular su
+    // aportación, para no descontarlo dos veces
+    const spare = c.balance - Math.max(1_500_000, payroll(w, c.id) * 0.4);
+    if (c.id !== w.userClubId && spare > 0) addFinance(w, c.id, 'Aportación: devolución a la entidad', -Math.round(spare * 0.8));
     summerCommercial(w, c, c.resultBonus ?? 0);
     c.resultBonus = 0;
     c.fanMood = 0.5 + ((c.fanMood ?? 0.5) - 0.5) * 0.5;
-    // En los demás clubes, lo que sobra en caja vuelve a la entidad: no se acumula sin gastarse
-    const spare = c.balance - Math.max(1_500_000, payroll(w, c.id) * 0.4);
-    if (c.id !== w.userClubId && spare > 0) addFinance(w, c.id, 'Aportación: devolución a la entidad', -Math.round(spare * 0.8));
     boardBudgets(w, c, 'summer');
   }
 }
@@ -220,6 +223,7 @@ export interface NewSeasonOutcome {
 export function startNewSeason(w: World): NewSeasonOutcome {
   const user = w.userClubId!;
   const userConfidence = w.clubs[user]?.boardConfidence ?? 0;
+  closeSeason(w);
   summerTournament(w);
   archiveStats(w);
   newSeasonReset(w);
@@ -238,6 +242,8 @@ export function startNewSeason(w: World): NewSeasonOutcome {
   refreshStaffPool(w);
   refillFreeAgents(w, (pos, level) => createPlayerRecord(w, makeRng(w), pos, level, null));
   sponsorSummer(w);
+  partnersSummer(w);
+  if (w.clubs[user]?.crisis?.until) delete w.clubs[user].crisis;
   budgets(w);
   aiTransfers(w);
   aiMarket(w, 'full');
@@ -255,6 +261,7 @@ export function startNewSeason(w: World): NewSeasonOutcome {
   w.games = {};
   const fired = !moved && (relegatedUser || userConfidence < 25);
   if (fired) {
+    leaveClub(w, user);
     firedInSummer(w, user);
     w.userClubId = null;
     w.phase = 'chooseClub';
@@ -264,7 +271,8 @@ export function startNewSeason(w: World): NewSeasonOutcome {
   } else {
     w.phase = 'preseason';
     const c = w.clubs[w.userClubId!];
-    if (!c.sponsor) makeSponsorOffers(w); else w.sponsorOffers = [];
+    seasonTicketTalk(w);
+    if (moved) sponsorOnNewClub(w); else if (!c.sponsor) makeSponsorOffers(w); else w.sponsorOffers = [];
     addNews(w, 'board', `Temporada ${w.season}-${(w.season + 1) % 100}: objetivos de la junta`,
       `Objetivo: ${objectiveText(c.objective)}. Masa salarial permitida: ${fmtMoney(c.salaryBudget)} (ahora ${fmtMoney(payroll(w, w.userClubId!))}). Presupuesto de fichajes: ${fmtMoney(c.transferBudget)}.`);
   }

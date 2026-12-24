@@ -1,6 +1,7 @@
 // Modo carrera: reputación del entrenador, valoración de la junta durante la temporada (con destitución),
 // ofertas de otros clubes, selecciones nacionales e historial.
 import { sponsorBonuses } from './sponsors.js';
+import { leaveClub, payTeamBonus } from './finance.js';
 import { overall } from '../engine/engine.js';
 import { COMP_INFO } from './competitions.js';
 import type { ClubRecord, Objective, PlayerRecord, World } from './model.js';
@@ -95,6 +96,7 @@ export function unemployedOffers(w: World, exclude: string[]): string[] {
 function becomeUnemployed(w: World, why: string): void {
   const old = w.userClubId!;
   closeStint(w, 'destituido');
+  leaveClub(w, old);
   adjustRep(w, -6);
   w.clubs[old].boardConfidence = 70;
   w.clubs[old].starters = autoStarters(w, old);
@@ -166,6 +168,7 @@ export function careerEndSeason(w: World, o: { place: number; champ: boolean; re
   if ((w.awards ?? []).some(a => a.season === w.season && a.key === 'entrenador' && a.clubId === user)) rep += 5;
   const repDelta = Math.round(adjustRep(w, rep) * 10) / 10;
   sponsorBonuses(w, { playoffs: playoff !== '—', final: playoff === 'Final' || playoff === 'Campeón', champ: o.champ, cups: titles.filter(t => t !== 'liga').length });
+  payTeamBonus(w, { place: o.place, playoffs: playoff !== '—', final: playoff === 'Final' || playoff === 'Campeón', champ: o.champ, relegated: o.relegated });
   c.history.push({
     season: w.season, clubId: user, clubName: club.name, place: o.place, won: row?.w ?? 0, lost: row?.l ?? 0,
     playoff, titles: titles.map(t => t === 'liga' ? 'Liga Endesa' : COMP_INFO[t as keyof typeof COMP_INFO]?.name ?? t),
@@ -382,6 +385,7 @@ export function applyMove(w: World): boolean {
   const from = w.userClubId!;
   closeStint(w, 'fichado por otro club');
   if (w.clubs[from]) {   // si descendió, ya no está en la liga
+    leaveClub(w, from);
     w.clubs[from].boardConfidence = 70;
     w.clubs[from].starters = autoStarters(w, from);
   }

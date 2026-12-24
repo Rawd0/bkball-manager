@@ -89,9 +89,9 @@ p { margin: 0 0 8px; }
 .sp { margin-top: 20px; }
 
 .btn { border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: var(--radius); padding: 9px 18px; font-weight: 600; cursor: pointer; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn.primary { background: var(--board); color: #fff; border-color: var(--board); }
 .btn.primary:hover:not(:disabled) { background: #2b394a; }
-.btn.primary:disabled { opacity: .5; cursor: default; }
 .btn.danger { color: var(--loss); border-color: #e3c3c0; }
 .link { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
 .link.danger { color: var(--loss); }

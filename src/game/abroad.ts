@@ -2,6 +2,7 @@
 // son jugadores completos del mundo. Evolucionan, se pueden ojear y fichar, y juegan contra ti en Europa.
 // Con la base de datos real, cada club recibe su plantilla real 2026-27 (europeReal.ts) y se completa
 // con jugadores generados hasta 13 si hace falta; con la ficticia, todos se generan.
+import { rosterChanged, setAbroad, setTeam } from './rosters.js';
 import { overall } from '../engine/engine.js';
 import type { Position, Team } from '../engine/types.js';
 import { FOREIGN_CLUBS } from '../data/europe.js';
@@ -58,9 +59,9 @@ export function ensureAbroad(w: World): void {
         // Algunos extranjeros tienen pasaporte comunitario
         if (p.nationality === 'EXT' && rng.chance(0.15)) p.passport = true;
         p.homegrown = false;
-        p.abroad = { clubId: def.id };
+        setAbroad(p, { clubId: def.id });
         p.contract = { salary: roundMoney(marketSalary(p) * (SALARY_FACTOR[def.country] ?? 0.8)), years: rng.int(1, 3) };
-        w.players[p.id] = p;
+        w.players[p.id] = p; rosterChanged();
         // Ya los conocemos un poco por la tele y los informes generales
         const k0 = Math.round(rng.range(8, 30));
         (w.knowledge ??= {})[p.id] ??= k0;
@@ -79,7 +80,7 @@ function addReal(w: World, rng: ReturnType<typeof makeRng>, r: RealAbroadPlayer,
   };
   if (p.nationality === 'EXT' && rng.chance(0.15)) p.passport = true;
   p.contract = { salary: roundMoney(marketSalary(p) * (SALARY_FACTOR[clubCountry] ?? 0.8)), years: rng.int(1, 3) };
-  w.players[p.id] = p;
+  w.players[p.id] = p; rosterChanged();
   const k0 = Math.round(rng.range(10, 32));
   (w.knowledge ??= {})[p.id] ??= k0;
   return p;
@@ -111,8 +112,8 @@ export function abroadOffseason(w: World): void {
       p.contract = { salary: roundMoney(marketSalary(p) * 0.9), years: rng.int(1, 3) };
     } else {
       // Queda libre: pasa a la bolsa de agentes libres
-      delete p.abroad;
-      p.teamId = null;
+      setAbroad(p, undefined);
+      setTeam(p, null);
       p.contract = null;
     }
   }

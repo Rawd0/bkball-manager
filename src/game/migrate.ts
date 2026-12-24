@@ -7,13 +7,15 @@ import { initFamiliarity } from './systems.js';
 import { ensureAbroad } from './abroad.js';
 import type { World } from './model.js';
 import { SCHEMA, addNews, capNonEu, facilityLevel, marketSalary, roundMoney } from './world.js';
-import { estimateSeasonTickets, initEconomy } from './economy.js';
+import { ST_SHARE, categoryOf, estimateSeasonTickets, initEconomy, projection, refPrice, syncSponsor } from './economy.js';
+import { initialPartners, sponsorValue } from './sponsors.js';
 import { initialStaff } from './club.js';
 import { initialKnowledge, initialScouts } from './scouting.js';
 import { overall } from '../engine/engine.js';
 import { reviseWorld } from './revision.js';
 
 export function migrate(w: World): World {
+  const original = w.schema ?? 1;
   if ((w.schema ?? 1) < 2) {
     for (const p of Object.values(w.players)) {
       p.condition ??= 100;
@@ -120,6 +122,49 @@ export function migrate(w: World): World {
     // Atributos nuevos: se ponen al día todos los jugadores
     reviseWorld(w);
   }
+  if ((w.schema ?? 1) < 16) financeV16(w, original);
   w.schema = SCHEMA;
   return w;
+}
+
+/**
+ * v16: finanzas en profundidad. Precios, abonados y patrocinio pasan a las cifras reales de la liga (más abonados y más
+ * baratos, menos taquilla en Europa, más patrocinio) sin tocar la caja, y las cuentas del club se ordenan por meses.
+ */
+function financeV16(w: World, original: number): void {
+  const user = w.userClubId;
+  for (const c of Object.values(w.clubs)) {
+    if (original >= 5) {
+      const oldRef = Math.round(14 + c.prestige * 0.25), ref = refPrice(c);
+      const mine = c.id === user;
+      c.seasonTicketPrice = Math.round((mine ? (c.seasonTicketPrice ?? oldRef * 10.2) / (oldRef * 10.2) : 1) * ref * 17 * ST_SHARE / 5) * 5;
+      c.ticketPrice = Math.max(5, Math.round((mine ? c.ticketPrice / oldRef : 1) * ref));
+      if (c.seasonTickets) c.seasonTickets = Math.round(Math.min(c.arenaCapacity * 0.88, c.seasonTickets * 1.58));
+      const k = (300_000 + c.prestige * c.prestige * 650) / (300_000 + c.prestige * c.prestige * 500);
+      c.sponsorValue = roundMoney(sponsorValue(c) * k);
+    } else c.sponsorValue = sponsorValue(c);
+    syncSponsor(w, c);
+  }
+  if (user && w.clubs[user]) {
+    const c = w.clubs[user];
+    if (!c.partners?.length) initialPartners(w, c);
+    // Las cuentas por meses se reconstruyen con los movimientos guardados
+    let cash = c.balance;
+    const books = new Map<string, NonNullable<typeof c.books>[number]>();
+    for (const e of [...(w.finances[user] ?? [])].reverse()) {
+      const ym = e.date.slice(0, 7), k = categoryOf(e.concept);
+      const b = books.get(ym) ?? { ym, items: {}, end: cash };
+      b.items[k] = (b.items[k] ?? 0) + e.amount;
+      books.set(ym, b);
+      cash -= e.amount;
+    }
+    c.books = [...books.values()].sort((a, b) => a.ym.localeCompare(b.ym)).slice(-24);
+    addNews(w, 'board', 'Finanzas, a fondo', 'Ahora llevas las cuentas del club mes a mes, con previsión de caja, precios por tipo de partido, patrocinadores secundarios, campañas, préstamos y peticiones a la junta. Los precios y los abonados se han ajustado a las cifras reales de la liga.',
+      { important: false, from: 'Dirección financiera', links: [{ label: 'Ver las finanzas', to: 'finanzas' }] });
+  }
+  for (const c of Object.values(w.clubs)) {
+    const p = projection(w, c);
+    if (c.budgetPlan?.season === w.season) c.budgetPlan = { season: w.season, income: Math.round(p.income), fixed: Math.round(p.fixed) };
+    c.ownIncome = Math.round(p.income - (c.ownerSupport ?? 0));
+  }
 }

@@ -13,6 +13,9 @@ import { contractsDaily } from './contracts.js';
 import { moodEvent } from './mood.js';
 import { answerPress, peopleDaily, resolveIncident } from './people.js';
 import { acceptNational, boardReview, careerOf } from './career.js';
+import { answerBonus, answerCrisis, financeDaily } from './finance.js';
+import { answerPartner, partnersDaily } from './sponsors.js';
+import { setPrices } from './economy.js';
 
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 
@@ -114,6 +117,8 @@ export function inboxDaily(w: World): void {
 
   contractsDaily(w);
   peopleDaily(w);
+  partnersDaily(w);
+  financeDaily(w);
   naturalizationDaily(w);
   boardReview(w);
   if (!w.userClubId) return;
@@ -232,6 +237,26 @@ export function decide(w: World, newsId: string, option: string): { ok: boolean;
         message = r.message;
       } else if (option === 'unlist') message = setTransferListed(w, pid, false);
       else message = 'Sigue en la lista de transferibles.';
+      break;
+    }
+    case 'partner': {
+      const r = answerPartner(w, d.payload!.offerId, option);
+      if (!r.ok || !r.closed) return r;
+      message = r.message;
+      // Si se levantan de la mesa al pedir más, ya no queda nada que firmar
+      d.resolved = option === 'subir' ? 'expired' : option;
+      return { ok: true, message };
+    }
+    case 'crisis':
+      message = answerCrisis(w, option, Number(d.payload!.need));
+      break;
+    case 'primas':
+      message = answerBonus(w, option, d.payload!);
+      break;
+    case 'abonos': {
+      const price = Number(d.payload![option]);
+      setPrices(w, w.clubs[w.userClubId!], undefined, price);
+      message = `Los abonos costarán ${price} €. La campaña se cierra el 1 de septiembre.`;
       break;
     }
     case 'national':

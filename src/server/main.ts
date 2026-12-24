@@ -1,4 +1,5 @@
 // Servidor de BKBALL MANAGER: API REST + interfaz web estática.
+import { withRosters } from '../game/rosters.js';
 import { decidePress, deleteDatabase, duplicateDatabase, importDatabase, pressProposals, readDatabase, saveDatabase, validateDatabase, type PressDecision } from './dbEditor.js';
 import type { DatabaseFile } from '../data/schema.js';
 import fastifyStatic from '@fastify/static';
@@ -26,6 +27,9 @@ import type { ContractRole } from '../game/model.js';
 import { activeSystem, createSystem, deleteSystem, editSystem, engineTactic, renameSystem, sanitizeTactic, setActiveSystem, setGamePlan, systemsOf, type PlanRule } from '../game/systems.js';
 import { cleanWeek, deleteTemplate, saveTemplate, templateById, weekOf, type DayPlan } from '../game/training.js';
 import { setPrices } from '../game/economy.js';
+import { askBoard, repayLoan, runCampaign, shiftBudget, takeLoan, type AskKind, type CampaignKey } from '../game/finance.js';
+import { answerPartner } from '../game/sponsors.js';
+import { financesView } from './financeView.js';
 import { FOCUS_LABEL, INTENSITY_LABEL, LOAD_LABEL, hireStaff, releaseStaff, requestFacility, trainingOf } from '../game/club.js';
 import { demote, loanOut, loanTargets, promote, releaseYouth } from '../game/youth.js';
 import { answerBid, makeTransferOffer } from '../game/market.js';
@@ -45,7 +49,7 @@ import {
   scoutingView,
   squadNeeds,
   type LicenseFilter,
-  financesView, lockerView, marketLiveView, offersView, rolesView, transferListView,
+  lockerView, marketLiveView, offersView, rolesView, transferListView,
   facilitiesView, staffView, youthView,
   PLAY_KEYS, abroadCountries, cleanInstructions, cleanOne, inboxView, prematchView, tacticView, trainingView, validateSquad, weekView, awardsView, careerView, febView } from './views.js';
 
@@ -89,7 +93,7 @@ export function buildServer(dataDir = DATA_DIR) {
     const w = storage.load(id);
     if (!w) return fail(reply, 404, 'Partida no encontrada.');
     try {
-      const out = fn(w);
+      const out = withRosters(w, () => fn(w));
       if (mutate) storage.save(w);
       return out;
     } catch (e) {
@@ -460,11 +464,38 @@ export function buildServer(dataDir = DATA_DIR) {
   app.get<{ Params: { id: string } }>('/api/saves/:id/finances', async (req, reply) =>
     withWorld(req.params.id, reply, w => financesView(w, userClub(w))));
 
-  app.put<{ Params: { id: string }; Body: { ticketPrice?: number; seasonTicketPrice?: number } }>('/api/saves/:id/prices', async (req, reply) =>
+  type PriceBody = { ticketPrice?: number; seasonTicketPrice?: number; grande?: number | null; europa?: number | null; playoff?: number | null };
+  app.put<{ Params: { id: string }; Body: PriceBody }>('/api/saves/:id/prices', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
-      const c = w.clubs[userClub(w)];
-      setPrices(w, c, req.body?.ticketPrice != null ? Number(req.body.ticketPrice) : undefined, req.body?.seasonTicketPrice != null ? Number(req.body.seasonTicketPrice) : undefined);
+      const c = w.clubs[userClub(w)], b = req.body ?? {};
+      const n = (v?: number | null) => (v == null ? undefined : Number(v));
+      const others: { grande?: number | null; europa?: number | null; playoff?: number | null } = {};
+      for (const k of ['grande', 'europa', 'playoff'] as const) if (k in b) others[k] = b[k] == null ? null : Number(b[k]);
+      setPrices(w, c, n(b.ticketPrice), n(b.seasonTicketPrice), others);
       return financesView(w, c.id);
+    }, true));
+  // Acciones de finanzas: todas devuelven { message, view }
+  const finance = (w: World, message: string) => ({ message, view: financesView(w, w.userClubId!) });
+  app.post<{ Params: { id: string }; Body: { amount?: number; months?: number } }>('/api/saves/:id/finances/loan', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); return finance(w, takeLoan(w, Number(req.body?.amount), Number(req.body?.months))); }, true));
+  app.post<{ Params: { id: string; lid: string } }>('/api/saves/:id/finances/loan/:lid/repay', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); return finance(w, repayLoan(w, req.params.lid)); }, true));
+  app.post<{ Params: { id: string }; Body: { kind?: string } }>('/api/saves/:id/finances/ask', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      userClub(w);
+      if (!['salarios', 'fichajes', 'caja'].includes(String(req.body?.kind))) throw new Error('Petición desconocida.');
+      return finance(w, askBoard(w, req.body!.kind as AskKind));
+    }, true));
+  app.post<{ Params: { id: string }; Body: { to?: string; amount?: number } }>('/api/saves/:id/finances/shift', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); return finance(w, shiftBudget(w, req.body?.to === 'fichajes' ? 'fichajes' : 'salarios', Number(req.body?.amount))); }, true));
+  app.post<{ Params: { id: string }; Body: { key?: string } }>('/api/saves/:id/finances/campaign', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); return finance(w, runCampaign(w, String(req.body?.key) as CampaignKey)); }, true));
+  app.post<{ Params: { id: string; oid: string }; Body: { action?: string } }>('/api/saves/:id/partners/:oid', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      userClub(w);
+      const r = answerPartner(w, req.params.oid, String(req.body?.action));
+      if (!r.ok) throw new Error(r.message);
+      return finance(w, r.message);
     }, true));
 
   // ---------- Club: cuerpo técnico, entrenamiento, instalaciones y cantera ----------

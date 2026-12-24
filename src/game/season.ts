@@ -1,4 +1,5 @@
 // Calendario, jornadas, clasificación y playoffs.
+import { withRosters } from './rosters.js';
 import { juniorBetween } from './junior.js';
 import { febRound } from './feb.js';
 import { giveFinalsMvp, giveSeasonAwards } from './awards.js';
@@ -18,6 +19,7 @@ import { developAll, monthsBetween } from './development.js';
 import { boardBudgets, crowdEdge, fanMoodAfterGame, homeGate, monthlyEconomy, seasonTicketCampaign } from './economy.js';
 import { marketDaily } from './marketlife.js';
 import { monthlyFacilities } from './club.js';
+import { monthlyClose } from './finance.js';
 import { healDays, injuriesAfterGame, trainingInjuries } from './injuries.js';
 import { inboxDaily } from './inbox.js';
 import { fibaWindowsBetween } from './national.js';
@@ -158,6 +160,10 @@ export function nextDay(w: World): { day: string; today: Fixture[] } | null {
 
 /** Recuperación, fecha y pagos de la jornada (una sola vez por día) */
 export function prepareDay(w: World, day: string, weeklyHook: (w: World) => void): void {
+  withRosters(w, () => prepare(w, day, weeklyHook));
+}
+
+function prepare(w: World, day: string, weeklyHook: (w: World) => void): void {
   if (w.preparedDay === day) return;
   const days = Math.round((Date.parse(day) - Date.parse(w.date)) / 864e5);
   const months = monthsBetween(w.date, day);
@@ -183,6 +189,7 @@ export function prepareDay(w: World, day: string, weeklyHook: (w: World) => void
   juniorBetween(w, before, day);
   monthlyEconomy(w, months);
   monthlyFacilities(w, months);
+  if (months > 0) monthlyClose(w);
   scoutingDays(w, days);
   // Campaña de abonos al empezar la temporada y revisión de presupuestos en enero
   if (w.phase !== 'offseason' && day >= `${w.season}-09-01`) seasonTicketCampaign(w);
@@ -337,6 +344,10 @@ export interface AdvanceResult {
 
 /** Juega la siguiente jornada (o el siguiente día de playoffs). */
 export function playNextDay(w: World, weeklyHook: (w: World) => void): AdvanceResult {
+  return withRosters(w, () => playDate(w, weeklyHook));
+}
+
+function playDate(w: World, weeklyHook: (w: World) => void): AdvanceResult {
   const next = nextDay(w);
   if (!next) return { played: [], phase: w.phase };
   const { day, today } = next;

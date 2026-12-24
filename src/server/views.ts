@@ -4,7 +4,6 @@ import { traitView } from '../game/personality.js';
 import { PRE_TONES, contextLabel, strengthGap, type PreTone } from '../game/talks.js';
 import { awardsOf } from '../game/awards.js';
 import { interestIn, interestLevel } from '../game/transfers.js';
-import { KIND_TEXT, sponsorValue } from '../game/sponsors.js';
 import { juniorDate, juniorTeam } from '../game/junior.js';
 import { febOf, febTable } from '../game/feb.js';
 import { natOptions, seasonsInSpain } from '../game/naturalization.js';
@@ -563,37 +562,6 @@ export function squadNeeds(w: World) {
     };
   });
   return rows;
-}
-
-// ---------- Finanzas ----------
-export function financesView(w: World, id: string) {
-  const c = w.clubs[id];
-  const real = ledgerTotals(w, c);
-  const proj = projection(w, c);
-  const cats = Object.keys(CAT_LABEL) as FinCat[];
-  const entries = (w.finances[id] ?? []).slice().reverse();
-  return {
-    club: clubSummary(w, c),
-    board: {
-      salaryBudget: c.salaryBudget, payroll: payroll(w, id), transferBudget: c.transferBudget,
-      balance: Math.round(c.balance), confidence: c.boardConfidence,
-    },
-    season: cats.map(k => ({ key: k, label: CAT_LABEL[k], real: Math.round(real.items[k] ?? 0), forecast: proj.items[k] != null ? Math.round(proj.items[k]!) : null }))
-      .filter(r => r.real !== 0 || (r.forecast ?? 0) !== 0),
-    totals: { income: Math.round(real.income), expense: Math.round(real.expense), forecastIncome: Math.round(proj.income) },
-    fans: {
-      fanBase: c.fanBase, seasonTickets: c.seasonTickets ?? 0, capacity: c.arenaCapacity, arenaName: c.arenaName ?? null,
-      mood: Math.round((c.fanMood ?? 0.5) * 100),
-      avgAttendance: c.gate?.season === w.season && c.gate.games ? Math.round(c.gate.total / c.gate.games) : null,
-    },
-    prices: {
-      ticket: c.ticketPrice, seasonTicket: c.seasonTicketPrice ?? 0, reference: refPrice(c),
-      seasonTicketLocked: c.stSeason === w.season, estimatedSeasonTickets: estimateSeasonTickets(c),
-    },
-    ownerSupport: c.ownerSupport ?? 0,
-    sponsor: { deal: c.sponsor ?? null, offers: id === w.userClubId ? w.sponsorOffers ?? [] : [], value: Math.round(sponsorValue(c)), kinds: KIND_TEXT },
-    entries: entries.slice(0, 150),
-  };
 }
 
 // ---------- Traspasos ----------

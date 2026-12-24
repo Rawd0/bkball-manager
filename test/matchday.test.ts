@@ -40,12 +40,13 @@ describe('avance día a día, previa, buzón y táctica', { timeout: 120_000 }, 
     const w = createWorld(52, 'T', 'd2', realDatabase());
     chooseClub(w, 'uni');
     const p = Object.values(w.players).find(x => x.teamId === 'uni' && !x.youth)!;
+    const before = inboxView(w).pending;
     const n = addNews(w, 'staff', 'Prueba', 'Descanso', { decision: { type: 'rest', payload: { playerId: p.id }, options: [{ key: 'rest', label: 'Sí' }, { key: 'keep', label: 'No' }] } });
-    expect(inboxView(w).pending).toBe(1);
+    expect(inboxView(w).pending).toBe(before + 1);
     expect(decide(w, n.id, 'rest').ok).toBe(true);
     expect(p.plan?.load).toBe('descanso');
     expect(decide(w, n.id, 'rest').ok).toBe(false);
-    expect(inboxView(w).pending).toBe(0);
+    expect(inboxView(w).pending).toBe(before);
     // La prensa también aparece en el buzón
     expect(inboxView(w).items.some(i => i.source === 'prensa') || w.press.length === 0).toBe(true);
   });

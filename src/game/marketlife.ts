@@ -5,6 +5,7 @@
 //  - Si negocias con un jugador que también quieren otros, aparece un rival con su oferta y un plazo.
 //  - Los agentes libres bajan lo que piden mes a mes y los mejores acaban firmando fuera; de Europa llegan jugadores libres.
 //  - Otros clubes preguntan por los tuyos, pueden pagar una cláusula, y un jugador descontento puede pedir la salida.
+import { setAbroad, setTeam } from './rosters.js';
 import { overall } from '../engine/engine.js';
 import type { Position } from '../engine/types.js';
 import { abroadRoster } from './abroad.js';
@@ -231,8 +232,8 @@ function freeAgentFlow(w: World, rng: Rng): void {
       const p = list[rng.int(6, list.length - 1)];
       if (p && !p.loan && !talking(p)) {
         logMove(w, p, { kind: 'baja', from: id, to: null });
-        delete p.abroad;
-        p.teamId = null; p.contract = null;
+        setAbroad(p, undefined);
+        setTeam(p, null); p.contract = null;
         settle(w, p);
         shortlistMoved(w, p, null);
       }
@@ -248,8 +249,8 @@ function signAbroad(w: World, p: PlayerRecord, rng: Rng, clubId?: string): boole
   const salary = roundMoney(marketSalary(p) * 0.9);
   logMove(w, p, { kind: 'fichaje', from: null, to: id, salary, years: 1 });
   shortlistMoved(w, p, clubInfo(w, id).name);
-  p.abroad = { clubId: id };
-  p.teamId = null;
+  setAbroad(p, { clubId: id });
+  setTeam(p, null);
   p.contract = { salary, years: 1 };
   p.morale = 75;
   settle(w, p);
@@ -431,8 +432,8 @@ function sellAbroadFor(w: World, p: PlayerRecord, raid: ClauseRaid): void {
   seller.transferBudget += roundMoney(raid.fee * 0.5);
   logMove(w, p, { kind: 'clausula', from: seller.id, to: raid.clubId, fee: raid.fee, salary: raid.salary, years: 3 });
   seller.starters = seller.starters.filter(id => id !== p.id);
-  p.teamId = null;
-  p.abroad = { clubId: raid.clubId };
+  setTeam(p, null);
+  setAbroad(p, { clubId: raid.clubId });
   p.contract = { salary: raid.salary, years: 3 };
   settle(w, p);
   addNews(w, 'transfer', `Venta: ${p.name}`, `${p.name} se marcha a ${clubInfo(w, raid.clubId).name}, que ha pagado su cláusula (${fmtMoney(raid.fee)}). La junta deja la mitad para fichajes.`);
@@ -520,7 +521,7 @@ function temporaries(w: World): void {
     addNews(w, 'transfer', `${p.name} termina su contrato temporal`, 'Queda libre. Gracias por su ayuda estas semanas.', { important: false });
     const club = w.clubs[p.teamId];
     club.starters = club.starters.filter(id => id !== p.id);
-    p.teamId = null; p.contract = null;
+    setTeam(p, null); p.contract = null;
     settle(w, p);
   }
 }

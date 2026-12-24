@@ -171,6 +171,26 @@ export interface ClubRecord {
   inscribed?: { season: number; ids: string[] };
   ledger?: { season: number; items: Partial<Record<import('./economy.js').FinCat, number>> };
   budgetPlan?: { season: number; income: number; fixed: number };
+  // ---- Finanzas en profundidad (0.27) ----
+  /** Cuentas mes a mes (solo el club del usuario) y cierre de las temporadas anteriores (todos) */
+  books?: import('./economy.js').MonthBook[];
+  closedSeasons?: import('./finance.js').SeasonBook[];
+  /** Precios distintos para partidos grandes, europeos y de playoff; sin valor, el de referencia */
+  prices?: { grande?: number; europa?: number; playoff?: number };
+  /** Patrocinadores secundarios (solo el club del usuario) */
+  partners?: import('./sponsors.js').PartnerDeal[];
+  /** Ingresos propios previstos el verano anterior, para repartir la mejora */
+  ownIncome?: number;
+  bankLoans?: import('./finance.js').BankLoan[];
+  /** Crisis de caja: desde cuándo y si la junta ha bloqueado los fichajes */
+  crisis?: { since: string; months: number; blocked: boolean; until?: string };
+  campaigns?: { key: import('./finance.js').CampaignKey; start: string; until: string; used?: boolean }[];
+  teamBonus?: { season: number; goal: import('./finance.js').BonusGoal; amount: number };
+  boardAsk?: { last: string };
+  /** Temporada en la que ya se preguntó por el precio de los abonos */
+  stAsked?: number;
+  /** Temporada en la que los capitanes ya preguntaron por las primas */
+  bonusAsked?: number;
   resultBonus?: number;
   gate?: { season: number; games: number; total: number }; // asistencia acumulada en liga regular       // efecto de la última temporada en patrocinio y afición
   facilities?: { training: number; youth: number; commercial: number };
@@ -340,7 +360,7 @@ export interface NewsItem {
 export interface NewsLink { label: string; to: string }
 
 export interface Decision {
-  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national' | 'listing' | 'clause' | 'leave' | 'temp' | 'discipline' | 'press' | 'restall';
+  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national' | 'listing' | 'clause' | 'leave' | 'temp' | 'discipline' | 'press' | 'restall' | 'partner' | 'crisis' | 'primas' | 'abonos';
   options: { key: string; label: string; hint?: string; link?: string }[];
   payload?: Record<string, string>;
   /** Opción elegida (o 'expired' si caducó) */
@@ -435,6 +455,8 @@ export interface World {
   people?: import('./people.js').PeopleState;
   /** Campeonato de España Júnior: últimas ediciones */
   junior?: import('./junior.js').JuniorEdition[];
+  /** Ofertas de patrocinadores secundarios sin contestar */
+  partnerOffers?: import('./sponsors.js').PartnerOffer[];
   /** Ofertas de patrocinio principal pendientes */
   sponsorOffers?: import('./sponsors.js').SponsorDeal[];
   /** Carrera del entrenador */

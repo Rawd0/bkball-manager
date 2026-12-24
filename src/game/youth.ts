@@ -2,6 +2,7 @@
 // - Cada verano llegan juveniles a la cantera de cada club (más y mejores con buenas instalaciones y buen director).
 // - La cantera y el filial no cuentan en la plantilla del primer equipo; sus jugadores progresan jugando en el filial.
 // - Los jóvenes se pueden ceder a otro club de la liga para que jueguen minutos; vuelven al terminar la temporada.
+import { rosterChanged, setAbroad, setTeam, setYouth } from './rosters.js';
 import { overall } from '../engine/engine.js';
 import type { Position } from '../engine/types.js';
 import { ROSTER_MAX, type PlayerRecord, type World } from './model.js';
@@ -27,11 +28,11 @@ export function youthIntake(w: World): void {
       const p = createPlayerRecord(w, rng, pos, rng.range(34, 44) + fac, c.id, [16, 18]);
       p.nationality = 'ESP';
       p.homegrown = true;
-      p.youth = true;
+      setYouth(p, true);
       const quality = 0.7 + fac * 0.06 + dir / 60;
       p.potential = Math.min(92, Math.round(overall(p) + rng.range(10, 30) * quality));
       p.contract = { salary: 15_000, years: 3 };
-      w.players[p.id] = p;
+      w.players[p.id] = p; rosterChanged();
       names.push(`${p.name} (${p.age} años)`);
     }
     if (isUser && names.length) {
@@ -47,8 +48,8 @@ export function aiYouth(w: World): void {
     const first = roster(w, c.id).sort((a, b) => overall(b) - overall(a));
     const bar = overall(first[Math.min(9, first.length - 1)] ?? first[0]);
     for (const p of youthSquad(w, c.id)) {
-      if (p.age >= 19 && (overall(p) >= bar - 2 || first.length < 12) && roster(w, c.id).length < ROSTER_MAX) p.youth = false;
-      else if (p.age >= 21) { p.youth = false; p.teamId = null; p.contract = null; }
+      if (p.age >= 19 && (overall(p) >= bar - 2 || first.length < 12) && roster(w, c.id).length < ROSTER_MAX) setYouth(p, false);
+      else if (p.age >= 21) { setYouth(p, false); setTeam(p, null); p.contract = null; }
     }
   }
 }
@@ -63,7 +64,7 @@ export function promote(w: World, playerId: string): string {
   const p = own(w, playerId);
   if (!p.youth) throw new Error(`${p.name} ya está en el primer equipo.`);
   if (roster(w, p.teamId!).length >= ROSTER_MAX) throw new Error(`El primer equipo ya tiene ${ROSTER_MAX} jugadores.`);
-  p.youth = false;
+  setYouth(p, false);
   p.academy = p.teamId!;
   p.contract = { salary: Math.max(p.contract?.salary ?? 0, 30_000), years: Math.max(2, p.contract?.years ?? 2) };
   p.morale = Math.min(100, p.morale + 10);
@@ -76,7 +77,7 @@ export function demote(w: World, playerId: string): string {
   if (p.age > 21) throw new Error('Al filial solo pueden bajar jugadores de 21 años o menos.');
   if (youthSquad(w, p.teamId!).length >= YOUTH_MAX) throw new Error(`La cantera ya tiene ${YOUTH_MAX} jugadores.`);
   const c = w.clubs[p.teamId!];
-  p.youth = true;
+  setYouth(p, true);
   c.starters = c.starters.filter(id => id !== p.id);
   if (c.starters.length < 5) c.starters = autoStarters(w, c.id);
   p.morale = Math.max(0, p.morale - 8);
@@ -86,8 +87,8 @@ export function demote(w: World, playerId: string): string {
 export function releaseYouth(w: World, playerId: string): string {
   const p = own(w, playerId);
   if (!p.youth) throw new Error('Desde aquí solo se da de baja a jugadores de la cantera.');
-  p.youth = false;
-  p.teamId = null;
+  setYouth(p, false);
+  setTeam(p, null);
   p.contract = null;
   (w.knowledge ??= {})[p.id] = 100;
   return `${p.name} deja la cantera.`;
@@ -117,8 +118,8 @@ export function loanOut(w: World, playerId: string, clubId: string): string {
   if (c.starters.length < 5) c.starters = autoStarters(w, from);
   logMove(w, p, { kind: 'cesion', from, to: clubId });
   p.loan = { from, until: w.season };
-  p.youth = false;
-  p.teamId = clubId;
+  setYouth(p, false);
+  setTeam(p, clubId);
   (w.knowledge ??= {})[p.id] = 100;
   return `${p.name} se va cedido a ${dest.name} hasta final de temporada. Su sueldo lo paga ${dest.short}.`;
 }
@@ -131,8 +132,8 @@ export function returnLoans(w: World): void {
     if (back && p.teamId) {
       const c = w.clubs[p.teamId];
       if (c) c.starters = c.starters.filter(id => id !== p.id);
-      p.teamId = back.id;
-      p.youth = p.age <= 20 && back.id === w.userClubId;
+      setTeam(p, back.id);
+      setYouth(p, p.age <= 20 && back.id === w.userClubId);
       if (c && c.id === w.userClubId) addNews(w, 'transfer', `Termina la cesión de ${p.name}`, `${p.name} vuelve a ${back.name}.`, { important: false });
       if (back.id === w.userClubId) addNews(w, 'transfer', `Vuelve de su cesión: ${p.name}`, `${p.name} regresa ${p.youth ? 'a la cantera' : 'al primer equipo'} tras ${p.stats.gp} partidos.`);
     }
@@ -141,8 +142,8 @@ export function returnLoans(w: World): void {
       const c = w.clubs[p.teamId];
       if (c) c.starters = c.starters.filter(id => id !== p.id);
       if (p.teamId === w.userClubId) addNews(w, 'transfer', `Termina la cesión de ${p.name}`, `${p.name} vuelve a ${w.foreign.clubs[p.loan.from].name}.`, { important: false });
-      p.teamId = null;
-      p.abroad = { clubId: p.loan.from };
+      setTeam(p, null);
+      setAbroad(p, { clubId: p.loan.from });
     }
     delete p.loan;
   }

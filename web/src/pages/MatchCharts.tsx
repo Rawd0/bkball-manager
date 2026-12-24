@@ -9,7 +9,7 @@ export type Flow = [number, number, number, number][];
 export interface Shot { s: 0 | 1; p: string; x: number; y: number; m: 0 | 1; v: 2 | 3; q: number }
 export interface Extra { paint: number; fast: number; second: number; offTo: number; bench: number; maxLead: number; bestRun: number }
 
-function useWidth<T extends HTMLElement>() {
+export function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [w, setW] = useState(0);
   useEffect(() => {

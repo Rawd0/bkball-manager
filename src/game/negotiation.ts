@@ -2,6 +2,8 @@
 // Se negocia: sueldo, años, rol prometido, opción de un año más («2+1», de club o de jugador), prima de fichaje,
 // bonus por playoffs y por título, y cláusula de rescisión. El agente compara el valor de la oferta con lo que pide;
 // si no llega, contraoferta y pierde paciencia. Si se agota, rompe y no vuelve a negociar en 30 días.
+import { setAbroad, setTeam } from './rosters.js';
+import { signingsBlocked } from './finance.js';
 import { overall } from '../engine/engine.js';
 import { has } from './personality.js';
 import { clubInfo } from './competitions.js';
@@ -188,6 +190,8 @@ function affordProblem(w: World, n: Negotiation, t: Terms): string | null {
     return `${n.fee ? 'El traspaso y la prima' : 'La prima de fichaje'} (${fmtMoney(cash)}) superan tu presupuesto de fichajes (${fmtMoney(club.transferBudget)}).`;
   }
   if (n.kind !== 'renew') {
+    const blocked = signingsBlocked(w, clubId);
+    if (blocked) return blocked;
     if (!canInscribe(w, clubId, p.id)) return `Has llegado al máximo de ${MAX_INSCRIPTIONS} jugadores inscritos esta temporada.`;
     if (roster(w, clubId).length - (swap ? 1 : 0) >= ROSTER_MAX) return `La plantilla ya tiene ${ROSTER_MAX} jugadores. Da de baja a alguno antes.`;
     if (licenseOf(p) === 'EXT' && nonEuCount(w, clubId) - (swap && licenseOf(swap) === 'EXT' ? 1 : 0) >= MAX_NON_EU) return `Ya tienes ${MAX_NON_EU} extracomunitarios, el máximo de la liga.`;
@@ -433,7 +437,7 @@ function tradeAway(w: World, p: PlayerRecord, to: string): void {
   logMove(w, p, { kind: 'traspaso', from, to, fee: 0, salary: p.contract?.salary, years: p.contract?.years });
   c.starters = c.starters.filter(id => id !== p.id);
   if (c.starters.length < 5) c.starters = autoStarters(w, from);
-  if (w.clubs[to]) p.teamId = to; else { p.teamId = null; p.abroad = { clubId: to }; }
+  if (w.clubs[to]) setTeam(p, to); else { setTeam(p, null); setAbroad(p, { clubId: to }); }
   p.morale = 65;
   settle(w, p);
   addNews(w, 'transfer', `Venta: ${p.name}`, `${p.name} se marcha a ${clubInfo(w, to).name} dentro de la operación.`, { important: false });

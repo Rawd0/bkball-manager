@@ -31,7 +31,7 @@ export const COMP_INFO: Record<Exclude<CompId, 'liga'>, { name: string; short: s
 };
 
 /** Dinero por competición (euros). Fuente y criterios en el documento de diseño. */
-const MONEY = {
+export const MONEY = {
   EL: { entry: -1_500_000, commercialMin: 1_000_000, commercialMax: 3_000_000, travel: 60_000, prizes: { QF: 600_000, SF: 700_000, F: 1_000_000, W: 1_750_000 } },
   EC: { entry: -100_000, commercial: 60_000, travel: 45_000, prizes: { R16: 50_000, QF: 90_000, SF: 150_000, F: 275_000, W: 450_000 } },
   BCL: { entry: -50_000, commercial: 50_000, travel: 40_000, prizes: { R16: 70_000, QF: 100_000, SF: 50_000, F: 300_000, W: 900_000 } },

@@ -1,4 +1,6 @@
 // Mercado: agentes libres, ofertas, despidos e IA de fichajes.
+import { rosterChanged, setAbroad, setTeam } from './rosters.js';
+import { signingsBlocked } from './finance.js';
 import { abroadRoster } from './abroad.js';
 import { shortlistMoved } from './contracts.js';
 import { sellAbroad } from './transfers.js';
@@ -36,6 +38,8 @@ export function makeOffer(w: World, clubId: string, playerId: string, salary: nu
   if (!p) return { ok: false, message: 'Jugador no encontrado.' };
   if (p.teamId) return { ok: false, message: `${p.name} tiene contrato con otro club. En esta versión solo se puede fichar a agentes libres.` };
   if (w.phase === 'playoffs') return { ok: false, message: 'El mercado está cerrado durante los playoffs.' };
+  const blocked = signingsBlocked(w, clubId);
+  if (blocked) return { ok: false, message: blocked };
   const size = roster(w, clubId).length;
   if (size >= ROSTER_MAX) return { ok: false, message: `La plantilla ya tiene ${ROSTER_MAX} jugadores. Da de baja a alguno antes.` };
   if (!canInscribe(w, clubId, playerId)) return { ok: false, message: fullList() };
@@ -72,7 +76,7 @@ export function sign(w: World, clubId: string, p: PlayerRecord, salary: number, 
   if (bonus > 0) addFinance(w, clubId, `Prima de fichaje de ${p.name}`, -bonus);
   c.transferBudget = Math.max(0, c.transferBudget - bonus);
   shortlistMoved(w, p, c.name);
-  p.teamId = clubId;
+  setTeam(p, clubId);
   p.contract = { salary, years, clause: defaultClause(p, salary, years), signedOn: w.date };
   p.morale = 75;
   settle(w, p);
@@ -112,7 +116,7 @@ export function releasePlayer(w: World, clubId: string, playerId: string): Offer
   const cost = releaseCost(w, p);
   addFinance(w, clubId, `Indemnización a ${p.name}`, -cost);
   logMove(w, p, { kind: 'baja', from: clubId, to: null });
-  p.teamId = null;
+  setTeam(p, null);
   p.contract = null;
   settle(w, p);
   if (clubId === w.userClubId) (w.knowledge ??= {})[p.id] = 100;
@@ -194,11 +198,11 @@ export function refillFreeAgents(w: World, createFn: (pos: Position, level: numb
   if (fa.length > 110) {
     fa.sort((a, b) => (overall(a) - a.age * 0.5) - (overall(b) - b.age * 0.5))
       .slice(0, fa.length - 110)
-      .forEach(p => { delete w.players[p.id]; });
+      .forEach(p => { delete w.players[p.id]; rosterChanged(); });
   }
   for (let i = fa.length; i < 60; i++) {
     const p = createFn((1 + (i % 5)) as Position, rng.range(44, 58));
-    w.players[p.id] = p;
+    w.players[p.id] = p; rosterChanged();
   }
 }
 
@@ -258,8 +262,8 @@ export function executeTransfer(w: World, buyerId: string, p: PlayerRecord, fee:
   }
   shortlistMoved(w, p, buyer.name);
   logMove(w, p, { kind, from: fromAbroad?.id ?? sellerId, to: buyerId, fee, salary, years });
-  delete p.abroad;
-  p.teamId = buyerId;
+  setAbroad(p, undefined);
+  setTeam(p, buyerId);
   p.contract = { salary, years, clause: defaultClause(p, salary, years), signedOn: w.date };
   p.morale = 75;
   settle(w, p);
@@ -286,6 +290,8 @@ export function makeTransferOffer(w: World, buyerId: string, playerId: string, f
   if (roster(w, buyerId).length >= ROSTER_MAX) return { ok: false, message: `La plantilla ya tiene ${ROSTER_MAX} jugadores.` };
   if (licenseOf(p) === 'EXT' && nonEuCount(w, buyerId) >= MAX_NON_EU) return { ok: false, message: `Ya tienes ${MAX_NON_EU} extracomunitarios.` };
   fee = roundMoney(fee); salary = roundMoney(salary); years = Math.max(1, Math.min(4, Math.round(years)));
+  const blocked = signingsBlocked(w, buyerId);
+  if (blocked) return { ok: false, message: blocked };
   if (fee > buyer.transferBudget) return { ok: false, message: `El traspaso supera tu presupuesto de fichajes (${fmtMoney(buyer.transferBudget)}).` };
   if (payroll(w, buyerId) + salary > buyer.salaryBudget) return { ok: false, message: `El sueldo no cabe en la masa salarial que permite la junta (${fmtMoney(buyer.salaryBudget)}).` };
   const clause = releaseClause(p);
@@ -377,11 +383,11 @@ export function aiTransfers(w: World): void {
   }
 }
 
-/** Los clubes con mucho margen pagan por encima de mercado (hasta un 45 % más); los justos, algo menos */
+/** Los clubes con mucho margen pagan por encima de mercado (los más ricos, hasta un 75 % más); los justos, algo menos */
 export function payScale(w: World, clubId: string): number {
   const worth = roster(w, clubId).map(p => marketSalary(p)).sort((a, b) => b - a).slice(0, 13).reduce((a, b) => a + b, 0);
   const r = w.clubs[clubId].salaryBudget / Math.max(1, worth);
-  return Math.max(0.85, Math.min(1.45, Math.pow(r, 0.7)));
+  return Math.max(0.85, Math.min(1.75, Math.pow(r, 0.8)));
 }
 
 const bestAt = (list: PlayerRecord[], pos: number) => list.filter(p => p.position === pos).map(p => overall(p)).sort((a, b) => b - a)[0] ?? 0;
@@ -393,7 +399,7 @@ export const homePrestige = (w: World, p: PlayerRecord): number =>
 export function letGo(w: World, clubId: string, p: PlayerRecord): void {
   inscriptions(w, clubId);
   logMove(w, p, { kind: 'baja', from: clubId, to: null });
-  p.teamId = null;
+  setTeam(p, null);
   p.contract = null;
   settle(w, p);
   const c = w.clubs[clubId];

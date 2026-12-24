@@ -37,7 +37,7 @@
 @media (max-width: 600px) {
   .status-row:has(.gauge) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .status-row .gauge { padding: 9px; grid-template-columns: 1fr; grid-template-rows: auto auto auto 1fr; }
-  .gauge .gauge-v { grid-row: 1; }
+  .status-row .gauge .gauge-v { grid-row: 1; }
   .tc .tc-row { padding-inline: 1px; font-size: 13px; }
 }
 

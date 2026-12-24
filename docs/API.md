@@ -87,8 +87,13 @@ Escalas que conviene conocer:
 | `POST /offer` | `{ playerId, salary, years }` → `{ ok, message }` |
 | `POST /renew` | `{ playerId, salary, years }` → `{ ok, message }` (solo en el último año de contrato) |
 | `POST /release` | `{ playerId }` → `{ ok, message }` |
-| `GET /finances` | `{ club, board { salaryBudget, payroll, transferBudget, balance, confidence }, season [{ key, label, real, forecast }], totals, fans { fanBase, seasonTickets, capacity, mood, avgAttendance }, prices { ticket, seasonTicket, reference, seasonTicketLocked, estimatedSeasonTickets }, ownerSupport, entries }` |
-| `PUT /prices` | `{ ticketPrice?, seasonTicketPrice? }` (el abono solo antes de la campaña de abonos) → como `GET /finances` |
+| `GET /finances` | `{ club, board { salaryBudget, payroll, transferBudget, balance, confidence }, blocked, crisis, health { grade 'A'–'E', label, score, ratio, debt, notes [{ good, text }] }, months [{ ym, income, expense, end, items }], forecast { points [{ ym, income, expense, end }], end, low }, soon [{ date, text, amount, home? { opp, kind, price, people, capacity } }], season [{ key, label, real, forecast }], labels, totals, closed [{ season, place, income, expense, balance, payroll, attendance }], commitments [{ season, amount, players, optional, options }], staffCost, contracts [{ id, name, salary, share, years, option, fair… }], payables, fans { fanBase, seasonTickets, capacity, mood, avgAttendance }, prices { reference, kinds [{ key: 'normal'\|'grande'\|'europa'\|'playoff', label, price, reference, custom, curve { points [{ price, people, revenue }], games, left, sample } }], seasonTicket { price, reference, locked, estimate, curve } }, campaigns [{ key, label, text, cost, why, active }], sponsor, partners [{ slot, label, text, value, deal, offer }], ownerSupport, bank { limit, rate, debt, why, months, sample, loans }, ask { label, chance, reasons, wait, amounts, canCash }, shift { left, toTransfers, toWages }, bonus, league [{ id, name, own, support, payroll, ratio, seasonTickets, attendance, capacity, ticket, balance }], entries [{ date, concept, amount }] }` |
+| `PUT /prices` | `{ ticketPrice?, seasonTicketPrice?, grande?, europa?, playoff? }` (`null` en los tres últimos vuelve al precio habitual; el abono, solo antes de la campaña del 1 de septiembre) → como `GET /finances` |
+| `POST /finances/loan` | `{ amount, months: 12\|24\|36 }` → `{ message, view }`. `POST /finances/loan/:id/repay` lo cancela con un 1 % de comisión |
+| `POST /finances/ask` | `{ kind: 'salarios'\|'fichajes'\|'caja' }`: petición a la junta (cada 75 días) → `{ message, view }` |
+| `POST /finances/shift` | `{ to: 'fichajes'\|'salarios', amount }`: mueve dinero entre la masa salarial y los fichajes → `{ message, view }` |
+| `POST /finances/campaign` | `{ key: 'familias'\|'redes'\|'colegios'\|'medioabono' }` → `{ message, view }` |
+| `POST /partners/:id` | `{ action: 'firmar'\|'subir'\|'rechazar' }`: oferta de un patrocinador secundario → `{ message, view }`. También se responde desde el buzón (decisión `partner`) |
 | `GET /transfer-list?pos=&where=liga\|europa\|todos&country=&maxAge=&license=JFL\|COM\|EXT\|sin-ext` | Jugadores con contrato fichables: de la liga (todos, sin recorte) o de clubes de otras ligas europeas (`where=europa`, filtrable por `country`; los 400 mejores que cumplen los filtros). `PlayerRow + transfer { clause, value, onLoan, abroad }` |
 | `GET /abroad-countries` | Países con clubes y jugadores fichables: `[{ country, clubs, players }]` |
 | `POST /transfer` | `{ playerId, fee, salary, years }` → `{ ok, message }` (traspaso o cláusula + sueldo) |
@@ -148,7 +153,7 @@ El directo no guarda el estado del motor: guarda semilla, equipos y decisiones, 
 | `POST /locker` | `{ action: 'talk', playerId, topic: 'elogiar'\|'apoyar'\|'exigir'\|'rol'\|'prometer'\|'renovar' }` (cada 10 días por jugador), `{ action: 'meeting', tone: 'unir'\|'exigir'\|'felicitar'\|'calmar' }` (cada 21 días), `{ action: 'activity', key: 'cena'\|'familias'\|'escapada' }` (cada 40 días), `{ action: 'captain', playerId }`, `{ action: 'mentor', playerId, mentorId \| null }` → `{ message, view }` |
 
 La ficha de tus jugadores trae `mood` y `talk` con el mismo formato. Decisiones nuevas del buzón: `discipline` (incidentes), `press` (rueda de prensa),
-`restall` (descanso para varios jugadores), `clause`, `leave` y `temp` (mercado).
+`restall` (descanso para varios jugadores), `clause`, `leave` y `temp` (mercado), `abonos`, `partner`, `primas` y `crisis` (finanzas).
 
 ## Ojeo
 

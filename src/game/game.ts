@@ -1,4 +1,5 @@
 // Orquestación de una partida: elegir club, avanzar el tiempo, renovar contratos.
+import { withRosters } from './rosters.js';
 import { sponsorAutoSign, sponsorOnNewClub } from './sponsors.js';
 import { ROSTER_MIN, type World } from './model.js';
 import { canChoose, openStint } from './career.js';
@@ -9,6 +10,7 @@ import { setupCompetitions } from './competitions.js';
 import { liveStep, startLiveIfNeeded } from './live.js';
 import { payScouts } from './scouting.js';
 import { roundPayments } from './economy.js';
+import { seasonTicketTalk } from './finance.js';
 import { payStaff } from './club.js';
 import { addFinance, addNews, autoStarters, fmtMoney, marketSalary, payroll, roster, roundMoney } from './world.js';
 
@@ -20,6 +22,7 @@ export function chooseClub(w: World, clubId: string): void {
   w.userClubId = clubId;
   openStint(w, clubId);
   sponsorOnNewClub(w);
+  seasonTicketTalk(w);
   w.prematch = undefined;
   club.boardConfidence = 60;
   if (w.fixtures.length === 0) {
@@ -67,6 +70,10 @@ export function userFixtureOn(w: World, day: string) {
  * en la previa (hay que confirmarla) y después juega en directo o simulado. Se detiene también con mensajes importantes.
  */
 export function advanceDay(w: World, opts: { live?: boolean } = {}): ContinueResult {
+  return withRosters(w, () => stepDay(w, opts));
+}
+
+function stepDay(w: World, opts: { live?: boolean }): ContinueResult {
   const before = new Set(w.news.map(n => n.id));
   const withAlerts = (r: ContinueResult): ContinueResult => {
     const fresh = w.news.filter(n => !before.has(n.id) && n.important);
@@ -125,6 +132,10 @@ function playDay(w: World): ContinueResult {
  * y deja el partido preparado para jugarlo en directo.
  */
 export function advance(w: World, opts: { live?: boolean } = {}): ContinueResult {
+  return withRosters(w, () => step(w, opts));
+}
+
+function step(w: World, opts: { live?: boolean }): ContinueResult {
   if ((w.phase === 'preseason' || w.phase === 'regular') && w.userClubId && roster(w, w.userClubId).length < ROSTER_MIN) {
     throw new Error(`Necesitas al menos ${ROSTER_MIN} jugadores en la plantilla para continuar. Ficha agentes libres.`);
   }

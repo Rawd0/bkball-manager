@@ -3,6 +3,7 @@
 //   Un veterano caro o un jugador que no mejora a nadie puede no despertar interés: entonces solo queda rescindir.
 // - Poner a un jugador como transferible abarata las ofertas y las hace más frecuentes.
 // - Un talento que no está en venta también recibe ofertas (más altas) de clubes de aquí o de la Euroliga.
+import { setAbroad, setTeam } from './rosters.js';
 import { overall } from '../engine/engine.js';
 import { abroadRoster } from './abroad.js';
 import { clubInfo } from './competitions.js';
@@ -181,9 +182,9 @@ export function sellAbroad(w: World, p: PlayerRecord, clubId: string, fee: numbe
   seller.transferBudget += roundMoney(fee * 0.5);
   seller.starters = seller.starters.filter(id => id !== p.id);
   if (seller.starters.length < 5) seller.starters = autoStarters(w, seller.id);
-  p.teamId = null;
+  setTeam(p, null);
   p.listed = undefined;
-  p.abroad = { clubId };
+  setAbroad(p, { clubId });
   p.contract = { salary: roundMoney(Math.max(p.contract?.salary ?? 0, marketSalary(p))), years: Math.max(2, p.contract?.years ?? 2) };
   p.morale = 75;
   settle(w, p);
