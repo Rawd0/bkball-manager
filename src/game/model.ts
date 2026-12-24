@@ -21,7 +21,40 @@ export interface Contract {
   bonusPlayoffs?: number;
   bonusTitle?: number;
   signedOn?: string;
+  /** Contrato temporal: se acaba ese día (años = 1) y, si cubre una lesión, a quién */
+  until?: string;
+  forId?: string;
 }
+
+/** Movimiento del mercado: fichajes, traspasos, cesiones, bajas y renovaciones de todos los clubes */
+export interface MarketMove {
+  id: string; date: string; season: number;
+  kind: 'fichaje' | 'traspaso' | 'clausula' | 'cesion' | 'temporal' | 'baja' | 'renovacion';
+  playerId: string; name: string; pos: number; age: number; ovr: number;
+  /** Clubes de origen y destino (null: agente libre) */
+  from: string | null; to: string | null; fromName?: string | null; toName?: string | null;
+  fee?: number; salary?: number; years?: number; until?: string;
+}
+
+/** Un club de la máquina va detrás de un jugador: sale en la prensa como rumor y puede acabar en fichaje */
+export interface Pursuit {
+  id: string; clubId: string; playerId: string;
+  /** Club del jugador al empezar (null: libre). Si cambia, el interés se acaba */
+  from: string | null;
+  kind: 'libre' | 'temporal' | 'traspaso' | 'clausula';
+  why: 'lesion' | 'relevo' | 'mejora' | 'oportunidad';
+  since: string; due: string;
+  forId?: string; until?: string;
+  fee?: number; salary: number;
+  /** Ya ha salido en la prensa */
+  rumour?: boolean;
+}
+
+/** Pago aplazado de un traspaso */
+export interface Payable { id: string; clubId: string; concept: string; amount: number; due: string }
+
+/** Otro club paga la cláusula de un jugador del usuario: hay unos días para convencerle */
+export interface ClauseRaid { newsId: string; playerId: string; clubId: string; fee: number; salary: number; until: string }
 
 export interface SeasonStats {
   gp: number; min: number; pts: number; reb: number; ast: number;
@@ -53,7 +86,12 @@ export interface PlayerRecord extends Player {
   plan?: { focus?: TrainingFocus; load?: TrainingLoad; restUntil?: string };
   /** Último aviso del cuerpo técnico sobre este jugador (para no repetirlo) */
   lastNotice?: string;
-  loan?: { from: string; until: number }; // cedido por otro club hasta el final de esa temporada
+  loan?: { from: string; until: number }; // cedido por otro club (también extranjero) hasta el final de esa temporada
+  /** Club de cuya cantera salió: no gasta inscripción en él */
+  academy?: string;
+  /** Quiere marcharse (desde cuándo) y desde cuándo está muy descontento */
+  wantsOut?: string;
+  lowSince?: string;
   youth?: boolean;            // en la cantera o el filial (no cuenta en la plantilla del primer equipo)
   injury?: import('./injuries.js').Injury;
   /** Convocado con su selección en la ventana FIBA en curso */
@@ -119,6 +157,8 @@ export interface ClubRecord {
   fanMood?: number;           // ánimo de la afición, 0–1
   ownerSupport?: number;      // aportación anual de la entidad o del propietario
   ambition?: number;          // gasto en plantilla al que aspira el club (la entidad lo cubre si faltan ingresos)
+  /** Jugadores inscritos en la temporada (máximo 20) */
+  inscribed?: { season: number; ids: string[] };
   ledger?: { season: number; items: Partial<Record<import('./economy.js').FinCat, number>> };
   budgetPlan?: { season: number; income: number; fixed: number };
   resultBonus?: number;
@@ -290,7 +330,7 @@ export interface NewsItem {
 export interface NewsLink { label: string; to: string }
 
 export interface Decision {
-  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national' | 'listing';
+  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national' | 'listing' | 'clause' | 'leave' | 'temp';
   options: { key: string; label: string; hint?: string; link?: string }[];
   payload?: Record<string, string>;
   /** Opción elegida (o 'expired' si caducó) */
@@ -318,9 +358,12 @@ export interface PressItem {
   date: string;
   headline: string;
   body: string;
-  tag: 'jugador' | 'equipo' | 'liga' | 'vestuario';
+  tag: 'jugador' | 'equipo' | 'liga' | 'vestuario' | 'mercado';
   clubId?: string;
   playerId?: string;
+  /** Rumor del mercado: medio que lo publica y fiabilidad (1–3) */
+  outlet?: string;
+  trust?: number;
 }
 
 export type Phase = 'chooseClub' | 'preseason' | 'regular' | 'playoffs' | 'offseason';
@@ -356,7 +399,12 @@ export interface World {
   staff?: StaffMember[];
   staffPool?: StaffMember[];
   /** Ofertas de otros clubes por jugadores del usuario */
-  offers?: { id: string; playerId: string; clubId: string; fee: number; date: string; expires: string }[];
+  offers?: { id: string; playerId: string; clubId: string; fee: number; date: string; expires: string; countered?: boolean }[];
+  /** Mercado vivo: intereses en marcha de los demás clubes, movimientos, cláusulas y pagos aplazados */
+  pursuits?: Pursuit[];
+  moves?: MarketMove[];
+  raids?: ClauseRaid[];
+  payables?: Payable[];
   /** Partido del jugador que se está jugando en directo */
   live?: LiveState;
   /** Último día para el que ya se aplicaron recuperación y pagos */

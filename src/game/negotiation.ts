@@ -6,9 +6,11 @@ import { overall } from '../engine/engine.js';
 import { has } from './personality.js';
 import { clubInfo } from './competitions.js';
 import { addDays } from './dates.js';
-import { askingSalary, defaultClause, executeTransfer, releaseClause, sellerAsk, sign } from './market.js';
+import { askingSalary, defaultClause, DOMESTIC_CLOSED, executeTransfer, homePrestige, releaseClause, sellerAsk, settle, sign, transferValue } from './market.js';
+import { abroadRoster } from './abroad.js';
+import { canInscribe, domesticOpen, logMove, MAX_INSCRIPTIONS } from './moves.js';
 import { MAX_NON_EU, ROSTER_MAX, type ContractRole, type PlayerRecord, type World } from './model.js';
-import { addFinance, addNews, fmtMoney, licenseOf, marketSalary, nextId, nonEuCount, payroll, roster, roundMoney } from './world.js';
+import { addFinance, addNews, autoStarters, fmtMoney, licenseOf, marketSalary, nextId, nonEuCount, payroll, roster, roundMoney } from './world.js';
 
 export type Role = ContractRole;
 export type OptionKind = 'none' | 'club' | 'player';
@@ -31,6 +33,8 @@ export interface Terms {
   bonusPlayoffs: number;
   bonusTitle: number;
   clause: number;
+  /** Contrato temporal de 1 a 3 meses (solo agentes libres con la liga en marcha). 0 = contrato normal */
+  months?: number;
 }
 
 export interface Round { date: string; by: 'club' | 'agent'; terms: Terms; note: string }
@@ -39,8 +43,15 @@ export interface Negotiation {
   id: string;
   playerId: string;
   kind: 'free' | 'transfer' | 'renew';
-  /** Traspaso ya pactado con su club (se paga al firmar) */
+  /** Traspaso ya pactado con su club (se paga al firmar), en cuántos plazos y qué jugador va a cambio */
   fee?: number;
+  plazos?: number;
+  swapId?: string;
+  /** Club en el que estaba al empezar a hablar (null: libre) */
+  from?: string | null;
+  /** Otro club en la puja, y cuánto ha encarecido la negociación */
+  rival?: { clubId: string; name: string; salary: number; until: string };
+  heat?: number;
   started: string;
   expires: string;
   /** Paciencia del agente, 0–100 */
@@ -122,9 +133,11 @@ function offerValue(w: World, clubId: string, t: Terms): number {
 }
 
 /** Lo que exige el agente para unas condiciones dadas (mismo valor anual) */
-function demandValue(w: World, p: PlayerRecord, clubId: string, kind: Negotiation['kind'], t: Terms) {
+function demandValue(w: World, p: PlayerRecord, clubId: string, kind: Negotiation['kind'], t: Terms, heat = 1) {
+  // Un temporal es para salir del paso: ni rol ni cláusula, pero cobra algo más por mes
+  if (t.months) return { value: baseAsk(w, p, clubId, kind) * (1.18 - 0.04 * t.months) * heat, refuse: overall(p) >= 78 && w.date < `${w.season}-12-15` ? `${p.name} no quiere un contrato de semanas: espera un equipo para toda la temporada.` : undefined };
   const df = demandFactor(w, p, clubId, t);
-  return { value: baseAsk(w, p, clubId, kind) * df.factor, refuse: df.refuse };
+  return { value: baseAsk(w, p, clubId, kind) * df.factor * heat, refuse: df.refuse };
 }
 
 /** Propuesta inicial del agente */
@@ -143,10 +156,12 @@ function openingTerms(w: World, p: PlayerRecord, clubId: string, kind: Negotiati
 }
 
 // ---------- Validación y comprobaciones ----------
-export function cleanTerms(p: PlayerRecord, input: Partial<Terms>, kind: Negotiation['kind']): Terms {
+export function cleanTerms(p: PlayerRecord, input: Partial<Terms>, kind: Negotiation['kind'], temp = false): Terms {
   const num = (v: unknown, d = 0) => (typeof v === 'number' && isFinite(v) ? Math.max(0, v) : d);
   const years = clamp(Math.round(num(input.years, 2)), 1, kind === 'renew' ? 5 : 4);
   const salary = roundMoney(num(input.salary));
+  const months = temp && kind === 'free' ? clamp(Math.round(num(input.months, 0)), 0, 3) : 0;
+  if (months) return { salary, years: 1, months, role: 'suplente', option: 'none', signingBonus: roundMoney(num(input.signingBonus)), bonusPlayoffs: 0, bonusTitle: 0, clause: defaultClause(p, salary, 1) };
   return {
     salary, years,
     role: ROLES.includes(input.role as Role) ? input.role as Role : 'rotacion',
@@ -163,17 +178,19 @@ function affordProblem(w: World, n: Negotiation, t: Terms): string | null {
   const clubId = w.userClubId!;
   const club = w.clubs[clubId];
   const p = w.players[n.playerId];
-  const current = n.kind === 'renew' ? p.contract?.salary ?? 0 : 0;
+  const swap = n.swapId ? w.players[n.swapId] : undefined;
+  const current = n.kind === 'renew' ? p.contract?.salary ?? 0 : swap?.contract?.salary ?? 0;
   if (payroll(w, clubId) - current + t.salary > club.salaryBudget) {
     return `El sueldo no cabe en la masa salarial que permite la junta (${fmtMoney(club.salaryBudget)}; ahora: ${fmtMoney(payroll(w, clubId))}).`;
   }
-  const cash = (n.fee ?? 0) + t.signingBonus;
+  const cash = roundMoney((n.fee ?? 0) / (n.plazos ?? 1)) + t.signingBonus;
   if (cash > club.transferBudget) {
     return `${n.fee ? 'El traspaso y la prima' : 'La prima de fichaje'} (${fmtMoney(cash)}) superan tu presupuesto de fichajes (${fmtMoney(club.transferBudget)}).`;
   }
   if (n.kind !== 'renew') {
-    if (roster(w, clubId).length >= ROSTER_MAX) return `La plantilla ya tiene ${ROSTER_MAX} jugadores. Da de baja a alguno antes.`;
-    if (licenseOf(p) === 'EXT' && nonEuCount(w, clubId) >= MAX_NON_EU) return `Ya tienes ${MAX_NON_EU} extracomunitarios, el máximo de la liga.`;
+    if (!canInscribe(w, clubId, p.id)) return `Has llegado al máximo de ${MAX_INSCRIPTIONS} jugadores inscritos esta temporada.`;
+    if (roster(w, clubId).length - (swap ? 1 : 0) >= ROSTER_MAX) return `La plantilla ya tiene ${ROSTER_MAX} jugadores. Da de baja a alguno antes.`;
+    if (licenseOf(p) === 'EXT' && nonEuCount(w, clubId) - (swap && licenseOf(swap) === 'EXT' ? 1 : 0) >= MAX_NON_EU) return `Ya tienes ${MAX_NON_EU} extracomunitarios, el máximo de la liga.`;
   }
   return null;
 }
@@ -188,12 +205,12 @@ export function tidyNegotiations(w: World): void {
     if (n.status !== 'open') continue;
     const p = w.players[n.playerId];
     const gone = !p || (n.kind === 'free' && (p.teamId || p.abroad)) || (n.kind === 'renew' && p.teamId !== w.userClubId)
-      || (n.kind === 'transfer' && p.teamId === w.userClubId);
+      || (n.kind === 'transfer' && (p.teamId === w.userClubId || (n.from !== undefined && (p.teamId ?? p.abroad?.clubId ?? null) !== n.from)));
     if (gone || w.date > n.expires) {
       n.status = 'expired';
       n.closed = w.date;
       if (p && !gone) addNews(w, 'transfer', `Se acaba el plazo con ${p.name}`, `No ha habido acuerdo con el agente de ${p.name} y la negociación se cierra.`, { important: false });
-      else if (p && n.kind === 'free') addNews(w, 'transfer', `${p.name} firma por otro club`, `Mientras negociabais, ${p.name} ha llegado a un acuerdo con otro equipo.`);
+      else if (p && p.teamId !== w.userClubId) addNews(w, 'transfer', `${p.name} firma por ${p.teamId || p.abroad ? clubInfo(w, p.teamId ?? p.abroad!.clubId).name : 'otro club'}`, `Mientras negociabais, ${p.name} ha llegado a un acuerdo con ellos.`);
     }
   }
   // Se guarda poco historial
@@ -209,8 +226,27 @@ export function blockedUntil(w: World, playerId: string): string | null {
   return until > w.date ? until : null;
 }
 
-/** Empieza a negociar. Con traspaso, antes hay que pactar el precio con su club */
-export function startNegotiation(w: World, playerId: string, fee?: number): { ok: boolean; message: string; negotiation?: Negotiation } {
+/** Lo que vale para el club vendedor un jugador tuyo que entra en la operación */
+export function swapWorth(w: World, target: PlayerRecord, swap: PlayerRecord): { value: number; refuse?: string } {
+  const sellerId = target.teamId;
+  const list = (sellerId ? roster(w, sellerId) : abroadRoster(w, target.abroad!.clubId)).filter(x => x !== target).map(x => overall(x)).sort((a, b) => b - a);
+  if (swap.teamId !== w.userClubId || swap.youth || swap.loan || swap.contract?.until) return { value: 0, refuse: 'Ese jugador no se puede incluir.' };
+  if (homePrestige(w, target) < (w.clubs[w.userClubId!]?.prestige ?? 50) - 28) return { value: 0, refuse: `${swap.name} no quiere irse a un club mucho más modesto.` };
+  if (sellerId && licenseOf(swap) === 'EXT' && nonEuCount(w, sellerId) - (licenseOf(target) === 'EXT' ? 1 : 0) >= MAX_NON_EU) return { value: 0, refuse: `En su plantilla no cabe otro extracomunitario.` };
+  const useful = overall(swap) >= (list[7] ?? 0);
+  return { value: roundMoney(transferValue(swap) * (useful ? 0.9 : 0.45)) };
+}
+
+/** Disposición del club a vender (texto para la interfaz) */
+export function sellerAttitude(w: World, p: PlayerRecord): string {
+  const list = (p.teamId ? roster(w, p.teamId) : abroadRoster(w, p.abroad!.clubId)).sort((a, b) => overall(b) - overall(a));
+  const rank = list.findIndex(x => x.id === p.id);
+  if (sellerAsk(w, p) == null) return 'No venden: se quedarían sin jugadores.';
+  return rank < 3 ? 'Es de los importantes: solo escucharán una oferta muy alta.' : rank < 7 ? 'Cuentan con él, pero una buena oferta les haría pensar.' : 'No es fijo en la rotación: están abiertos a venderlo.';
+}
+
+/** Empieza a negociar. Con traspaso, antes hay que pactar el precio con su club (en uno o varios plazos y, si quieres, con un jugador a cambio) */
+export function startNegotiation(w: World, playerId: string, fee?: number, deal: { plazos?: number; swapId?: string } = {}): { ok: boolean; message: string; negotiation?: Negotiation } {
   tidyNegotiations(w);
   const clubId = w.userClubId;
   const p = w.players[playerId];
@@ -221,7 +257,10 @@ export function startNegotiation(w: World, playerId: string, fee?: number): { ok
   const until = blockedUntil(w, playerId);
   if (until) return { ok: false, message: `El agente de ${p.name} rompió las negociaciones y no quiere hablar hasta el ${until.slice(8, 10)}/${until.slice(5, 7)}.` };
   let kind: Negotiation['kind'];
+  let plazos = 1, swapId: string | undefined;
+  if (p.teamId !== clubId && !canInscribe(w, clubId, p.id)) return { ok: false, message: `Has llegado al máximo de ${MAX_INSCRIPTIONS} jugadores inscritos esta temporada: no puedes fichar a nadie más hasta el verano.` };
   if (p.teamId === clubId) {
+    if (p.loan) return { ok: false, message: `${p.name} está cedido: su contrato lo negocia su club.` };
     if (!p.contract || p.contract.years > 1) return { ok: false, message: `${p.name} aún tiene ${p.contract?.years ?? 0} temporadas de contrato; solo se renueva en el último año.` };
     if (p.youth) return { ok: false, message: 'Los canteranos renuevan solos mientras siguen en la cantera.' };
     kind = 'renew';
@@ -231,20 +270,34 @@ export function startNegotiation(w: World, playerId: string, fee?: number): { ok
     kind = 'transfer';
     if (p.loan) return { ok: false, message: `${p.name} está cedido y no se puede traspasar ahora.` };
     if (p.youth) return { ok: false, message: `${p.name} es de la cantera de su club y no está en venta.` };
+    if (p.teamId && !domesticOpen(w)) return { ok: false, message: DOMESTIC_CLOSED };
     const club = w.clubs[clubId];
     fee = roundMoney(Number(fee) || 0);
-    if (fee > club.transferBudget) return { ok: false, message: `El traspaso supera tu presupuesto de fichajes (${fmtMoney(club.transferBudget)}).` };
+    plazos = clamp(Math.round(deal.plazos ?? 1), 1, 3);
+    const now = roundMoney(fee / plazos);
+    if (now > club.transferBudget) return { ok: false, message: `${plazos > 1 ? 'El primer plazo' : 'El traspaso'} (${fmtMoney(now)}) supera tu presupuesto de fichajes (${fmtMoney(club.transferBudget)}).` };
     const clause = releaseClause(p);
-    const ask = sellerAsk(w, p);
+    // Con la liga empezada, los clubes de fuera venden más caro; a plazos, todos piden algo más
+    const price = sellerAsk(w, p);
+    let ask = price == null ? null : roundMoney(price * (p.abroad && w.phase === 'regular' ? 1.25 : 1) * (1 + 0.04 * (plazos - 1)));
+    let worth = 0;
+    if (deal.swapId && w.players[deal.swapId]) {
+      const sw = swapWorth(w, p, w.players[deal.swapId]);
+      if (sw.refuse) return { ok: false, message: sw.refuse };
+      swapId = deal.swapId;
+      worth = ask == null ? 0 : Math.min(sw.value, roundMoney(ask * 0.7));
+      if (ask != null) ask = Math.max(0, ask - worth);
+    }
     const sellerName = p.abroad ? clubInfo(w, p.abroad.clubId).name : w.clubs[p.teamId!].name;
-    if (fee < clause) {
-      if (ask == null) return { ok: false, message: `${sellerName} no quiere vender: se quedaría sin jugadores. Solo queda pagar la cláusula (${fmtMoney(clause)}).` };
-      if (fee < ask) return { ok: false, message: `${sellerName} rechaza la oferta. Pide unos ${fmtMoney(ask)} (cláusula: ${fmtMoney(clause)}).` };
+    if (fee < clause || plazos > 1) {
+      if (ask == null) return { ok: false, message: `${sellerName} no quiere vender: se quedaría sin jugadores. Solo queda pagar la cláusula (${fmtMoney(clause)}) de una vez.` };
+      if (fee < ask) return { ok: false, message: `${sellerName} rechaza la oferta. Pide unos ${fmtMoney(ask)}${worth ? ` además de ${w.players[swapId!].name} (lo valoran en ${fmtMoney(worth)})` : ''}${plazos > 1 ? ` en ${plazos} plazos` : ''}. Cláusula: ${fmtMoney(clause)}.` };
     }
   }
   const terms = openingTerms(w, p, clubId, kind);
   const n: Negotiation = {
-    id: nextId(w, 'ng'), playerId, kind, fee: kind === 'transfer' ? fee : undefined,
+    id: nextId(w, 'ng'), playerId, kind, fee: kind === 'transfer' ? fee : undefined, from: p.teamId ?? p.abroad?.clubId ?? null,
+    ...(plazos > 1 ? { plazos } : {}), ...(swapId ? { swapId } : {}),
     started: w.date, expires: addDays(w.date, NEG_DAYS), status: 'open',
     // Un leal en su club tiene más paciencia; un conflictivo, menos
     patience: 100 + (has(p, 'leal') && kind === 'renew' ? 20 : 0) - (has(p, 'conflictivo') ? 20 : 0),
@@ -271,11 +324,11 @@ export function sendOffer(w: World, negId: string, input: Partial<Terms>): { ok:
   if (!n || n.status !== 'open') return { ok: false, message: 'Esa negociación ya está cerrada.' };
   const p = w.players[n.playerId];
   const clubId = w.userClubId!;
-  const t = cleanTerms(p, input, n.kind);
+  const t = cleanTerms(p, input, n.kind, w.phase === 'regular');
   const problem = affordProblem(w, n, t);
   if (problem) return { ok: false, message: problem };
   n.rounds.push({ date: w.date, by: 'club', terms: t, note: '' });
-  const want = demandValue(w, p, clubId, n.kind, t);
+  const want = demandValue(w, p, clubId, n.kind, t, n.heat);
   if (want.refuse) {
     n.patience -= 30;
     return respond(w, n, p, t, want.value, want.refuse);
@@ -301,9 +354,13 @@ function respond(w: World, n: Negotiation, p: PlayerRecord, t: Terms, demand: nu
   const clubId = w.userClubId!;
   // Si el rol era inaceptable, propone el que espera
   let counter = { ...t };
-  if (demandFactor(w, p, clubId, t).refuse) {
+  if (t.months && demandValue(w, p, clubId, n.kind, t, n.heat).refuse) {
+    // No quiere un temporal: propone un contrato normal
+    counter = openingTerms(w, p, clubId, n.kind);
+    demand = demandValue(w, p, clubId, n.kind, counter, n.heat).value;
+  } else if (!t.months && demandFactor(w, p, clubId, t).refuse) {
     counter = { ...counter, role: expectedRole(w, p, clubId) };
-    demand = demandValue(w, p, clubId, n.kind, counter).value;
+    demand = demandValue(w, p, clubId, n.kind, counter, n.heat).value;
   }
   const rest = offerValue(w, clubId, { ...counter, salary: 0 });
   counter.salary = roundMoney(Math.max(counter.salary, demand * 1.01 - rest));
@@ -346,10 +403,16 @@ function close(w: World, n: Negotiation, p: PlayerRecord, t: Terms): { ok: boole
     addFinance(w, clubId, concept, -t.signingBonus);
   };
   const roleTxt = ROLE_INFO[t.role].label.toLowerCase();
+  delete n.rival;
   if (n.kind === 'free') {
-    sign(w, clubId, p, t.salary, t.years, t.signingBonus);
+    sign(w, clubId, p, t.salary, t.years, t.signingBonus, t.months ? addDays(w.date, t.months * 30) : undefined);
+    if (t.months) {
+      p.contract!.signedOn = w.date;
+      return { ok: true, agreed: true, message: `¡Acuerdo! ${p.name} firma un contrato temporal de ${t.months} ${t.months === 1 ? 'mes' : 'meses'}, a razón de ${fmtMoney(t.salary)} al año.` };
+    }
   } else if (n.kind === 'transfer') {
-    executeTransfer(w, clubId, p, n.fee ?? 0, t.salary, t.years);
+    if (n.swapId && w.players[n.swapId]?.teamId === clubId) tradeAway(w, w.players[n.swapId], p.teamId ?? p.abroad!.clubId);
+    executeTransfer(w, clubId, p, n.fee ?? 0, t.salary, t.years, n.plazos ?? 1);
     payBonus(`Prima de fichaje de ${p.name}`);
   } else {
     p.contract = { salary: t.salary, years: t.years + (p.contract?.years ?? 1), clause: t.clause };
@@ -362,6 +425,18 @@ function close(w: World, n: Negotiation, p: PlayerRecord, t: Terms): { ok: boole
   const yrs = n.kind === 'renew' ? `${t.years} temporadas más` : `${t.years} ${t.years === 1 ? 'temporada' : 'temporadas'}`;
   const opt = t.option === 'club' ? ' (+1 a elección del club)' : t.option === 'player' ? ' (+1 a elección del jugador)' : '';
   return { ok: true, agreed: true, message: `¡Acuerdo! ${p.name} firma ${yrs}${opt} por ${fmtMoney(t.salary)} al año como ${roleTxt}.` };
+}
+
+/** El jugador incluido en la operación se va al club vendedor con su contrato */
+function tradeAway(w: World, p: PlayerRecord, to: string): void {
+  const from = p.teamId!, c = w.clubs[from];
+  logMove(w, p, { kind: 'traspaso', from, to, fee: 0, salary: p.contract?.salary, years: p.contract?.years });
+  c.starters = c.starters.filter(id => id !== p.id);
+  if (c.starters.length < 5) c.starters = autoStarters(w, from);
+  if (w.clubs[to]) p.teamId = to; else { p.teamId = null; p.abroad = { clubId: to }; }
+  p.morale = 65;
+  settle(p);
+  addNews(w, 'transfer', `Venta: ${p.name}`, `${p.name} se marcha a ${clubInfo(w, to).name} dentro de la operación.`, { important: false });
 }
 
 // ---------- Vista ----------
@@ -382,8 +457,16 @@ export function negotiationView(w: World, playerId: string) {
     odds: { playoffs: Math.round(odds.playoffs * 100), title: Math.round(odds.title * 100) },
     budgets: { salary: w.clubs[clubId].salaryBudget, payroll: payroll(w, clubId), transfer: w.clubs[clubId].transferBudget },
     minClause: roundMoney(marketSalary(p) * 1.5),
+    /** Se puede firmar por semanas (agente libre con la liga en marcha) */
+    temporary: w.phase === 'regular' && !p.teamId && !p.abroad,
+    /** Cómo está el club vendedor y qué jugadores tuyos podrían entrar en la operación */
+    seller: p.teamId !== clubId && (p.teamId || p.abroad) ? sellerAttitude(w, p) : null,
+    swaps: p.teamId !== clubId && (p.teamId || p.abroad) ? roster(w, clubId).filter(x => !x.loan && !x.contract?.until).sort((a, b) => a.position - b.position || overall(b) - overall(a)).map(x => ({ id: x.id, name: x.name })) : [],
+    swapName: n?.swapId ? w.players[n.swapId]?.name ?? null : null,
     /** Aviso si no se podría firmar ahora (plantilla llena o cupo de extracomunitarios) */
     blocker: p.teamId === clubId ? null
+      : !canInscribe(w, clubId, p.id) ? `Has llegado al máximo de ${MAX_INSCRIPTIONS} jugadores inscritos esta temporada: no puedes fichar a nadie más hasta el verano.`
+      : p.teamId && !domesticOpen(w) ? DOMESTIC_CLOSED
       : roster(w, clubId).length >= ROSTER_MAX ? `Tu plantilla está llena (${ROSTER_MAX}). Para firmarle tendrás que dar de baja o vender a alguien.`
       : licenseOf(p) === 'EXT' && nonEuCount(w, clubId) >= MAX_NON_EU ? `Ya tienes ${MAX_NON_EU} extracomunitarios: para firmarle tendrás que liberar una plaza.` : null,
   };

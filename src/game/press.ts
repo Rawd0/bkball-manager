@@ -8,14 +8,19 @@ import { clubInfo, clubLevel } from './competitions.js';
 import { standings } from './season.js';
 import { makeRng, nextId, roster } from './world.js';
 
-const MAX_ITEMS = 120;
+const MAX_ITEMS = 170;
+
+/** Publica una noticia (también la usa el mercado) */
+export function addPress(w: World, item: Omit<PressItem, 'id' | 'date'>): void {
+  w.press.unshift({ id: nextId(w, 'pr'), date: w.date, ...item });
+  if (w.press.length > MAX_ITEMS) w.press.length = MAX_ITEMS;
+}
 
 function add(w: World, item: Omit<PressItem, 'id' | 'date'>) {
   // Evita repetir el mismo titular sobre el mismo jugador en pocas jornadas
   const recent = w.press.slice(0, 12);
   if (item.playerId && recent.some(p => p.playerId === item.playerId && p.tag === item.tag)) return;
-  w.press.unshift({ id: nextId(w, 'pr'), date: w.date, ...item });
-  if (w.press.length > MAX_ITEMS) w.press.length = MAX_ITEMS;
+  addPress(w, item);
 }
 
 const pick = <T>(w: World, list: T[]) => makeRng(w).pick(list);

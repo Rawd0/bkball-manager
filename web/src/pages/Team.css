@@ -131,6 +131,8 @@
 /* ---------- Negociación ---------- */
 .player .shortlist { white-space: nowrap; }
 .player .shortlist.on { background: var(--board); color: var(--amber); border-color: var(--board); }
+.nego-rival { margin: 8px 0; padding: 10px 12px; background: #fff6e3; border-left: 4px solid var(--amber); border-radius: 4px; font-size: 14.5px; }
+.tr-explain.warn { color: #7d2a24; }
 .nego .patience { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); margin: 6px 0 10px; }
 .nego .patience .know-bar { flex: 1; }
 .nego .patience .know-bar.low i { background: var(--loss); }

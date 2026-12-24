@@ -7,7 +7,8 @@ import { overall } from '../engine/engine.js';
 import { abroadRoster } from './abroad.js';
 import { clubInfo } from './competitions.js';
 import { has } from './personality.js';
-import { transferValue } from './market.js';
+import { settle, transferValue } from './market.js';
+import { domesticOpen, logMove } from './moves.js';
 import { MAX_NON_EU, ROSTER_MAX, type PlayerRecord, type World } from './model.js';
 import { addFinance, addNews, autoStarters, fmtMoney, licenseOf, makeRng, marketSalary, nextId, payroll, roster, roundMoney } from './world.js';
 
@@ -26,8 +27,9 @@ export function interestIn(w: World, p: PlayerRecord): Interest[] {
   const potF = p.age <= 23 && p.potential >= q + 6 ? 1.25 : 1;
   const out: Interest[] = [];
   const score = (gain: number) => Math.max(0, Math.min(1, (gain + 4) / 10)) * ageF * payF * potF;
+  const home = domesticOpen(w);
   for (const c of Object.values(w.clubs)) {
-    if (c.id === p.teamId) continue;
+    if (c.id === p.teamId || !home) continue;
     const r = roster(w, c.id);
     if (r.length >= ROSTER_MAX) continue;
     if (c.salaryBudget - payroll(w, c.id) < Math.min(p.contract.salary, market) * 0.8) continue;
@@ -71,14 +73,19 @@ export function setTransferListed(w: World, playerId: string, on: boolean): stri
   return `${p.name} sale de la lista de transferibles.`;
 }
 
-/** Cada mes: ofertas por los transferibles (si alguien los quiere) y por los talentos aunque no estén en venta */
 export function marketInterestMonthly(w: World, months: number): void {
+  for (let m = 0; m < months; m++) marketInterest(w, 1);
+}
+
+/** Ofertas por los transferibles (si alguien los quiere) y por los talentos aunque no estén en venta. `share`: parte de un mes */
+export function marketInterest(w: World, share: number): void {
   const user = w.userClubId;
-  if (!user || months <= 0 || w.phase === 'playoffs') return;
+  if (!user || w.phase === 'playoffs') return;
   w.offers = (w.offers ?? []).filter(o => o.expires >= w.date && w.players[o.playerId]?.teamId === user);
   const rng = makeRng(w);
-  for (let m = 0; m < months; m++) {
+  {
     for (const p of roster(w, user)) {
+      if (p.contract?.until || (w.raids ?? []).some(r => r.playerId === p.id)) continue;
       if ((w.offers ?? []).length >= 3) return;
       if ((w.offers ?? []).some(o => o.playerId === p.id)) continue;
       const list = interestIn(w, p);
@@ -98,10 +105,11 @@ export function marketInterestMonthly(w: World, months: number): void {
           }
           continue;
         }
-        if (!rng.chance(Math.min(0.8, 0.3 + list[0].score * 0.5))) continue;
+        if (!rng.chance(Math.min(0.8, 0.3 + list[0].score * 0.5) * share)) continue;
         bid(w, p, pickBuyer(rng, list), transferValue(p) * rng.range(0.55, 0.95) * (0.8 + list[0].score * 0.3), true);
-      } else if (isTalent(p) && list.length && list[0].score >= 0.6) {
-        if (!rng.chance(0.12 * list[0].score)) continue;
+      } else if (list.length && list[0].score >= 0.55) {
+        // Los talentos, más; al resto de los que rinden, de vez en cuando
+        if (!rng.chance((isTalent(p) ? 0.13 : 0.05) * list[0].score * (p.wantsOut ? 2 : 1) * share)) continue;
         bid(w, p, pickBuyer(rng, list), transferValue(p) * rng.range(1.1, 1.6), false);
       }
     }
@@ -130,16 +138,46 @@ function bid(w: World, p: PlayerRecord, buyer: Interest, fee: number, listed: bo
       type: 'bid', payload: { offerId, playerId: p.id }, expires,
       options: [
         { key: 'accept', label: 'Aceptar la oferta', hint: `${p.name} se marcha y cobras ${fmtMoney(fee)}.` },
+        { key: 'counter', label: `Pedir ${fmtMoney(roundMoney(fee * 1.2))}`, hint: 'Pueden subir, plantarse o retirarse.' },
         { key: 'reject', label: 'Rechazarla', hint: listed ? 'Sigue en la lista de transferibles.' : 'Se queda; puede molestarle un poco.' },
         { key: 'player', label: 'Ver su ficha', link: 'jugador/' + p.id },
       ],
     } });
 }
 
+/** Pides un 20 % más: el club sube, se planta o se retira. Solo una vez por oferta */
+export function counterBid(w: World, offerId: string): { message: string; closed: boolean } {
+  const o = (w.offers ?? []).find(x => x.id === offerId);
+  const p = o && w.players[o.playerId];
+  if (!o || !p) return { message: 'Esa oferta ya no existe.', closed: true };
+  const n = w.news.find(x => x.decision?.payload?.offerId === offerId);
+  const name = clubInfo(w, o.clubId).name;
+  const rng = makeRng(w), ask = roundMoney(o.fee * 1.2), value = transferValue(p);
+  const buyer = w.clubs[o.clubId];
+  const can = !buyer || buyer.transferBudget >= ask;
+  o.countered = true;
+  if (n?.decision) n.decision.options = n.decision.options.filter(x => x.key !== 'counter');
+  const setFee = (v: number) => {
+    o.fee = v;
+    const acc = n?.decision?.options.find(x => x.key === 'accept');
+    if (acc) acc.hint = `${p.name} se marcha y cobras ${fmtMoney(v)}.`;
+    if (n) n.body += ` Han subido a ${fmtMoney(v)}.`;
+  };
+  const r = rng.next(), yes = Math.max(0.1, Math.min(0.8, 1.05 - ask / Math.max(1, value * (p.listed ? 1.1 : 1.7))));
+  if (can && r < yes) { setFee(ask); return { message: `${name} acepta subir a ${fmtMoney(ask)}. Decide.`, closed: false }; }
+  if (can && r < yes + 0.25) { const mid = roundMoney(o.fee * 1.08); setFee(mid); return { message: `${name} sube solo a ${fmtMoney(mid)}. Es su última palabra.`, closed: false }; }
+  if (r > 0.9) {
+    w.offers = w.offers!.filter(x => x !== o);
+    return { message: `${name} se molesta y retira la oferta.`, closed: true };
+  }
+  return { message: `${name} no sube: o ${fmtMoney(o.fee)} o nada.`, closed: false };
+}
+
 /** Venta a un club extranjero: el jugador pasa a su plantilla */
 export function sellAbroad(w: World, p: PlayerRecord, clubId: string, fee: number): void {
   const seller = w.clubs[p.teamId!];
   addFinance(w, seller.id, `Venta de ${p.name} a ${clubInfo(w, clubId).name}`, fee);
+  logMove(w, p, { kind: 'traspaso', from: seller.id, to: clubId, fee });
   seller.transferBudget += roundMoney(fee * 0.5);
   seller.starters = seller.starters.filter(id => id !== p.id);
   if (seller.starters.length < 5) seller.starters = autoStarters(w, seller.id);
@@ -148,5 +186,6 @@ export function sellAbroad(w: World, p: PlayerRecord, clubId: string, fee: numbe
   p.abroad = { clubId };
   p.contract = { salary: roundMoney(Math.max(p.contract?.salary ?? 0, marketSalary(p))), years: Math.max(2, p.contract?.years ?? 2) };
   p.morale = 75;
+  settle(p);
   addNews(w, 'transfer', `Venta: ${p.name}`, `${p.name} se marcha a ${clubInfo(w, clubId).name} por ${fmtMoney(fee)}. La junta deja la mitad para fichajes.`);
 }

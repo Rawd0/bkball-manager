@@ -15,7 +15,7 @@ import { addFinance, addNews, makeRng, nextId, roster } from './world.js';
 import { rebuildLive } from './live.js';
 import { developAll, monthsBetween } from './development.js';
 import { boardBudgets, crowdEdge, fanMoodAfterGame, homeGate, monthlyEconomy, seasonTicketCampaign } from './economy.js';
-import { aiBids } from './market.js';
+import { marketDaily } from './marketlife.js';
 import { monthlyFacilities } from './club.js';
 import { healDays, injuriesAfterGame, trainingInjuries } from './injuries.js';
 import { inboxDaily } from './inbox.js';
@@ -171,6 +171,8 @@ export function prepareDay(w: World, day: string, weeklyHook: (w: World) => void
   }
   healDays(w, days);
   assignPortraits(w);
+  // El mercado se mueve día a día, también si se avanza de golpe
+  for (let i = 1; i <= days; i++) { w.date = addDays(before, i); marketDaily(w); }
   w.date = day;
   inboxDaily(w);
   developAll(w, months);
@@ -179,7 +181,6 @@ export function prepareDay(w: World, day: string, weeklyHook: (w: World) => void
   juniorBetween(w, before, day);
   monthlyEconomy(w, months);
   monthlyFacilities(w, months);
-  aiBids(w, months);
   scoutingDays(w, days);
   // Campaña de abonos al empezar la temporada y revisión de presupuestos en enero
   if (w.phase !== 'offseason' && day >= `${w.season}-09-01`) seasonTicketCampaign(w);

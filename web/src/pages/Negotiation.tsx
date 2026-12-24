@@ -6,12 +6,13 @@ import { useLoad } from './shared';
 type Role = 'estrella' | 'titular' | 'rotacion' | 'proyecto' | 'suplente';
 interface Terms {
   salary: number; years: number; role: Role; option: 'none' | 'club' | 'player';
-  signingBonus: number; bonusPlayoffs: number; bonusTitle: number; clause: number;
+  signingBonus: number; bonusPlayoffs: number; bonusTitle: number; clause: number; months?: number;
 }
 interface Round { date: string; by: 'club' | 'agent'; terms: Terms; note: string }
 interface Neg {
   id: string; kind: 'free' | 'transfer' | 'renew'; fee?: number; started: string; expires: string; patience: number;
-  rounds: Round[]; status: 'open' | 'agreed' | 'broken' | 'expired' | 'cancelled';
+  rounds: Round[]; status: 'open' | 'agreed' | 'broken' | 'expired' | 'cancelled'; plazos?: number;
+  rival?: { name: string; salary: number; until: string };
 }
 interface NegView {
   negotiation: Neg | null; expectedRole: Role; preferredYears: number; blockedUntil: string | null;
@@ -20,6 +21,7 @@ interface NegView {
   budgets: { salary: number; payroll: number; transfer: number };
   minClause: number;
   blocker: string | null;
+  temporary: boolean; seller: string | null; swaps: { id: string; name: string }[]; swapName: string | null;
 }
 const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 const OPTION: Record<Terms['option'], string> = { none: 'Sin opción', club: '+1 a elección del club', player: '+1 a elección del jugador' };
@@ -33,6 +35,8 @@ export function NegotiationPanel({ playerId, name, mode, transfer, onDone }: {
   const { data: v, reload } = useLoad<NegView>(`/api/saves/${saveId}/negotiation/${playerId}`, [state.date, playerId]);
   const [t, setT] = useState<Terms | null>(null);
   const [fee, setFee] = useState<number | ''>('');
+  const [plazos, setPlazos] = useState(1);
+  const [swapId, setSwapId] = useState('');
   const [busy, setBusy] = useState(false);
   const n = v?.negotiation && v.negotiation.status === 'open' ? v.negotiation : null;
   const lastAgent = n ? [...n.rounds].reverse().find(r => r.by === 'agent') : undefined;
@@ -71,12 +75,28 @@ export function NegotiationPanel({ playerId, name, mode, transfer, onDone }: {
                   <span>Traspaso que ofreces (€)</span>
                   <input type="number" step={10000} min={0} value={fee} placeholder={String(transfer.value ?? Math.round(transfer.clause / 2))}
                     onChange={e => setFee(e.target.value === '' ? '' : Number(e.target.value))} />
+                  {v.seller && <small className="muted">{v.seller}</small>}
                 </label>
+                <div className="nego-pair">
+                  <label className="field"><span>Forma de pago</span>
+                    <select value={plazos} onChange={e => setPlazos(Number(e.target.value))}>
+                      <option value={1}>Todo al firmar</option><option value={2}>2 plazos (cada 6 meses)</option><option value={3}>3 plazos (cada 6 meses)</option>
+                    </select>
+                  </label>
+                  <label className="field"><span>Jugador a cambio</span>
+                    <select value={swapId} onChange={e => setSwapId(e.target.value)}>
+                      <option value="">Ninguno</option>
+                      {v.swaps.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    </select>
+                  </label>
+                </div>
+                <p className="muted small">A plazos piden algo más, pero hoy solo cuenta el primer pago. Un jugador a cambio rebaja el precio si les sirve.</p>
               </>
             )}
             {mode !== 'transfer' && <p className="muted">Su agente te dirá lo que pide. Se negocia sueldo, años, rol, prima, bonus y cláusula; tienes dos semanas y su paciencia tiene un límite.</p>}
             <button className="btn primary" disabled={busy} onClick={() => call(`/api/saves/${saveId}/negotiation`, {
               playerId, fee: mode === 'transfer' ? (fee === '' ? (transfer?.value ?? Math.round((transfer?.clause ?? 0) / 2)) : fee) : undefined,
+              ...(mode === 'transfer' ? { plazos, swapId: swapId || undefined } : {}),
             })}>{mode === 'transfer' ? 'Ofrecer el traspaso a su club' : 'Hablar con su agente'}</button>
           </>
         )}
@@ -96,7 +116,8 @@ export function NegotiationPanel({ playerId, name, mode, transfer, onDone }: {
         <span className="muted small">Hasta el {dm(n.expires)}</span>
       </div>
       {v.blocker && <p className="tr-explain">{v.blocker}</p>}
-      {n.fee != null && <p className="muted small">Traspaso pactado con su club: <strong>{money(n.fee)}</strong> (se paga al firmar).</p>}
+      {n.rival && <p className="nego-rival" role="status"><strong>{n.rival.name}</strong> también le quiere: ofrece unos {money(n.rival.salary)} al año. Responde antes del {dm(n.rival.until)} o puede irse con ellos.</p>}
+      {n.fee != null && <p className="muted small">Pactado con su club: <strong>{money(n.fee)}</strong>{n.plazos && n.plazos > 1 ? ` en ${n.plazos} plazos` : ' al firmar'}{v.swapName ? ` y ${v.swapName}` : ''}.</p>}
       <div className="patience" title="Si se agota, el agente rompe las negociaciones">
         <span>Paciencia del agente</span>
         <span className={'know-bar' + (n.patience < 35 ? ' low' : '')}><i style={{ width: Math.max(0, n.patience) + '%' }} /></span>
@@ -112,11 +133,18 @@ export function NegotiationPanel({ playerId, name, mode, transfer, onDone }: {
       </ol>
       {t && (
         <form className="nego-form" onSubmit={e => { e.preventDefault(); call(`/api/saves/${saveId}/negotiation/${n.id}/offer`, { terms: t }); }}>
+          {v.temporary && n.kind === 'free' && (
+            <div className="tabs" role="group" aria-label="Duración del contrato">
+              {[0, 1, 2, 3].map(m => <button key={m} type="button" aria-pressed={(t.months ?? 0) === m} className={(t.months ?? 0) === m ? 'on' : ''} onClick={() => set({ months: m, ...(m ? { signingBonus: 0 } : {}) })}>{m === 0 ? 'Por temporadas' : `${m} ${m === 1 ? 'mes' : 'meses'}`}</button>)}
+            </div>
+          )}
+          {!!t.months && <p className="muted small">Contrato temporal: cobra solo los meses que está y no hay rol ni cláusula. Cinco días antes de que acabe podrás ampliarlo.</p>}
           <label className="field">
-            <span>Sueldo neto por temporada</span>
+            <span>{t.months ? 'Sueldo (cifra anual)' : 'Sueldo por temporada'}</span>
             <input type="number" step={5000} min={0} value={t.salary} onChange={e => set({ salary: Number(e.target.value) })} />
             <small className={t.salary > room + (mode === 'renew' ? 0 : 0) ? 'neg' : 'muted'}>Margen en la masa salarial: {money(room)}</small>
           </label>
+          {!t.months && <>
           <label className="field">
             <span>{mode === 'renew' ? 'Temporadas más' : 'Temporadas'}</span>
             <select value={t.years} onChange={e => set({ years: Number(e.target.value) })}>
@@ -158,6 +186,7 @@ export function NegotiationPanel({ playerId, name, mode, transfer, onDone }: {
             <input type="number" step={50000} min={v.minClause} value={t.clause} onChange={e => set({ clause: Number(e.target.value) })} />
             <small className="muted">Más alta protege al club, pero el agente la cobra en sueldo. Mínimo {money(v.minClause)}.</small>
           </label>
+          </>}
           <div className="nego-actions">
             <button className="btn primary" disabled={busy}>Enviar oferta</button>
             {lastAgent && <button type="button" className="btn" disabled={busy} onClick={() => {

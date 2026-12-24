@@ -8,21 +8,22 @@ interface Option { key: string; label: string; hint?: string; link?: string }
 interface Decision { type: string; options: Option[]; resolved?: string; expires?: string }
 export interface InboxItem {
   id: string; date: string; source: 'club' | 'prensa'; kind: string; from: string | null; title: string; body: string;
-  portrait?: string | null; playerId?: string | null; important: boolean; read: boolean; decision: Decision | null; clubShort: string | null; clubColor: string | null; mine: boolean;
+  portrait?: string | null; playerId?: string | null; important: boolean; read: boolean; decision: Decision | null; clubShort: string | null; clubColor: string | null; mine: boolean; minor?: boolean;
   links?: { label: string; to: string }[];
 }
 interface InboxData { items: InboxItem[]; unread: number; pending: number }
 
 const FILTERS = [
-  ['todo', 'Todo'], ['pendiente', 'Por decidir'], ['club', 'Club'], ['equipo', 'Equipo'], ['prensa', 'Prensa'],
+  ['todo', 'Todo'], ['pendiente', 'Por decidir'], ['club', 'Club'], ['equipo', 'Equipo'], ['mercado', 'Mercado'], ['prensa', 'Prensa'],
 ] as const;
 type Filter = (typeof FILTERS)[number][0];
 
 const match = (f: Filter, n: InboxItem) =>
-  f === 'todo' ? true
+  f === 'todo' ? !n.minor
   : f === 'pendiente' ? !!n.decision && !n.decision.resolved
   : f === 'club' ? n.source === 'club' && ['board', 'transfer', 'season', 'info'].includes(n.kind)
   : f === 'equipo' ? n.source === 'club' && ['medical', 'staff', 'player', 'match'].includes(n.kind)
+  : f === 'mercado' ? n.kind === 'transfer' || n.kind === 'mercado'
   : n.source === 'prensa';
 
 /** Buzón: lo que pasa en el club y en la liga, con las decisiones que hay que tomar */

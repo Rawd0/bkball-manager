@@ -1,7 +1,8 @@
 // Buzón: mensajes del club con decisiones (ofertas, descansos, quejas por minutos, contratos que acaban)
 // y los avisos diarios del cuerpo técnico. Las decisiones se responden desde el buzón.
 import { releasePlayer } from './market.js';
-import { setTransferListed } from './transfers.js';
+import { counterBid, setTransferListed } from './transfers.js';
+import { answerWantOut, resolveRaid } from './marketlife.js';
 import { naturalizationDaily } from './naturalization.js';
 import { overall } from '../engine/engine.js';
 import type { NewsItem, World } from './model.js';
@@ -128,6 +129,11 @@ export function decide(w: World, newsId: string, option: string): { ok: boolean;
   let message = 'Hecho.';
   switch (d.type) {
     case 'bid': {
+      if (option === 'counter') {
+        const r = counterBid(w, d.payload!.offerId);
+        if (r.closed) d.resolved = 'expired';
+        return { ok: true, message: r.message };
+      }
       const r = answerBid(w, d.payload!.offerId, option === 'accept');
       if (!r.ok) return r;
       message = r.message;
@@ -166,6 +172,23 @@ export function decide(w: World, newsId: string, option: string): { ok: boolean;
       } else message = 'Has rechazado la oferta.';
       break;
     }
+    case 'clause': {
+      const raid = (w.raids ?? []).find(r => r.newsId === n.id);
+      if (!raid) return { ok: false, message: 'Ya no hay nada que decidir.' };
+      const r = resolveRaid(w, raid, option as 'raise' | 'talk' | 'let');
+      if (!r.ok) return r;
+      message = r.message;
+      break;
+    }
+    case 'leave':
+      if (!p || p.teamId !== w.userClubId) return { ok: false, message: 'Ese jugador ya no está en el club.' };
+      message = answerWantOut(w, p, option);
+      break;
+    case 'temp':
+      if (!p?.contract || p.teamId !== w.userClubId) return { ok: false, message: 'Ese jugador ya no está en el club.' };
+      if (option === 'extend') { delete p.contract.until; delete p.contract.forId; message = `${p.name} sigue hasta final de temporada.`; }
+      else message = `${p.name} quedará libre cuando acabe su contrato.`;
+      break;
     case 'listing': {
       const pid = d.payload!.playerId;
       if (option === 'release') {

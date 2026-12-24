@@ -1,3 +1,20 @@
+Mercado vivo.
+
+- Los demás clubes ya no esperan al verano: durante la temporada fichan, cubren lesiones largas con contratos temporales, cambian a quien no rinde, renuevan a los suyos y compran en Europa. Antes no hacían ningún movimiento con la liga en marcha; ahora hay entre 20 y 40 incorporaciones por temporada, y decenas de agentes libres que firman en otras ligas.
+- Nueva pestaña Actualidad en el Mercado: rumores, con el medio que los publica y su fiabilidad (no todos son verdad), y todos los movimientos, con de dónde sale y a dónde va cada uno. En la ficha de cada club, sus altas y bajas de la temporada.
+- Rivales en tus negociaciones: si otro club quiere al mismo jugador, presenta su oferta, sube el precio y te pone un plazo. Si no respondes, puede llevárselo.
+- Reglas reales de la ACB: 20 jugadores inscritos por temporada como máximo (los de tu cantera no cuentan) y cambios entre clubes de la liga hasta el 28 de febrero. Se ven arriba en el Mercado.
+- Contratos temporales de uno a tres meses para agentes libres. Cinco días antes de acabar decides si lo amplías.
+- Traspasos a plazos (hasta tres pagos, cada seis meses) y con un jugador tuyo a cambio. Antes de ofrecer, ves cómo de dispuesto está el club a vender.
+- Cesiones: puedes pedir cedidos hasta final de temporada a jugadores con pocos minutos en su club, de aquí o de Europa.
+- Los agentes libres bajan lo que piden según pasan los meses sin equipo.
+- Otros clubes pueden pagar la cláusula de tus jugadores: tienes tres días para convencerle, igualándole el sueldo o hablando con él. Y un jugador muy descontento durante un mes puede pedir la salida.
+- Ofertas por los tuyos: puedes pedir un 20 % más; pueden subir, plantarse o retirarse.
+- La dirección deportiva te propone nombres cada dos semanas si tienes un puesto flojo o una baja larga.
+- Nueva pestaña Negociaciones: con quién estás hablando, ofertas recibidas y pagos aplazados. En el buzón, filtro Mercado.
+- En verano los clubes con dinero lo gastan: compiten por rondas por los mismos jugadores, pagan más a sus figuras y retienen a los titulares. Los grandes ya no acumulan millones en caja sin usarlos.
+- Las plantillas reales ya no pierden jugadores el primer día de la primera temporada.
+
 Partidos nuevos, atributos reales y buscador.
 
 Partido en directo.

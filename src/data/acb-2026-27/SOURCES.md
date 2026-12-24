@@ -50,6 +50,12 @@ Los 18 equipos inscritos según la FEB (julio de 2026), recogidos de la prensa: 
 
 Curva de sueldos y masas salariales calibradas con: Eurohoops, «The Top 10 EuroLeague salaries of 2026-27» (15/09/2026); Talkbasket, récords de contratos de la Euroliga (09/2025); Ara, presupuesto del Real Madrid 2026-27 (44,4 M€ brutos en jugadores y técnicos); encuestas de salarios de la ACB (josecolorado.com). Duraciones reales comprobadas: Pradilla (Real Madrid, 5 temporadas; Ara), Reuvers (Valencia, hasta 2027-28; acb.com), Kalinoski (Unicaja, hasta 2027; Flashscore), Omari Moore (Valencia, hasta 2027; Official Press). El resto de duraciones se estiman por edad.
 
+## Reglas del mercado (v0.25)
+
+Normas Internas de la ACB 2023/24 (acb.com, transparencia), arts. 15 y 17: hasta 20 jugadores inscritos por temporada (los de la
+cantera propia no cuentan), cambios de club dentro de la liga solo si la baja es anterior al 28 de febrero, y una última inscripción
+antes de los playoffs. El acta de la Asamblea General del 25 de marzo de 2024 confirma el máximo de 20.
+
 ## Ajustes de prensa (v0.21)
 
 Propuestas en `press.ts`, con todas las fuentes enlazadas. Se revisan a mano en el editor; ninguna se aplica a las bases incluidas.

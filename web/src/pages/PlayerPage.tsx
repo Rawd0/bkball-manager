@@ -126,7 +126,10 @@ export function PlayerPage({ id }: { id: string }) {
         </div>
         <aside>
           <div className="pl-nego">
-          {(free || (mine && p.years === 1 && !p.youth) || p.negotiating) && (
+          {p.wantsOut && <p className="tr-explain warn"><strong>Quiere marcharse</strong> desde el {new Date(p.wantsOut).toLocaleDateString('es-ES')}. Si recupera la moral, cambiará de idea.</p>}
+          {p.temporary && <p className="tr-explain">Contrato temporal hasta el {new Date(p.temporary).toLocaleDateString('es-ES')}.</p>}
+          {p.own && p.loan && <p className="tr-explain">{p.teamId === state.club!.id ? `Cedido por ${p.loan.fromShort} hasta final de temporada.` : 'Está cedido en otro club hasta final de temporada.'}</p>}
+          {(free || (mine && p.years === 1 && !p.youth && !p.loan && !p.temporary) || p.negotiating) && (
             <NegotiationPanel key={p.id + (mine ? 'r' : 'f')} playerId={p.id} name={p.name} mode={mine ? 'renew' : free ? 'free' : 'transfer'} transfer={p.transfer} onDone={reload} />
           )}
           {!mine && !free && !p.negotiating && p.transfer && (
@@ -194,7 +197,14 @@ export function PlayerPage({ id }: { id: string }) {
             </section>
           )}
           {!p.traits && !p.own && <section className="panel"><h2>Personalidad</h2><p className="muted small">Hace falta conocerle mejor (ojeo) para saber cómo es.</p></section>}
-          {mine && p.market && (
+          {p.loanOffer?.ok && !p.negotiating && (
+            <section className="panel">
+              <h2>Pedirlo cedido</h2>
+              <p className="muted small">Hasta final de temporada. Pagas {money(p.loanOffer.fee)} por la cesión y su sueldo ({money(p.loanOffer.salary)} al año) mientras esté contigo.</p>
+              <button className="btn" onClick={() => { if (confirm(`¿Traer cedido a ${p.name} por ${money(p.loanOffer!.fee)} y su sueldo?`)) act(`/api/saves/${saveId}/market/loan`, { playerId: p.id }); }}>Pedir la cesión</button>
+            </section>
+          )}
+          {mine && p.market && !p.loan && (
             <section className="panel">
               <h2>Mercado</h2>
               <p>Interés de otros clubes: <strong className={'interest i-' + p.market.level}>{INTEREST[p.market.level]}</strong>
@@ -211,10 +221,10 @@ export function PlayerPage({ id }: { id: string }) {
               </button>
             </section>
           )}
-          {mine && (
+          {mine && !p.loan && (
             <section className="panel">
               <h2>Dar de baja</h2>
-              <p className="muted">Se paga la mitad de lo que queda de contrato: {money((p.salary ?? 0) * (p.years ?? 0) * 0.5)}.</p>
+              <p className="muted">{p.temporary ? 'Se paga lo que le falta de contrato' : 'Se paga la mitad de lo que queda de contrato'}: {money(p.market?.releaseCost ?? 0)}.</p>
               <button className="btn danger" onClick={() => {
                 if (confirm(`¿Dar de baja a ${p.name}? Se pagará la indemnización y quedará libre.`)) act(`/api/saves/${saveId}/release`, { playerId: p.id });
               }}>Dar de baja</button>

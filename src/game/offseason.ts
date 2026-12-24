@@ -9,7 +9,8 @@ import type { Position } from '../engine/types.js';
 import type { ClubRecord, Objective, World } from './model.js';
 import { ROSTER_MAX } from './model.js';
 import { newSeasonReset } from './dynamics.js';
-import { aiMarket, aiTransfers, refillFreeAgents } from './market.js';
+import { aiMarket, aiTransfers, payScale, refillFreeAgents, settle } from './market.js';
+import { logMove } from './moves.js';
 import { buildSchedule, champion, standings } from './season.js';
 import { setupCompetitions } from './competitions.js';
 import { developAll } from './development.js';
@@ -17,7 +18,7 @@ import { boardBudgets, summerCommercial } from './economy.js';
 import { aiYouth, returnLoans, youthIntake } from './youth.js';
 import { refreshStaffPool } from './club.js';
 import {
-  addNews, autoStarters, createClub, createPlayerRecord, emptyStats, fmtMoney, makeRng, marketSalary, payroll, rankClubs, roster, roundMoney,
+  addFinance, addNews, autoStarters, createClub, createPlayerRecord, emptyStats, fmtMoney, makeRng, marketSalary, payroll, rankClubs, roster, roundMoney,
 } from './world.js';
 
 const OBJECTIVE_TEXT: Record<Objective, string> = {
@@ -142,9 +143,16 @@ function contracts(w: World) {
     const club = w.clubs[p.teamId];
     if (club && club.id !== w.userClubId) {
       // La IA renueva a los jugadores por encima de la media de su plantilla
-      const median = roster(w, club.id).map(x => overall(x)).sort((a, b) => a - b)[Math.floor(roster(w, club.id).length / 2)] ?? 0;
-      if (overall(p) >= median && p.age <= 32 && rng.chance(0.7)) {
-        p.contract = { salary: marketSalary(p), years: rng.int(1, 3) };
+      const mates = roster(w, club.id).map(x => overall(x)).sort((a, b) => b - a);
+      const rank = mates.filter(v => v > overall(p)).length;
+      // Los titulares casi siempre renuevan; la rotación, según. A los que cobran por encima de su nivel se les deja ir
+      const fair = marketSalary(p) * payScale(w, club.id);
+      const want = Math.max(fair, p.contract.salary * (rank < 5 ? 0.95 : 0.8));
+      const fits = payroll(w, club.id) - p.contract.salary + want <= club.salaryBudget * 1.02;
+      if (fits && p.age <= (rank < 5 ? 36 : 33) && rng.chance(rank < 3 ? 0.88 : rank < 8 ? 0.72 : rank < 11 ? 0.45 : 0.15)) {
+        const years = p.age >= 33 ? 1 : rng.int(1, 3);
+        p.contract = { salary: roundMoney(want), years };
+        logMove(w, p, { kind: 'renovacion', from: club.id, to: club.id, salary: p.contract.salary, years });
         continue;
       }
     }
@@ -153,8 +161,10 @@ function contracts(w: World) {
       (w.knowledge ??= {})[p.id] = 100;
     }
     shortlistMoved(w, p, null);
+    logMove(w, p, { kind: 'baja', from: p.teamId, to: null });
     p.teamId = null;
     p.contract = null;
+    settle(p);
   }
 }
 
@@ -188,6 +198,9 @@ function budgets(w: World) {
     summerCommercial(w, c, c.resultBonus ?? 0);
     c.resultBonus = 0;
     c.fanMood = 0.5 + ((c.fanMood ?? 0.5) - 0.5) * 0.5;
+    // En los demás clubes, lo que sobra en caja vuelve a la entidad: no se acumula sin gastarse
+    const spare = c.balance - Math.max(1_500_000, payroll(w, c.id) * 0.4);
+    if (c.id !== w.userClubId && spare > 0) addFinance(w, c.id, 'Aportación: devolución a la entidad', -Math.round(spare * 0.8));
     boardBudgets(w, c, 'summer');
   }
 }
@@ -236,6 +249,8 @@ export function startNewSeason(w: World): NewSeasonOutcome {
   const moved = applyMove(w);
   buildSchedule(w);
   setupCompetitions(w);
+  w.pursuits = [];
+  w.raids = [];
   // Partidos guardados de la temporada anterior: se borran para no crecer sin límite
   w.games = {};
   const fired = !moved && (relegatedUser || userConfidence < 25);

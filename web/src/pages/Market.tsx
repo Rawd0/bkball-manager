@@ -4,6 +4,7 @@ import { api, money, type PlayerRow } from '../api';
 import { useGame } from '../App';
 import { Loading, PlayerTable, useLoad } from './shared';
 import { addToCompare } from './Compare';
+import { MarketDeals, MarketNews, type MarketLive } from './MarketNews';
 
 interface Need { position: number; pos: string; count: number; first: number | null; second: number | null; leagueStarter: number; expiring: number; need: 'urgente' | 'mejorable' | 'profundidad' | 'cubierto'; note: string; firstName: string | null }
 const NEED_LABEL = { urgente: 'Hace falta', mejorable: 'Mejorable', profundidad: 'Falta fondo', cubierto: 'Cubierto' };
@@ -12,16 +13,17 @@ const seen = (r: PlayerRow) => (Array.isArray(r.rating) ? (r.rating[0] + r.ratin
 
 const POS = ['Todos', 'B', 'E', 'A', 'AP', 'P'];
 type Row = PlayerRow & { transfer?: { clause: number; value: number | null; onLoan: boolean; abroad?: boolean } | null; free?: boolean; years?: number | null; negotiating?: boolean };
-interface Offer { id: string; fee: number; expires: string; player: PlayerRow; club: { id: string; name: string; short: string; color: string } | null }
 
 export function Market() {
   const { saveId, state, notify, refresh } = useGame();
-  type Tab = 'free' | 'contract' | 'europe' | 'watch' | 'offers';
+  type Tab = 'news' | 'free' | 'contract' | 'europe' | 'watch' | 'deals';
   const tabFromHash = (): Tab | null => {
     const t = new URLSearchParams(location.hash.split('?')[1] ?? '').get('tab');
-    return t && ['free', 'contract', 'europe', 'watch', 'offers'].includes(t) ? (t as Tab) : null;
+    if (t === 'offers') return 'deals';
+    return t && ['news', 'free', 'contract', 'europe', 'watch', 'deals'].includes(t) ? (t as Tab) : null;
   };
-  const [tab, setTab] = useState<Tab>(() => tabFromHash() ?? 'free');
+  const posFromHash = () => { const n = Number(new URLSearchParams(location.hash.split('?')[1] ?? '').get('pos')); return n >= 1 && n <= 5 ? POS[n] : null; };
+  const [tab, setTab] = useState<Tab>(() => tabFromHash() ?? (posFromHash() ? 'free' : 'news'));
   // Un enlace del buzón (#/mercado?tab=offers) cambia la pestaña aunque ya estés en el mercado
   useEffect(() => {
     const on = () => { const t = tabFromHash(), n = posFromHash(); if (t) setTab(t); if (n) setPos(n); };
@@ -30,7 +32,6 @@ export function Market() {
   }, []);
   const [country, setCountry] = useState('');
   const { data: countries } = useLoad<{ country: string; clubs: number; players: number }[]>(`/api/saves/${saveId}/abroad-countries`, [state.date]);
-  const posFromHash = () => { const n = Number(new URLSearchParams(location.hash.split('?')[1] ?? '').get('pos')); return n >= 1 && n <= 5 ? POS[n] : null; };
   const [pos, setPos] = useState(() => posFromHash() ?? 'Todos');
   const [maxAge, setMaxAge] = useState(40);
   const [affordable, setAffordable] = useState(false);
@@ -40,25 +41,18 @@ export function Market() {
   const url = tab === 'free' ? `/api/saves/${saveId}/free-agents`
     : tab === 'contract' ? `/api/saves/${saveId}/transfer-list`
     : tab === 'europe' ? `/api/saves/${saveId}/transfer-list?where=europa${europeQuery}`
-    : tab === 'watch' ? `/api/saves/${saveId}/transfer-list?where=seguimiento`
-    : `/api/saves/${saveId}/offers`;
-  const { data, error, reload } = useLoad<Row[] | Offer[]>(url, [state.date, tab, tab === 'europe' ? europeQuery : '']);
+    : tab === 'watch' ? `/api/saves/${saveId}/transfer-list?where=seguimiento` : null;
+  const { data, error, reload } = useLoad<Row[]>(url, [state.date, tab, tab === 'europe' ? europeQuery : '']);
   const { data: needs } = useLoad<Need[]>(`/api/saves/${saveId}/market/needs`, [state.date]);
   const [contract, setContract] = useState<'todos' | 'ultimo'>('todos');
   const [minRating, setMinRating] = useState(0);
   const [scouted, setScouted] = useState(false);
   const club = state.club!;
   const room = club.salaryBudget - club.payroll;
+  const { data: live } = useLoad<MarketLive>(`/api/saves/${saveId}/market/live`, [state.date, tab]);
+  const pending = live ? live.offers.length + live.negotiations.length : 0;
 
-  const answer = async (o: Offer, accept: boolean) => {
-    if (accept && !confirm(`¿Vender a ${o.player.name} a ${o.club?.name} por ${money(o.fee)}?`)) return;
-    try {
-      const r = await api.post<{ ok: boolean; message: string }>(`/api/saves/${saveId}/offers/answer`, { offerId: o.id, accept });
-      notify(r.message); reload(); refresh();
-    } catch (e) { notify((e as Error).message); }
-  };
-
-  const players = tab !== 'offers' && data ? (data as Row[]).filter(p => (pos === 'Todos' || p.pos === pos) && p.age <= maxAge
+  const players = data ? (data as Row[]).filter(p => (pos === 'Todos' || p.pos === pos) && p.age <= maxAge
     && (!affordable || (tab === 'free' ? (p.asking ?? 0) <= room : (p.salary ?? 0) <= room))
     && (license === 'todas' || (license === 'sin-ext' ? p.license !== 'EXT' : p.license === license))
     && (contract === 'todos' || (p.years ?? 9) <= 1)
@@ -90,15 +84,17 @@ export function Market() {
           </p>
         </div>
         <div className="tabs" role="tablist">
+          <button role="tab" aria-selected={tab === 'news'} className={tab === 'news' ? 'on' : ''} onClick={() => setTab('news')}>Actualidad</button>
+          <button role="tab" aria-selected={tab === 'deals'} className={tab === 'deals' ? 'on' : ''} onClick={() => setTab('deals')}>Negociaciones{pending > 0 && <span className="badge">{pending}</span>}</button>
           <button role="tab" aria-selected={tab === 'free'} className={tab === 'free' ? 'on' : ''} onClick={() => setTab('free')}>Agentes libres</button>
           <button role="tab" aria-selected={tab === 'contract'} className={tab === 'contract' ? 'on' : ''} onClick={() => setTab('contract')}>Liga Endesa</button>
           <button role="tab" aria-selected={tab === 'europe'} className={tab === 'europe' ? 'on' : ''} onClick={() => setTab('europe')}>Ligas europeas</button>
           <button role="tab" aria-selected={tab === 'watch'} className={tab === 'watch' ? 'on' : ''} onClick={() => setTab('watch')}>Seguimiento</button>
-          <button role="tab" aria-selected={tab === 'offers'} className={tab === 'offers' ? 'on' : ''} onClick={() => setTab('offers')}>Ofertas recibidas</button>
         </div>
       </div>
-      <ClubSummaryBar items={[['Margen salarial', money(room)], ['Para fichajes', money(club.transferBudget)], ['Plazas ocupadas', club.rosterSize + ' de 18']]} />
-      {needs && tab !== 'offers' && (
+      <ClubSummaryBar items={[['Margen salarial', money(room)], ['Para fichajes', money(club.transferBudget)], ['Plazas ocupadas', club.rosterSize + ' de 18'], ['Inscripciones', live ? (live.inscriptions.used ? `${live.inscriptions.used} de ${live.inscriptions.max}` : `Hasta ${live.inscriptions.max}`) : '…'],
+        ['Cambios entre clubes ACB', !live ? '…' : live.window.closed ? 'Cerrados' : !live.window.domestic ? 'Cerrados desde el 28/02' : live.window.daysLeft != null ? `Quedan ${live.window.daysLeft} días` : 'Abiertos']]} />
+      {needs && tab !== 'deals' && tab !== 'news' && (
         <section className="mk-needs" aria-label="Necesidades de tu plantilla">
           {needs.map(n => (
             <button key={n.position} className={'mk-need ' + n.need + (pos === n.pos ? ' on' : '')} title={n.note}
@@ -110,24 +106,7 @@ export function Market() {
           ))}
         </section>
       )}
-      {!data ? <Loading error={error} /> : tab === 'offers' ? (
-        (data as Offer[]).length === 0 ? <p className="panel muted">No hay ofertas por tus jugadores. Los clubes con dinero preguntan de vez en cuando por los que rinden.</p> : (
-          <ul className="offers">
-            {(data as Offer[]).map(o => (
-              <li key={o.id} className="panel">
-                <div>
-                  <strong>{o.club?.name}</strong> ofrece <strong>{money(o.fee)}</strong> por <a href={'#/jugador/' + o.player.id}>{o.player.name}</a>
-                  <span className="muted"> ({o.player.pos}, {o.player.age} años, {money(o.player.salary)} al año). Válida hasta el {o.expires.slice(8, 10)}/{o.expires.slice(5, 7)}.</span>
-                </div>
-                <div className="row-gap">
-                  <button className="btn" onClick={() => answer(o, false)}>Rechazar</button>
-                  <button className="btn primary" onClick={() => answer(o, true)}>Aceptar</button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )
-      ) : (
+      {tab === 'news' ? <MarketNews /> : tab === 'deals' ? <MarketDeals /> : !data ? <Loading error={error} /> : (
         <>
           <p className="muted">{tab === 'watch'
             ? 'Tu lista de seguimiento: márcalos con «Seguir» en su ficha. Te avisamos si quedan libres o cambian de club.'

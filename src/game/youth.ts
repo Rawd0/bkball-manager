@@ -6,6 +6,7 @@ import { overall } from '../engine/engine.js';
 import type { Position } from '../engine/types.js';
 import { ROSTER_MAX, type PlayerRecord, type World } from './model.js';
 import { staffQuality } from './club.js';
+import { logMove } from './moves.js';
 import { addNews, autoStarters, createPlayerRecord, makeRng, roster, youthSquad } from './world.js';
 
 export const YOUTH_MAX = 15;
@@ -63,6 +64,7 @@ export function promote(w: World, playerId: string): string {
   if (!p.youth) throw new Error(`${p.name} ya está en el primer equipo.`);
   if (roster(w, p.teamId!).length >= ROSTER_MAX) throw new Error(`El primer equipo ya tiene ${ROSTER_MAX} jugadores.`);
   p.youth = false;
+  p.academy = p.teamId!;
   p.contract = { salary: Math.max(p.contract?.salary ?? 0, 30_000), years: Math.max(2, p.contract?.years ?? 2) };
   p.morale = Math.min(100, p.morale + 10);
   return `${p.name} sube al primer equipo con contrato de 30 mil € al año.`;
@@ -113,6 +115,7 @@ export function loanOut(w: World, playerId: string, clubId: string): string {
   const c = w.clubs[from];
   c.starters = c.starters.filter(id => id !== p.id);
   if (c.starters.length < 5) c.starters = autoStarters(w, from);
+  logMove(w, p, { kind: 'cesion', from, to: clubId });
   p.loan = { from, until: w.season };
   p.youth = false;
   p.teamId = clubId;
@@ -129,8 +132,17 @@ export function returnLoans(w: World): void {
       const c = w.clubs[p.teamId];
       if (c) c.starters = c.starters.filter(id => id !== p.id);
       p.teamId = back.id;
-      p.youth = p.age <= 20;
+      p.youth = p.age <= 20 && back.id === w.userClubId;
+      if (c && c.id === w.userClubId) addNews(w, 'transfer', `Termina la cesión de ${p.name}`, `${p.name} vuelve a ${back.name}.`, { important: false });
       if (back.id === w.userClubId) addNews(w, 'transfer', `Vuelve de su cesión: ${p.name}`, `${p.name} regresa ${p.youth ? 'a la cantera' : 'al primer equipo'} tras ${p.stats.gp} partidos.`);
+    }
+    else if (p.teamId && w.foreign?.clubs[p.loan.from]) {
+      // Cedido por un club extranjero: vuelve a su plantilla
+      const c = w.clubs[p.teamId];
+      if (c) c.starters = c.starters.filter(id => id !== p.id);
+      if (p.teamId === w.userClubId) addNews(w, 'transfer', `Termina la cesión de ${p.name}`, `${p.name} vuelve a ${w.foreign.clubs[p.loan.from].name}.`, { important: false });
+      p.teamId = null;
+      p.abroad = { clubId: p.loan.from };
     }
     delete p.loan;
   }

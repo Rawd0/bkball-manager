@@ -3,12 +3,13 @@ import './Competition.css';
 import { clubVars, fixtureLabel, money, shortDate, type FixtureView, type PlayerRow } from '../api';
 import { useGame } from '../App';
 import { Crest, Loading, PlayerTable, useLoad } from './shared';
+import { MoveList, type Move } from './MarketNews';
 
 interface ClubPage {
   id: string; name: string; short: string; color: string; foreign: boolean; own: boolean; place: string;
   arena: { name: string | null; capacity: number } | null; position: number | null; record: string | null; prestige: number; payroll: number; objective: string | null;
   comps: { id: string; name: string; eliminated: string | null }[]; last: FixtureView[]; next: FixtureView[]; versus: FixtureView[];
-  titles: { season: number; name: string }[]; starters: string[]; players: PlayerRow[];
+  titles: { season: number; name: string }[]; starters: string[]; players: PlayerRow[]; moves: Move[];
 }
 
 /** Lista corta de partidos vistos desde un club */
@@ -63,6 +64,7 @@ export function ClubView({ id }: { id: string }) {
         {c.titles.length > 0 && <section className="panel"><h2>Palmarés en la partida</h2><ul className="plain">{c.titles.map((t, i) => <li key={i}>{t.name}, {seasons(t.season)}</li>)}</ul></section>}
       </div>
       <section className="panel"><h2>Plantilla</h2><PlayerTable players={c.players} starters={c.starters} /></section>
+      {c.moves.length > 0 && <section className="panel"><h2>Altas y bajas de la temporada</h2><MoveList moves={c.moves} clubId={c.id} /></section>}
     </div>
   );
 }

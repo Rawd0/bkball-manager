@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { advance, chooseClub } from '../src/game/game.js';
-import { answerBid, makeTransferOffer, releaseClause, sellerAsk } from '../src/game/market.js';
+import { answerBid, makeTransferOffer, releaseClause, sellerAsk, sign } from '../src/game/market.js';
 import { boardBudgets, homeGate, crowdEdge, expectedGate, ledgerTotals, setPrices } from '../src/game/economy.js';
-import { createWorld, licenseOf, payroll, roster } from '../src/game/world.js';
+import { createWorld, freeAgents, licenseOf, payroll, roster } from '../src/game/world.js';
 import { overall } from '../src/engine/engine.js';
 import { realDatabase } from '../src/data/realDatabase.js';
 
@@ -16,13 +16,19 @@ describe('economía y directiva', { timeout: 180_000 }, () => {
     }
     for (let s = 0; s < 3; s++) {
       let g = 0;
-      while (w.phase !== 'offseason' && g++ < 500) advance(w);
-      for (const p of roster(w, 'uni')) if (p.contract) p.contract.years = Math.max(2, p.contract.years);
-      const t = ledgerTotals(w, w.clubs.uni);
+      while (w.phase !== 'offseason' && g++ < 500) {
+        // Si la junta te destituye a mitad de temporada, se sigue con el primer club que llama
+        if ((w.phase as string) === 'chooseClub') { chooseClub(w, w.career!.jobOffers[0]); continue; }
+        const mine = w.userClubId!;
+        for (const p of freeAgents(w).slice(0, Math.max(0, 12 - roster(w, mine).length))) sign(w, mine, p, 60_000, 2, 0);
+        advance(w);
+      }
+      for (const p of roster(w, w.userClubId!)) if (p.contract) p.contract.years = Math.max(2, p.contract.years);
+      const t = ledgerTotals(w, w.clubs[w.userClubId!]);
       expect(t.items.abonos ?? 0).toBeGreaterThan(0);
       expect(t.items.taquilla ?? 0).toBeGreaterThan(0);
       advance(w);
-      if ((w.phase as string) === 'chooseClub') chooseClub(w, Object.keys(w.clubs)[0]);
+      if ((w.phase as string) === 'chooseClub') chooseClub(w, w.career!.jobOffers[0]);
     }
     for (const c of Object.values(w.clubs)) {
       // Ni ruina ni tesoros: la caja se mueve en un rango razonable respecto a la masa salarial

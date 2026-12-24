@@ -14,7 +14,8 @@ import { decide } from '../game/inbox.js';
 import { liveAction, liveStep, liveTalk, liveView } from '../game/live.js';
 import { resignNational, setNationalSquad } from '../game/career.js';
 import { signSponsor } from '../game/sponsors.js';
-import { setTransferListed } from '../game/transfers.js';
+import { counterBid, setTransferListed } from '../game/transfers.js';
+import { loanIn } from '../game/loans.js';
 import { startNaturalization, type NatRoute } from '../game/naturalization.js';
 import { preMatchTalk, type HalfTone, type PreTone } from '../game/talks.js';
 import { acceptCounter, cancelNegotiation, negotiationView, sendOffer, startNegotiation, type Terms } from '../game/negotiation.js';
@@ -43,7 +44,7 @@ import {
   scoutingView,
   squadNeeds,
   type LicenseFilter,
-  financesView, offersView, rolesView, transferListView,
+  financesView, marketLiveView, offersView, rolesView, transferListView,
   facilitiesView, staffView, youthView,
   PLAY_KEYS, abroadCountries, cleanInstructions, cleanOne, inboxView, prematchView, tacticView, trainingView, validateSquad, weekView, awardsView, careerView, febView } from './views.js';
 
@@ -530,10 +531,10 @@ export function buildServer(dataDir = DATA_DIR) {
   app.get<{ Params: { id: string; pid: string } }>('/api/saves/:id/negotiation/:pid', async (req, reply) =>
     withWorld(req.params.id, reply, w => { userClub(w); return negotiationView(w, req.params.pid); }));
 
-  app.post<{ Params: { id: string }; Body: { playerId: string; fee?: number } }>('/api/saves/:id/negotiation', async (req, reply) =>
+  app.post<{ Params: { id: string }; Body: { playerId: string; fee?: number; plazos?: number; swapId?: string } }>('/api/saves/:id/negotiation', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
       userClub(w);
-      const r = startNegotiation(w, String(req.body?.playerId), req.body?.fee);
+      const r = startNegotiation(w, String(req.body?.playerId), req.body?.fee, { plazos: Number(req.body?.plazos) || 1, swapId: req.body?.swapId || undefined });
       return { ok: r.ok, message: r.message, view: negotiationView(w, String(req.body?.playerId)) };
     }, true));
 
@@ -559,6 +560,14 @@ export function buildServer(dataDir = DATA_DIR) {
       const n = (w.negotiations ?? []).find(x => x.id === req.params.nid);
       return { ...r, view: n ? negotiationView(w, n.playerId) : null };
     }, true));
+
+  // Actualidad del mercado y cesiones de jugadores de otros clubes
+  app.get<{ Params: { id: string } }>('/api/saves/:id/market/live', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); return marketLiveView(w); }));
+  app.post<{ Params: { id: string }; Body: { playerId: string } }>('/api/saves/:id/market/loan', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); return loanIn(w, String(req.body?.playerId)); }, true));
+  app.post<{ Params: { id: string; oid: string } }>('/api/saves/:id/offers/:oid/counter', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); return counterBid(w, req.params.oid); }, true));
 
   app.get<{ Params: { id: string } }>('/api/saves/:id/roles', async (req, reply) =>
     withWorld(req.params.id, reply, w => { userClub(w); return rolesView(w); }));

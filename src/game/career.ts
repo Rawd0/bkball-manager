@@ -101,7 +101,7 @@ function becomeUnemployed(w: World, why: string): void {
   w.userClubId = null;
   w.phase = 'chooseClub';
   w.live = undefined; w.prematch = undefined; w.talk = undefined;
-  w.negotiations = []; w.offers = []; w.promises = [];
+  w.negotiations = []; w.offers = []; w.promises = []; w.raids = [];
   const c = careerOf(w);
   c.jobOffers = unemployedOffers(w, [old]);
   addNews(w, 'board', 'Has sido destituido', `${why} Te llaman ${c.jobOffers.map(id => w.clubs[id].name).join(', ')}: elige tu nuevo banquillo.`, { important: true });
@@ -385,7 +385,7 @@ export function applyMove(w: World): boolean {
     w.clubs[from].boardConfidence = 70;
     w.clubs[from].starters = autoStarters(w, from);
   }
-  w.negotiations = []; w.offers = []; w.promises = [];
+  w.negotiations = []; w.offers = []; w.promises = []; w.raids = [];
   w.userClubId = to;
   w.clubs[to].boardConfidence = 60;
   w.clubs[to].starters = autoStarters(w, to);

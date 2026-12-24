@@ -32,7 +32,9 @@ import { positionFit } from '../game/positions.js';
 import { abroadByClub } from '../game/abroad.js';
 import { LOAN_MAX_AGE, YOUTH_MAX, loanedOut } from '../game/youth.js';
 import { CAT_LABEL, estimateSeasonTickets, ledgerTotals, projection, refPrice, type FinCat } from '../game/economy.js';
-import { releaseClause, transferValue } from '../game/market.js';
+import { releaseClause, releaseCost, transferValue } from '../game/market.js';
+import { domesticDeadline, domesticOpen, inscriptions, MAX_INSCRIPTIONS } from '../game/moves.js';
+import { loanQuote } from '../game/loans.js';
 import { MAX_SCOUTS, VISIBLE, criteriaLabel, knowledgeOf, normalizeCriteria, overallShown, potentialKnown, shownValue, type ScoutKind, type SearchCriteria, type Shown } from '../game/scouting.js';
 
 const COMP_NAME = (f: Fixture) => (compOf(f) === 'liga' ? 'Liga Endesa' : COMP_INFO[compOf(f) as Exclude<ReturnType<typeof compOf>, 'liga'>].name);
@@ -96,7 +98,7 @@ export function playerRow(w: World, p: PlayerRecord) {
     // Comodidad por puesto (solo de los tuyos), para avisar en el quinteto
     posFit: p.teamId === w.userClubId ? Object.fromEntries(positionFit(p).map(x => [x.position, { value: x.value, label: x.label }])) : null,
     rating: known.rating, ratingRaw: known.sortRating, knowledge: known.k, own: (!!p.teamId && p.teamId === w.userClubId) || p.loan?.from === w.userClubId,
-    youth: !!p.youth, loan: p.loan ? { from: p.loan.from, fromShort: w.clubs[p.loan.from]?.short ?? null } : null,
+    youth: !!p.youth, loan: p.loan ? { from: p.loan.from, fromShort: clubInfo(w, p.loan.from).short } : null,
     morale: Math.round(p.morale),
     condition: Math.round(p.condition),
     fatigue: Math.round(p.fatigue ?? 0),
@@ -243,6 +245,10 @@ export function playerDetail(w: World, p: PlayerRecord) {
     seasonChange: devKnown && p.ovrSeasonStart != null ? Math.round((overall(p) - p.ovrSeasonStart) / 5 * 10) / 10 : null,
     scouting: assignment ? { kind: assignment.kind, queued: !assignment.scoutId, daysLeft: Math.max(0, assignment.days - assignment.done) } : null,
     transfer: transferInfo(w, p),
+    /** Pedirlo cedido hasta final de temporada (jugadores de otros clubes) */
+    loanOffer: p.teamId !== w.userClubId && (p.teamId || p.abroad) && w.userClubId ? loanQuote(w, p) : null,
+    temporary: p.contract?.until ?? null,
+    wantsOut: p.teamId === w.userClubId ? p.wantsOut ?? null : null,
     clause: p.contract?.clause ?? null,
     /** Lo pactado (solo de tus jugadores): rol prometido, opción y bonus */
     deal: p.teamId === w.userClubId && p.contract ? {
@@ -260,7 +266,7 @@ export function playerDetail(w: World, p: PlayerRecord) {
     market: p.teamId === w.userClubId && !p.youth ? (() => {
       const list = interestIn(w, p);
       return { listed: !!p.listed, since: p.listed?.since ?? null, level: interestLevel(list), clubs: list.slice(0, 4).map(x => x.name),
-        releaseCost: Math.round((p.contract?.salary ?? 0) * (p.contract?.years ?? 0) * 0.5) };
+        releaseCost: releaseCost(w, p) };
     })() : null,
     naturalization: p.teamId === w.userClubId && p.nationality === 'EXT' && !p.passport ? { ...natOptions(w, p), years: seasonsInSpain(p) } : null,
     squadRole: p.teamId === w.userClubId ? { role: roleOf(w, p), label: ROLE_INFO[roleOf(w, p)].label, minutes: roleMinutes(roleOf(w, p)), status: roleStatus(w, p), recent: p.recentMin ?? [] } : null,
@@ -317,6 +323,7 @@ export function clubPageView(w: World, id: string) {
     last: played.slice(-5).reverse().map(f => fixtureView(w, f)), next: next.slice(0, 4).map(f => fixtureView(w, f)),
     versus: user && user !== id ? mine.filter(f => f.homeId === user || f.awayId === user).map(f => fixtureView(w, f)) : [],
     titles, starters: c?.starters ?? [], players: rows,
+    moves: movesView(w, { club: id, season: w.season, limit: 40 }),
   };
 }
 
@@ -644,8 +651,49 @@ export function transferListView(w: World, pos?: number, where: 'liga' | 'europa
 
 export function offersView(w: World) {
   return (w.offers ?? []).filter(o => w.players[o.playerId]?.teamId === w.userClubId).map(o => ({
-    ...o, player: playerRow(w, w.players[o.playerId]), club: w.clubs[o.clubId] ? { id: o.clubId, name: w.clubs[o.clubId].name, short: w.clubs[o.clubId].short, color: w.clubs[o.clubId].color } : null,
+    ...o, player: playerRow(w, w.players[o.playerId]), value: transferValue(w.players[o.playerId]), club: clubInfo(w, o.clubId),
+    newsId: w.news.find(n => n.decision?.payload?.offerId === o.id)?.id ?? null,
   }));
+}
+
+/** Movimientos del mercado (de un club o de todos), del más reciente al más antiguo */
+export function movesView(w: World, opts: { club?: string; season?: number; limit?: number } = {}) {
+  return (w.moves ?? [])
+    .filter(m => (!opts.club || m.from === opts.club || m.to === opts.club) && (!opts.season || m.season === opts.season))
+    // Las bajas y fichajes de jugadores de muy poco nivel no son noticia
+    .filter(m => opts.club || m.from === w.userClubId || m.to === w.userClubId || m.ovr >= 64)
+    .slice(0, opts.limit ?? 80)
+    .map(m => {
+      const side = (id: string | null, name?: string | null) => (id ? { ...clubInfo(w, id), name: name ?? clubInfo(w, id).name } : null);
+      return { id: m.id, date: m.date, kind: m.kind, playerId: w.players[m.playerId] ? m.playerId : null, name: m.name, pos: POS[m.pos as 1], age: m.age,
+        from: side(m.from, m.fromName), to: side(m.to, m.toName), fee: m.fee ?? null, salary: m.from === w.userClubId || m.to === w.userClubId ? m.salary ?? null : null,
+        years: m.years ?? null, until: m.until ?? null, league: !!((m.from && w.clubs[m.from]) || (m.to && w.clubs[m.to])) };
+    });
+}
+
+/** Actualidad del mercado: plazos, inscripciones, rumores, movimientos y lo que tienes entre manos */
+export function marketLiveView(w: World) {
+  const user = w.userClubId!;
+  const last = domesticDeadline(w);
+  const days = Math.round((Date.parse(last) - Date.parse(w.date)) / 864e5);
+  return {
+    window: { phase: w.phase, domestic: domesticOpen(w), until: w.phase === 'regular' && days >= 0 ? last : null, daysLeft: w.phase === 'regular' && days >= 0 ? days : null, closed: w.phase === 'playoffs' },
+    inscriptions: { used: w.phase === 'regular' || w.phase === 'playoffs' ? inscriptions(w, user).length : 0, max: MAX_INSCRIPTIONS },
+    rumours: w.press.filter(p => p.trust && p.playerId && w.players[p.playerId]).slice(0, 14).map(p => {
+      const pl = w.players[p.playerId!];
+      const at = pl.teamId ?? pl.abroad?.clubId ?? null;
+      return { id: p.id, date: p.date, headline: p.headline, body: p.body, outlet: p.outlet ?? '', trust: p.trust!, club: p.clubId ? clubInfo(w, p.clubId) : null,
+        player: { id: pl.id, name: pl.name, pos: POS[pl.position], age: pl.age, portrait: portraitUrl(w, pl), team: at ? clubInfo(w, at).short : null, own: pl.teamId === user } };
+    }),
+    moves: movesView(w, { limit: 70 }),
+    negotiations: (w.negotiations ?? []).filter(n => n.status === 'open' && w.players[n.playerId]).map(n => {
+      const pl = w.players[n.playerId], ask = [...n.rounds].reverse().find(r => r.by === 'agent')?.terms;
+      return { id: n.id, kind: n.kind, expires: n.expires, patience: n.patience, fee: n.fee ?? null, rival: n.rival ?? null, salary: ask?.salary ?? null, years: ask?.years ?? null,
+        player: { id: pl.id, name: pl.name, pos: POS[pl.position], age: pl.age, portrait: portraitUrl(w, pl) } };
+    }),
+    offers: offersView(w),
+    payables: (w.payables ?? []).filter(x => x.clubId === user).sort((a, b) => a.due.localeCompare(b.due)).map(x => ({ concept: x.concept, amount: x.amount, due: x.due })),
+  };
 }
 
 // ---------- Club: cuerpo técnico, entrenamiento, instalaciones y cantera ----------
@@ -1087,9 +1135,15 @@ export function inboxView(w: World) {
     important: !!n.important, read: n.read, decision: n.decision ?? null, clubShort: null as string | null, clubColor: null as string | null, mine: true,
     links: newsLinks(w, n),
   }));
-  const press = w.press.slice(0, 120).map(p => ({
-    id: p.id, date: p.date, source: 'prensa' as const, kind: p.tag, from: 'Prensa', title: p.headline, body: p.body,
-    important: false, read: true, decision: null, mine: p.clubId === w.userClubId,
+  // Del mercado ajeno, en «Todo» solo sale lo que te toca: los tuyos, los que sigues o negocias y las estrellas
+  const followed = new Set([...(w.shortlist ?? []), ...(w.negotiations ?? []).filter(n => n.status === 'open').map(n => n.playerId)]);
+  const minor = (p: World['press'][number]) => {
+    const pl = p.playerId ? w.players[p.playerId] : undefined;
+    return p.tag === 'mercado' && p.clubId !== w.userClubId && !(pl && (pl.teamId === w.userClubId || followed.has(pl.id) || overall(pl) >= 83));
+  };
+  const press = w.press.slice(0, 140).map(p => ({
+    id: p.id, date: p.date, source: 'prensa' as const, kind: p.tag, from: p.outlet ?? 'Prensa', title: p.headline, body: p.body,
+    important: false, read: true, decision: null, mine: p.clubId === w.userClubId || (!!p.playerId && w.players[p.playerId]?.teamId === w.userClubId), minor: minor(p),
     clubShort: p.clubId ? clubInfo(w, p.clubId).short : null, clubColor: p.clubId ? clubInfo(w, p.clubId).color : null,
     links: newsLinks(w, { title: p.headline, body: p.body, kind: 'press' }),
   }));

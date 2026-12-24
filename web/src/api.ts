@@ -94,6 +94,8 @@ export interface Injury { type: string; severity: 'leve' | 'moderada' | 'grave';
 export type Shown = number | [number, number] | null;
 
 export interface PlayerRow {
+  /** Cedido por otro club (o tuyo en otro) */
+  loan?: { from: string; fromShort: string | null } | null;
   listed?: boolean;
   shortlisted?: boolean;
   id: string; name: string; pos: string; position: number; age: number; heightCm: number; nationality: string; homegrown: boolean;
@@ -118,6 +120,8 @@ export interface PlayerDetail extends PlayerRow {
   groups: { group: string; attrs: { key: string; label: string }[] }[];
   deal: { role: string | null; roleLabel: string | null; roleMinutes: number | null; option: 'none' | 'club' | 'player'; optionExercised: boolean; bonusPlayoffs: number; bonusTitle: number } | null;
   shortlisted: boolean; negotiating: boolean; youth: boolean;
+  /** Pedirlo cedido, fin de su contrato temporal y si ha pedido salir (los tuyos) */
+  loanOffer: { ok: boolean; why?: string; fee: number; salary: number } | null; temporary: string | null; wantsOut: string | null;
   /** Estilo, tendencias y perfil en seis ejes (si se le conoce algo) */
   profile: { style: string; axes: { key: string; label: string; value: number; avg: number }[]; tendencies: { label: string; value: number; text: string }[] } | null;
   traits: { key: string; label: string; text: string; good: boolean }[] | null;
