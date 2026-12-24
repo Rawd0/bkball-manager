@@ -1,19 +1,19 @@
-id;name;short;city;color;level;arena;arenaName
-rma;Real Madrid;RMA;Madrid;#6b3fa0;70;15000;Movistar Arena
-bar;Barça;BAR;Barcelona;#a50044;68;7500;Palau Blaugrana
-val;Valencia Basket;VBC;Valencia;#f47920;68;15600;Roig Arena
-bkn;Kosner Baskonia;BKN;Vitoria;#1d3f8f;66;15500;Buesa Arena
-uni;Unicaja;UNI;Málaga;#007a3d;65;11300;Martín Carpena
-tfe;La Laguna Tenerife;TFE;San Cristóbal de La Laguna;#f2c500;64;5100;Santiago Martín
-ucm;UCAM Murcia;UCM;Murcia;#c8102e;62;7500;Palacio de los Deportes
-zar;Casademont Zaragoza;ZAR;Zaragoza;#e30613;61;10600;Pabellón Príncipe Felipe
-bil;Surne Bilbao;BIL;Bilbao;#1a1a1a;61;10000;Bilbao Arena
-jov;Asisa Joventut;JOV;Badalona;#007a33;61;12500;Palau Olímpic de Badalona
-gir;FIATC Girona;GIR;Girona;#d40f2d;59;5000;Fontajau
-man;Kids&Us Manresa;MAN;Manresa;#e2001a;59;5000;Nou Congost
-bre;Río Breogán;BRE;Lugo;#5ab4e5;59;6000;Pazo dos Deportes
-bur;Recoletas Salud San Pablo Burgos;BUR;Burgos;#5b2d8e;58;9000;Coliseum Burgos
-and;MoraBanc Andorra;AND;Andorra la Vella;#003da5;58;5000;Poliesportiu d'Andorra
-lle;iLERNA Lleida;LLE;Lleida;#d71920;57;6100;Barris Nord
-cor;Leyma Coruña;COR;A Coruña;#004b93;57;5000;Coliseum da Coruña
-obr;Monbus Obradoiro;OBR;Santiago de Compostela;#0b2a55;57;6000;Multiusos Fontes do Sar
+id;name;short;city;color;level;arena;arenaName;strength
+rma;Real Madrid;RMA;Madrid;#6b3fa0;70;15000;Movistar Arena;73.5
+bar;Barça;BAR;Barcelona;#a50044;68;7500;Palau Blaugrana;68.7
+val;Valencia Basket;VBC;Valencia;#f47920;68;15600;Roig Arena;68.7
+bkn;Kosner Baskonia;BKN;Vitoria;#1d3f8f;66;15500;Buesa Arena;67.2
+uni;Unicaja;UNI;Málaga;#007a3d;65;11300;Martín Carpena;63
+tfe;La Laguna Tenerife;TFE;San Cristóbal de La Laguna;#f2c500;64;5100;Santiago Martín;65.7
+ucm;UCAM Murcia;UCM;Murcia;#c8102e;62;7500;Palacio de los Deportes;62.1
+zar;Casademont Zaragoza;ZAR;Zaragoza;#e30613;61;10600;Pabellón Príncipe Felipe;62
+bil;Surne Bilbao;BIL;Bilbao;#1a1a1a;61;10000;Bilbao Arena;63.6
+jov;Asisa Joventut;JOV;Badalona;#007a33;61;12500;Palau Olímpic de Badalona;60.9
+gir;FIATC Girona;GIR;Girona;#d40f2d;59;5000;Fontajau;59.2
+man;Kids&Us Manresa;MAN;Manresa;#e2001a;59;5000;Nou Congost;57.6
+bre;Río Breogán;BRE;Lugo;#5ab4e5;59;6000;Pazo dos Deportes;59.6
+bur;Recoletas Salud San Pablo Burgos;BUR;Burgos;#5b2d8e;58;9000;Coliseum Burgos;56
+and;MoraBanc Andorra;AND;Andorra la Vella;#003da5;58;5000;Poliesportiu d'Andorra;54.6
+lle;iLERNA Lleida;LLE;Lleida;#d71920;57;6100;Barris Nord;55
+cor;Leyma Coruña;COR;A Coruña;#004b93;57;5000;Coliseum da Coruña;54.1
+obr;Monbus Obradoiro;OBR;Santiago de Compostela;#0b2a55;57;6000;Multiusos Fontes do Sar;58

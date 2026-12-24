@@ -37,14 +37,14 @@ export function injuryRisk(w: World, p: PlayerRecord, minutes: number): number {
     * (p.age >= 31 ? 1.25 : 1) * intensity * loadOf(p).risk * (1.15 - doctor / 70);
 }
 
-/** Tras un partido: lesiones nuevas */
+/** Tras un partido: diagnóstico de los que se han lesionado en la pista (el riesgo lo aplica el motor minuto a minuto) */
 export function injuriesAfterGame(w: World, game: GameResult, homeId: string, awayId: string): void {
+  if (!game.injuries?.length) return;
   const rng = makeRng(w);
   for (const [line, clubId] of [[game.home, homeId], [game.away, awayId]] as const) {
     for (const l of line.players) {
       const p = w.players[l.playerId];
-      if (!p || isInjured(p)) continue;
-      if (!rng.chance(injuryRisk(w, p, l.seconds / 60))) continue;
+      if (!p || isInjured(p) || !game.injuries.includes(l.playerId)) continue;
       const t = rng.weighted(TYPES, TYPES.map(x => x.weight));
       const doctor = staffQuality(w, clubId, 'doctor');
       const days = Math.max(1, Math.round(rng.int(t.days[0], t.days[1]) * (1.15 - doctor / 70)));
@@ -55,7 +55,8 @@ export function injuriesAfterGame(w: World, game: GameResult, homeId: string, aw
         for (const k of ['speed', 'jumping', 'stamina'] as const) p.attrs[k] = Math.max(1, p.attrs[k] - rng.range(0.5, 2.5));
       }
       if (clubId === w.userClubId) {
-        addNews(w, 'medical', `Lesión: ${p.name}`, `${t.type} (${t.severity}) en el partido. Baja estimada: ${days < 14 ? `${days} días` : `${Math.round(days / 7)} semanas`}.`);
+        addNews(w, 'medical', `Lesión: ${p.name}`, `${t.type} (${t.severity}) en el partido. Baja estimada: ${days < 14 ? `${days} días` : `${Math.round(days / 7)} semanas`}.`,
+          { links: [{ label: `Ver la ficha de ${p.name}`, to: `jugador/${p.id}` }, { label: 'Buscar un sustituto', to: `mercado?pos=${p.position}` }] });
       }
     }
   }

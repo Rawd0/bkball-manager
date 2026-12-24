@@ -72,7 +72,7 @@ export function ensureAbroad(w: World): void {
 /** Crea el registro de un jugador real de un club extranjero */
 function addReal(w: World, rng: ReturnType<typeof makeRng>, r: RealAbroadPlayer, clubCountry: string): PlayerRecord {
   const p: PlayerRecord = {
-    id: nextId(w, 'p'), name: r.name, position: r.position, heightCm: r.heightCm, age: r.age, attrs: { ...r.attrs },
+    id: nextId(w, 'p'), name: r.name, position: r.position, heightCm: r.heightCm, age: r.age, attrs: { ...r.attrs }, tend: { ...r.tend },
     potential: r.potential, nationality: r.nationality, homegrown: false, country: r.country, dorsal: r.dorsal,
     teamId: null, contract: null, morale: 70, condition: 100, fatigue: 0, form: 0, rapport: 60, recentPir: [],
     stats: emptyStats(), history: [], abroad: { clubId: r.clubId },

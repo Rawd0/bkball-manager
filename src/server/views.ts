@@ -685,18 +685,24 @@ export const TACTIC_OPTIONS = {
 };
 
 /** Limpia las instrucciones que llegan de la interfaz: solo jugadores propios y valores válidos */
+/** Deja solo lo válido en las instrucciones de un jugador */
+export function cleanOne(r: PlayerInstructions, isRival: (id: string) => boolean): PlayerInstructions {
+  const i: PlayerInstructions = {};
+  if (r.shots === 1 || r.shots === -1) i.shots = r.shots;
+  if (r.zone === 'dentro' || r.zone === 'triple') i.zone = r.zone;
+  if (r.creator) i.creator = true;
+  if (r.crash) i.crash = true;
+  if (r.defense === 'agresiva' || r.defense === 'conservadora') i.defense = r.defense;
+  if (typeof r.mark === 'string' && isRival(r.mark)) i.mark = r.mark;
+  return i;
+}
+
 export function cleanInstructions(w: World, clubId: string, raw: Record<string, PlayerInstructions>): Record<string, PlayerInstructions> {
   const own = new Set(roster(w, clubId).map(p => p.id));
   const out: Record<string, PlayerInstructions> = {};
   for (const [id, r] of Object.entries(raw ?? {})) {
     if (!own.has(id) || !r) continue;
-    const i: PlayerInstructions = {};
-    if (r.shots === 1 || r.shots === -1) i.shots = r.shots;
-    if (r.zone === 'dentro' || r.zone === 'triple') i.zone = r.zone;
-    if (r.creator) i.creator = true;
-    if (r.crash) i.crash = true;
-    if (r.defense === 'agresiva' || r.defense === 'conservadora') i.defense = r.defense;
-    if (typeof r.mark === 'string' && w.players[r.mark] && !own.has(r.mark)) i.mark = r.mark;
+    const i = cleanOne(r, x => !!w.players[x] && !own.has(x));
     if (Object.keys(i).length) out[id] = i;
   }
   return out;

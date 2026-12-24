@@ -30,6 +30,16 @@ export interface Attributes {
 export const ATTR_KEYS: (keyof Attributes)[] = ['three', 'midRange', 'finishing', 'freeThrow', 'post', 'passing', 'ballHandling', 'vision',
   'perimeterDef', 'interiorDef', 'steal', 'block', 'offReb', 'defReb', 'speed', 'jumping', 'strength', 'stamina', 'iq', 'clutch'];
 
+/** Manera de jugar en ataque (no es calidad: es lo que tiende a hacer) */
+export interface Tendencies {
+  /** Cuánto termina las jugadas: 1 = lo normal, 1,6 = estrella con mucho balón, 0,5 = apenas tira */
+  use: number;
+  /** Parte de sus tiros de campo que son triples, 0–1 */
+  three: number;
+  /** Facilidad para sacar faltas: 1 = lo normal */
+  foul: number;
+}
+
 export interface Player {
   id: string;
   name: string;
@@ -37,8 +47,11 @@ export interface Player {
   heightCm: number;
   age: number;
   attrs: Attributes;
+  /** Tendencias de ataque. Sin datos, el motor las calcula a partir de los atributos */
+  tend?: Tendencies;
   /** Comodidad 0–100 en cada puesto (índices 1–5). Sin datos, el motor la estima por la distancia a su posición */
   posFit?: Partial<Record<Position, number>>;
+  dorsal?: number;
 }
 
 export type PlayType =
@@ -120,6 +133,8 @@ export interface GamePlanRule {
 
 /** Estado del equipo antes del partido. Todo es opcional: sin datos, el motor usa valores neutros. */
 export interface TeamMods {
+  /** Riesgo de lesión de cada jugador por cada 40 minutos en pista (0–1). Sin datos no hay lesiones en el partido */
+  injury?: Record<string, number>;
   /** Dominio del sistema de juego, 0–1 (0,5 = neutro) */
   familiarity?: number;
   /** Ambiente del vestuario, 0–1 (0,5 = neutro) */
@@ -172,6 +187,14 @@ export interface PlayerLine {
   started: boolean;
 }
 
+/** De dónde salen los puntos y otros datos de equipo */
+export interface TeamExtra {
+  /** Puntos en la zona, al contraataque, tras rebote ofensivo, tras pérdida del rival y del banquillo */
+  paint: number; fast: number; second: number; offTo: number; bench: number;
+  /** Mayor ventaja y mejor parcial (puntos seguidos) */
+  maxLead: number; bestRun: number;
+}
+
 export interface TeamLine {
   teamId: string;
   name: string;
@@ -179,8 +202,37 @@ export interface TeamLine {
   possessions: number;
   quarters: number[];
   players: PlayerLine[];
+  extra?: TeamExtra;
   /** Segundos jugados juntos por cada pareja ("idA|idB") */
   pairSeconds?: Record<string, number>;
+}
+
+export type ShotType = 'rim' | 'post' | 'mid' | 'three';
+
+/** Lo que ha pasado en una jugada, para pintarla en la pista y para la carta de tiro */
+export interface EventDetail {
+  /** Tiro, libres, rebote, pérdida, falta, cambio, tiempo muerto, lesión, intercambio de puestos o decisión del banquillo */
+  k: 'shot' | 'ft' | 'reb' | 'to' | 'foul' | 'sub' | 'timeout' | 'injury' | 'swap' | 'bench';
+  /** Protagonista: el que tira, rebotea, pierde el balón, hace la falta o entra en pista */
+  p?: string;
+  /** Asistente, ladrón o taponador */
+  a?: string;
+  /** Rival: defensor del tiro, el que recibe la falta; en un cambio, el que sale */
+  o?: string;
+  play?: PlayType | 'transition' | 'putback';
+  shot?: ShotType;
+  /** Metros desde el centro (x, −7,5 a 7,5) y desde la línea de fondo (y, 0 a 14) del aro que se ataca */
+  x?: number; y?: number;
+  made?: boolean;
+  pts?: number;
+  dunk?: boolean;
+  blocked?: boolean;
+  /** Canasta con falta */
+  and1?: boolean;
+  /** Tiros libres anotados y lanzados */
+  n?: [number, number];
+  /** Rebote ofensivo o falta en ataque */
+  off?: boolean;
 }
 
 export interface GameEvent {
@@ -189,6 +241,9 @@ export interface GameEvent {
   teamId: string;
   text: string;
   score: [number, number];
+  d?: EventDetail;
+  /** Inercia tras la jugada, de −100 (visitante lanzado) a 100 (local lanzado) */
+  m?: number;
 }
 
 export interface GameResult {
@@ -197,4 +252,18 @@ export interface GameResult {
   away: TeamLine;
   events: GameEvent[];
   periods: number;
+  /** Jugadores que se han lesionado durante el partido */
+  injuries?: string[];
+  /** Cambios de líder y empates en el marcador */
+  leadChanges?: number;
+  ties?: number;
 }
+
+/** Para qué se pide el tiempo muerto */
+export type TimeoutPlan = 'jugada' | 'defensa' | 'calma' | 'descanso';
+/** Voces desde la banda: duran un par de minutos y no se pueden encadenar */
+export type OrderKind = 'defensa' | 'correr' | 'calma' | 'aro' | 'triple' | 'animo';
+/** Última jugada: agotar el reloj, tirar pronto, buscar el triple o ir dentro */
+export type FinalKind = 'ultimo' | 'rapido' | 'triple' | 'dentro';
+/** Última defensa: falta para parar el reloj, impedir el triple o cerrar el aro */
+export type FinalDefense = 'falta' | 'triple' | 'aro';

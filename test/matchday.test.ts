@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { advanceDay, chooseClub, confirmPrematch } from '../src/game/game.js';
 import { createWorld, matchTeam } from '../src/game/world.js';
 import { realDatabase } from '../src/data/realDatabase.js';
-import { simulateGame } from '../src/engine/engine.js';
+import { createMatch, simulateGame } from '../src/engine/engine.js';
 import { decide } from '../src/game/inbox.js';
 import { addNews } from '../src/game/world.js';
 import { prematchView, inboxView, weekView } from '../src/server/views.js';
@@ -55,7 +55,8 @@ describe('avance día a día, previa, buzón y táctica', { timeout: 120_000 }, 
     const a = matchTeam(w, 'val'), b = matchTeam(w, 'uni');
     const diff = (t: typeof a) => {
       let m = 0;
-      for (let i = 0; i < 150; i++) { const g = simulateGame(t, b, 500 + i, { events: false }); m += g.home.pts - g.away.pts; }
+      // Sin cambios automáticos: si no, el asistente recoloca enseguida al equipo
+      for (let i = 0; i < 150; i++) { const x = createMatch(t, b, 500 + i, { events: false }); x.setAutoSubs(0, false); const g = x.runToEnd(); m += g.home.pts - g.away.pts; }
       return m / 150;
     };
     expect(diff({ ...a, starters: [...a.starters].reverse() })).toBeLessThan(diff(a) - 4);

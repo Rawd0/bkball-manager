@@ -3,35 +3,47 @@
 // que se tomaron) y el partido se reconstruye jugando de nuevo desde el principio, que es determinista y muy rápido.
 import { HALF_TONES, halftimeTalk, type HalfTone } from './talks.js';
 import { createMatch, overall, pir, type Match, type Side } from '../engine/engine.js';
-import type { Tactic, Team } from '../engine/types.js';
+import { ORDER_INFO, TIMEOUT_INFO } from '../engine/playbook.js';
+import type { FinalDefense, FinalKind, GameEvent, OrderKind, PlayerInstructions, Tactic, Team, TimeoutPlan } from '../engine/types.js';
 import { COMP_INFO, clubInfo } from './competitions.js';
 import type { LiveAction, LiveState, World } from './model.js';
 import { compOf, fixtureTeams, nextDay, prepareDay } from './season.js';
+import { crowdEdge } from './economy.js';
 import { makeRng } from './world.js';
 import { systemsOf } from './systems.js';
 
 export function rebuildLive(live: LiveState): Match {
-  const ai: Side[] = [live.userSide === 0 ? 1 : 0];
-  const m = createMatch(live.home, live.away, live.seed, { events: true, aiTimeouts: ai });
-  const apply = (a: LiveAction) => {
-    try {
-      if (a.type === 'sub') m.substitute(a.side, a.outId, a.inId);
-      else if (a.type === 'swap') m.swapSlots(a.side, a.aId, a.bId);
-      else if (a.type === 'timeout') m.timeout(a.side);
-      else if (a.type === 'tactic') m.setTactic(a.side, a.tactic, a.keepPlan);
-      else if (a.type === 'plan') m.setPlanAuto(a.side, a.on);
-      else if (a.type === 'boost') m.boost(a.side, a.deltas);
-      else m.setAutoSubs(a.side, a.on);
-    } catch { /* una decisión que ya no es válida se ignora */ }
-  };
+  const m = createMatch(live.home, live.away, live.seed, {
+    events: true, coach: live.userSide === 0 ? ['usuario', 'ia'] : ['ia', 'usuario'], homeEdge: live.edge ?? 1,
+  });
   let i = 0;
   const actions = [...live.actions].sort((a, b) => a.at - b.at);
   while (m.ticks < live.ticks || i < actions.length) {
-    while (i < actions.length && actions[i].at <= m.ticks) apply(actions[i++]);
+    while (i < actions.length && actions[i].at <= m.ticks) {
+      try { applyAction(m, actions[i]); } catch { /* una decisión que ya no es válida se ignora */ }
+      i++;
+    }
     if (m.ticks >= live.ticks) break;
     if (!m.tick()) break;
   }
   return m;
+}
+
+type Loose<T> = T extends unknown ? Omit<T, 'at' | 'side'> & { side: Side } : never;
+function applyAction(m: Match, a: Loose<LiveAction>): void {
+  switch (a.type) {
+    case 'sub': return m.substitute(a.side, a.outId, a.inId);
+    case 'swap': return m.swapSlots(a.side, a.aId, a.bId);
+    case 'timeout': return m.timeout(a.side, a.plan, a.shooterId);
+    case 'order': return m.giveOrder(a.side, a.kind);
+    case 'final': return m.setFinalPlay(a.side, a.kind, a.shooterId);
+    case 'stand': return m.setFinalDefense(a.side, a.kind);
+    case 'ins': return m.setInstructions(a.side, a.playerId, a.ins);
+    case 'tactic': return m.setTactic(a.side, a.tactic, a.keepPlan);
+    case 'plan': return m.setPlanAuto(a.side, a.on);
+    case 'boost': return m.boost(a.side, a.deltas);
+    case 'auto': return m.setAutoSubs(a.side, a.on);
+  }
 }
 
 /** Si el siguiente día hay partido del jugador, lo prepara en directo. Devuelve true si hay directo. */
@@ -45,7 +57,8 @@ export function startLiveIfNeeded(w: World, weeklyHook: (w: World) => void): boo
   const { home, away } = fixtureTeams(w, f);
   const userSide: Side = f.homeId === w.userClubId ? 0 : 1;
   const seed = Math.floor(makeRng(w).next() * 2 ** 31);
-  w.live = { fixtureId: f.id, seed, home, away, userSide, ticks: 0, actions: [] };
+  const edge = Math.round(crowdEdge(w, f) * 100) / 100;
+  w.live = { fixtureId: f.id, seed, home, away, userSide, ticks: 0, actions: [], edge, ...(f.crowd ? { attendance: f.crowd.attendance } : {}) };
   // Cambios automáticos del asistente activados por defecto
   return true;
 }
@@ -55,37 +68,46 @@ function requireLive(w: World): LiveState {
   return w.live;
 }
 
+/** Última posesión decisiva: menos de 35 segundos y como mucho 4 puntos de diferencia */
+function decisive(m: Match): boolean {
+  if (m.done || m.period < 4 || m.clock <= 1 || m.clock > 35) return false;
+  const [h, a] = m.score();
+  return Math.abs(h - a) <= 4;
+}
+
 /** Avanza el directo: un número de posesiones, hasta el final del periodo o hasta el final */
 export function liveStep(w: World, mode: number | 'period' | 'end'): Match {
   const live = requireLive(w);
   const m = rebuildLive(live);
   if (mode === 'end') m.runToEnd();
-  else if (mode === 'period') {
-    const p = m.period;
-    while (m.tick() && m.period === p && m.clock > 0);
-  } else {
-    // Se para siempre al acabar un cuarto, aunque falten pasos: así el descanso (y su charla) nunca se salta
-    for (let i = 0; i < Math.max(1, Math.min(40, mode)); i++) {
+  else {
+    const p = m.period, n = mode === 'period' ? 1000 : Math.max(1, Math.min(40, mode));
+    for (let i = 0; i < n; i++) {
+      // Antes de una posesión decisiva se para una vez para que el entrenador decida
+      if (decisive(m) && live.askedAt !== m.ticks) { live.askedAt = m.ticks; break; }
       if (!m.tick()) break;
-      if (m.clock === 0) break;
+      // Se para siempre al acabar un cuarto, aunque falten pasos: así el descanso (y su charla) nunca se salta
+      if (m.clock === 0 || (mode === 'period' && m.period !== p)) break;
     }
   }
   live.ticks = m.ticks;
   return m;
 }
 
+export type UserLiveAction =
+  | { type: 'sub'; outId: string; inId: string } | { type: 'swap'; aId: string; bId: string }
+  | { type: 'timeout'; plan?: TimeoutPlan; shooterId?: string } | { type: 'order'; kind: OrderKind }
+  | { type: 'final'; kind: FinalKind; shooterId?: string } | { type: 'stand'; kind: FinalDefense }
+  | { type: 'ins'; playerId: string; ins: PlayerInstructions }
+  | { type: 'tactic'; tactic: Tactic; keepPlan?: boolean } | { type: 'auto'; on: boolean } | { type: 'plan'; on: boolean };
+
 /** Decisión del entrenador del jugador */
-export function liveAction(w: World, a: { type: 'sub'; outId: string; inId: string } | { type: 'swap'; aId: string; bId: string } | { type: 'timeout' } | { type: 'tactic'; tactic: Tactic; keepPlan?: boolean } | { type: 'auto'; on: boolean } | { type: 'plan'; on: boolean }): Match {
+export function liveAction(w: World, a: UserLiveAction): Match {
   const live = requireLive(w);
   const m = rebuildLive(live);
-  const side = live.userSide;
-  if (a.type === 'sub') m.substitute(side, a.outId, a.inId);
-  else if (a.type === 'swap') m.swapSlots(side, a.aId, a.bId);
-  else if (a.type === 'timeout') m.timeout(side);
-  else if (a.type === 'tactic') m.setTactic(side, a.tactic, a.keepPlan);
-  else if (a.type === 'plan') m.setPlanAuto(side, a.on);
-  else m.setAutoSubs(side, a.on);
-  live.actions.push({ ...a, at: m.ticks, side } as LiveAction);
+  const act = { ...a, side: live.userSide } as Loose<LiveAction>;
+  applyAction(m, act);
+  live.actions.push({ ...act, at: m.ticks } as LiveAction);
   return m;
 }
 
@@ -111,7 +133,7 @@ function advice(m: Match, side: Side, team?: Team): string[] {
   const mine = m.players(side);
   const info = new Map((team?.players ?? []).map(p => [p.id, p]));
   // Mejor relevo para un puesto: el del banquillo que más aporta ahí ahora
-  const relief = (slot: number) => mine.filter(x => !x.onCourt && x.fouls < 5 && x.energy > 0.8)
+  const relief = (slot: number) => mine.filter(x => !x.onCourt && !x.hurt && x.fouls < 5 && x.energy > 0.8)
     .map(x => ({ x, v: (info.get(x.id)?.posFit?.[slot as 1] ?? 50) / 100 * (info.get(x.id) ? overall(info.get(x.id)!) : 50) * x.energy }))
     .sort((a, b) => b.v - a.v)[0]?.x;
   for (const p of mine.filter(x => x.onCourt)) {
@@ -122,11 +144,71 @@ function advice(m: Match, side: Side, team?: Team): string[] {
     else if (m.period <= 3 && p.fouls >= m.period + 1) out.push(`${p.line.name} está cargado de faltas (${p.fouls}).`);
     if (p.fit != null && p.fit < 70) out.push(`${p.line.name} juega muy fuera de su puesto: rinde menos.${tip}`);
   }
+  const mom = side === 0 ? m.momentum : -m.momentum;
   const run = m.run();
   if (run && run.side !== side && run.pts >= 7 && m.timeoutsLeft(side) > 0) out.push(`El rival lleva un parcial de ${run.pts}-0. Un tiempo muerto puede cortarlo.`);
+  else if (mom < -0.4 && m.orderWait(side) === 0) out.push('La inercia es del rival: una voz desde la banda («¡Vamos, equipo!» o «¡Con calma!») puede cambiarla.');
+  // Lo que está haciendo daño, con los tiros de los últimos minutos
+  const rival = m.events.slice(-90).filter(e => e.d?.k === 'shot' && e.teamId !== team?.id);
+  const threes = rival.filter(e => e.d!.shot === 'three'), hits = threes.filter(e => e.d!.made).length;
+  if (threes.length >= 6 && hits / threes.length >= 0.5 && (m.tactic(side).defFocus ?? 'equilibrada') !== 'negar_triple') out.push(`El rival lleva ${hits} de ${threes.length} triples en los últimos minutos. Prueba a negar el triple.`);
+  const inner = rival.filter(e => e.d!.shot === 'rim' || e.d!.shot === 'post'), in2 = inner.filter(e => e.d!.made).length;
+  if (inner.length >= 8 && in2 / inner.length >= 0.65 && (m.tactic(side).defFocus ?? 'equilibrada') !== 'cerrar_zona') out.push(`Os están haciendo daño por dentro (${in2} de ${inner.length}). Cerrar la zona o una 2-3 puede ayudar.`);
   if (m.teamFouls(side) >= 4 && m.clock > 120) out.push(`Llevas ${m.teamFouls(side)} faltas de equipo en el periodo: cada falta más son tiros libres.`);
   return out;
 }
+
+// ---------- Probabilidad de victoria, evolución del marcador y tiros ----------
+const erf = (x: number) => {
+  const t = 1 / (1 + 0.3275911 * Math.abs(x));
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+  return x >= 0 ? y : -y;
+};
+/** Probabilidad de que gane el local con esa diferencia y ese tiempo; `edge`: margen esperado al empezar */
+export function winProbability(diff: number, secondsLeft: number, edge: number): number {
+  if (secondsLeft <= 0) return diff > 0 ? 1 : diff < 0 ? 0 : 0.5;
+  const share = secondsLeft / 2400;
+  const z = (diff + edge * share) / (11.8 * Math.sqrt(share) + 0.35);
+  return 0.5 * (1 + erf(z / Math.SQRT2));
+}
+
+/** Margen que se espera entre dos equipos por la calidad de los que juegan y el factor cancha */
+export function expectedMargin(home: Team, away: Team, edge: number): number {
+  const q = (t: Team) => {
+    const l = t.players.map(p => overall(p)).sort((a, b) => b - a).slice(0, 10);
+    const wts = [1.3, 1.25, 1.2, 1.15, 1.1, 0.95, 0.85, 0.75, 0.6, 0.45];
+    return l.reduce((s, v, i) => s + v * wts[i], 0) / wts.slice(0, l.length).reduce((a, b) => a + b, 0);
+  };
+  return (q(home) - q(away)) * 1.25 + edge * 3.1;
+}
+
+const left = (e: { period: number; clock: number }) => (e.period <= 4 ? (4 - e.period) * 600 + e.clock : e.clock);
+/** Segundos jugados al producirse un evento */
+const elapsed = (e: { period: number; clock: number }) => (e.period <= 4 ? e.period * 600 - e.clock : 2400 + (e.period - 4) * 300 - e.clock);
+
+/** Evolución del partido: [segundo, diferencia local, % de victoria local, inercia] en cada canasta */
+export function gameFlow(events: GameEvent[], margin: number): [number, number, number, number][] {
+  const out: [number, number, number, number][] = [[0, 0, Math.round(winProbability(0, 2400, margin) * 100), 0]];
+  let last = 0;
+  for (const e of events) {
+    const d = e.score[0] - e.score[1];
+    if (d === last && e.d?.k !== 'timeout') continue;
+    last = d;
+    out.push([Math.round(elapsed(e)), d, Math.round(winProbability(d, left(e), margin) * 100), e.m ?? 0]);
+  }
+  return out;
+}
+
+/** Todos los tiros de campo, para la carta de tiro */
+export function shotList(events: GameEvent[], homeId: string) {
+  return events.filter(e => e.d?.k === 'shot' && e.d.x !== undefined).map(e => {
+    // En un tapón, el evento es del que tapona: el tiro es del otro equipo
+    const own = e.d!.blocked ? e.teamId !== homeId : e.teamId === homeId;
+    return { s: own ? 0 as const : 1 as const, p: e.d!.p!, x: e.d!.x!, y: e.d!.y!, m: e.d!.made ? 1 as const : 0 as const, v: e.d!.shot === 'three' ? 3 as const : 2 as const, q: e.period };
+  });
+}
+
+const BENCH_NOTE: Record<string, string> = { cerrar_zona: 'Cierran la zona', negar_triple: 'Niegan el triple', zona23: 'Zona 2-3', zona32: 'Zona 3-2', zona131: 'Zona 1-3-1' };
 
 /** Lo que ve la interfaz del directo */
 export function liveView(w: World, m?: Match) {
@@ -140,9 +222,11 @@ export function liveView(w: World, m?: Match) {
     return {
       id: team.id, name: info.name, short: info.short, color: info.color, foreign: info.foreign,
       pts: m!.score()[s], quarters: m!.quarters(s), teamFouls: m!.teamFouls(s), timeoutsLeft: m!.timeoutsLeft(s),
+      extra: { ...m!.extra(s) },
       players: m!.players(s).map(p => {
         const pl = byId.get(p.id)!;
         return {
+          dorsal: pl.dorsal ?? w.players[p.id]?.dorsal ?? null, hurt: p.hurt, target: Math.round(p.target),
           id: p.id, name: pl.name, pos: POS[pl.position], position: pl.position, onCourt: p.onCourt, slot: p.slot, fit: p.fit,
           posFit: pl.posFit ?? null,
           energy: Math.round(p.energy * 100), fouls: p.fouls, starter: team.starters.includes(p.id),
@@ -159,6 +243,13 @@ export function liveView(w: World, m?: Match) {
     };
   };
   const comp = compOf(f);
+  const edge = live.edge ?? 1;
+  const margin = expectedMargin(live.home, live.away, edge);
+  const [ph, pa] = m.score();
+  const rivalSide: Side = live.userSide === 0 ? 1 : 0;
+  const rt = m.liveTactic(rivalSide);
+  const order = m.order(live.userSide);
+  const mine = live.userSide === 0 ? ph - pa : pa - ph;
   return {
     fixtureId: f.id,
     comp, compName: comp === 'liga' ? 'Liga Endesa' : COMP_INFO[comp].name, label: f.label ?? (comp === 'liga' ? `Jornada ${f.round}` : null),
@@ -183,8 +274,26 @@ export function liveView(w: World, m?: Match) {
       tones: Object.entries(HALF_TONES).map(([key, v]) => ({ key, ...v })),
     },
     run: m.run(),
+    /** Inercia, de −100 (visitante) a 100 (local); balón de la próxima posesión y probabilidad de victoria del local */
+    momentum: Math.round(m.momentum * 100), ball: m.ball,
+    winProb: Math.round(winProbability(ph - pa, m.done ? 0 : left(m), margin) * 100),
+    crowd: { edge, attendance: live.attendance ?? null, capacity: w.clubs[f.homeId]?.arenaCapacity ?? null, arena: w.clubs[f.homeId]?.arenaName ?? null },
+    /** Voces desde la banda y tiempos muertos con intención */
+    orders: {
+      active: order, wait: m.orderWait(live.userSide),
+      list: Object.entries(ORDER_INFO).map(([key, v]) => ({ key, ...v })),
+    },
+    timeoutPlans: Object.entries(TIMEOUT_INFO).map(([key, v]) => ({ key, ...v })),
+    instructions: m.instructions(live.userSide),
+    /** Lo que está haciendo el banquillo rival */
+    rivalBench: [BENCH_NOTE[rt.defense ?? ''] ?? null, BENCH_NOTE[rt.defFocus ?? ''] ?? null, rt.fullCourt ? 'Presionan a toda pista' : null,
+      rt.clock === 'agotar' ? 'Duermen el partido' : rt.clock === 'rapido' ? 'Aceleran el ritmo' : null].filter((x): x is string => !!x),
+    /** Posesión decisiva: el partido se para y el entrenador elige */
+    moment: decisive(m) && live.askedAt === m.ticks ? { attack: m.ball === live.userSide, clock: m.clock, diff: mine } : null,
+    flow: gameFlow(m.events, margin),
+    shots: shotList(m.events, live.home.id),
     advice: m.done ? [] : advice(m, live.userSide, live.userSide === 0 ? live.home : live.away),
-    events: m.events.slice(-60).reverse(),
+    events: m.events.slice(-70).reverse(),
     allEvents: m.events.length,
   };
 }

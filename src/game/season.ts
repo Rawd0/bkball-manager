@@ -14,7 +14,7 @@ import { COMP_INFO, clubInfo, compGameMoney, competitionsAfterDay, copaThursday,
 import { addFinance, addNews, makeRng, nextId, roster } from './world.js';
 import { rebuildLive } from './live.js';
 import { developAll, monthsBetween } from './development.js';
-import { boardBudgets, fanMoodAfterGame, homeGate, monthlyEconomy, seasonTicketCampaign } from './economy.js';
+import { boardBudgets, crowdEdge, fanMoodAfterGame, homeGate, monthlyEconomy, seasonTicketCampaign } from './economy.js';
 import { aiBids } from './market.js';
 import { monthlyFacilities } from './club.js';
 import { healDays, injuriesAfterGame, trainingInjuries } from './injuries.js';
@@ -207,7 +207,9 @@ export function playFixture(w: World, f: Fixture): GameResult | null {
     const { home, away } = fixtureTeams(w, f);
     const rng = makeRng(w);
     const seed = Math.floor(rng.next() * 2 ** 31);
-    game = simulateGame(home, away, seed, { events: isUser });
+    // En los partidos simulados del usuario, el asistente lleva los tiempos muertos y los finales; el resto los dirige la máquina
+    const coach = [f.homeId, f.awayId].map(id => (id === w.userClubId ? 'asistente' : 'ia')) as ['ia' | 'asistente', 'ia' | 'asistente'];
+    game = simulateGame(home, away, seed, { events: isUser, coach, homeEdge: crowdEdge(w, f) });
   }
   const gameId = nextId(w, 'g');
   f.result = { home: game.home.pts, away: game.away.pts, gameId, ot: game.periods > 4 };

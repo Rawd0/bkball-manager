@@ -1,13 +1,15 @@
 // Plantillas reales de los clubes extranjeros (Euroliga, Eurocup y BCL 2026-27), uso privado.
-// Fuentes en europe-2026-27/SOURCES.md. Los atributos se calculan igual que los de la Liga Endesa
-// (deriveAttributes): posición, altura, edad, nivel del club y, si las hay, estadísticas de la temporada.
+// Fuentes en europe-2026-27/SOURCES.md. Los atributos se calculan igual que los de la Liga Endesa (attributes.ts):
+// con sus estadísticas europeas de la temporada y, si han jugado en la Liga Endesa, también con las de esos años.
 import { readFileSync } from 'node:fs';
 import { overall } from '../engine/engine.js';
 import { Rng } from '../engine/rng.js';
-import type { Attributes, Position } from '../engine/types.js';
+import type { Attributes, Position, Tendencies } from '../engine/types.js';
 import type { Nationality } from '../game/model.js';
 import { FOREIGN_CLUBS } from './europe.js';
-import { type StatLine, deriveAttributes, nationality, potentialFor, realDatabase } from './realDatabase.js';
+import { deriveFromStats, type Totals } from './attributes.js';
+import { legacyDerive } from './legacyAttributes.js';
+import { acbHistory, nameKey as key, nationality, potentialFor, realDatabase, type StatLine, totalsOf } from './realDatabase.js';
 
 const DIR = new URL('./europe-2026-27/', import.meta.url);
 /** Fecha de referencia para las edades y para descartar a los que ya dejaron el club */
@@ -23,6 +25,9 @@ export interface RealAbroadPlayer {
   nationality: Nationality;
   dorsal?: number;
   attrs: Attributes;
+  tend: Tendencies;
+  /** Atributos que tenía antes de la versión 0.24 (para revisar partidas ya empezadas) */
+  legacy: Attributes;
   potential: number;
   /** Minutos por partido en su competición europea (para ordenar la rotación) */
   minutes: number;
@@ -60,8 +65,6 @@ const COUNTRY: Record<string, string> = {
   Congo: 'Congo', Chile: 'Chile', Belgium: 'Bélgica', Bahamas: 'Bahamas', Armenia: 'Armenia', 'Antigua and Barbuda': 'Antigua y Barbuda',
   Angola: 'Angola', Finland: 'Finlandia', Hungary: 'Hungría', Portugal: 'Portugal', Azerbaijan: 'Azerbaiyán', Argentina: 'Argentina',
 };
-
-const key = (name: string) => name.toLowerCase().normalize('NFD').replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
 
 /** "MCCOY, JAVANTE" → "Javante McCoy" */
 export function displayName(raw: string): string {
@@ -129,15 +132,29 @@ function stats(file: string): Map<string, StatLine> {
   return m;
 }
 
+/**
+ * Sin estadísticas no se sabe qué papel tiene un jugador: se le supone uno (siempre el mismo) alrededor del nivel de su club.
+ * En las ligas de la BCL los extranjeros en edad buena suelen ser los que mandan; los muy jóvenes casi no juegan.
+ */
+function status(name: string, age: number, country: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 16777619);
+  const u = ((h >>> 0) % 1009) / 1009;
+  const prime = age >= 24 && age <= 32 ? 2 : age >= 35 ? -2.5 : age <= 20 ? -11 : age <= 22 ? -5 : 0;
+  return -1.5 + (u - 0.5) * 13 + prime + (country === 'Estados Unidos' ? 2.5 : 0);
+}
+
 /** Máximo de jugadores reales por club (el resto de una plantilla larga son juveniles que casi no juegan) */
 export const REAL_ROSTER_MAX = 15;
 
 let cached: Map<string, RealAbroadPlayer[]> | null = null;
+let everyone: RealAbroadPlayer[] = [];
 
 /** Plantillas reales por id de club extranjero (x-...) */
 export function realAbroadRosters(): Map<string, RealAbroadPlayer[]> {
   if (cached) return cached;
-  const rng = new Rng(27262026);
+  const rng = new Rng(27262026), legacyRng = new Rng(27262026);
+  const acb = acbHistory();
   const clubs = new Map(FOREIGN_CLUBS.map(c => [c.id, c]));
   const st = new Map([...stats('euroleague-stats.csv'), ...stats('eurocup-stats.csv')]);
   // Los que ya están en la Liga Endesa no se repiten en Europa
@@ -165,20 +182,25 @@ export function realAbroadRosters(): Map<string, RealAbroadPlayer[]> {
     const k = key(name);
     if (seen.has(k)) continue;
     const age = ageAt(r.birth);
-    if (!Number.isFinite(age) || age < 17 || age > 42) continue;
+    if (!Number.isFinite(age) || age < 17 || age > 44) continue;
     seen.add(k);
     let pos = positionOf(r.pos, r.height || 200);
     const heightCm = r.height >= 160 ? r.height : HEIGHT_MEAN[pos];
     if (!r.height) pos = positionOf(r.pos, heightCm);
     const country = r.country ? (COUNTRY[r.country] ?? r.country) : guessCountry(name, def.country);
     const line = st.get(key(r.name)) ?? st.get(k);
-    const attrs = deriveAttributes(rng, pos, heightCm, age, def.level, line);
+    // El generador antiguo solo se usa para reconstruir los atributos de entonces (a los mayores de 42 los descartaba)
+    const legacy = age <= 42 ? legacyDerive(legacyRng, pos, heightCm, age, def.level, line) : undefined;
+    if (legacy) legacyRng.range(0, 1);
+    const seasons: Totals[] = [...(line ? [totalsOf(line)] : []), ...(acb.byName.get(k) ?? [])];
+    const { attrs, tend } = deriveFromStats(name, pos, heightCm, age, def.level, seasons, seasons.length ? undefined : status(k, age, country));
     const potential = potentialFor(rng, overall({ id: k, name, position: pos, heightCm, age, attrs }), age);
     const list = out.get(r.clubId) ?? [];
     list.push({ clubId: r.clubId, name, position: pos, heightCm, age, country, nationality: nationality(country), dorsal: r.dorsal,
-      attrs, potential, minutes: line?.min ?? 0 });
+      attrs, tend, legacy: legacy ?? attrs, potential, minutes: line?.min ?? 0 });
     out.set(r.clubId, list);
   }
+  everyone = [...out.values()].flat();
   // Plantillas largas (juveniles de relleno): se queda la rotación y los mejores del resto
   for (const [id, list] of out) {
     list.sort((a, b) => b.minutes - a.minutes || overall({ ...b, id: '' }) - overall({ ...a, id: '' }));
@@ -186,4 +208,10 @@ export function realAbroadRosters(): Map<string, RealAbroadPlayer[]> {
   }
   cached = out;
   return out;
+}
+
+/** Todos los jugadores reales de clubes extranjeros, también los que no caben en la plantilla de su club */
+export function realAbroadPlayers(): RealAbroadPlayer[] {
+  realAbroadRosters();
+  return everyone;
 }

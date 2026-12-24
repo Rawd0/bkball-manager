@@ -1,27 +1,7 @@
 // Generador procedural de jugadores y equipos ficticios.
 import { Rng } from './rng.js';
-import type { Attributes, Player, Position, Tactic, Team } from './types.js';
-
-type AttrKey = keyof Attributes;
-
-// Desviación de cada atributo respecto al nivel medio del jugador, por posición.
-const PROFILE: Record<Position, Partial<Record<AttrKey, number>>> = {
-  1: { three: 4, midRange: 4, finishing: -2, post: -25, passing: 15, ballHandling: 16, vision: 14,
-       perimeterDef: 4, interiorDef: -20, steal: 8, block: -25, offReb: -25, defReb: -18,
-       speed: 12, jumping: -2, strength: -14, iq: 4 },
-  2: { three: 10, midRange: 8, finishing: 0, post: -18, passing: 2, ballHandling: 6, vision: 2,
-       perimeterDef: 4, interiorDef: -15, steal: 5, block: -20, offReb: -18, defReb: -14,
-       speed: 8, jumping: 2, strength: -10 },
-  3: { three: 5, midRange: 5, finishing: 3, post: -6, passing: -2, ballHandling: 0, vision: -2,
-       perimeterDef: 5, interiorDef: -5, steal: 3, block: -8, offReb: -8, defReb: -4,
-       speed: 4, jumping: 4, strength: -2 },
-  4: { three: -4, midRange: 0, finishing: 6, post: 6, passing: -8, ballHandling: -12, vision: -8,
-       perimeterDef: -4, interiorDef: 8, steal: -6, block: 6, offReb: 8, defReb: 10,
-       speed: -4, jumping: 4, strength: 10 },
-  5: { three: -18, midRange: -10, finishing: 10, post: 12, passing: -12, ballHandling: -22, vision: -12,
-       perimeterDef: -14, interiorDef: 14, steal: -10, block: 14, offReb: 14, defReb: 16,
-       speed: -10, jumping: 2, strength: 16, freeThrow: -10 },
-};
+import { shapedAttributes } from './shape.js';
+import type { Player, Position, Tactic, Team } from './types.js';
 
 const HEIGHT: Record<Position, [number, number]> = {
   1: [183, 192], 2: [190, 198], 3: [196, 205], 4: [202, 209], 5: [206, 216],
@@ -43,8 +23,6 @@ const LAST = ['García', 'Martínez', 'López', 'Sánchez', 'Romero', 'Navarro',
   'Stojanović', 'Sabonis', 'Kazlauskas', 'Georgiou', 'Antonopoulos', 'Conti', 'Ferrari', 'Moreau', 'Diallo',
   'Traoré', 'Ndiaye', 'Fischer', 'Wagner', 'Yilmaz', 'Demir', 'Davis', 'Williams', 'Thompson', 'Jackson', 'Harris'];
 
-const clamp = (v: number) => Math.max(1, Math.min(99, Math.round(v)));
-
 let counter = 0;
 const usedNames = new Set<string>();
 
@@ -62,25 +40,18 @@ function uniqueName(rng: Rng): string {
 /** Vacía el registro de nombres usados (para empezar una base de datos nueva) */
 export function resetNames(): void { usedNames.clear(); counter = 0; }
 
+/** Valoración global media de un jugador de nivel `level` (60 → 68): el nivel de un club es algo menor que la media de los suyos */
+export const LEVEL_TO_OVERALL = 8;
+
+/** Jugador inventado de un puesto y un nivel: perfil coherente con su puesto y un estilo de juego propio */
 export function generatePlayer(rng: Rng, position: Position, level: number): Player {
-  const profile = PROFILE[position];
-  const keys: AttrKey[] = ['three', 'midRange', 'finishing', 'freeThrow', 'post', 'passing', 'ballHandling',
-    'vision', 'perimeterDef', 'interiorDef', 'steal', 'block', 'offReb', 'defReb', 'speed', 'jumping',
-    'strength', 'stamina', 'iq', 'clutch'];
-  const attrs = {} as Attributes;
-  for (const k of keys) {
-    attrs[k] = clamp(level + (profile[k] ?? 0) + rng.normal(0, 7));
-  }
   const [hMin, hMax] = HEIGHT[position];
   counter++;
-  return {
-    id: `p${counter}`,
-    name: uniqueName(rng),
-    position,
-    heightCm: rng.int(hMin, hMax),
-    age: rng.int(19, 35),
-    attrs,
-  };
+  const name = uniqueName(rng);
+  const heightCm = rng.int(hMin, hMax);
+  const age = rng.int(19, 35);
+  const target = Math.max(20, Math.min(96, level + LEVEL_TO_OVERALL + rng.normal(0, 2)));
+  return { id: `p${counter}`, name, position, heightCm, age, attrs: shapedAttributes(rng, position, target, age, heightCm) };
 }
 
 export function defaultTactic(): Tactic {

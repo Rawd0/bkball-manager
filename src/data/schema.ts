@@ -1,6 +1,6 @@
 // Formato de una base de datos de juego (clubes + jugadores). Es el formato que usará el editor:
 // cualquier archivo JSON con esta forma en DATA_DIR/databases/ aparece como base de datos seleccionable.
-import type { Attributes, Position } from '../engine/types.js';
+import type { Attributes, Position, Tendencies } from '../engine/types.js';
 import type { Nationality } from '../game/model.js';
 
 export interface DbClub {
@@ -28,6 +28,8 @@ export interface DbPlayer {
   passport?: boolean;
   dorsal?: number;
   attrs: Attributes;       // escala interna 1–100
+  /** Tendencias de ataque (opcional: sin ellas se calculan con los atributos) */
+  tend?: Tendencies;
   potential: number;       // valoración global máxima alcanzable (escala interna)
 }
 

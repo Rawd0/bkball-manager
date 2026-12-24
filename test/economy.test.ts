@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { advance, chooseClub } from '../src/game/game.js';
 import { answerBid, makeTransferOffer, releaseClause, sellerAsk } from '../src/game/market.js';
-import { boardBudgets, homeGate, ledgerTotals, setPrices } from '../src/game/economy.js';
+import { boardBudgets, homeGate, crowdEdge, expectedGate, ledgerTotals, setPrices } from '../src/game/economy.js';
 import { createWorld, licenseOf, payroll, roster } from '../src/game/world.js';
 import { overall } from '../src/engine/engine.js';
 import { realDatabase } from '../src/data/realDatabase.js';
@@ -37,10 +37,16 @@ describe('economía y directiva', { timeout: 180_000 }, () => {
     const c = w.clubs.uni;
     const f = { id: 'x', comp: 'liga' as const, phase: 'regular' as const, round: 1, date: '2026-10-01', homeId: 'uni', awayId: 'obr' };
     setPrices(w, c, 8);
-    const cheap = homeGate(w, f).attendance;
+    const cheap = expectedGate(w, f), edge = crowdEdge(w, { ...f });
     setPrices(w, c, 90);
-    const dear = homeGate(w, f).attendance;
-    expect(cheap).toBeGreaterThan(dear);
+    const dear = expectedGate(w, f);
+    expect(cheap.attendance).toBeGreaterThan(dear.attendance);
+    // Un pabellón más lleno empuja más; en pista neutral no hay factor cancha
+    expect(edge).toBeGreaterThan(crowdEdge(w, { ...f }));
+    expect(crowdEdge(w, { ...f, neutral: true })).toBe(0);
+    // El público de un partido se decide una sola vez
+    const g = { ...f };
+    expect(homeGate(w, g).attendance).toBe(homeGate(w, g).attendance);
   });
 
   it('traspasos: el club pide más por sus mejores jugadores, la cláusula obliga y se paga del presupuesto', () => {

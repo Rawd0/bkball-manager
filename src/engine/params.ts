@@ -12,28 +12,45 @@ export const PARAMS = {
 
   // Pérdidas y faltas
   turnoverBase: 0.152,         // por intento de tiro
-  stealShareOfTurnovers: 0.50,
+  stealShareOfTurnovers: 0.585,
   offensiveFoulShare: 0.10,
-  nonShootingFoulBase: 0.12,  // falta sin tiro por posesión (entra en bonus a partir de 5 de equipo)
-  shootingFoul: { rim: 0.28, post: 0.25, mid: 0.095, three: 0.03 },
+  nonShootingFoulBase: 0.162,  // falta sin tiro por posesión (entra en bonus a partir de 5 de equipo)
+  shootingFoul: { rim: 0.20, post: 0.175, mid: 0.07, three: 0.02 },
   andOneFactor: 0.30,          // probabilidad de anotar la canasta con falta = prob. normal × factor
 
   // Tiro
   threeShare: 1.12,            // multiplicador global de la frecuencia de triple
-  baseMake: { rim: 0.625, post: 0.52, mid: 0.40, three: 0.345 },
+  baseMake: { rim: 0.638, post: 0.533, mid: 0.41, three: 0.338 },
   attrSlope: { rim: 0.24, post: 0.22, mid: 0.24, three: 0.26 }, // efecto de (ataque − defensa)/100
   transitionRimBonus: 0.08,
   fatiguePenalty: 0.12,        // pérdida de acierto con energía 0
-  blockRate: { rim: 0.047, post: 0.04, mid: 0.014, three: 0.004 },
-  assistRate: { rim: 0.64, post: 0.45, mid: 0.53, three: 0.88 },
+  blockRate: { rim: 0.088, post: 0.075, mid: 0.026, three: 0.007 },
+  assistRate: { rim: 0.555, post: 0.39, mid: 0.44, three: 0.78 },
 
   // Tiros libres: prob = ftBase + ftSlope × atributo/100
-  ftBase: 0.455,
+  ftBase: 0.462,
   ftSlope: 0.52,
 
+  // Reparto entre los cinco: cuanto más alto el exponente, más se concentra en los mejores
+  usageShape: 1.15,            // quién termina las jugadas según su tendencia
+  aptitudeShape: 1.1,          // y según lo bueno que es para cada sistema
+  assistShape: 3.6,
+  offRebShape: 1.5,
+  defRebShape: 1.35,
+  threeShift: 0.05,               // ajuste general de la frecuencia de triple (en log-odds)
+  /** Diferencia típica entre el defensor del tirador y la media de sus compañeros */
+  helpOffset: { rim: 0, post: 18, mid: 6, three: 6 },
+
+  // Factor cancha e inercia
+  homeShot: 0.0068,            // acierto que gana el local (y pierde el visitante) con el factor cancha normal
+  momentumShot: 0.028,         // acierto con la inercia al máximo
+  momentumDecay: 0.94,
+  leadShot: 0.0013,            // acierto que pierde quien va ganando, por punto de ventaja (y gana quien va perdiendo)
+
   // Rebote
-  offRebBase: 0.345,
+  offRebBase: 0.36,
   offRebAfterFt: 0.13,
+  teamRebound: 0.135,          // rechaces que se van fuera: rebote de equipo
   putbackShare: 0.45,          // parte de los rebotes ofensivos que acaban en tiro inmediato cerca del aro
 
   // Cansancio (energía 1 = fresco, 0 = agotado)
@@ -52,4 +69,4 @@ export const PARAMS = {
   teamFoulBonus: 4,            // a partir de la 5ª falta de equipo en el cuarto, tiros libres
 };
 
-export type ShotType = 'rim' | 'post' | 'mid' | 'three';
+export type { ShotType } from './types.js';

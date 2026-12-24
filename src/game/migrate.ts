@@ -11,6 +11,7 @@ import { estimateSeasonTickets, initEconomy } from './economy.js';
 import { initialStaff } from './club.js';
 import { initialKnowledge, initialScouts } from './scouting.js';
 import { overall } from '../engine/engine.js';
+import { offerRevision } from './revision.js';
 
 export function migrate(w: World): World {
   if ((w.schema ?? 1) < 2) {
@@ -108,6 +109,15 @@ export function migrate(w: World): World {
     for (const c of Object.values(w.clubs)) { normalizeClubPayroll(w, c.id); rebaseBudgets(w, c); }
     for (const p of Object.values(w.players)) if (p.abroad && p.contract) p.contract.salary = roundMoney(marketSalary(p) * 0.8);
     if (w.userClubId) addNews(w, 'board', 'Revisión de salarios', 'La liga ha revisado los salarios: las fichas de todos los clubes se ajustan a cifras realistas (las de tu plantilla incluidas) y la junta rehace los presupuestos.', { important: true });
+  }
+  if ((w.schema ?? 1) < 15) {
+    // v15: motor nuevo. Un partido en directo a medias no se puede reconstruir con él: se vuelve a la previa
+    if (w.live) {
+      delete w.live;
+      if (w.prematch) w.prematch.confirmed = false;
+      addNews(w, 'match', 'El partido se repite desde el principio', 'El simulador de partidos se ha renovado y el que tenías a medias empieza de nuevo. La previa sigue como la dejaste.', { important: true });
+    }
+    offerRevision(w);
   }
   w.schema = SCHEMA;
   return w;

@@ -1,12 +1,13 @@
 // Base de datos real de la Liga Endesa 2026-27 (uso privado).
-// Plantillas y estadísticas de acb.com (ver acb-2026-27/SOURCES.md). Los atributos se calculan aquí:
-// base por posición, altura, edad y nivel del club, más un ajuste por estadísticas que pesa según los minutos jugados.
+// Plantillas y estadísticas de acb.com (ver acb-2026-27/SOURCES.md). Los atributos salen de las estadísticas de cada jugador
+// en las últimas temporadas (attributes.ts); los que no tienen, de su posición, altura, edad y nivel del club.
 import { readFileSync } from 'node:fs';
 import { overall } from '../engine/engine.js';
-import { generatePlayer } from '../engine/generator.js';
 import { Rng } from '../engine/rng.js';
 import type { Attributes, Position } from '../engine/types.js';
 import type { Nationality } from '../game/model.js';
+import { deriveFromStats, type Totals } from './attributes.js';
+import { legacyDerive } from './legacyAttributes.js';
 import type { DatabaseFile, DbClub, DbPlayer } from './schema.js';
 
 const DIR = new URL('./acb-2026-27/', import.meta.url);
@@ -34,67 +35,31 @@ export interface StatLine {
   dreb: number; oreb: number; ast: number; stl: number; tov: number; blk: number; val: number;
 }
 
-// Valores típicos por 36 minutos según la posición: el ajuste mide la diferencia con lo esperado
-const NORM: Record<string, Record<Position, number>> = {
-  ast: { 1: 5.5, 2: 3.0, 3: 2.3, 4: 1.8, 5: 1.5 },
-  oreb: { 1: 0.8, 2: 1.0, 3: 1.4, 4: 2.2, 5: 3.0 },
-  dreb: { 1: 2.6, 2: 3.0, 3: 3.8, 4: 4.8, 5: 5.5 },
-  blk: { 1: 0.1, 2: 0.15, 3: 0.3, 4: 0.5, 5: 1.0 },
-  stl: { 1: 1.3, 2: 1.2, 3: 1.1, 4: 0.9, 5: 0.8 },
-  t3a: { 1: 5.5, 2: 6.5, 3: 5.5, 4: 4, 5: 1 },
-  t2a: { 1: 6, 2: 5.5, 3: 6, 4: 7, 5: 8 },
-  tov: { 1: 2.6, 2: 2.0, 3: 1.8, 4: 1.7, 5: 1.9 },
+/** Pasa una línea de medias por partido a totales de temporada */
+export const totalsOf = (st: StatLine, ago = 0): Totals => {
+  const g = st.gp;
+  return { ago, gp: g, min: st.min * g, pts: st.pts * g, t3m: st.t3m * g, t3a: st.t3a * g, t2m: st.t2m * g, t2a: st.t2a * g, ftm: st.ftm * g, fta: st.fta * g,
+    oreb: st.oreb * g, dreb: st.dreb * g, ast: st.ast * g, stl: st.stl * g, tov: st.tov * g, blk: st.blk * g, val: st.val * g };
 };
-const HEIGHT_MEAN: Record<Position, number> = { 1: 188, 2: 194, 3: 200, 4: 205, 5: 210 };
 
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-
-/** Atributos a partir de posición, altura, edad, nivel del club y estadísticas */
-export function deriveAttributes(rng: Rng, pos: Position, heightCm: number, age: number, clubLevel: number, st?: StatLine): Attributes {
-  // Rol dentro del equipo según minutos: un titular de 28 min está por encima de la media del club
-  let level = clubLevel;
-  if (st && st.gp > 0) level += clamp((st.min - 17) * 0.35, -6, 6);
-  else if (age <= 20) level -= 7;
-  else level -= 2;
-  if (age <= 21) level -= 2;
-  const a = generatePlayer(rng, pos, level).attrs;
-  // Altura respecto a lo normal en su posición
-  const dh = heightCm - HEIGHT_MEAN[pos];
-  a.block += dh * 0.6; a.defReb += dh * 0.4; a.offReb += dh * 0.3; a.post += dh * 0.3; a.speed -= dh * 0.4;
-  // Edad: experiencia arriba, físico abajo
-  if (age > 24) { a.iq += Math.min(8, (age - 24) * 0.8); a.clutch += Math.min(6, (age - 24) * 0.6); }
-  if (age >= 32) { const k = age - 31; a.speed -= k * 1.6; a.jumping -= k * 1.6; a.stamina -= k; }
-
-  if (st && st.gp > 0 && st.min >= 3) {
-    // Peso del ajuste: 0 sin minutos, hasta 0,7 con 250 minutos o más (las muestras de inicio de temporada son cortas)
-    const w = Math.min(0.7, (st.gp * st.min) / 250 * 0.7);
-    const p36 = (v: number) => (v / st.min) * 36;
-    const total3a = st.t3a * st.gp, total2a = st.t2a * st.gp, totalFta = st.fta * st.gp;
-    const pct3 = (st.t3m * st.gp + 0.34 * 15) / (total3a + 15);
-    const pct2 = (st.t2m * st.gp + 0.53 * 20) / (total2a + 20);
-    const pctFt = (st.ftm * st.gp + 0.75 * 15) / (totalFta + 15);
-    const d: Partial<Record<keyof Attributes, number>> = {
-      three: total3a >= 3 ? (pct3 - 0.34) * 180 + clamp((p36(st.t3a) - NORM.t3a[pos]) * 1.5, -6, 8) : 0,
-      finishing: (pct2 - 0.53) * 120 + clamp((p36(st.t2a) - NORM.t2a[pos]) * 1.0, -5, 8),
-      freeThrow: totalFta >= 2 ? (pctFt - 0.75) * 140 : 0,
-      passing: (p36(st.ast) - NORM.ast[pos]) * 4.5,
-      vision: (p36(st.ast) - NORM.ast[pos]) * 4.5,
-      ballHandling: (p36(st.ast) - NORM.ast[pos]) * 3 - (p36(st.tov) - NORM.tov[pos]) * 3 + (p36(st.pts) - 14) * 0.3,
-      steal: (p36(st.stl) - NORM.stl[pos]) * 12,
-      block: (p36(st.blk) - NORM.blk[pos]) * 18,
-      offReb: (p36(st.oreb) - NORM.oreb[pos]) * 7,
-      defReb: (p36(st.dreb) - NORM.dreb[pos]) * 5,
-      post: pos >= 4 ? (p36(st.t2a) - NORM.t2a[pos]) * 1.2 + (pct2 - 0.53) * 60 : 0,
-    };
-    d.midRange = ((d.three ?? 0) + (d.freeThrow ?? 0)) * 0.4;
-    const eff = clamp((p36(st.val) - 12) * 0.9, -8, 10);
-    for (const k of Object.keys(a) as (keyof Attributes)[]) {
-      a[k] += w * (clamp(d[k] ?? 0, -15, 15) + eff * (k === 'iq' ? 1 : 0.45));
-    }
+const SEASON = 2026;
+/** Totales por temporada en la Liga Endesa: por referencia de plantilla (r1…) y, los que ya no están en la liga, por nombre */
+export interface AcbHistory { byRef: Map<string, Totals[]>; byName: Map<string, Totals[]> }
+let history: AcbHistory | null = null;
+export function acbHistory(): AcbHistory {
+  if (history) return history;
+  history = { byRef: new Map(), byName: new Map() };
+  for (const r of csv('history.csv')) {
+    const n = (k: string) => Number(r[k]) || 0;
+    const t: Totals = { ago: SEASON - Number(r.season), gp: n('gp'), min: n('min'), pts: n('pts'), t3m: n('t3m'), t3a: n('t3a'), t2m: n('t2m'), t2a: n('t2a'),
+      ftm: n('ftm'), fta: n('fta'), oreb: n('oreb'), dreb: n('dreb'), ast: n('ast'), stl: n('stl'), tov: n('tov'), blk: n('blk'), val: n('val'),
+      dunks: n('dunks'), pf: n('pf'), fd: n('fd') };
+    const [map, key] = r.ref ? [history.byRef, r.ref] as const : [history.byName, nameKey(r.name)] as const;
+    map.set(key, [...(map.get(key) ?? []), t]);
   }
-  for (const k of Object.keys(a) as (keyof Attributes)[]) a[k] = clamp(Math.round(a[k]), 1, 99);
-  return a;
+  return history;
 }
+export const nameKey = (name: string) => name.toLowerCase().normalize('NFD').replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
 
 export function potentialFor(rng: Rng, ovr: number, age: number): number {
   const extra = age <= 20 ? rng.range(8, 22) : age <= 23 ? rng.range(3, 14) : age <= 26 ? rng.range(0, 6) : rng.range(0, 2);
@@ -132,24 +97,19 @@ export function realDatabase(): DatabaseFile {
     id: r.id, name: r.name, short: r.short, city: r.city, color: r.color, level: Number(r.level),
     arenaCapacity: Number(r.arena), arenaName: r.arenaName,
   }));
-  const level = new Map(clubs.map(c => [c.id, c.level]));
-  const statsRows = csv('stats.csv');
-  const statFor = (club: string, name: string): StatLine | undefined => {
-    const row = statsRows.find(s => s.club === club && s.name === name) ?? statsRows.find(s => s.name === name);
-    if (!row) return undefined;
-    const n = (k: string) => Number(row[k]) || 0;
-    return { gp: n('gp'), min: n('min'), pts: n('pts'), t3m: n('t3m'), t3a: n('t3a'), t2m: n('t2m'), t2a: n('t2a'), ftm: n('ftm'),
-      fta: n('fta'), dreb: n('dreb'), oreb: n('oreb'), ast: n('ast'), stl: n('stl'), tov: n('tov'), blk: n('blk'), val: n('val') };
-  };
+  // Nivel deportivo de cada club: ajustado para que, simulando la liga, los márgenes de victoria se parezcan a los reales
+  const strength = new Map(csv('clubs.csv').map(r => [r.id, Number(r.strength) || Number(r.level)]));
+  const { byRef } = acbHistory();
   const players: DbPlayer[] = csv('rosters.csv').map((r, i) => {
+    const id = `r${i + 1}`;
     const pos = POSITION[r.position] ?? 3;
     const heightCm = Math.round(Number(r.height) * 100);
     const age = Number(r.age);
-    const attrs = deriveAttributes(rng, pos, heightCm, age, level.get(r.club) ?? 58, statFor(r.club, r.name));
+    const { attrs, tend } = deriveFromStats(r.name, pos, heightCm, age, strength.get(r.club) ?? 58, byRef.get(id) ?? []);
     const nat = nationality(r.nationality);
     const p: DbPlayer = {
-      id: `r${i + 1}`, clubId: r.club, name: r.name, position: pos, heightCm, age, nationality: nat, country: r.nationality,
-      homegrown: nat === 'ESP', dorsal: Number(r.dorsal), attrs, potential: 0,
+      id, clubId: r.club, name: r.name, position: pos, heightCm, age, nationality: nat, country: r.nationality,
+      homegrown: nat === 'ESP', dorsal: Number(r.dorsal), attrs, tend, potential: 0,
     };
     p.potential = potentialFor(rng, overall({ ...p, id: p.id, attrs }), age);
     return p;
@@ -157,8 +117,27 @@ export function realDatabase(): DatabaseFile {
   cached = {
     format: 'bkball-db', version: 1, id: 'acb-2026-27',
     name: 'Liga Endesa 2026-27 (real)',
-    description: 'Los 18 clubes y plantillas reales de la temporada 2026-27, con atributos calculados a partir de las estadísticas. Solo para uso privado.',
+    description: 'Los 18 clubes y plantillas reales de la temporada 2026-27, con atributos calculados a partir de sus estadísticas de las últimas cinco temporadas. Solo para uso privado.',
     season: 2026, real: true, clubs, players, secondDivision: SECOND_DIVISION_REAL,
   };
   return structuredClone(cached);
+}
+
+/** Atributos que tenía cada jugador de esta base antes de la versión 0.24 (por id) */
+export function legacyAcbAttributes(): Map<string, Attributes> {
+  const rng = new Rng(20262027);
+  const level = new Map(csv('clubs.csv').map(r => [r.id, Number(r.level)]));
+  const rows = csv('stats.csv');
+  const out = new Map<string, Attributes>();
+  csv('rosters.csv').forEach((r, i) => {
+    const row = rows.find(s => s.club === r.club && s.name === r.name) ?? rows.find(s => s.name === r.name);
+    const n = (k: string) => Number(row?.[k]) || 0;
+    const st: StatLine | undefined = row && { gp: n('gp'), min: n('min'), pts: n('pts'), t3m: n('t3m'), t3a: n('t3a'), t2m: n('t2m'), t2a: n('t2a'), ftm: n('ftm'),
+      fta: n('fta'), dreb: n('dreb'), oreb: n('oreb'), ast: n('ast'), stl: n('stl'), tov: n('tov'), blk: n('blk'), val: n('val') };
+    const age = Number(r.age);
+    out.set(`r${i + 1}`, legacyDerive(rng, POSITION[r.position] ?? 3, Math.round(Number(r.height) * 100), age, level.get(r.club) ?? 58, st));
+    // El potencial también gastaba un número del generador
+    rng.range(0, 1);
+  });
+  return out;
 }

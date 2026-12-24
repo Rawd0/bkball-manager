@@ -1,5 +1,5 @@
 // Modelo de una partida de BKBALL MANAGER. Todo es JSON serializable.
-import type { Attributes, Player, PlayerInstructions, Tactic, Team } from '../engine/types.js';
+import type { Attributes, FinalDefense, FinalKind, OrderKind, Player, PlayerInstructions, Tactic, Team, TimeoutPlan } from '../engine/types.js';
 
 export type Nationality = 'ESP' | 'UE' | 'EXT'; // español, comunitario, extracomunitario
 
@@ -175,6 +175,8 @@ export interface Fixture {
   group?: string;             // grupo en competiciones con fase de grupos
   stage?: number;             // fase de la competición a la que pertenece
   label?: string;             // "Grupo B, jornada 3", "Cuartos de final, partido 2"
+  /** Asistencia y entradas sueltas vendidas (se fijan al jugarse) */
+  crowd?: { attendance: number; walk: number };
   result?: GameScore;
 }
 
@@ -239,7 +241,11 @@ export interface Competition {
 export type LiveAction =
   | { at: number; type: 'sub'; side: 0 | 1; outId: string; inId: string }
   | { at: number; type: 'swap'; side: 0 | 1; aId: string; bId: string }
-  | { at: number; type: 'timeout'; side: 0 | 1 }
+  | { at: number; type: 'timeout'; side: 0 | 1; plan?: TimeoutPlan; shooterId?: string }
+  | { at: number; type: 'order'; side: 0 | 1; kind: OrderKind }
+  | { at: number; type: 'final'; side: 0 | 1; kind: FinalKind; shooterId?: string }
+  | { at: number; type: 'stand'; side: 0 | 1; kind: FinalDefense }
+  | { at: number; type: 'ins'; side: 0 | 1; playerId: string; ins: PlayerInstructions }
   | { at: number; type: 'tactic'; side: 0 | 1; tactic: Tactic; keepPlan?: boolean }
   | { at: number; type: 'auto'; side: 0 | 1; on: boolean }
   | { at: number; type: 'plan'; side: 0 | 1; on: boolean }
@@ -254,6 +260,11 @@ export interface LiveState {
   userSide: 0 | 1;
   ticks: number;
   actions: LiveAction[];
+  /** Factor cancha y asistencia (se fijan al empezar) */
+  edge?: number;
+  attendance?: number;
+  /** Última posesión decisiva en la que ya se paró el partido para preguntar */
+  askedAt?: number;
   /** Ya se dio la charla del descanso */
   halftimeTalk?: { tone: string; reactions: { playerId: string; name: string; value: number; label: string }[] };
 }
@@ -277,7 +288,7 @@ export interface NewsItem {
 export interface NewsLink { label: string; to: string }
 
 export interface Decision {
-  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national' | 'listing';
+  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national' | 'listing' | 'revision';
   options: { key: string; label: string; hint?: string; link?: string }[];
   payload?: Record<string, string>;
   /** Opción elegida (o 'expired' si caducó) */
@@ -346,6 +357,8 @@ export interface World {
   offers?: { id: string; playerId: string; clubId: string; fee: number; date: string; expires: string }[];
   /** Partido del jugador que se está jugando en directo */
   live?: LiveState;
+  /** Revisión de atributos de la versión 0.24: ofrecida, aplicada o rechazada */
+  attrRevision?: 'ofrecida' | 'aplicada' | 'rechazada';
   /** Último día para el que ya se aplicaron recuperación y pagos */
   preparedDay?: string;
   /** Charla previa al próximo partido (se aplica el día del partido) */

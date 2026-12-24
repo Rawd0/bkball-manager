@@ -18,6 +18,7 @@ import { matchTeam, roster } from './world.js';
 import { loadOf, recoveryContext } from './club.js';
 import { activeSystem, enginePlans, engineTactic, famAfterGame, famMaps, seasonFamDecay } from './systems.js';
 import { dayEffects } from './training.js';
+import { injuryRisk } from './injuries.js';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -86,6 +87,7 @@ export function matchTeamWithState(w: World, clubId: string, quotas = false): Te
     mods: {
       familiarity: club.familiarity / 100, lockerRoom: lockerRoom(w, clubId) / 100, pairChem, energy,
       playerFam: famMaps(w, clubId, players.map(p => p.id)), prep,
+      injury: Object.fromEntries(players.map(p => [p.id, injuryRisk(w, w.players[p.id], 40)])),
       minutes: Object.fromEntries(players.map(p => [p.id, expectedMinutes(w, w.players[p.id])])),
       clutch: Object.fromEntries(players.flatMap(p => { const r = w.players[p.id]; const c = has(r, 'clutch') ? 1 : has(r, 'frio') ? -1 : 0; return c ? [[p.id, c]] : []; })),
       leaders: players.filter(p => has(w.players[p.id], 'lider')).map(p => p.id),

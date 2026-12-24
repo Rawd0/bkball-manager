@@ -92,30 +92,62 @@ function estimateWalkups(c: ClubRecord, interest = 0.45): number {
 }
 
 // ---------- Partido en casa ----------
-/** Asistencia e ingresos de un partido en casa. Los abonados ya pagaron (solo en liga). */
-export function homeGate(w: World, f: Fixture): { attendance: number; revenue: number } {
+/** Interés que despierta un partido en casa, antes del azar de cada día */
+function matchInterest(w: World, f: Fixture): number {
   const c = w.clubs[f.homeId];
-  const opp = w.clubs[f.awayId];
-  const comp = f.comp ?? 'liga';
-  const rng = makeRng(w);
-  const oppPrestige = opp?.prestige ?? w.foreign?.clubs[f.awayId]?.level ?? 50;
+  const oppPrestige = w.clubs[f.awayId]?.prestige ?? w.foreign?.clubs[f.awayId]?.level ?? 50;
   let interest = 0.2 + (c.fanMood ?? 0.5) * 0.3 + oppPrestige / 600;
   if (f.phase === 'playoff' || f.phase === 'ko') interest += 0.2;
-  if (comp === 'EL') interest += 0.06;
-  interest *= rng.range(0.85, 1.12);
+  if (f.comp === 'EL') interest += 0.06;
+  return interest;
+}
+
+/** Público e ingresos previstos de un partido en casa (sin azar: `luck` = 1). Los abonados ya pagaron su sitio en liga */
+export function expectedGate(w: World, f: Fixture, luck = 1): { attendance: number; walk: number; price: number } {
+  const c = w.clubs[f.homeId];
+  const comp = f.comp ?? 'liga';
+  const interest = matchInterest(w, f) * luck;
   const pf = priceFactor(c.ticketPrice, refPrice(c));
   if (comp === 'liga' && f.phase === 'regular') {
     const st = c.seasonTickets ?? 0;
     const walk = Math.min(Math.max(0, c.arenaCapacity - st), Math.max(0, c.fanBase - st) * interest * pf);
-    const present = Math.min(c.arenaCapacity, Math.round(st * rng.range(0.82, 0.95) + walk));
-    if (!c.gate || c.gate.season !== w.season) c.gate = { season: w.season, games: 0, total: 0 };
-    c.gate.games++; c.gate.total += present;
-    return { attendance: present, revenue: Math.round(walk) * c.ticketPrice };
+    return { attendance: Math.min(c.arenaCapacity, Math.round(st * clamp(0.885 * (0.6 + 0.4 * luck), 0.8, 0.96) + walk)), walk: Math.round(walk), price: c.ticketPrice };
   }
   // Playoffs, Copa y Europa: entradas aparte para todos
   const att = Math.round(Math.min(c.arenaCapacity, c.fanBase * interest * pf * 1.1));
-  const price = c.ticketPrice * (comp === 'EL' ? 1.1 : f.phase === 'playoff' ? 1.2 : 1);
-  return { attendance: att, revenue: Math.round(att * price) };
+  return { attendance: att, walk: att, price: c.ticketPrice * (comp === 'EL' ? 1.1 : f.phase === 'playoff' ? 1.2 : 1) };
+}
+
+/** Público del partido: se decide una vez, antes de jugarlo, porque también empuja al equipo */
+export function crowdFor(w: World, f: Fixture): { attendance: number; walk: number } | undefined {
+  if (f.crowd) return f.crowd;
+  if (f.neutral || !w.clubs[f.homeId]) return undefined;
+  const g = expectedGate(w, f, makeRng(w).range(0.85, 1.12));
+  return (f.crowd = { attendance: g.attendance, walk: g.walk });
+}
+
+/**
+ * Factor cancha del partido (1 = lo normal en la liga): pabellón lleno, afición animada y partido grande lo suben;
+ * un pabellón frío lo baja. En pista neutral no hay.
+ */
+export function crowdEdge(w: World, f: Fixture): number {
+  if (f.neutral) return 0;
+  const c = w.clubs[f.homeId];
+  if (!c) return 1.05; // clubes extranjeros
+  const crowd = crowdFor(w, f)!;
+  const fill = crowd.attendance / Math.max(1, c.arenaCapacity);
+  return clamp(0.42 + fill * 0.6 + ((c.fanMood ?? 0.5) - 0.5) * 0.5 + Math.min(0.18, crowd.attendance / 60000) + (f.phase === 'playoff' || f.phase === 'ko' ? 0.12 : 0), 0.45, 1.5);
+}
+
+/** Asistencia e ingresos de un partido en casa. Los abonados ya pagaron (solo en liga). */
+export function homeGate(w: World, f: Fixture): { attendance: number; revenue: number } {
+  const c = w.clubs[f.homeId];
+  const crowd = crowdFor(w, f) ?? { attendance: 0, walk: 0 };
+  if ((f.comp ?? 'liga') === 'liga' && f.phase === 'regular') {
+    if (!c.gate || c.gate.season !== w.season) c.gate = { season: w.season, games: 0, total: 0 };
+    c.gate.games++; c.gate.total += crowd.attendance;
+  }
+  return { attendance: crowd.attendance, revenue: Math.round(crowd.walk * expectedGate(w, f).price) };
 }
 
 /** Ánimo de la afición tras un partido (0–1) */

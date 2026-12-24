@@ -7,7 +7,8 @@ import { randomUUID } from 'node:crypto';
 import { chownSync, existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { PlayerInstructions, Tactic } from '../engine/types.js';
+import type { FinalDefense, FinalKind, OrderKind, PlayerInstructions, Tactic, TimeoutPlan } from '../engine/types.js';
+import { TIMEOUT_INFO } from '../engine/playbook.js';
 import { advance, advanceDay, chooseClub, confirmPrematch, finishLive, renewContract } from '../game/game.js';
 import { decide } from '../game/inbox.js';
 import { liveAction, liveStep, liveTalk, liveView } from '../game/live.js';
@@ -43,7 +44,7 @@ import {
   type LicenseFilter,
   financesView, offersView, rolesView, transferListView,
   facilitiesView, staffView, youthView,
-  PLAY_KEYS, abroadCountries, cleanInstructions, inboxView, prematchView, tacticView, trainingView, validateSquad, weekView, awardsView, careerView, febView } from './views.js';
+  PLAY_KEYS, abroadCountries, cleanInstructions, cleanOne, inboxView, prematchView, tacticView, trainingView, validateSquad, weekView, awardsView, careerView, febView } from './views.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -201,13 +202,29 @@ export function buildServer(dataDir = DATA_DIR) {
       return liveView(w, m);
     }, true));
 
-  app.post<{ Params: { id: string }; Body: { type: 'sub' | 'swap' | 'timeout' | 'tactic' | 'auto' | 'system' | 'plan' | 'talk'; tone?: string; outId?: string; inId?: string; aId?: string; bId?: string; tactic?: Tactic; systemId?: string; on?: boolean; keepPlan?: boolean } }>('/api/saves/:id/live/action', async (req, reply) =>
+  app.post<{ Params: { id: string }; Body: { type: 'sub' | 'swap' | 'timeout' | 'order' | 'final' | 'stand' | 'instructions' | 'tactic' | 'auto' | 'system' | 'plan' | 'talk'; tone?: string; kind?: string; plan?: string; shooterId?: string; playerId?: string; ins?: PlayerInstructions; outId?: string; inId?: string; aId?: string; bId?: string; tactic?: Tactic; systemId?: string; on?: boolean; keepPlan?: boolean } }>('/api/saves/:id/live/action', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
       const b = req.body ?? ({} as never);
       let m;
       if (b.type === 'sub') m = liveAction(w, { type: 'sub', outId: String(b.outId), inId: String(b.inId) });
       else if (b.type === 'swap') m = liveAction(w, { type: 'swap', aId: String(b.aId), bId: String(b.bId) });
-      else if (b.type === 'timeout') m = liveAction(w, { type: 'timeout' });
+      else if (b.type === 'timeout') {
+        if (b.plan && !(b.plan in TIMEOUT_INFO)) throw new Error('Ese tiempo muerto no existe.');
+        m = liveAction(w, { type: 'timeout', ...(b.plan ? { plan: b.plan as TimeoutPlan } : {}), ...(b.shooterId ? { shooterId: String(b.shooterId) } : {}) });
+      } else if (b.type === 'order') m = liveAction(w, { type: 'order', kind: String(b.kind) as OrderKind });
+      else if (b.type === 'final') {
+        if (!['ultimo', 'rapido', 'triple', 'dentro'].includes(String(b.kind))) throw new Error('Esa jugada no existe.');
+        m = liveAction(w, { type: 'final', kind: b.kind as FinalKind, ...(b.shooterId ? { shooterId: String(b.shooterId) } : {}) });
+      } else if (b.type === 'stand') {
+        if (!['falta', 'triple', 'aro'].includes(String(b.kind))) throw new Error('Esa defensa no existe.');
+        m = liveAction(w, { type: 'stand', kind: b.kind as FinalDefense });
+      } else if (b.type === 'instructions') {
+        const id = String(b.playerId ?? '');
+        const team = w.live!.userSide === 0 ? w.live!.home : w.live!.away;
+        const rival = w.live!.userSide === 0 ? w.live!.away : w.live!.home;
+        if (!team.players.some(p => p.id === id)) throw new Error('Ese jugador no está convocado.');
+        m = liveAction(w, { type: 'ins', playerId: id, ins: cleanOne(b.ins ?? {}, id2 => rival.players.some(p => p.id === id2)) });
+      }
       else if (b.type === 'auto') m = liveAction(w, { type: 'auto', on: !!b.on });
       else if (b.type === 'tactic' && b.tactic) {
         // Ajustes del sistema en juego durante el partido (no cuestan dominio: es el mismo sistema)
