@@ -16,6 +16,7 @@ import { resignNational, setNationalSquad } from '../game/career.js';
 import { signSponsor } from '../game/sponsors.js';
 import { counterBid, setTransferListed } from '../game/transfers.js';
 import { loanIn } from '../game/loans.js';
+import { setCaptain, setMentor, talkTo, teamActivity, teamMeeting, type Activity, type MeetingTone, type Topic } from '../game/people.js';
 import { startNaturalization, type NatRoute } from '../game/naturalization.js';
 import { preMatchTalk, type HalfTone, type PreTone } from '../game/talks.js';
 import { acceptCounter, cancelNegotiation, negotiationView, sendOffer, startNegotiation, type Terms } from '../game/negotiation.js';
@@ -44,7 +45,7 @@ import {
   scoutingView,
   squadNeeds,
   type LicenseFilter,
-  financesView, marketLiveView, offersView, rolesView, transferListView,
+  financesView, lockerView, marketLiveView, offersView, rolesView, transferListView,
   facilitiesView, staffView, youthView,
   PLAY_KEYS, abroadCountries, cleanInstructions, cleanOne, inboxView, prematchView, tacticView, trainingView, validateSquad, weekView, awardsView, careerView, febView } from './views.js';
 
@@ -559,6 +560,23 @@ export function buildServer(dataDir = DATA_DIR) {
       const r = cancelNegotiation(w, req.params.nid);
       const n = (w.negotiations ?? []).find(x => x.id === req.params.nid);
       return { ...r, view: n ? negotiationView(w, n.playerId) : null };
+    }, true));
+
+  // ---------- Vestuario ----------
+  app.get<{ Params: { id: string } }>('/api/saves/:id/locker', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); return lockerView(w); }));
+  app.post<{ Params: { id: string }; Body: { action?: string; playerId?: string; topic?: string; tone?: string; key?: string; mentorId?: string | null } }>('/api/saves/:id/locker', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      userClub(w);
+      const b = req.body ?? {};
+      let r: { message: string; reactions?: unknown };
+      if (b.action === 'talk') r = talkTo(w, String(b.playerId), b.topic as Topic);
+      else if (b.action === 'meeting') r = teamMeeting(w, b.tone as MeetingTone);
+      else if (b.action === 'activity') r = { message: teamActivity(w, b.key as Activity) };
+      else if (b.action === 'captain') r = { message: setCaptain(w, String(b.playerId)) };
+      else if (b.action === 'mentor') r = { message: setMentor(w, String(b.playerId), b.mentorId || null) };
+      else throw new Error('Acción no válida.');
+      return { ...r, view: lockerView(w) };
     }, true));
 
   // Actualidad del mercado y cesiones de jugadores de otros clubes

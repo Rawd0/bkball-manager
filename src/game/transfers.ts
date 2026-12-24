@@ -186,6 +186,6 @@ export function sellAbroad(w: World, p: PlayerRecord, clubId: string, fee: numbe
   p.abroad = { clubId };
   p.contract = { salary: roundMoney(Math.max(p.contract?.salary ?? 0, marketSalary(p))), years: Math.max(2, p.contract?.years ?? 2) };
   p.morale = 75;
-  settle(p);
+  settle(w, p);
   addNews(w, 'transfer', `Venta: ${p.name}`, `${p.name} se marcha a ${clubInfo(w, clubId).name} por ${fmtMoney(fee)}. La junta deja la mitad para fichajes.`);
 }

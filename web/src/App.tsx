@@ -12,6 +12,7 @@ import { Youth } from './pages/Youth';
 import { ClubView } from './pages/ClubView';
 import { Finances } from './pages/Finances';
 import { Career } from './pages/Career';
+import { LockerRoom } from './pages/LockerRoom';
 import { Compare } from './pages/Compare';
 import { GamePage } from './pages/GamePage';
 import { Home } from './pages/Home';
@@ -114,7 +115,7 @@ export function App() {
 const NAV: { title: string; links: [string, string][] }[] = [
   { title: 'Actualidad', links: [['buzon', 'Buzón']] },
   { title: 'Equipo', links: [
-    ['plantilla', 'Plantilla'], ['comparar', 'Comparar'], ['tactica', 'Táctica'], ['entrenamiento', 'Entrenamiento'],
+    ['plantilla', 'Plantilla'], ['vestuario', 'Vestuario'], ['comparar', 'Comparar'], ['tactica', 'Táctica'], ['entrenamiento', 'Entrenamiento'],
     ['cantera', 'Cantera'], ['cuerpo-tecnico', 'Cuerpo técnico'],
   ] },
   { title: 'Competición', links: [
@@ -206,6 +207,7 @@ function Shell({ onExit }: { onExit: () => void }) {
     case 'finanzas': content = <Finances />; break;
     case 'carrera': content = <Career />; break;
     case 'comparar': content = <Compare />; break;
+    case 'vestuario': content = <LockerRoom />; break;
     case 'club': content = <ClubView id={route[1]} />; break;
     default: content = <Home />;
   }

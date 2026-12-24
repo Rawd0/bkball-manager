@@ -435,7 +435,7 @@ function tradeAway(w: World, p: PlayerRecord, to: string): void {
   if (c.starters.length < 5) c.starters = autoStarters(w, from);
   if (w.clubs[to]) p.teamId = to; else { p.teamId = null; p.abroad = { clubId: to }; }
   p.morale = 65;
-  settle(p);
+  settle(w, p);
   addNews(w, 'transfer', `Venta: ${p.name}`, `${p.name} se marcha a ${clubInfo(w, to).name} dentro de la operación.`, { important: false });
 }
 

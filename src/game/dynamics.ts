@@ -8,6 +8,7 @@
 //  - Dominio del sistema, química entre los cinco en pista y ambiente del vestuario → cohesión del equipo en el motor:
 //    menos pérdidas, mejor selección de tiro y más asistencias.
 import { talkBoost } from './talks.js';
+import { captainOf, influence } from './mood.js';
 import { has, irregularDelta } from './personality.js';
 import { roleMinutes, roleOf } from './roles.js';
 import { overall, pir } from '../engine/engine.js';
@@ -47,7 +48,10 @@ export function lockerRoom(w: World, clubId: string): number {
   const leaders = Math.min(2, players.filter(p => has(p, 'lider')).length) * 3;
   const glue = Math.min(2, players.filter(p => has(p, 'integrador')).length) * 1.5;
   const trouble = players.filter(p => has(p, 'conflictivo') && p.morale < 50).length * 5;
-  return clamp(avg - unhappy * 4 + leaders + glue - trouble, 0, 100);
+  // El capitán marca el tono: si es un líder y está bien, suma; si está mal, se nota
+  const cap = captainOf(w, clubId);
+  const tone = !cap ? 0 : cap.morale < 40 ? -6 : (has(cap, 'lider') ? 3 : 0) + (influence(w, cap) >= 55 ? 2 : influence(w, cap) < 30 ? -3 : 0);
+  return clamp(avg - unhappy * 4 + leaders + glue - trouble + tone, 0, 100);
 }
 
 /** Química media del quinteto inicial, 0–100 */
@@ -110,6 +114,7 @@ export function afterGame(w: World, game: GameResult, homeId: string, awayId: st
       const glue = k.split('|').some(id => w.players[id] && has(w.players[id], 'integrador')) ? 1.5 : 1;
       club.pairMinutes[k] = (club.pairMinutes[k] ?? 0) + (secs / 60) * glue;
     }
+    benchMinutes(w, clubId, new Set(line.players.map(l => l.playerId)));
     // Dominio del sistema: cada jugador aprende según los minutos que juega con él
     famAfterGame(w, clubId, line.players);
     const margin = (homeWon === (clubId === homeId) ? 1 : -1) * Math.abs(game.home.pts - game.away.pts);
@@ -131,15 +136,11 @@ export function afterGame(w: World, game: GameResult, homeId: string, awayId: st
         p.form *= 0.9;
       }
       p.recentMin = [...(p.recentMin ?? []), Math.round(minutes)].slice(-5);
-      // Moral: minutos frente a los de su rol, resultado y diferencia. La personalidad lo matiza
+      // Moral: el resultado se nota enseguida; lo demás (minutos, papel, sueldo…) la mueve día a día (mood.ts)
       const exp = expectedMinutes(w, p);
-      const amb = has(p, 'ambicioso') ? 1.5 : 1;
-      let mins = clamp((minutes - exp) * 0.12, -2.5, 2) * amb;
-      if (mins < 0 && (has(p, 'leal') || has(p, 'profesional'))) mins *= 0.6;
       const result = won ? (has(p, 'competitivo') ? 1.2 : 0.8) : (has(p, 'competitivo') ? -1.4 : has(p, 'leal') ? -0.6 : -0.9);
-      let dm = mins + result + clamp(margin / 30, -0.6, 0.6);
+      let dm = result + clamp(margin / 30, -0.6, 0.6);
       if (dm < 0 && has(p, 'profesional')) dm *= 0.7;
-      dm += (68 - p.morale) * 0.09; // vuelve poco a poco a su nivel normal
       p.morale = clamp(p.morale + dm, 0, 100);
       // Relación con el entrenador: depende de si se cumple su rol
       let dr = clamp((minutes - exp) * 0.06, -1.2, 0.8) + (p.morale > 75 ? 0.3 : p.morale < 30 ? -0.4 : 0) + (60 - p.rapport) * 0.01;
@@ -147,6 +148,11 @@ export function afterGame(w: World, game: GameResult, homeId: string, awayId: st
       p.rapport = clamp(p.rapport + dr, 0, 100);
     }
   }
+}
+
+/** Los que no han entrado en la convocatoria estando sanos también cuentan: cero minutos */
+export function benchMinutes(w: World, clubId: string, played: Set<string>): void {
+  for (const p of roster(w, clubId)) if (!played.has(p.id) && !p.injury && !p.callUp) p.recentMin = [...(p.recentMin ?? []), 0].slice(-5);
 }
 
 /** Recuperación física por días transcurridos (también para los que no juegan). Con fecha, un solo día con su sesión */

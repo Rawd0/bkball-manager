@@ -21,6 +21,8 @@ html, body { margin: 0; }
 body { background: var(--bg); color: var(--ink); font: 15px/1.45 var(--text); -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-decoration: none; }
 a:hover { text-decoration: underline; text-decoration-color: var(--club); text-underline-offset: 3px; }
+/* Dentro de un texto, un enlace tiene que verse sin pasar el ratón */
+:where(p, .small, dd) > a:not(.btn) { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 3px; }
 h1, h2, h3 { font-family: var(--cond); font-weight: 600; letter-spacing: .01em; margin: 0; line-height: 1.1; }
@@ -162,8 +164,9 @@ p { margin: 0 0 8px; }
 /* ---------- Jugador ---------- */
 .player-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
 .player-main { min-width: 0; }
-.player-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: stretch; margin-bottom: 16px; }
+.player-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; margin-bottom: 16px; }
 .player-two .panel { margin: 0; }
+.player-stack { display: grid; gap: 16px; align-content: start; }
 .pl-nego:empty { display: none; }
 .attr-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 24px; }
 .attr-cols ul { list-style: none; margin: 0 0 12px; padding: 0; }
@@ -171,6 +174,9 @@ p { margin: 0 0 8px; }
 .attr-cols h3 { color: var(--ink-2); font-size: 15px; }
 .offer { display: grid; grid-template-columns: 1fr 90px; gap: 10px; align-items: end; }
 .offer .btn { grid-column: 1 / -1; }
+
+/* Cualquier desplegable sin estilo propio */
+:where(select) { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-height: 38px; max-width: 100%; }
 
 /* ---------- Táctica ---------- */
 .tactic-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; align-items: start; }

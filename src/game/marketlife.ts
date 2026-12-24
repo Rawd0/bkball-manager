@@ -233,7 +233,7 @@ function freeAgentFlow(w: World, rng: Rng): void {
         logMove(w, p, { kind: 'baja', from: id, to: null });
         delete p.abroad;
         p.teamId = null; p.contract = null;
-        settle(p);
+        settle(w, p);
         shortlistMoved(w, p, null);
       }
     }
@@ -252,7 +252,7 @@ function signAbroad(w: World, p: PlayerRecord, rng: Rng, clubId?: string): boole
   p.teamId = null;
   p.contract = { salary, years: 1 };
   p.morale = 75;
-  settle(p);
+  settle(w, p);
   return true;
 }
 
@@ -434,7 +434,7 @@ function sellAbroadFor(w: World, p: PlayerRecord, raid: ClauseRaid): void {
   p.teamId = null;
   p.abroad = { clubId: raid.clubId };
   p.contract = { salary: raid.salary, years: 3 };
-  settle(p);
+  settle(w, p);
   addNews(w, 'transfer', `Venta: ${p.name}`, `${p.name} se marcha a ${clubInfo(w, raid.clubId).name}, que ha pagado su cláusula (${fmtMoney(raid.fee)}). La junta deja la mitad para fichajes.`);
 }
 
@@ -521,7 +521,7 @@ function temporaries(w: World): void {
     const club = w.clubs[p.teamId];
     club.starters = club.starters.filter(id => id !== p.id);
     p.teamId = null; p.contract = null;
-    settle(p);
+    settle(w, p);
   }
 }
 

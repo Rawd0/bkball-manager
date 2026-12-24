@@ -45,7 +45,7 @@ export function contractsDaily(w: World): void {
     p.lastNotice = w.date;
     const gap = info.minutes - mpg;
     const temper = has(p, 'ambicioso') || has(p, 'conflictivo') ? 1.4 : has(p, 'leal') ? 0.6 : 1;
-    p.morale = Math.max(0, p.morale - Math.round((gap > 10 ? 12 : 7) * (promised ? 1 : 0.6) * temper));
+    p.morale = Math.max(0, p.morale - Math.round((gap > 10 ? 8 : 5) * (promised ? 1 : 0.6) * temper));
     p.rapport = Math.max(0, (p.rapport ?? 50) - Math.round(4 * temper));
     addNews(w, 'player', promised ? `${p.name}: «Me prometiste otro papel»` : `${p.name} quiere más minutos`,
       promised

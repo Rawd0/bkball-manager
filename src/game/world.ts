@@ -284,7 +284,7 @@ export function matchTeam(w: World, clubId: string, quotas = false): Team {
   const club = w.clubs[clubId];
   // Lesionados y convocados con su selección no juegan
   const all = roster(w, clubId);
-  const fit = all.filter(p => !(p.injury && p.injury.daysLeft > 0) && !p.callUp);
+  const fit = all.filter(p => !(p.injury && p.injury.daysLeft > 0) && !p.callUp && !(p.benched && p.benched >= w.date));
   const players = fit.length >= 5 ? fit : all;
   const isUser = clubId === w.userClubId;
   // Convocatoria manual del usuario: solo sus elegidos; si alguno no puede jugar, entra el mejor disponible

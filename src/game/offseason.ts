@@ -164,7 +164,7 @@ function contracts(w: World) {
     logMove(w, p, { kind: 'baja', from: p.teamId, to: null });
     p.teamId = null;
     p.contract = null;
-    settle(p);
+    settle(w, p);
   }
 }
 

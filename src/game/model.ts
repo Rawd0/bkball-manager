@@ -87,6 +87,14 @@ export interface PlayerRecord extends Player {
   /** Último aviso del cuerpo técnico sobre este jugador (para no repetirlo) */
   lastNotice?: string;
   loan?: { from: string; until: number }; // cedido por otro club (también extranjero) hasta el final de esa temporada
+  /** Llegó al club ese día (para la adaptación) */
+  joined?: string;
+  /** Lo que le ha pasado últimamente y aún pesa en su ánimo (mood.ts) */
+  moodEvents?: import('./mood.js').MoodEvent[];
+  /** Última charla a solas, su mentor, y hasta cuándo está apartado por disciplina */
+  lastTalk?: string;
+  mentor?: string;
+  benched?: string;
   /** Club de cuya cantera salió: no gasta inscripción en él */
   academy?: string;
   /** Quiere marcharse (desde cuándo) y desde cuándo está muy descontento */
@@ -121,6 +129,8 @@ export interface PlayerRecord extends Player {
 }
 
 export interface ClubRecord {
+  /** Capitán nombrado por el entrenador (sin él, el de más peso) */
+  captain?: string;
   /** Instrucciones individuales de los jugadores del usuario */
   instructions?: Record<string, PlayerInstructions>;
   /** Convocatoria elegida a mano por el usuario (ids, hasta 12); sin ella, automática */
@@ -330,7 +340,7 @@ export interface NewsItem {
 export interface NewsLink { label: string; to: string }
 
 export interface Decision {
-  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national' | 'listing' | 'clause' | 'leave' | 'temp';
+  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national' | 'listing' | 'clause' | 'leave' | 'temp' | 'discipline' | 'press' | 'restall';
   options: { key: string; label: string; hint?: string; link?: string }[];
   payload?: Record<string, string>;
   /** Opción elegida (o 'expired' si caducó) */
@@ -420,7 +430,9 @@ export interface World {
   /** Lista de seguimiento de jugadores */
   shortlist?: string[];
   /** Promesas de minutos hechas a jugadores (se revisan a los 30 días) */
-  promises?: { playerId: string; date: string; minutes: number }[];
+  promises?: { playerId: string; date: string; minutes: number; kind?: 'minutos' | 'renovar' }[];
+  /** Gestión del grupo: últimas reuniones y actividades, incidentes de disciplina y ruedas de prensa */
+  people?: import('./people.js').PeopleState;
   /** Campeonato de España Júnior: últimas ediciones */
   junior?: import('./junior.js').JuniorEdition[];
   /** Ofertas de patrocinio principal pendientes */

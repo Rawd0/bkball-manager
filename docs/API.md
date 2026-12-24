@@ -140,6 +140,16 @@ El directo no guarda el estado del motor: guarda semilla, equipos y decisiones, 
 
 `PlayerRow` incluye `youth` (cantera) y `loan { from, fromShort } | null`. La plantilla (`/squad`) es solo el primer equipo.
 
+## Vestuario
+
+| Método y ruta | Devuelve |
+| --- | --- |
+| `GET /locker` | `{ locker 0–100, label, average, last { won, played }, captain { id, name, named, portrait } \| null, players [{ id, name, pos, age, portrait, mood { value, target, trend: 'sube'\|'baja'\|'igual', factors [{ key, label, value, text }] }, rapport, influence, influenceLabel, role, minutes, recent, traits, talk { wait, topics [{ key, label, text, tip, good }] }, captain, wantsOut, benched, promise, loan }], meeting { wait, options }, activities { wait, options (con cost) }, mentors [{ id, name, traits, busy }], young [{ id, name, pos, age, youth, mentor }], incidents [{ id, date, playerId, name, text, severity, action, newsId }] }` |
+| `POST /locker` | `{ action: 'talk', playerId, topic: 'elogiar'\|'apoyar'\|'exigir'\|'rol'\|'prometer'\|'renovar' }` (cada 10 días por jugador), `{ action: 'meeting', tone: 'unir'\|'exigir'\|'felicitar'\|'calmar' }` (cada 21 días), `{ action: 'activity', key: 'cena'\|'familias'\|'escapada' }` (cada 40 días), `{ action: 'captain', playerId }`, `{ action: 'mentor', playerId, mentorId \| null }` → `{ message, view }` |
+
+La ficha de tus jugadores trae `mood` y `talk` con el mismo formato. Decisiones nuevas del buzón: `discipline` (incidentes), `press` (rueda de prensa),
+`restall` (descanso para varios jugadores), `clause`, `leave` y `temp` (mercado).
+
 ## Ojeo
 
 | Método y ruta | Devuelve |

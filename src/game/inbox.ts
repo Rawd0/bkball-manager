@@ -10,6 +10,8 @@ import { answerBid } from './market.js';
 import { addDays } from './dates.js';
 import { addNews, roster } from './world.js';
 import { contractsDaily } from './contracts.js';
+import { moodEvent } from './mood.js';
+import { answerPress, peopleDaily, resolveIncident } from './people.js';
 import { acceptNational, boardReview, careerOf } from './career.js';
 
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
@@ -40,17 +42,23 @@ export function inboxDaily(w: World): void {
 
   const recent = (date?: string, days = 21) => !!date && daysBetween(date, w.date) < days;
 
-  // El preparador físico propone descanso a los agotados
-  for (const p of mine) {
-    if ((p.fatigue ?? 0) < 42 || p.injury || p.plan?.load === 'descanso' || recent(p.lastNotice)) continue;
-    p.lastNotice = w.date;
-    addNews(w, 'staff', `${p.name} está agotado`,
-      `${p.name} arrastra mucho cansancio (${Math.round(p.fatigue ?? 0)}). Con esta carga rinde menos y se arriesga a lesionarse. Propongo una semana de descanso activo.`,
+  // El preparador físico propone descanso a los agotados: un solo mensaje para todos
+  const tired = mine.filter(p => (p.fatigue ?? 0) >= 42 && !p.injury && p.plan?.load !== 'descanso' && !recent(p.lastNotice));
+  if (tired.length) {
+    for (const p of tired) p.lastNotice = w.date;
+    // Los que están cerca del límite se incluyen para no repetir el aviso a los dos días
+    const near = mine.filter(p => !tired.includes(p) && (p.fatigue ?? 0) >= 36 && !p.injury && p.plan?.load !== 'descanso' && !recent(p.lastNotice));
+    for (const p of near) p.lastNotice = w.date;
+    const all = [...tired, ...near], names = all.map(p => p.name);
+    const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} y ${names.at(-1)}`;
+    addNews(w, 'staff', all.length === 1 ? `${list} está agotado` : `${all.length} jugadores necesitan descanso`,
+      `${list} ${all.length === 1 ? 'arrastra' : 'arrastran'} mucho cansancio (${all.map(p => Math.round(p.fatigue ?? 0)).join(', ')} sobre 100). Con esta carga ${all.length === 1 ? 'rinde menos y se arriesga' : 'rinden menos y se arriesgan'} a lesionarse. Propongo una semana de descanso activo.`,
       { from: 'Preparador físico', decision: {
-        type: 'rest', payload: { playerId: p.id }, expires: addDays(w.date, 5),
+        type: 'restall', payload: { ids: all.map(p => p.id).join(',') }, expires: addDays(w.date, 5),
         options: [
-          { key: 'rest', label: 'Una semana de descanso activo', hint: 'Recupera mucho antes, progresa menos estos días.' },
-          { key: 'keep', label: 'Que siga entrenando normal' },
+          { key: 'rest', label: all.length === 1 ? 'Una semana de descanso activo' : 'Descanso activo para todos', hint: 'Recuperan mucho antes y progresan menos estos días.' },
+          ...(all.length > 1 ? [{ key: 'worst', label: `Solo para ${[...all].sort((x, y) => (y.fatigue ?? 0) - (x.fatigue ?? 0))[0].name}`, hint: 'El más cargado.' }] : []),
+          { key: 'keep', label: all.length === 1 ? 'Que siga entrenando normal' : 'Que sigan entrenando normal' },
         ],
       } });
   }
@@ -77,6 +85,17 @@ export function inboxDaily(w: World): void {
 
   // Promesas vencidas: se mira la media de minutos desde la promesa
   for (const pr of [...(w.promises ?? [])]) {
+    if (pr.kind === 'renovar') {
+      const q = w.players[pr.playerId];
+      const done = !q || q.teamId !== user || (q.contract?.years ?? 0) > 1 || (w.negotiations ?? []).some(n => n.playerId === pr.playerId && n.kind === 'renew' && n.started >= pr.date);
+      if (!done && daysBetween(pr.date, w.date) < 45) continue;
+      w.promises = (w.promises ?? []).filter(x => x !== pr);
+      if (done || !q) continue;
+      moodEvent(w, q, 'promesa-rota', 'No le has renovado', -10, addDays(w.date, 60));
+      q.morale = Math.max(0, q.morale - 10); q.rapport = Math.max(0, q.rapport - 10);
+      addNews(w, 'player', `${q.name}: «Me dijiste que hablaríamos»`, 'Le aseguraste que querías renovarle y nadie se ha sentado con su agente. Está dolido.', { from: q.name, important: true, links: [{ label: `Negociar con ${q.name}`, to: 'jugador/' + q.id }] });
+      continue;
+    }
     if (daysBetween(pr.date, w.date) < 30) continue;
     w.promises = (w.promises ?? []).filter(x => x !== pr);
     const p = w.players[pr.playerId];
@@ -84,14 +103,17 @@ export function inboxDaily(w: World): void {
     const mpg = p.stats.gp ? p.stats.min / p.stats.gp : 0;
     if (mpg >= pr.minutes - 3) {
       p.morale = Math.min(100, p.morale + 5);
+      moodEvent(w, p, 'promesa', 'Cumpliste tu palabra', 5, addDays(w.date, 40));
       addNews(w, 'player', `${p.name} está satisfecho`, `Has cumplido lo que le prometiste: ahora juega ${mpg.toFixed(1).replace('.', ',')} minutos.`, { from: p.name, important: false });
     } else {
       p.morale = Math.max(0, p.morale - 15);
+      moodEvent(w, p, 'promesa-rota', 'No cumpliste los minutos prometidos', -11, addDays(w.date, 60));
       addNews(w, 'player', `${p.name} se siente engañado`, `Le prometiste ${pr.minutes} minutos y juega ${mpg.toFixed(1).replace('.', ',')}. Su moral cae y el vestuario lo nota.`, { from: p.name, important: true });
     }
   }
 
   contractsDaily(w);
+  peopleDaily(w);
   naturalizationDaily(w);
   boardReview(w);
   if (!w.userClubId) return;
@@ -137,6 +159,19 @@ export function decide(w: World, newsId: string, option: string): { ok: boolean;
       const r = answerBid(w, d.payload!.offerId, option === 'accept');
       if (!r.ok) return r;
       message = r.message;
+      break;
+    }
+    case 'discipline':
+      message = resolveIncident(w, d.payload!.incidentId, option);
+      break;
+    case 'press':
+      message = answerPress(w, d.payload!.topic, option, p);
+      break;
+    case 'restall': {
+      const ids = d.payload!.ids.split(','), list = ids.map(id => w.players[id]).filter(q => q && q.teamId === w.userClubId);
+      const pick = option === 'rest' ? list : option === 'worst' ? [...list].sort((x, y) => (y.fatigue ?? 0) - (x.fatigue ?? 0)).slice(0, 1) : [];
+      for (const q of pick) q.plan = { ...q.plan, load: 'descanso', restUntil: addDays(w.date, 7) };
+      message = pick.length ? `Descanso activo hasta el ${addDays(w.date, 7).slice(8, 10)}/${addDays(w.date, 7).slice(5, 7)}: ${pick.map(q => q.name).join(', ')}.` : 'Siguen con la carga normal.';
       break;
     }
     case 'rest':

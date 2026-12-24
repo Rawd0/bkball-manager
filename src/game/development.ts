@@ -7,6 +7,7 @@ import type { Attributes } from '../engine/types.js';
 import type { PlayerRecord, World } from './model.js';
 import { addNews, makeRng } from './world.js';
 import { devContext } from './club.js';
+import { mentorMonth, mentorRate } from './people.js';
 
 type AttrKey = keyof Attributes;
 const PHYSICAL: AttrKey[] = ['speed', 'jumping', 'stamina', 'strength'];
@@ -93,12 +94,14 @@ export function developAll(w: World, months: number): void {
     let d = 0;
     p.attrsSeasonStart ??= { ...p.attrs };
     // Los profesionales sacan más de cada entrenamiento
-    const ctx = has(p, 'profesional') ? { ...ctxOf(p), rate: ctxOf(p).rate * 1.12 } : ctxOf(p);
+    const extra = (has(p, 'profesional') ? 1.12 : 1) * mentorRate(w, p);
+    const ctx = extra !== 1 ? { ...ctxOf(p), rate: ctxOf(p).rate * extra } : ctxOf(p);
     for (let i = 0; i < months; i++) d += developMonth(p, rng, share, ctx);
     p.ovrSeasonStart ??= overall(p) - d;
     if (p.teamId === w.userClubId && !p.youth) changes.push({ p, d });
     if (p.teamId === w.userClubId && p.youth && d >= 0.8) youthUps.push({ p, d });
   }
+  if (w.userClubId) mentorMonth(w);
   // Canteranos que dan un salto: aviso del director de cantera con enlace a cada uno
   if (w.userClubId && youthUps.length) {
     const top = youthUps.sort((a, b) => b.d - a.d).slice(0, 3);

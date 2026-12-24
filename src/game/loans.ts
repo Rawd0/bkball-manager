@@ -52,7 +52,7 @@ export function loanIn(w: World, playerId: string): { ok: boolean; message: stri
   delete p.abroad;
   p.teamId = user;
   p.morale = 75;
-  settle(p);
+  settle(w, p);
   inscriptions(w, user);
   addNews(w, 'transfer', `Cesión: ${p.name}`, `${p.name} llega cedido por ${clubInfo(w, from).name} hasta final de temporada. Pagáis su sueldo.`);
   return { ok: true, message: `${p.name} llega cedido hasta final de temporada (${fmtMoney(q.fee)} y su sueldo).` };

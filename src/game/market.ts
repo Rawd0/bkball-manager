@@ -75,7 +75,7 @@ export function sign(w: World, clubId: string, p: PlayerRecord, salary: number, 
   p.teamId = clubId;
   p.contract = { salary, years, clause: defaultClause(p, salary, years), signedOn: w.date };
   p.morale = 75;
-  settle(p);
+  settle(w, p);
   inscriptions(w, clubId);
   logMove(w, p, { kind: until ? 'temporal' : 'fichaje', from: null, to: clubId, salary, years, ...(until ? { until } : {}) });
   if (until) p.contract.until = until;
@@ -85,8 +85,10 @@ export function sign(w: World, clubId: string, p: PlayerRecord, salary: number, 
 }
 
 /** Al cambiar de club se olvidan la lista de transferibles, las quejas y el rol del anterior */
-export function settle(p: PlayerRecord): void {
+export function settle(w: World, p: PlayerRecord): void {
   delete p.listed; delete p.wantsOut; delete p.lowSince; delete p.squadRole; delete p.lastNotice; delete p.lastPraise;
+  delete p.moodEvents; delete p.lastTalk; delete p.mentor; delete p.benched;
+  p.joined = w.date;
   p.rapport = 60;
 }
 
@@ -112,7 +114,7 @@ export function releasePlayer(w: World, clubId: string, playerId: string): Offer
   logMove(w, p, { kind: 'baja', from: clubId, to: null });
   p.teamId = null;
   p.contract = null;
-  settle(p);
+  settle(w, p);
   if (clubId === w.userClubId) (w.knowledge ??= {})[p.id] = 100;
   const club = w.clubs[clubId];
   club.starters = club.starters.filter(id => id !== playerId);
@@ -260,7 +262,7 @@ export function executeTransfer(w: World, buyerId: string, p: PlayerRecord, fee:
   p.teamId = buyerId;
   p.contract = { salary, years, clause: defaultClause(p, salary, years), signedOn: w.date };
   p.morale = 75;
-  settle(p);
+  settle(w, p);
   inscriptions(w, buyerId);
   if (seller && sellerId && seller.starters.length < 5) seller.starters = autoStarters(w, sellerId);
   if (buyer.starters.length < 5) buyer.starters = autoStarters(w, buyerId);
@@ -393,7 +395,7 @@ export function letGo(w: World, clubId: string, p: PlayerRecord): void {
   logMove(w, p, { kind: 'baja', from: clubId, to: null });
   p.teamId = null;
   p.contract = null;
-  settle(p);
+  settle(w, p);
   const c = w.clubs[clubId];
   c.starters = c.starters.filter(id => id !== p.id);
   if (c.starters.length < 5) c.starters = autoStarters(w, clubId);

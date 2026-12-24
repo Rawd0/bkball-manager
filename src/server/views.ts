@@ -35,6 +35,8 @@ import { CAT_LABEL, estimateSeasonTickets, ledgerTotals, projection, refPrice, t
 import { releaseClause, releaseCost, transferValue } from '../game/market.js';
 import { domesticDeadline, domesticOpen, inscriptions, MAX_INSCRIPTIONS } from '../game/moves.js';
 import { loanQuote } from '../game/loans.js';
+import { captainOf, influence, influenceLabel, moodContext, moodFactors, moodTarget } from '../game/mood.js';
+import { ACTION_LABEL, ACTIVITIES, ACTIVITY_DAYS, canMentor, MEETING, MEETING_DAYS, peopleOf, talkOptions } from '../game/people.js';
 import { MAX_SCOUTS, VISIBLE, criteriaLabel, knowledgeOf, normalizeCriteria, overallShown, potentialKnown, shownValue, type ScoutKind, type SearchCriteria, type Shown } from '../game/scouting.js';
 
 const COMP_NAME = (f: Fixture) => (compOf(f) === 'liga' ? 'Liga Endesa' : COMP_INFO[compOf(f) as Exclude<ReturnType<typeof compOf>, 'liga'>].name);
@@ -249,6 +251,9 @@ export function playerDetail(w: World, p: PlayerRecord) {
     loanOffer: p.teamId !== w.userClubId && (p.teamId || p.abroad) && w.userClubId ? loanQuote(w, p) : null,
     temporary: p.contract?.until ?? null,
     wantsOut: p.teamId === w.userClubId ? p.wantsOut ?? null : null,
+    /** Ánimo y charla a solas (solo los tuyos del primer equipo) */
+    mood: p.teamId === w.userClubId && !p.youth ? moodView(w, p) : null,
+    talk: p.teamId === w.userClubId && !p.youth ? talkOptions(w, p) : null,
     clause: p.contract?.clause ?? null,
     /** Lo pactado (solo de tus jugadores): rol prometido, opción y bonus */
     deal: p.teamId === w.userClubId && p.contract ? {
@@ -655,6 +660,43 @@ export function offersView(w: World) {
     newsId: w.news.find(n => n.decision?.payload?.offerId === o.id)?.id ?? null,
   }));
 }
+
+/** Ánimo de un jugador del usuario: hacia dónde va y por qué */
+export function moodView(w: World, p: PlayerRecord, ctx = moodContext(w, p.teamId!, lockerRoom(w, p.teamId!))) {
+  const factors = moodFactors(w, p, ctx), target = Math.round(moodTarget(factors));
+  return { value: Math.round(p.morale), target, trend: target > p.morale + 4 ? 'sube' as const : target < p.morale - 4 ? 'baja' as const : 'igual' as const, factors: factors.slice(0, 7) };
+}
+
+/** Vestuario: ambiente, jerarquía, ánimo de cada uno, reuniones, mentores y disciplina */
+export function lockerView(w: World) {
+  const user = w.userClubId!, c = w.clubs[user], s = peopleOf(w);
+  const locker = lockerRoom(w, user), ctx = moodContext(w, user, locker);
+  const list = roster(w, user), cap = captainOf(w, user);
+  const since = (d: string | undefined, n: number) => (d ? Math.max(0, n - Math.round((Date.parse(w.date) - Date.parse(d)) / 864e5)) : 0);
+  const players = [...list].sort((a, b) => a.position - b.position || overall(b) - overall(a)).map(p => {
+    const inf = influence(w, p, ctx.ranking), t = talkOptions(w, p), role = roleOf(w, p);
+    return {
+      id: p.id, name: p.name, pos: POS[p.position], age: p.age, portrait: portraitUrl(w, p), mood: moodView(w, p, ctx), rapport: Math.round(p.rapport),
+      influence: inf, influenceLabel: influenceLabel(inf), role: ROLE_INFO[role].label, minutes: roleMinutes(role), recent: p.recentMin?.length ? Math.round(p.recentMin.reduce((a, b) => a + b, 0) / p.recentMin.length) : null,
+      traits: traitView(p), talk: t, captain: cap?.id === p.id, wantsOut: !!p.wantsOut, benched: p.benched && p.benched >= w.date ? p.benched : null,
+      promise: (w.promises ?? []).some(x => x.playerId === p.id), loan: !!p.loan,
+    };
+  });
+  const young = Object.values(w.players).filter(p => p.teamId === user && p.age <= 23).sort((a, b) => Number(!!a.youth) - Number(!!b.youth) || overall(b) - overall(a));
+  return {
+    locker: Math.round(locker), label: locker >= 78 ? 'Una piña' : locker >= 66 ? 'Buen ambiente' : locker >= 52 ? 'Normal, con roces' : locker >= 38 ? 'Tenso' : 'Roto',
+    average: Math.round(list.reduce((a, p) => a + p.morale, 0) / Math.max(1, list.length)), last: { won: ctx.won5, played: ctx.n5 },
+    captain: cap ? { id: cap.id, name: cap.name, named: c.captain === cap.id, portrait: portraitUrl(w, cap) } : null,
+    players,
+    meeting: { wait: since(s.meeting, MEETING_DAYS), options: Object.entries(MEETING).map(([key, v]) => ({ key, ...v })) },
+    activities: { wait: since(s.activity, ACTIVITY_DAYS), options: Object.entries(ACTIVITIES).map(([key, v]) => ({ key, ...v })) },
+    mentors: list.filter(p => canMentor(w, p)).map(p => ({ id: p.id, name: p.name, traits: traitView(p).filter(t => t.good).map(t => t.label), busy: list.concat(young).filter((q, i, a) => a.indexOf(q) === i && q.mentor === p.id).length })),
+    young: young.slice(0, 14).map(p => ({ id: p.id, name: p.name, pos: POS[p.position], age: p.age, youth: !!p.youth, portrait: portraitUrl(w, p), mentor: p.mentor ?? null })),
+    incidents: s.incidents.slice(0, 12).map(i => ({ id: i.id, date: i.date, playerId: w.players[i.playerId] ? i.playerId : null, name: i.name, text: INCIDENT_LABEL[i.type], severity: i.severity,
+      action: i.action ? ACTION_LABEL[i.action] ?? i.action : null, newsId: i.action ? null : w.news.find(n => n.decision?.payload?.incidentId === i.id && !n.decision.resolved)?.id ?? null })),
+  };
+}
+const INCIDENT_LABEL: Record<string, string> = { tarde: 'Llegó tarde al entrenamiento', bronca: 'Bronca con un compañero', redes: 'Queja en redes sociales', noche: 'Salida nocturna antes de un partido' };
 
 /** Movimientos del mercado (de un club o de todos), del más reciente al más antiguo */
 export function movesView(w: World, opts: { club?: string; season?: number; limit?: number } = {}) {

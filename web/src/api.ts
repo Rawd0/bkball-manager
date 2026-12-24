@@ -122,6 +122,7 @@ export interface PlayerDetail extends PlayerRow {
   shortlisted: boolean; negotiating: boolean; youth: boolean;
   /** Pedirlo cedido, fin de su contrato temporal y si ha pedido salir (los tuyos) */
   loanOffer: { ok: boolean; why?: string; fee: number; salary: number } | null; temporary: string | null; wantsOut: string | null;
+  mood: import('./pages/LockerRoom').Mood | null; talk: import('./pages/LockerRoom').Talk | null;
   /** Estilo, tendencias y perfil en seis ejes (si se le conoce algo) */
   profile: { style: string; axes: { key: string; label: string; value: number; avg: number }[]; tendencies: { label: string; value: number; text: string }[] } | null;
   traits: { key: string; label: string; text: string; good: boolean }[] | null;

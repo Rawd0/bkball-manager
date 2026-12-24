@@ -26,6 +26,7 @@ const shortDay = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateStrin
 const SECTIONS: { title: string; sub: string; to: string; words: string }[] = [
   { title: 'Buzón', sub: 'Mensajes, decisiones y prensa', to: 'buzon', words: 'inicio noticias mensajes correo prensa decisiones pendientes' },
   { title: 'Plantilla', sub: 'Jugadores, estado físico, roles y contratos', to: 'plantilla', words: 'equipo jugadores moral forma lesionados lesiones roles cansancio' },
+  { title: 'Vestuario', sub: 'Ambiente, capitán, charlas, reuniones, mentores y disciplina', to: 'vestuario', words: 'moral felicidad animo capitan lideres grupo charla reunion multas personas mentor disciplina' },
   { title: 'Comparar jugadores', sub: 'Atributos y estadísticas cara a cara', to: 'comparar', words: 'comparador comparacion' },
   { title: 'Táctica', sub: 'Quinteto, sistemas, defensa, plan de partido e instrucciones', to: 'tactica', words: 'quinteto sistema defensa zona pick and roll convocatoria titulares plan instrucciones ritmo' },
   { title: 'Entrenamiento', sub: 'Semana, enfoques y progresión', to: 'entrenamiento', words: 'entrenar semana carga progresion evolucion atributos descanso' },

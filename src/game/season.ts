@@ -8,7 +8,8 @@ import type { PlayerLine } from '../engine/types.js';
 import type { GameResult, Team } from '../engine/types.js';
 import { defaultTactic } from '../engine/generator.js';
 import type { CompId, Fixture, Series, World } from './model.js';
-import { afterGame, matchTeamWithState, recover } from './dynamics.js';
+import { afterGame, lockerRoom, matchTeamWithState, recover } from './dynamics.js';
+import { moodDaily } from './mood.js';
 import { pressAfterDay, pressCompetition } from './press.js';
 import { COMP_INFO, clubInfo, compGameMoney, competitionsAfterDay, copaThursday, isForeign, quickResult } from './competitions.js';
 import { addFinance, addNews, makeRng, nextId, roster } from './world.js';
@@ -174,6 +175,7 @@ export function prepareDay(w: World, day: string, weeklyHook: (w: World) => void
   // El mercado se mueve día a día, también si se avanza de golpe
   for (let i = 1; i <= days; i++) { w.date = addDays(before, i); marketDaily(w); }
   w.date = day;
+  if (w.phase === 'regular' || w.phase === 'playoffs') for (let i = 0; i < Math.min(days, 6); i++) moodDaily(w, id => lockerRoom(w, id));
   inboxDaily(w);
   developAll(w, months);
   if (months > 0) resetTrainLogs(w);

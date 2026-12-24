@@ -1,3 +1,16 @@
+Vestuario.
+
+- Página nueva Vestuario: el ambiente del grupo, quién es el capitán, quiénes pesan más y cómo está cada jugador, con lo que suma y lo que resta en su ánimo.
+- La moral ya no vuelve sola a un valor medio: cada jugador tiende a lo que piden sus circunstancias (minutos frente a su papel, el papel que cree merecer, sueldo comparado con sus compañeros, resultados, relación contigo, ambiente, cansancio, fin de contrato, adaptación al país…). Los que no entran en las convocatorias también lo notan.
+- Charlas a solas: felicitarle, darle confianza, pedirle más, explicarle su papel, prometerle minutos o hablarle de su renovación. Tu ayudante te dice si es buen momento. Cada uno reacciona según su carácter, y una promesa incumplida se paga.
+- Reuniones de equipo cada tres semanas y actividades (cena, día con las familias o dos días de convivencia) que unen al grupo.
+- Capitán: lo nombras tú. Un líder contento mejora el ambiente; quitarle el brazalete a alguien duele, y elegir a quien no pesa extraña a los veteranos.
+- Mentores: un veterano con peso ayuda a un joven a progresar más rápido y, con el tiempo, puede pegarle su carácter.
+- Disciplina: retrasos, broncas, quejas en redes o noches largas. Decides si lo dejas pasar, avisas, multas o apartas al jugador una semana, y el resto se fija en si eres justo.
+- Ruedas de prensa la víspera de los partidos grandes, en las rachas o cuando hay lío. Lo que digas afecta al equipo, a la afición o a la junta. Son opcionales y no detienen el avance.
+- En la ficha de cada jugador tuyo, su estado de ánimo con las causas y la charla a mano.
+- El preparador físico ya no manda un mensaje por jugador cansado: uno solo para todos, y decides de una vez.
+
 Mercado vivo.
 
 - Los demás clubes ya no esperan al verano: durante la temporada fichan, cubren lesiones largas con contratos temporales, cambian a quien no rinde, renuevan a los suyos y compran en Europa. Antes no hacían ningún movimiento con la liga en marcha; ahora hay entre 20 y 40 incorporaciones por temporada, y decenas de agentes libres que firman en otras ligas.

@@ -2,10 +2,11 @@ import './Team.css';
 import { useState } from 'react';
 import { api, money, NAT, type PlayerDetail } from '../api';
 import { useGame } from '../App';
-import { Attr, Condition, Knowledge, Loading, Morale, Trend, useLoad, useSort } from './shared';
+import { Attr, Condition, Knowledge, Loading, Trend, useLoad, useSort } from './shared';
 import { NegotiationPanel, ShortlistButton } from './Negotiation';
 import { addToCompare } from './Compare';
 import { Radar } from './Radar';
+import { MoodBar, MoodFactors, TalkPanel } from './LockerRoom';
 
 export function PlayerPage({ id }: { id: string }) {
   const { saveId, state, refresh, notify } = useGame();
@@ -88,6 +89,7 @@ export function PlayerPage({ id }: { id: string }) {
               <ul className="tend">{p.profile.tendencies.map(t => <li key={t.label}><span>{t.label}</span><b>{t.text}</b></li>)}</ul>
             </section>
           )}
+          <div className="player-stack">
           <section className="panel">
             <h2>Posiciones</h2>
             {p.positions ? (
@@ -105,6 +107,36 @@ export function PlayerPage({ id }: { id: string }) {
               </>
             ) : <p className="muted small">Hace falta ojearle más para saber en qué otros puestos puede jugar. Su posición natural: {p.positionLong.toLowerCase()}.</p>}
           </section>
+          {p.mood && p.talk && (
+            <section className="panel pl-mood">
+              <h2>Estado de ánimo</h2>
+              <MoodBar mood={p.mood} />
+              <MoodFactors list={p.mood.factors} />
+              <details>
+                <summary>Hablar con él</summary>
+                <TalkPanel playerId={p.id} name={p.name} talk={p.talk} onDone={reload} />
+              </details>
+              <p className="small"><a href="#/vestuario">Ir al vestuario</a></p>
+            </section>
+          )}
+          {(p.traits || p.squadRole) && (
+            <section className="panel">
+              <h2>Personalidad y rol</h2>
+              {p.traits ? (
+                p.traits.length ? (
+                  <ul className="trait-list">
+                    {p.traits.map(t => <li key={t.key}><span className={'trait ' + (t.good ? 'good' : 'bad')}>{t.label}</span><small>{t.text}</small></li>)}
+                  </ul>
+                ) : <p className="muted small">Sin rasgos de personalidad destacados.</p>
+              ) : null}
+              {p.squadRole && (
+                <p className="small">Rol en la plantilla: <strong>{p.squadRole.label}</strong> (unos {p.squadRole.minutes} minutos).
+                  {' '}{p.squadRole.recent.length ? `Últimos partidos: ${p.squadRole.recent.join(', ')} min.` : 'Aún no ha jugado.'} <a href="#/tactica">Cambiar roles</a></p>
+              )}
+            </section>
+          )}
+          {!p.traits && !p.own && <section className="panel"><h2>Personalidad</h2><p className="muted small">Hace falta conocerle mejor (ojeo) para saber cómo es.</p></section>}
+          </div>
         </div>
         <section className="panel pl-stats">
           <h2>Estadísticas</h2>
@@ -146,7 +178,6 @@ export function PlayerPage({ id }: { id: string }) {
               {p.seasonChange != null && <div><dt>Evolución esta temporada</dt><dd className={p.seasonChange > 0.05 ? 'pos-n' : p.seasonChange < -0.05 ? 'neg' : ''}>{p.seasonChange > 0 ? '+' : ''}{p.seasonChange.toLocaleString('es-ES')} de media</dd></div>}
               <div><dt>Estado físico</dt><dd><Condition v={p.condition} injury={p.injury} /></dd></div>
               <div><dt>Forma</dt><dd><Trend v={p.form} label={p.formLabel} /></dd></div>
-              {p.own && <div><dt>Moral</dt><dd><Morale v={p.morale} /></dd></div>}
               {p.own && <div><dt>Relación con el entrenador</dt><dd>{p.rapport >= 75 ? 'Excelente' : p.rapport >= 55 ? 'Buena' : p.rapport >= 35 ? 'Fría' : 'Mala'}</dd></div>}
               {p.recentPir.length > 0 && <div><dt>Últimas valoraciones</dt><dd className="recent">{p.recentPir.map((v, i) => <span key={i} className={v >= 15 ? 'hi' : v < 5 ? 'lo' : ''}>{v}</span>)}</dd></div>}
               <div><dt>Contrato</dt><dd>{p.salary ? `${money(p.salary)} por temporada, ${p.years} ${p.years === 1 ? 'temporada' : 'temporadas'}` : 'Sin contrato'}{p.deal?.option && p.deal.option !== 'none' ? ` (+1 a elección del ${p.deal.option === 'club' ? 'club' : 'jugador'}${p.deal.optionExercised ? ', ejercida' : ''})` : ''}</dd></div>
@@ -156,22 +187,6 @@ export function PlayerPage({ id }: { id: string }) {
               <div><dt>Valor de mercado</dt><dd>{p.marketSalary != null ? `${money(p.marketSalary)} al año` : 'Sin informe'}</dd></div>
             </dl>
           </section>
-          {(p.traits || p.squadRole) && (
-            <section className="panel">
-              <h2>Personalidad y rol</h2>
-              {p.traits ? (
-                p.traits.length ? (
-                  <ul className="trait-list">
-                    {p.traits.map(t => <li key={t.key}><span className={'trait ' + (t.good ? 'good' : 'bad')}>{t.label}</span><small>{t.text}</small></li>)}
-                  </ul>
-                ) : <p className="muted small">Sin rasgos de personalidad destacados.</p>
-              ) : null}
-              {p.squadRole && (
-                <p className="small">Rol en la plantilla: <strong>{p.squadRole.label}</strong> (unos {p.squadRole.minutes} minutos).
-                  {' '}{p.squadRole.recent.length ? `Últimos partidos: ${p.squadRole.recent.join(', ')} min.` : 'Aún no ha jugado.'} <a href="#/tactica">Cambiar roles</a></p>
-              )}
-            </section>
-          )}
           {p.naturalization && (
             <section className="panel">
               <h2>Nacionalidad</h2>
@@ -196,7 +211,6 @@ export function PlayerPage({ id }: { id: string }) {
               <p className="muted small">Al conseguirla deja de ser extracomunitario y puede jugar con España como nacionalizado (solo uno por convocatoria).</p>
             </section>
           )}
-          {!p.traits && !p.own && <section className="panel"><h2>Personalidad</h2><p className="muted small">Hace falta conocerle mejor (ojeo) para saber cómo es.</p></section>}
           {p.loanOffer?.ok && !p.negotiating && (
             <section className="panel">
               <h2>Pedirlo cedido</h2>
