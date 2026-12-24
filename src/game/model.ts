@@ -1,5 +1,6 @@
 // Modelo de una partida de BKBALL MANAGER. Todo es JSON serializable.
 import type { Attributes, FinalDefense, FinalKind, OrderKind, Player, PlayerInstructions, Tactic, Team, TimeoutPlan } from '../engine/types.js';
+import type { PastSeason } from '../data/schema.js';
 
 export type Nationality = 'ESP' | 'UE' | 'EXT'; // español, comunitario, extracomunitario
 
@@ -77,7 +78,8 @@ export interface PlayerRecord extends Player {
   /** Dominio de los sistemas de su club (0–100 por id de sistema). Si cambia de club, empieza de cero */
   tacticFam?: { clubId: string; sys: Record<string, number> };
   stats: SeasonStats;         // temporada actual
-  history: { season: number; teamShort: string; gp: number; pts: number; reb: number; ast: number; pir: number }[];
+  /** Temporadas anteriores: las reales de antes de empezar y las jugadas en la partida */
+  history: PastSeason[];
 }
 
 export interface ClubRecord {
@@ -288,7 +290,7 @@ export interface NewsItem {
 export interface NewsLink { label: string; to: string }
 
 export interface Decision {
-  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national' | 'listing' | 'revision';
+  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national' | 'listing';
   options: { key: string; label: string; hint?: string; link?: string }[];
   payload?: Record<string, string>;
   /** Opción elegida (o 'expired' si caducó) */
@@ -357,8 +359,6 @@ export interface World {
   offers?: { id: string; playerId: string; clubId: string; fee: number; date: string; expires: string }[];
   /** Partido del jugador que se está jugando en directo */
   live?: LiveState;
-  /** Revisión de atributos de la versión 0.24: ofrecida, aplicada o rechazada */
-  attrRevision?: 'ofrecida' | 'aplicada' | 'rechazada';
   /** Último día para el que ya se aplicaron recuperación y pagos */
   preparedDay?: string;
   /** Charla previa al próximo partido (se aplica el día del partido) */

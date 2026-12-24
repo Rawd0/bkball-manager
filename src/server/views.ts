@@ -11,6 +11,9 @@ import { natOptions, seasonsInSpain } from '../game/naturalization.js';
 import { EXPECTED_PLACE, canChoose, careerOf, nationalPools, nationalRanking, nationalReach, nationalSquad, reachOf, repLabel } from '../game/career.js';
 import { portraitUrl } from '../game/portraits.js';
 import { mpgOf, recentMpg, roleMinutes, roleOf, roleStatus } from '../game/roles.js';
+import { gameFlow, shotList } from '../game/live.js';
+import { tendenciesOf } from '../engine/playbook.js';
+import { archetypeOf } from '../engine/shape.js';
 import { overall, pir } from '../engine/engine.js';
 import type { Attributes, GameResult, PlayerInstructions, PlayerLine, Tactic } from '../engine/types.js';
 import { MAX_PLAN_RULES, MAX_SYSTEMS, activeSystem, famLabel, famOf, isNewcomer, systemsOf, teamFamiliarity } from '../game/systems.js';
@@ -72,7 +75,7 @@ function potentialText(p: PlayerRecord): string {
 }
 
 /** Atributos y media tal como los conoce el jugador de BKBALL (exactos, en horquilla o desconocidos) */
-function knownAttrs(w: World, p: PlayerRecord) {
+export function knownAttrs(w: World, p: PlayerRecord) {
   const k = knowledgeOf(w, p);
   const exact = k >= 90;
   const attrs = Object.fromEntries(Object.entries(p.attrs).map(([key, v]) => [key,
@@ -192,6 +195,37 @@ export function awardsView(w: World) {
   };
 }
 
+/** Los seis ejes del perfil de un jugador (para el radar de su ficha y el comparador) */
+const AXES: { key: string; label: string; attrs: (keyof Attributes)[] }[] = [
+  { key: 'tiro', label: 'Tiro', attrs: ['three', 'midRange', 'freeThrow'] },
+  { key: 'aro', label: 'Cerca del aro', attrs: ['finishing', 'post'] },
+  { key: 'creacion', label: 'Creación', attrs: ['passing', 'ballHandling', 'vision'] },
+  { key: 'defensa', label: 'Defensa', attrs: ['perimeterDef', 'interiorDef', 'steal', 'block'] },
+  { key: 'rebote', label: 'Rebote', attrs: ['offReb', 'defReb'] },
+  { key: 'fisico', label: 'Físico', attrs: ['speed', 'jumping', 'strength', 'stamina'] },
+];
+
+/** Cómo juega: estilo, tendencias y perfil frente a la media de su puesto en la liga (si ya se le conoce algo) */
+function styleView(w: World, p: PlayerRecord, k: number) {
+  if (p.teamId !== w.userClubId && k < 30) return null;
+  // La media se saca de los jugadores de la liga de su puesto que forman parte de la rotación
+  const peers = Object.values(w.players).filter(x => x.teamId && !x.youth && x.position === p.position && overall(x) >= 58);
+  const axis = (x: PlayerRecord, a: typeof AXES[number]) => a.attrs.reduce((s, key) => s + x.attrs[key], 0) / a.attrs.length;
+  // Lo poco conocido se redondea más: el perfil es orientativo
+  const step = p.teamId === w.userClubId || k >= 80 ? 0.5 : k >= 55 ? 1 : 2;
+  const show = (v: number) => Math.max(1, Math.min(20, Math.round(v / 5 / step) * step));
+  const t = tendenciesOf(p);
+  return {
+    style: archetypeOf(p.position, p.attrs),
+    axes: AXES.map(a => ({ key: a.key, label: a.label, value: show(axis(p, a)), avg: Math.round(peers.reduce((s, x) => s + axis(x, a), 0) / Math.max(1, peers.length) / 5 * 10) / 10 })),
+    tendencies: [
+      { label: 'Volumen de tiro', value: t.use, text: t.use >= 1.35 ? 'Muy alto: el juego pasa por él' : t.use >= 1.12 ? 'Alto' : t.use >= 0.88 ? 'Normal' : t.use >= 0.7 ? 'Bajo' : 'Muy bajo: vive de lo que le crean' },
+      { label: 'Triples', value: t.three, text: t.three < 0.08 ? 'No tira de tres' : `${Math.round(t.three * 100)} % de sus tiros${t.three >= 0.62 ? ': especialista' : ''}` },
+      { label: 'Faltas que saca', value: t.foul, text: t.foul >= 1.35 ? 'Muchas: va mucho a la línea' : t.foul >= 0.85 ? 'Normales' : 'Pocas' },
+    ],
+  };
+}
+
 export function playerDetail(w: World, p: PlayerRecord) {
   const s = p.stats;
   const pct = (m: number, a: number) => (a ? Math.round((1000 * m) / a) / 10 : null);
@@ -218,6 +252,7 @@ export function playerDetail(w: World, p: PlayerRecord) {
       bonusPlayoffs: p.contract.bonusPlayoffs ?? 0, bonusTitle: p.contract.bonusTitle ?? 0,
     } : null,
     shortlisted: (w.shortlist ?? []).includes(p.id),
+    profile: styleView(w, p, k),
     /** Personalidad: de los tuyos siempre; de los demás, cuando ya se le conoce */
     traits: p.teamId === w.userClubId || k >= 50 ? traitView(p) : null,
     awards: awardsOf(w, p.id).map(a => ({ season: a.season, label: a.label, detail: a.detail })),
@@ -252,6 +287,36 @@ export function clubSummary(w: World, c: ClubRecord) {
     position: table.findIndex(r => r.clubId === c.id) + 1,
     rosterSize: roster(w, c.id).length,
     arenaName: c.arenaName ?? null,
+  };
+}
+
+/** Ficha de cualquier club (de la liga o extranjero): datos, últimos y próximos partidos, palmarés y plantilla */
+export function clubPageView(w: World, id: string) {
+  const c = w.clubs[id], x = w.foreign?.clubs[id];
+  if (!c && !x) return null;
+  const info = clubInfo(w, id);
+  const mine = w.fixtures.filter(f => f.homeId === id || f.awayId === id).sort((a, b) => a.date.localeCompare(b.date));
+  const played = mine.filter(f => f.result), next = mine.filter(f => !f.result);
+  const user = w.userClubId;
+  const people = c ? roster(w, id).filter(p => !p.youth || id === user) : Object.values(w.players).filter(p => p.abroad?.clubId === id);
+  const rows = people.map(p => playerRow(w, p)).sort((a, b) => a.position - b.position || b.ratingRaw - a.ratingRaw);
+  const row = c ? standings(w).find(r => r.clubId === id) : undefined;
+  const titles = [
+    ...w.champions.filter(t => t.clubId === id).map(t => ({ season: t.season, name: 'Liga Endesa' })),
+    ...(w.titles ?? []).filter(t => t.clubId === id).map(t => ({ season: t.season, name: COMP_INFO[t.comp as Exclude<typeof t.comp, 'liga'>]?.name ?? t.comp })),
+  ].sort((a, b) => b.season - a.season);
+  return {
+    id, name: info.name, short: info.short, color: info.color, foreign: info.foreign, own: id === user,
+    place: c ? c.city : x!.country,
+    arena: c ? { name: c.arenaName ?? null, capacity: c.arenaCapacity } : null,
+    position: row ? standings(w).findIndex(r => r.clubId === id) + 1 : null, record: row ? `${row.w}-${row.l}` : null,
+    prestige: c ? c.prestige : Math.round(Math.max(10, Math.min(95, (x!.level - 45) * 3.8))),
+    payroll: c ? payroll(w, id) : people.reduce((s, p) => s + (p.contract?.salary ?? 0), 0),
+    objective: c ? objectiveText(c.objective) : null,
+    comps: clubComps(w, id).map(k => ({ id: k.id, name: k.name, eliminated: k.eliminated[id] ?? null })),
+    last: played.slice(-5).reverse().map(f => fixtureView(w, f)), next: next.slice(0, 4).map(f => fixtureView(w, f)),
+    versus: user && user !== id ? mine.filter(f => f.homeId === user || f.awayId === user).map(f => fixtureView(w, f)) : [],
+    titles, starters: c?.starters ?? [], players: rows,
   };
 }
 
@@ -383,16 +448,28 @@ export function gameView(w: World, gameId: string) {
   const g = w.games[gameId];
   if (!g) return null;
   const box = g.box as Omit<GameResult, 'events'>;
+  const events = (g.events as GameResult['events'] | undefined) ?? [];
   const lines = (pl: PlayerLine[]) => pl.map(l => ({ ...l, pir: pir(l), min: Math.round(l.seconds / 60) }));
   const f = w.fixtures.find(x => x.result?.gameId === gameId);
   const club = (id: string) => { const c = clubInfo(w, id); return { id, name: c.name, short: c.short, color: c.color, foreign: c.foreign }; };
+  // Quinteto inicial por puestos y dorsales, para repetir el partido en la pista
+  const cast = (pl: PlayerLine[]) => ({
+    starters: pl.filter(l => l.started).map(l => l.playerId).sort((x, y) => (w.players[x]?.position ?? 3) - (w.players[y]?.position ?? 3) || (w.players[x]?.heightCm ?? 0) - (w.players[y]?.heightCm ?? 0)),
+    dorsals: Object.fromEntries(pl.map((l, i) => [l.playerId, w.players[l.playerId]?.dorsal ?? 80 + i])),
+  });
+  const detailed = events.some(e => e.d?.k === 'shot');
   return {
     id: g.id, date: g.date,
     comp: f ? compOf(f) : 'liga', compName: f ? COMP_NAME(f) : 'Liga Endesa', label: f?.label ?? null, neutral: !!f?.neutral,
-    home: { ...box.home, players: lines(box.home.players), club: club(g.homeId) },
-    away: { ...box.away, players: lines(box.away.players), club: club(g.awayId) },
-    periods: box.periods,
-    events: (g.events as GameResult['events'] | undefined) ?? [],
+    attendance: f?.crowd?.attendance ?? null, capacity: f?.crowd ? w.clubs[f.homeId]?.arenaCapacity ?? null : null,
+    home: { ...box.home, players: lines(box.home.players), club: club(g.homeId), ...cast(box.home.players) },
+    away: { ...box.away, players: lines(box.away.players), club: club(g.awayId), ...cast(box.away.players) },
+    periods: box.periods, leadChanges: box.leadChanges ?? null, ties: box.ties ?? null,
+    injuries: (box.injuries ?? []).map(id => ({ id, name: w.players[id]?.name ?? '—' })),
+    events,
+    /** Evolución del marcador y tiros (partidos jugados desde la versión 0.24) */
+    flow: events.length ? gameFlow(events, f?.neutral ? 0 : 3) : null,
+    shots: detailed ? shotList(events, g.homeId) : null,
   };
 }
 

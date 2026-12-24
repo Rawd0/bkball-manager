@@ -14,6 +14,15 @@ export interface DbClub {
   arenaName?: string;
 }
 
+/** Temporada anterior de un jugador (medias por partido y porcentajes) */
+export interface PastSeason {
+  season: number;
+  /** Abreviatura del club; «ACB» si solo se sabe que jugó en la Liga Endesa */
+  teamShort: string;
+  gp: number; min?: number; pts: number; reb: number; ast: number; pir: number;
+  fg2?: number | null; fg3?: number | null; ft?: number | null;
+}
+
 export interface DbPlayer {
   id: string;
   clubId: string | null;   // null = agente libre
@@ -31,6 +40,8 @@ export interface DbPlayer {
   /** Tendencias de ataque (opcional: sin ellas se calculan con los atributos) */
   tend?: Tendencies;
   potential: number;       // valoración global máxima alcanzable (escala interna)
+  /** Temporadas anteriores reales (opcional): aparecen en su ficha */
+  past?: PastSeason[];
 }
 
 export interface DatabaseFile {
@@ -45,6 +56,8 @@ export interface DatabaseFile {
   players: DbPlayer[];
   /** Clubes de segunda división que pueden ascender */
   secondDivision: { name: string; short: string; city: string; color: string; level?: number }[];
+  /** Escala de los atributos: 2 desde la versión 0.24 (sin él, los de antes: se ponen al día al abrirla) */
+  attrsVersion?: number;
   /** Revisión de los ajustes de prensa: clave `jugador:atributo` → decisión (solo bases personalizadas) */
   pressReview?: Record<string, 'aceptada' | 'rechazada'>;
 }

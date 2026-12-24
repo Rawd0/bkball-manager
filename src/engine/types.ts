@@ -229,8 +229,9 @@ export interface EventDetail {
   blocked?: boolean;
   /** Canasta con falta */
   and1?: boolean;
-  /** Tiros libres anotados y lanzados */
+  /** Tiros libres anotados y lanzados, y uno a uno («101» = falla el segundo) */
   n?: [number, number];
+  s?: string;
   /** Rebote ofensivo o falta en ataque */
   off?: boolean;
 }

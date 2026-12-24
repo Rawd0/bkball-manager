@@ -60,9 +60,9 @@ export function Crest({ club, size }: { club: { short: string; color: string }; 
   return <span className={'crest-badge' + (size ? ' ' + size : '')} style={{ background: club.color, color: ink }}>{club.short}</span>;
 }
 
-/** Enlace a un club: los extranjeros no tienen ficha */
+/** Enlace a la ficha de un club, de la liga o extranjero */
 export function ClubLink({ club }: { club: { id: string; name: string; foreign?: boolean } }) {
-  return club.foreign ? <span>{club.name}</span> : <a href={'#/club/' + club.id}>{club.name}</a>;
+  return <a href={'#/club/' + club.id}>{club.name}</a>;
 }
 
 /** Tendencia de forma: flecha y texto */

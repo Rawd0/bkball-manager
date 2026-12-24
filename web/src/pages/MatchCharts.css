@@ -1,0 +1,37 @@
+/* Gráficos de partido: evolución, carta de tiro e inercia */
+.mc-flow svg { display: block; touch-action: pan-y; }
+.mc-flow text { font: 12px var(--text); fill: var(--ink-2); }
+.mc-flow .mc-tag text { font-weight: 600; fill: var(--ink); }
+.mc-gridline { stroke: #e6eaee; stroke-width: 1; }
+.mc-zero { stroke: #8a97a6; stroke-width: 1; }
+.mc-cross { stroke: var(--ink); stroke-width: 1; }
+.mc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; margin-bottom: 6px; }
+.mc-read { font-size: 13.5px; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.mc-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.mc-filters select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; color: var(--ink); max-width: 100%; }
+.mc-shotgrid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(230px, 1fr); gap: 16px; align-items: start; }
+.mc-shotgrid svg { display: block; width: 100%; height: auto; border-radius: 6px; }
+.mc-floor { fill: #f3e3cb; }
+.mc-lines { fill: none; stroke: #b99a72; stroke-width: 0.06; }
+.mc-lines .mc-rim { stroke: #d9541e; stroke-width: 0.09; }
+.mc-made circle:last-child { fill: var(--team); stroke: #fff; stroke-width: 0.07; }
+.mc-miss path { stroke: #5a6675; stroke-width: 0.085; stroke-linecap: round; fill: none; }
+.mc-made:hover circle:last-child { stroke: #17202b; }
+.mc-miss:hover path { stroke: #17202b; stroke-width: 0.13; }
+.mc-note { margin: 6px 0 0; font-size: 13px; color: var(--ink); min-height: 1.5em; }
+.mc-note .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--team); }
+.mc-note .cross { font-style: normal; font-weight: 700; color: #5a6675; margin-left: 10px; }
+.mc-zones { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.mc-zones caption { text-align: left; font: 600 17px var(--cond); padding-bottom: 4px; }
+.mc-zones th { text-align: left; font-weight: 500; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
+.mc-zones td { text-align: right; padding: 6px 0 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.mc-zones tfoot th, .mc-zones tfoot td { font-size: 12px; color: var(--ink-2); font-weight: 400; border: 0; padding-top: 4px; }
+.mc-bar { display: block; height: 5px; border-radius: 3px; background: #e9edf1; margin-top: 4px; overflow: hidden; }
+.mc-bar i { display: block; height: 100%; background: var(--team); border-radius: 3px; }
+.mc-mom { display: grid; gap: 2px; justify-items: center; }
+.mc-mom-bar { position: relative; display: block; width: 100%; height: 6px; border-radius: 4px; background: #2d3b4c; overflow: hidden; }
+.mc-mom-bar::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #dfe6ee; }
+.mc-mom-bar i { position: absolute; top: 0; bottom: 0; transition: width .5s ease; filter: brightness(1.35) saturate(1.1); }
+.mc-mom-t { font-size: 12.5px; color: #dbe3ec; }
+@media (max-width: 640px) { .mc-shotgrid { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .mc-mom-bar i { transition: none; } }

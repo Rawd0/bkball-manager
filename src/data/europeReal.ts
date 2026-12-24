@@ -7,8 +7,9 @@ import { Rng } from '../engine/rng.js';
 import type { Attributes, Position, Tendencies } from '../engine/types.js';
 import type { Nationality } from '../game/model.js';
 import { FOREIGN_CLUBS } from './europe.js';
-import { deriveFromStats, type Totals } from './attributes.js';
+import { deriveFromStats, pastSeasons, type Totals } from './attributes.js';
 import { legacyDerive } from './legacyAttributes.js';
+import type { PastSeason } from './schema.js';
 import { acbHistory, nameKey as key, nationality, potentialFor, realDatabase, type StatLine, totalsOf } from './realDatabase.js';
 
 const DIR = new URL('./europe-2026-27/', import.meta.url);
@@ -28,6 +29,8 @@ export interface RealAbroadPlayer {
   tend: Tendencies;
   /** Atributos que tenía antes de la versión 0.24 (para revisar partidas ya empezadas) */
   legacy: Attributes;
+  /** Temporadas anteriores en la Liga Endesa */
+  past: PastSeason[];
   potential: number;
   /** Minutos por partido en su competición europea (para ordenar la rotación) */
   minutes: number;
@@ -197,7 +200,7 @@ export function realAbroadRosters(): Map<string, RealAbroadPlayer[]> {
     const potential = potentialFor(rng, overall({ id: k, name, position: pos, heightCm, age, attrs }), age);
     const list = out.get(r.clubId) ?? [];
     list.push({ clubId: r.clubId, name, position: pos, heightCm, age, country, nationality: nationality(country), dorsal: r.dorsal,
-      attrs, tend, legacy: legacy ?? attrs, potential, minutes: line?.min ?? 0 });
+      attrs, tend, legacy: legacy ?? attrs, potential, minutes: line?.min ?? 0, past: pastSeasons(acb.byName.get(k) ?? [], 2026) });
     out.set(r.clubId, list);
   }
   everyone = [...out.values()].flat();

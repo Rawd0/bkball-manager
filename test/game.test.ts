@@ -17,14 +17,19 @@ describe('temporada', () => {
     chooseClub(w, 'uni');
     for (let season = 0; season < 2; season++) {
       let guard = 0;
-      while (w.phase !== 'offseason') { advance(w); if (++guard > 200) throw new Error('bucle'); }
+      while (w.phase !== 'offseason') {
+        // La junta puede destituirte a mitad de temporada: se sigue con el primer club que llama
+        if ((w.phase as string) === 'chooseClub') chooseClub(w, w.career!.jobOffers[0]);
+        else advance(w);
+        if (++guard > 200) throw new Error('bucle');
+      }
       const table = standings(w);
       expect(table).toHaveLength(18);
       expect(table.every(r => r.gp === 34)).toBe(true);
       expect(w.series.filter(s => s.stage === 'F')[0].winner).toBeTruthy();
       expect(w.champions).toHaveLength(season + 1);
       advance(w); // nueva temporada
-      if ((w.phase as string) === 'chooseClub') chooseClub(w, Object.keys(w.clubs)[0]);
+      if ((w.phase as string) === 'chooseClub') chooseClub(w, w.career!.jobOffers[0]);
       expect(Object.keys(w.clubs)).toHaveLength(18);
       for (const c of Object.values(w.clubs)) {
         if (c.id !== w.userClubId) expect(roster(w, c.id).length).toBeGreaterThanOrEqual(ROSTER_MIN);

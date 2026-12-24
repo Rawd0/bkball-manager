@@ -1,5 +1,5 @@
 import './Home.css';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, longDate, type PlayerRow } from '../api';
 import { go, useGame } from '../App';
 import { PlayerAvatar, useLoad } from './shared';
@@ -33,7 +33,21 @@ export function Inbox() {
   const [pressMine, setPressMine] = useState(false);
   const { data, reload } = useLoad<InboxData>(`/api/saves/${saveId}/inbox`, [state.date, state.phase]);
   const { data: squad } = useLoad<{ players: PlayerRow[] }>(`/api/saves/${saveId}/squad`, [state.date]);
-  const [expandedById, setExpanded] = useState<Record<string, boolean>>({});
+  // Enlace directo a un mensaje (#/buzon?msg=ID), por ejemplo desde el buscador
+  const wantedMsg = () => new URLSearchParams(location.hash.split('?')[1] ?? '').get('msg');
+  const [expandedById, setExpanded] = useState<Record<string, boolean>>(() => { const m = wantedMsg(); return m ? { [m]: true } : {}; });
+  useEffect(() => {
+    const show = () => {
+      const m = wantedMsg();
+      if (!m) return;
+      setFilter('todo');
+      setExpanded(old => ({ ...old, [m]: true }));
+      window.setTimeout(() => document.getElementById('msg-' + m)?.scrollIntoView({ block: 'center' }), 60);
+    };
+    show();
+    window.addEventListener('hashchange', show);
+    return () => window.removeEventListener('hashchange', show);
+  }, [data]);
   const [busy, setBusy] = useState(false);
 
   // Un mensaje queda como no leído (resaltado) hasta que se abre
@@ -98,7 +112,7 @@ export function Inbox() {
           // Las decisiones pendientes se ven abiertas; el resto, cerradas hasta que se abren (y entonces cuentan como leídas)
           const expanded = expandedById[n.id] ?? pendingHere;
           return (
-            <li key={n.id} className={['ib', 'k-' + n.kind, n.source, n.read ? '' : 'unread', n.important ? 'important' : '', pendingHere ? 'pending' : ''].join(' ')}
+            <li key={n.id} id={'msg-' + n.id} className={['ib', 'k-' + n.kind, n.source, n.read ? '' : 'unread', n.important ? 'important' : '', pendingHere ? 'pending' : ''].join(' ')}
               style={n.clubColor ? { ['--club' as string]: n.clubColor } : undefined}>
               <button className="ib-head" onClick={() => open(n, expanded)} aria-expanded={expanded}>
                 <span className="ib-from">{isPlayer && <PlayerAvatar portrait={portrait} />}{n.from ?? (n.source === 'prensa' ? 'Prensa' : 'Club')}{n.clubShort && n.source === 'prensa' ? `, ${n.clubShort}` : ''}</span>

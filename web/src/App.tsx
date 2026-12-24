@@ -19,6 +19,7 @@ import { Market } from './pages/Market';
 import { Prematch } from './pages/Prematch';
 import { Lobby } from './pages/Lobby';
 import { PlayerPage } from './pages/PlayerPage';
+import { Search } from './pages/Search';
 import { Squad } from './pages/Squad';
 import { Standings } from './pages/Standings';
 import { TacticPage } from './pages/TacticPage';
@@ -229,6 +230,7 @@ function Shell({ onExit }: { onExit: () => void }) {
           <span className="board-k">Puesto</span>
           <span className="board-v">{club.position}º</span>
         </div>
+        <Search />
         {advancing
           ? <button className="continue stop" onClick={stopAdvance} disabled={stopping}>{stopping ? 'Deteniendo…' : 'Detener'}</button>
           : <button className="continue" onClick={cont} disabled={busy}>{state.live ? 'Al partido' : state.prematch ? 'Previa del partido' : 'Continuar'}</button>}

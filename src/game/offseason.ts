@@ -109,7 +109,9 @@ function archiveStats(w: World) {
     if (p.stats.gp > 0) {
       const s = p.stats;
       const r1 = (v: number) => Math.round((v / s.gp) * 10) / 10;
-      p.history.push({ season: w.season, teamShort: p.teamId ? w.clubs[p.teamId]?.short ?? '-' : '-', gp: s.gp, pts: r1(s.pts), reb: r1(s.reb), ast: r1(s.ast), pir: r1(s.pir) });
+      const pct = (m: number, a: number) => (a ? Math.round((1000 * m) / a) / 10 : null);
+      p.history.push({ season: w.season, teamShort: p.teamId ? w.clubs[p.teamId]?.short ?? '-' : '-', gp: s.gp, min: r1(s.min), pts: r1(s.pts), reb: r1(s.reb), ast: r1(s.ast), pir: r1(s.pir),
+        fg2: pct(s.fg2m, s.fg2a), fg3: pct(s.fg3m, s.fg3a), ft: pct(s.ftm, s.fta) });
     }
     p.stats = emptyStats();
   }

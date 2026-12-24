@@ -113,11 +113,13 @@ export interface PlayerDetail extends PlayerRow {
   positions: { position: number; name: string; value: number; label: string; natural: boolean }[] | null;
   transfer: { clause: number; value: number | null; onLoan: boolean } | null; scouting: { kind: 'player' | 'club'; queued?: boolean; daysLeft: number } | null;
   country: string | null; dorsal: number | null; recentPir: number[];
-  history: { season: number; teamShort: string; gp: number; pts: number; reb: number; ast: number; pir: number }[];
+  history: { season: number; teamShort: string; gp: number; min?: number; pts: number; reb: number; ast: number; pir: number; fg2?: number | null; fg3?: number | null; ft?: number | null }[];
   shooting: { fg2: number | null; fg3: number | null; ft: number | null };
   groups: { group: string; attrs: { key: string; label: string }[] }[];
   deal: { role: string | null; roleLabel: string | null; roleMinutes: number | null; option: 'none' | 'club' | 'player'; optionExercised: boolean; bonusPlayoffs: number; bonusTitle: number } | null;
   shortlisted: boolean; negotiating: boolean; youth: boolean;
+  /** Estilo, tendencias y perfil en seis ejes (si se le conoce algo) */
+  profile: { style: string; axes: { key: string; label: string; value: number; avg: number }[]; tendencies: { label: string; value: number; text: string }[] } | null;
   traits: { key: string; label: string; text: string; good: boolean }[] | null;
   awards?: { season: number; label: string; detail: string }[];
   naturalized?: string | null;

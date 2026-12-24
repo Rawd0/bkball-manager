@@ -3,6 +3,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { api, money, type PlayerDetail, type PlayerRow, type Shown } from '../api';
 import { go, useGame } from '../App';
 import { Attr, Loading, PlayerAvatar, useLoad } from './shared';
+import { Radar } from './Radar';
 
 const MAX = 4;
 const KEY = 'bkball.compare';
@@ -95,6 +96,12 @@ export function Compare() {
 
       {ids.length === 0 && <p className="muted">Añade jugadores para compararlos. También puedes hacerlo con el botón «Comparar» de la ficha de cualquier jugador.</p>}
       {ids.length > 0 && list.length < ids.length && <Loading />}
+      {list.length === 2 && ids.length === 2 && list[0].profile && list[1].profile && (
+        <section className="panel cmp-radar">
+          <h2>Cara a cara</h2>
+          <Radar axes={list[0].profile.axes} name={`${list[0].name} (${list[0].profile.style.toLowerCase()})`} other={list[1].profile.axes} otherName={`${list[1].name} (${list[1].profile.style.toLowerCase()})`} />
+        </section>
+      )}
       {list.length > 0 && list.length === ids.length && (
         <section className="panel">
           <div className="scroll">

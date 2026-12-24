@@ -71,7 +71,7 @@ export function fictionalDatabase(seed = 1): DatabaseFile {
     });
   }
   return {
-    format: 'bkball-db', version: 1, id: 'ficticia', name: 'Liga ficticia',
+    format: 'bkball-db', version: 1, attrsVersion: 2, id: 'ficticia', name: 'Liga ficticia',
     description: 'Clubes y jugadores inventados. Sirve para partidas sin datos reales o para una versión pública.',
     season: 2026, real: false, clubs, players, secondDivision: FICTIONAL_SECOND_DIVISION,
   };

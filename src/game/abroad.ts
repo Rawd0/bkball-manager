@@ -75,7 +75,7 @@ function addReal(w: World, rng: ReturnType<typeof makeRng>, r: RealAbroadPlayer,
     id: nextId(w, 'p'), name: r.name, position: r.position, heightCm: r.heightCm, age: r.age, attrs: { ...r.attrs }, tend: { ...r.tend },
     potential: r.potential, nationality: r.nationality, homegrown: false, country: r.country, dorsal: r.dorsal,
     teamId: null, contract: null, morale: 70, condition: 100, fatigue: 0, form: 0, rapport: 60, recentPir: [],
-    stats: emptyStats(), history: [], abroad: { clubId: r.clubId },
+    stats: emptyStats(), history: r.past.map(h => ({ ...h })), abroad: { clubId: r.clubId },
   };
   if (p.nationality === 'EXT' && rng.chance(0.15)) p.passport = true;
   p.contract = { salary: roundMoney(marketSalary(p) * (SALARY_FACTOR[clubCountry] ?? 0.8)), years: rng.int(1, 3) };

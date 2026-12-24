@@ -47,6 +47,8 @@ Escalas que conviene conocer:
 | `GET /news` | Mensajes del club (formato interno; la interfaz usa `/inbox`) |
 | `POST /news/read` | Marca todo como leído |
 | `POST /news/:nid/read` | Marca como leído un mensaje concreto (al abrirlo en el buzón). Devuelve `{ ok, unread }` |
+| `GET /search?q=&only=` | Buscador global: `{ q, fuzzy (true si solo hay resultados parecidos), groups [{ key: 'jugadores'\|'clubes'\|'competiciones'\|'partidos'\|'personal'\|'mensajes'\|'premios'\|'secciones'\|'conceptos', label, total, items [{ title, sub, to?, badge?, portrait?, tag? }] }] }`. `to`: ruta de la interfaz; sin ella es una definición. `only` devuelve un solo grupo con más resultados. Entiende filtros en la frase: puesto, «libres», «sub 23», licencia, «lesionados» y «jornada 10» |
+| `GET /clubs/:cid` | Ficha de cualquier club, también extranjero: datos, competiciones, últimos y próximos partidos, palmarés y plantilla |
 | `GET /player-search?q=` | Buscador de jugadores (mínimo 2 letras, sin tildes): `[{ id, name, pos, team, own }]`, hasta 15 |
 | `POST /players/:pid/listed` | Pone o quita de la lista de transferibles a un jugador propio `{ on }`. La ficha trae `market { listed, since, level: 'ninguno'\|'bajo'\|'medio'\|'alto', clubs, releaseCost }` y las filas de jugador, `listed`. Las ofertas llegan al buzón (decisión `bid`); si en dos meses nadie se interesa, llega una decisión `listing` (`release`, `keep`, `unlist`) |
 | `GET /press?mine=1` | Prensa: `{ id, date, headline, body, tag, clubShort, clubColor, playerId? }[]` (`tag`: jugador, equipo, liga, vestuario) |
@@ -61,7 +63,7 @@ Escalas que conviene conocer:
 | `GET /fixtures?club=xxx` o `?all=1`, opcional `&comp=liga\|copa\|EL\|EC\|BCL` | `FixtureView[]` (todas las competiciones del club) |
 | `GET /competitions` | `{ season, comps: CompSummary[] (con mine), titles: { season, comp, compName, clubId, name }[] }` |
 | `GET /competitions/:cid` | `CompDetail`: fase actual, `groups` con su clasificación, `pastGroups`, `rounds` (eliminatorias con sus series), `fixtures` y `userClubId` |
-| `GET /games/:gid` | Partido: marcador por cuartos, estadísticas de cada jugador y `events` (jugada a jugada, solo partidos del usuario) |
+| `GET /games/:gid` | Partido: marcador por cuartos, estadísticas de cada jugador, `extra` por equipo (puntos en la zona, contraataque, segundas opciones, tras pérdida, banquillo, mayor ventaja y mejor parcial), `attendance`, `leadChanges`, `ties`, `injuries` y, en los partidos del usuario, `events` (jugada a jugada), `flow` (`[segundo, diferencia local, % de victoria local, inercia]`) y `shots` (`{ s: 0 local \| 1 visitante, p: id, x, y (metros desde el centro, −7,5 a 7,5, y desde la línea de fondo del aro que se ataca), m: anotado, v: 2 \| 3, q: periodo }`) |
 | `GET /career` | Mi carrera: `{ manager, reputation (1–100), label, reach (prestigio máximo de los clubes que te llamarían), club { id, name, short, color, prestige, confidence, objective, place (0 sin partidos), expected, since } \| null, moveTo { id, name } \| null, offers [{ newsId, title, type: 'job'\|'national', clubId, country }], national { country, since, rank, teams, squad, pool (40 mejores) [{ id, name, pos, age, club, rating, injury, chosen, inSquad }], log [{ date, event, opp, us, them }], titles [{ season, event, result }] } \| null, nationalTeams [{ country, need }], stints [{ clubId, clubName, short, color, from, to?, reason? }], history [{ season, clubName, place, won, lost, playoff, titles, objective, met, repDelta }], titles, awards }`. Las ofertas se aceptan o rechazan con `POST /inbox/:nid/decide` (`accept`/`reject`) |
 | `PUT /career/national` | Convocatoria de la selección `{ squad: id[] }` (hasta 12; se completa con los mejores disponibles) |
 | `POST /career/national/resign` | Dejar la selección |
@@ -99,7 +101,7 @@ Escalas que conviene conocer:
 | --- | --- |
 | `GET /live` | `LiveView` (ver abajo) |
 | `POST /live/step` | Cuerpo `{ mode: número de posesiones (1–40) \| 'period' \| 'end' }`. Devuelve `LiveView` |
-| `POST /live/action` | `{ type: 'sub', outId, inId }`, `{ type: 'swap', aId, bId }`, `{ type: 'timeout' }`, `{ type: 'tactic', tactic, keepPlan? }` (retoca el sistema en juego; sin `keepPlan` pasa a ser el de partida y apaga el plan), `{ type: 'system', systemId }` (cambio rápido a otro sistema del club; apaga el plan), `{ type: 'plan', on }` (plan de partido automático), `{ type: 'auto', on }` o `{ type: 'talk', tone: 'elogiar'\|'exigir'\|'calmar'\|'ninguna' }` (charla del descanso: solo con `period 3, clock 0` y una vez; ajusta a los jugadores para la segunda parte según el marcador). Devuelve `LiveView` |
+| `POST /live/action` | `{ type: 'sub', outId, inId }`, `{ type: 'swap', aId, bId }`, `{ type: 'timeout', plan?: 'jugada'\|'defensa'\|'calma'\|'descanso', shooterId? }`, `{ type: 'order', kind: 'defensa'\|'correr'\|'calma'\|'aro'\|'triple'\|'animo' }` (voz desde la banda: dura unas posesiones y luego hay que esperar), `{ type: 'final', kind: 'ultimo'\|'rapido'\|'triple'\|'dentro', shooterId? }` y `{ type: 'stand', kind: 'falta'\|'triple'\|'aro' }` (posesión decisiva en ataque y en defensa), `{ type: 'instructions', playerId, ins }` (instrucciones de un jugador para este partido), `{ type: 'tactic', tactic, keepPlan? }` (retoca el sistema en juego; sin `keepPlan` pasa a ser el de partida y apaga el plan), `{ type: 'system', systemId }` (cambio rápido a otro sistema del club; apaga el plan), `{ type: 'plan', on }` (plan de partido automático), `{ type: 'auto', on }` o `{ type: 'talk', tone: 'elogiar'\|'exigir'\|'calmar'\|'ninguna' }` (charla del descanso: solo con `period 3, clock 0` y una vez; ajusta a los jugadores para la segunda parte según el marcador). Devuelve `LiveView` |
 | `POST /live/finish` | Simula lo que quede, guarda el partido y juega el resto del día: `{ phase, message, gameId, state }` |
 | `PUT /settings` | `{ liveMode: 'all' \| 'off' }` para jugar en directo o simular los partidos del jugador |
 
@@ -107,8 +109,14 @@ Escalas que conviene conocer:
 done, between (entre periodos), home, away, tactic, autoSubs, run { side, pts } | null, advice: string[], halftime { available, done { tone, reactions } | null, tones }, events`
 (los 60 últimos, del más reciente al más antiguo). Cada lado: `id, name, short, color, foreign, pts, quarters,
 teamFouls, timeoutsLeft, players[]` con `id, name, pos, position, onCourt, energy (0–100), fouls, starter, min, pts,
-reb, ast, pir, rating (1–20), line { fg2m, fg2a, fg3m, fg3a, ftm, fta, oreb, dreb, stl, blk, tov, pf, plusMinus, started, seconds }`
+reb, ast, pir, rating (1–20), dorsal, hurt (lesionado en el partido), target (minutos previstos), line { fg2m, fg2a, fg3m, fg3a, ftm, fta, oreb, dreb, stl, blk, tov, pf, plusMinus, started, seconds }`
 (la línea completa alimenta el cuadro de estadísticas del directo).
+
+Además: `momentum` (−100 visitante a 100 local), `ball` (lado que tiene la próxima posesión), `winProb` (% del local), `crowd { edge, attendance,
+capacity, arena }`, `orders { active { kind, left } | null, wait, list [{ key, label, text }] }`, `timeoutPlans [{ key, label, text }]`,
+`instructions { [id]: ... }`, `rivalBench: string[]` (ajustes del entrenador rival), `moment { attack, clock, diff } | null` (posesión decisiva: el
+partido se para y se elige), `flow` y `shots` (como en `GET /games/:gid`) y `allEvents` (total de acciones). Cada lado trae `extra`, `scheme`
+(defensa que juega) y `fullCourt`.
 
 El directo no guarda el estado del motor: guarda semilla, equipos y decisiones, y se reconstruye en cada petición
 (es determinista). Un mismo partido sin decisiones da el mismo resultado que simularlo de golpe.
@@ -169,12 +177,12 @@ rating (1–20, horquilla o null según el conocimiento), ratingRaw (para ordena
 gp, min, pts, reb, ast, pir` (promedios de la temporada) y `attrs` (20 atributos en 1–20).
 
 **PlayerDetail** = PlayerRow + `positions ([{ position 1–5, name, value 0–100, label: 'Natural'|'Muy cómodo'|'Competente'|'Aceptable'|'Forzado', natural }] solo de los puestos en los que puede jugar; null si no se le conoce bien), positionLong, potential (texto, o "Sin informe de ojeo"), marketSalary (null sin informe), askingSalary,
-seasonChange (evolución de la media esta temporada, escala 1–20, o null), scouting { kind, queued, daysLeft } | null, traits [{ key, label, text, good }] | null (de los tuyos o con conocimiento ≥ 50), squadRole { role, label, minutes, status, recent } | null (solo los tuyos), country, dorsal,
-recentPir (últimas valoraciones), history[], shooting { fg2, fg3, ft }, groups` (atributos agrupados con su nombre en español).
+profile { style, axes [{ key, label, value, avg (media de su puesto en la liga) }], tendencies [{ label, value, text }] } | null (cómo juega), seasonChange (evolución de la media esta temporada, escala 1–20, o null), scouting { kind, queued, daysLeft } | null, traits [{ key, label, text, good }] | null (de los tuyos o con conocimiento ≥ 50), squadRole { role, label, minutes, status, recent } | null (solo los tuyos), country, dorsal,
+recentPir (últimas valoraciones), history [{ season, teamShort («ACB»: temporada real anterior en la Liga Endesa), gp, min, pts, reb, ast, pir, fg2, fg3, ft }], shooting { fg2, fg3, ft }, groups` (atributos agrupados con su nombre en español).
 
 **FixtureView**: `id, date, round, phase ('regular'|'playoff'|'group'|'ko'), seriesId, comp ('liga'|'super'|'copa'|'EL'|'EC'|'BCL'), compName,
 label ("Fase regular, grupo B, jornada 3"), neutral, home { id, name, short, color, foreign }, away, result { home, away, gameId, ot } | null`.
-Los clubes extranjeros (`foreign: true`, ids que empiezan por `x-`) no tienen ficha ni plantilla consultable: no enlaces a ellos.
+Los clubes extranjeros (`foreign: true`, ids que empiezan por `x-`) también tienen ficha: `GET /clubs/:cid`.
 
 **CompSummary**: `id, name, short, prestige, stage, champion { id, name, short, color } | null, eliminatedIn`
 
@@ -183,7 +191,9 @@ El estado (`GET /state`) incluye `comps: CompSummary[]` con las competiciones de
 
 **Tactic**: `pace (0–1), shotBias (−1 a 1), offRebFocus (0–1), defPressure (0–1), plays { pickAndRoll, post, isolation, offScreen, cutsMotion, drive }` (pesos 0–100).
 
-**Evento de partido** (`events[]`): `period` (1–4, 5+ prórrogas), `clock` (segundos restantes del periodo), `teamId`, `text`, `score [local, visitante]`.
+**Evento de partido** (`events[]`): `period` (1–4, 5+ prórrogas), `clock` (segundos restantes del periodo), `teamId`, `text`, `score [local, visitante]`,
+`m` (inercia) y `d` con lo que ha pasado, para dibujarlo: `{ k: 'shot'|'ft'|'reb'|'to'|'foul'|'sub'|'timeout'|'injury'|'swap'|'bench', p (jugador), a (asistente),
+o (rival), play, shot, x, y, made, pts, dunk, blocked, and1, n, s (tiros libres: «101»), off }`.
 
 ## Retratos
 

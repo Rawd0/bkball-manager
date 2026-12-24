@@ -5,6 +5,7 @@ import { useGame } from '../App';
 import { Attr, Condition, Knowledge, Loading, Morale, Trend, useLoad, useSort } from './shared';
 import { NegotiationPanel, ShortlistButton } from './Negotiation';
 import { addToCompare } from './Compare';
+import { Radar } from './Radar';
 
 export function PlayerPage({ id }: { id: string }) {
   const { saveId, state, refresh, notify } = useGame();
@@ -50,6 +51,7 @@ export function PlayerPage({ id }: { id: string }) {
         </p>
       </div>
       <div className="player-grid">
+        <div className="player-main">
         <section className="panel attrs">
           <div className="row-between">
             <h2>Atributos</h2>
@@ -78,8 +80,62 @@ export function PlayerPage({ id }: { id: string }) {
             ))}
           </div>
         </section>
-        <aside>
+        <div className="player-two">
+          {p.profile && (
+            <section className="panel">
+              <div className="row-between"><h2>Cómo juega</h2><strong>{p.profile.style}</strong></div>
+              <Radar axes={p.profile.axes} name={p.name} />
+              <ul className="tend">{p.profile.tendencies.map(t => <li key={t.label}><span>{t.label}</span><b>{t.text}</b></li>)}</ul>
+            </section>
+          )}
           <section className="panel">
+            <h2>Posiciones</h2>
+            {p.positions ? (
+              <>
+                <ul className="pos-fit">
+                  {p.positions.map(x => (
+                    <li key={x.position} className={x.natural ? 'nat' : ''}>
+                      <span className="pf-name">{x.name}</span>
+                      <span className="pf-bar" aria-hidden="true"><i className={'pf-' + (x.value >= 84 ? 'hi' : x.value >= 70 ? 'mid' : 'lo')} style={{ width: x.value + '%' }} /></span>
+                      <span className="pf-label">{x.label}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="muted small">Lo cómodo que se siente en cada puesto según su físico y sus virtudes. Solo aparecen los puestos en los que puede rendir.</p>
+              </>
+            ) : <p className="muted small">Hace falta ojearle más para saber en qué otros puestos puede jugar. Su posición natural: {p.positionLong.toLowerCase()}.</p>}
+          </section>
+        </div>
+        <section className="panel pl-stats">
+          <h2>Estadísticas</h2>
+          <div className="scroll">
+            <SeasonTable rows={[
+              { season: state.season, current: true, team: p.teamShort ?? '—', gp: p.gp, min: p.min, pts: p.pts, reb: p.reb, ast: p.ast, pir: p.pir, fg2: p.shooting.fg2, fg3: p.shooting.fg3, ft: p.shooting.ft },
+              ...p.history.slice().reverse().map(h => ({ season: h.season, current: false, team: h.teamShort === 'ACB' ? 'Liga Endesa' : h.teamShort, gp: h.gp, min: h.min ?? null, pts: h.pts, reb: h.reb, ast: h.ast, pir: h.pir, fg2: h.fg2 ?? null, fg3: h.fg3 ?? null, ft: h.ft ?? null })),
+            ]} />
+          </div>
+        </section>
+        {p.awards && p.awards.length > 0 && (
+          <section className="panel">
+            <h2>Premios</h2>
+            <ul className="plain">
+              {p.awards.map((a, i) => <li key={i}><strong>{a.label}</strong> {a.season}-{String((a.season + 1) % 100).padStart(2, '0')}<br /><small className="muted">{a.detail}</small></li>)}
+            </ul>
+          </section>
+        )}
+        </div>
+        <aside>
+          <div className="pl-nego">
+          {(free || (mine && p.years === 1 && !p.youth) || p.negotiating) && (
+            <NegotiationPanel key={p.id + (mine ? 'r' : 'f')} playerId={p.id} name={p.name} mode={mine ? 'renew' : free ? 'free' : 'transfer'} transfer={p.transfer} onDone={reload} />
+          )}
+          {!mine && !free && !p.negotiating && p.transfer && (
+            p.transfer.onLoan
+              ? <section className="panel"><h2>Fichar</h2><p className="muted">Está cedido: no se puede traspasar ahora.</p></section>
+              : <NegotiationPanel key={p.id + 't'} playerId={p.id} name={p.name} mode="transfer" transfer={p.transfer} onDone={reload} />
+          )}
+          </div>
+          <section className="panel pl-summary">
             <h2>Resumen</h2>
             <dl className="facts">
               <div><dt>Media</dt><dd><Attr v={p.rating} /></dd></div>
@@ -137,40 +193,7 @@ export function PlayerPage({ id }: { id: string }) {
               <p className="muted small">Al conseguirla deja de ser extracomunitario y puede jugar con España como nacionalizado (solo uno por convocatoria).</p>
             </section>
           )}
-          {p.awards && p.awards.length > 0 && (
-            <section className="panel">
-              <h2>Premios</h2>
-              <ul className="plain">
-                {p.awards.map((a, i) => <li key={i}><strong>{a.label}</strong> {a.season}-{String((a.season + 1) % 100).padStart(2, '0')}<br /><small className="muted">{a.detail}</small></li>)}
-              </ul>
-            </section>
-          )}
           {!p.traits && !p.own && <section className="panel"><h2>Personalidad</h2><p className="muted small">Hace falta conocerle mejor (ojeo) para saber cómo es.</p></section>}
-          <section className="panel">
-            <h2>Posiciones</h2>
-            {p.positions ? (
-              <>
-                <ul className="pos-fit">
-                  {p.positions.map(x => (
-                    <li key={x.position} className={x.natural ? 'nat' : ''}>
-                      <span className="pf-name">{x.name}</span>
-                      <span className="pf-bar" aria-hidden="true"><i className={'pf-' + (x.value >= 84 ? 'hi' : x.value >= 70 ? 'mid' : 'lo')} style={{ width: x.value + '%' }} /></span>
-                      <span className="pf-label">{x.label}</span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="muted small">Lo cómodo que se siente en cada puesto según su físico y sus virtudes. Solo aparecen los puestos en los que puede rendir.</p>
-              </>
-            ) : <p className="muted small">Hace falta ojearle más para saber en qué otros puestos puede jugar. Su posición natural: {p.positionLong.toLowerCase()}.</p>}
-          </section>
-          {(free || (mine && p.years === 1 && !p.youth) || p.negotiating) && (
-            <NegotiationPanel key={p.id + (mine ? 'r' : 'f')} playerId={p.id} name={p.name} mode={mine ? 'renew' : free ? 'free' : 'transfer'} transfer={p.transfer} onDone={reload} />
-          )}
-          {!mine && !free && !p.negotiating && p.transfer && (
-            p.transfer.onLoan
-              ? <section className="panel"><h2>Fichar</h2><p className="muted">Está cedido: no se puede traspasar ahora.</p></section>
-              : <NegotiationPanel key={p.id + 't'} playerId={p.id} name={p.name} mode="transfer" transfer={p.transfer} onDone={reload} />
-          )}
           {mine && p.market && (
             <section className="panel">
               <h2>Mercado</h2>
@@ -199,22 +222,15 @@ export function PlayerPage({ id }: { id: string }) {
           )}
         </aside>
       </div>
-      <section className="panel">
-        <h2>Estadísticas</h2>
-        <div className="scroll">
-          <SeasonTable rows={[
-            { season: state.season, current: true, team: p.teamShort ?? '—', gp: p.gp, pts: p.pts, reb: p.reb, ast: p.ast, pir: p.pir, fg2: p.shooting.fg2, fg3: p.shooting.fg3, ft: p.shooting.ft },
-            ...p.history.slice().reverse().map(h => ({ season: h.season, current: false, team: h.teamShort, gp: h.gp, pts: h.pts, reb: h.reb, ast: h.ast, pir: h.pir, fg2: null, fg3: null, ft: null })),
-          ]} />
-        </div>
-      </section>
     </div>
   );
 }
 
 const INTEREST: Record<string, string> = { ninguno: 'ninguno', bajo: 'bajo', medio: 'medio', alto: 'alto' };
 
-interface SeasonRow { season: number; current: boolean; team: string; gp: number; pts: number; reb: number; ast: number; pir: number; fg2: number | string | null; fg3: number | string | null; ft: number | string | null }
+const dec = (v: number | string | null) => (v == null ? '—' : String(v).replace('.', ','));
+
+interface SeasonRow { season: number; current: boolean; team: string; gp: number; min: number | null; pts: number; reb: number; ast: number; pir: number; fg2: number | string | null; fg3: number | string | null; ft: number | string | null }
 
 /** Estadísticas por temporada, ordenables por columna */
 function SeasonTable({ rows }: { rows: SeasonRow[] }) {
@@ -223,15 +239,15 @@ function SeasonTable({ rows }: { rows: SeasonRow[] }) {
   return (
     <table className="grid">
       <thead><tr>
-        {s.th('Temporada', 'season', r => r.season, 'l')}{s.th('Equipo', 'team', r => r.team, 'l')}{s.th('PJ', 'gp', r => r.gp)}{s.th('Pts', 'pts', r => r.pts)}
+        {s.th('Temporada', 'season', r => r.season, 'l')}{s.th('Equipo', 'team', r => r.team, 'l')}{s.th('PJ', 'gp', r => r.gp)}{s.th('Min', 'min', r => r.min)}{s.th('Pts', 'pts', r => r.pts)}
         {s.th('Reb', 'reb', r => r.reb)}{s.th('Ast', 'ast', r => r.ast)}{s.th('Val', 'pir', r => r.pir)}{s.th('T2 %', 'fg2', r => num(r.fg2))}{s.th('T3 %', 'fg3', r => num(r.fg3))}{s.th('TL %', 'ft', r => num(r.ft))}
       </tr></thead>
       <tbody>
         {s.rows.map(r => (
           <tr key={r.season + r.team + r.current} className={r.current ? 'starter' : ''}>
             <td className="l">{r.season}-{(r.season + 1) % 100}{r.current && ' (actual)'}</td><td className="l">{r.team}</td>
-            <td className="r">{r.gp}</td><td className="r">{r.pts}</td><td className="r">{r.reb}</td><td className="r">{r.ast}</td><td className="r">{r.pir}</td>
-            <td className="r">{r.current ? r.fg2 ?? '—' : ''}</td><td className="r">{r.current ? r.fg3 ?? '—' : ''}</td><td className="r">{r.current ? r.ft ?? '—' : ''}</td>
+            <td className="r">{r.gp}</td><td className="r">{dec(r.min)}</td><td className="r">{dec(r.pts)}</td><td className="r">{dec(r.reb)}</td><td className="r">{dec(r.ast)}</td><td className="r">{dec(r.pir)}</td>
+            <td className="r">{dec(r.fg2)}</td><td className="r">{dec(r.fg3)}</td><td className="r">{dec(r.ft)}</td>
           </tr>
         ))}
       </tbody>

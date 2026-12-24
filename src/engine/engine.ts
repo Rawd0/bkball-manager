@@ -454,15 +454,16 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
 
   const freeThrows = (off: TState, shooter: PState, n: number): boolean => {
     let lastMade = false;
-    let made = 0;
+    let made = 0, seq = '';
     for (let i = 0; i < n; i++) {
       shooter.line.fta++;
       const p = PARAMS.ftBase + PARAMS.ftSlope * shooter.p.attrs.freeThrow / 100 - (1 - shooter.energy) * 0.04 - homeFactor(other(off)) * 0.004;
       lastMade = rng.chance(p);
+      seq += lastMade ? '1' : '0';
       if (lastMade) { shooter.line.ftm++; addPoints(off, shooter, 1); made++; }
     }
     push(off, made * 0.015);
-    log(off, `${shooter.p.name} anota ${made} de ${n} tiros libres`, { k: 'ft', p: shooter.p.id, n: [made, n], pts: made });
+    log(off, `${shooter.p.name} anota ${made} de ${n} tiros libres`, { k: 'ft', p: shooter.p.id, n: [made, n], s: seq, pts: made });
     return lastMade;
   };
 

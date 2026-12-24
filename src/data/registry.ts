@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { anonymizeDatabase, fictionalDatabase } from './fictional.js';
 import { realDatabase } from './realDatabase.js';
 import type { DatabaseFile, DatabaseInfo } from './schema.js';
+import { reviseDatabase } from './upgrade.js';
 
 export const DEFAULT_DATABASE = 'acb-2026-27';
 
@@ -29,7 +30,7 @@ function readCustom(dataDir: string): DatabaseFile[] {
   for (const f of readdirSync(dir).filter(f => f.endsWith('.json'))) {
     try {
       const db = JSON.parse(readFileSync(join(dir, f), 'utf8')) as DatabaseFile;
-      if (db.format === 'bkball-db' && Array.isArray(db.clubs) && Array.isArray(db.players)) out.push(db);
+      if (db.format === 'bkball-db' && Array.isArray(db.clubs) && Array.isArray(db.players)) out.push(reviseDatabase(db));
     } catch { /* archivo inválido: se ignora */ }
   }
   return out;

@@ -1,7 +1,9 @@
 // Atributos como los calculaban las versiones anteriores a la 0.24 (perfil por posición con mucho azar y un pequeño ajuste
-// por estadísticas). Solo sirven para revisar las partidas ya empezadas: la revisión suma a cada jugador la diferencia
-// entre los atributos nuevos y los de entonces, así conserva lo que ha mejorado o empeorado en la partida.
+// por estadísticas). Solo sirven para poner al día las partidas y las bases de datos de entonces: a cada jugador real se le
+// suma la diferencia entre su perfil nuevo y el antiguo, así conserva lo que ha mejorado (o lo que se editó a mano), y los
+// inventados pasan al perfil nuevo de su puesto con el mismo nivel y los mismos puntos fuertes.
 import type { Rng } from '../engine/rng.js';
+import { BASE_SHAPE, fitToOverall } from '../engine/shape.js';
 import type { Attributes, Position } from '../engine/types.js';
 import type { StatLine } from './realDatabase.js';
 
@@ -99,3 +101,25 @@ export function legacyDerive(rng: Rng, pos: Position, heightCm: number, age: num
   return a;
 }
 
+
+/** Valoración global con la fórmula de entonces: media simple de seis o siete atributos */
+export function legacyOverall(position: Position, a: Attributes): number {
+  switch (position) {
+    case 1: return (a.passing + a.ballHandling + a.vision + a.three + a.perimeterDef + a.iq + a.speed) / 7;
+    case 2: return (a.three + a.midRange + a.finishing + a.ballHandling + a.perimeterDef + a.speed) / 6;
+    case 3: return (a.three + a.finishing + a.perimeterDef + a.defReb + a.iq + a.jumping) / 6;
+    case 4: return (a.finishing + a.post + a.interiorDef + a.defReb + a.offReb + a.strength) / 6;
+    case 5: return (a.finishing + a.post + a.interiorDef + a.block + a.defReb + a.offReb + a.strength) / 7;
+  }
+}
+
+/** Pasa a un jugador inventado al perfil nuevo de su puesto: mismo nivel global y mismas virtudes y defectos */
+export function convertLegacy(position: Position, a: Attributes): Attributes {
+  const profile = PROFILE[position];
+  const ovr = legacyOverall(position, a);
+  const zero = Object.fromEntries(KEYS.map(k => [k, profile[k] ?? 0])) as unknown as Attributes;
+  const level = ovr - legacyOverall(position, zero);
+  const next = {} as Attributes;
+  for (const k of KEYS) next[k] = Math.max(3, Math.min(97, BASE_SHAPE[position][k] + (a[k] - level - zero[k]) * 0.8));
+  return fitToOverall(next, position, ovr);
+}

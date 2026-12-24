@@ -24,13 +24,14 @@ export function Market() {
   const [tab, setTab] = useState<Tab>(() => tabFromHash() ?? 'free');
   // Un enlace del buzón (#/mercado?tab=offers) cambia la pestaña aunque ya estés en el mercado
   useEffect(() => {
-    const on = () => { const t = tabFromHash(); if (t) setTab(t); };
+    const on = () => { const t = tabFromHash(), n = posFromHash(); if (t) setTab(t); if (n) setPos(n); };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
   const [country, setCountry] = useState('');
   const { data: countries } = useLoad<{ country: string; clubs: number; players: number }[]>(`/api/saves/${saveId}/abroad-countries`, [state.date]);
-  const [pos, setPos] = useState('Todos');
+  const posFromHash = () => { const n = Number(new URLSearchParams(location.hash.split('?')[1] ?? '').get('pos')); return n >= 1 && n <= 5 ? POS[n] : null; };
+  const [pos, setPos] = useState(() => posFromHash() ?? 'Todos');
   const [maxAge, setMaxAge] = useState(40);
   const [affordable, setAffordable] = useState(false);
   const [license, setLicense] = useState<'todas' | 'JFL' | 'COM' | 'EXT' | 'sin-ext'>('todas');

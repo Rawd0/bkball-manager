@@ -10,7 +10,6 @@ import { addDays } from './dates.js';
 import { addNews, roster } from './world.js';
 import { contractsDaily } from './contracts.js';
 import { acceptNational, boardReview, careerOf } from './career.js';
-import { applyRevision } from './revision.js';
 
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 
@@ -177,10 +176,6 @@ export function decide(w: World, newsId: string, option: string): { ok: boolean;
       else message = 'Sigue en la lista de transferibles.';
       break;
     }
-    case 'revision':
-      if (option === 'apply') message = `Hecho: ${applyRevision(w)} jugadores tienen ya sus atributos nuevos.`;
-      else { w.attrRevision = 'rechazada'; message = 'Los jugadores se quedan como están.'; }
-      break;
     case 'national':
       message = option === 'accept' ? acceptNational(w, d.payload!.country) : 'Has rechazado la oferta de la federación.';
       break;

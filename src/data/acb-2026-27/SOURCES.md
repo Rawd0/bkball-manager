@@ -4,13 +4,30 @@ Datos recogidos el 17 de diciembre de 2026 para uso privado.
 
 - Plantillas (nombre, posición, nacionalidad, altura, edad, dorsal): páginas de plantilla de cada club en acb.com
   (`https://acb.com/es/liga/equipos/<club>/plantilla`). Algunas eran copias de finales de octubre de 2026.
-- Estadísticas por partido de la temporada 2026-27: páginas de estadísticas de cada club en acb.com
+- Estadísticas por partido de la temporada 2026-27 (`stats.csv`, solo para poner al día partidas antiguas): páginas de estadísticas de cada club en acb.com
   (`https://acb.com/es/liga/equipos/<club>/estadisticas`). Muchas son de 1 a 5 jornadas, por eso pesan poco en los atributos.
 - Clasificación tras la jornada 12: `https://acb.com/es/liga/clasificacion`.
 - Aforos, colores y nivel de cada club: valores aproximados para el juego.
 
-Los atributos NO vienen de ninguna fuente: se calculan con `src/data/realDatabase.ts`
-(base por posición, altura, edad y nivel del club + estadísticas con poco peso).
+## Estadísticas de cinco temporadas (v0.24, `history.csv`)
+
+Totales por jugador y temporada de la Liga Endesa, de 2022-23 a 2026-27 (737 filas, 283 jugadores de las plantillas y los de clubes
+europeos que pasaron por la liga). Recogidas el 24 de diciembre de 2026, tras la jornada 13, de las páginas de estadísticas de acb.com.
+Columnas: partidos, minutos, puntos, triples, tiros de dos y libres (anotados y lanzados), rebotes, asistencias, robos, pérdidas,
+tapones, mates, faltas cometidas y recibidas, y valoración. Las medias por equipo que usa `npm run calibrate` salen de la misma web
+(`src/cli/targets.ts`).
+
+## De las estadísticas a los atributos (v0.24, `src/data/attributes.ts`)
+
+Los atributos NO vienen de ninguna fuente: se calculan. Cada uno sale de lo que el jugador hace en pista, por 40 minutos y con la
+temporada actual pesando más (tiro de tres por su porcentaje y volumen, tapones por tapones, etc.). Con pocos minutos la cifra se
+acerca a lo normal en su puesto. Lo que no se ve en las estadísticas (defensa, físico, IQ) sale del puesto, la altura, la edad y la
+confianza del entrenador. El conjunto se ajusta al nivel del jugador. De ahí salen también sus tendencias: cuánto tira, cuántos triples
+y cuántas faltas saca. La columna `strength` de `clubs.csv` es el nivel deportivo de cada club, ajustado simulando ligas hasta que la
+clasificación media se parece a la real tras 13 jornadas; `level` sigue marcando el tamaño del club (prestigio y economía).
+
+Las plantillas son las del 17 de diciembre: por ejemplo, Marcelinho Huertas ya no está en La Laguna Tenerife (se fue a Dubái en
+noviembre de 2026, según Diario de Avisos) y aparece en Dubai Basketball.
 
 ## Competiciones europeas 2026-27 (`src/data/europe.ts`)
 

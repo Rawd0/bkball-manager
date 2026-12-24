@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { clubVars } from '../api';
+import { LiveCourt, type CourtHandle, type CourtTeam, type Lineups } from './LiveCourt';
 import type { Game } from './GamePage';
 import './Replay.css';
 
@@ -90,6 +91,21 @@ export function Replay({ game }: { game: Game }) {
   const play = events[current];
   const last = steps.length - 1;
   const next = steps[cursor + 1];
+  // Los partidos con detalle de cada jugada se repiten en la pista nueva; los antiguos, con las posiciones ilustrativas
+  const detailed = useMemo(() => events.some(e => e.d?.k === 'shot'), [events]);
+  const court = useRef<CourtHandle>(null);
+  const cast = useMemo(() => [home, away].map((s): CourtTeam => ({
+    id: s.club.id, short: s.club.short, color: s.club.color, people: s.players.filter(p => p.min > 0 || p.started).map(p => ({ id: p.playerId, name: p.name, dorsal: s.dorsals?.[p.playerId] })),
+  })), [home, away]);
+  const lineups = useMemo(() => {
+    let cur: Lineups = [[...(home.starters ?? [])], [...(away.starters ?? [])]];
+    return events.map(e => {
+      const d = e.d;
+      if (d?.k === 'sub' && d.p && d.o) cur = cur.map(l => l.map(id => (id === d.o ? d.p! : id))) as Lineups;
+      else if (d?.k === 'swap' && d.p && d.o) cur = cur.map(l => (l.includes(d.p!) ? l.map(id => (id === d.p ? d.o! : id === d.o ? d.p! : id)) : l)) as Lineups;
+      return cur;
+    });
+  }, [events, home, away]);
 
   function seek(i: number) {
     setPlaying(false);
@@ -102,9 +118,15 @@ export function Replay({ game }: { game: Game }) {
       setPlaying(false);
       return;
     }
-    const timer = window.setTimeout(() => setIndex(next), 2200);
+    const ms = detailed ? (court.current?.play(play, lineups[current], 0.8).ms ?? 1500) + 120 : 2200;
+    const timer = window.setTimeout(() => setIndex(next), ms);
     return () => window.clearTimeout(timer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, next]);
+  useEffect(() => {
+    if (!playing && detailed) court.current?.show(play, lineups[current]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current, playing, detailed]);
 
   useEffect(() => {
     const box = list.current;
@@ -131,7 +153,7 @@ export function Replay({ game }: { game: Game }) {
           ))}
           <time>{time(play)}</time>
         </div>
-        <Court game={game} index={current} />
+        {detailed ? <LiveCourt ref={court} home={cast[0]} away={cast[1]} lineups={lineups[current]} caption={play.text} /> : <Court game={game} index={current} />}
         <p className="replay-caption" aria-live="polite">{play.text}</p>
         <div className="replay-track">
           <input type="range" min={0} max={last} value={cursor} aria-label="Jugada"

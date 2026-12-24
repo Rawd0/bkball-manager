@@ -1,3 +1,38 @@
+Partidos nuevos, atributos reales y buscador.
+
+Partido en directo.
+
+- Simulador renovado y ajustado a las medias reales de la Liga Endesa 2026-27: factor cancha (depende del público que llena el pabellón), inercia que sube con los parciales, los mates y los robos, y minutos por jugador como en la realidad. La clasificación vuelve a ser creíble: el líder ronda las 28 victorias y el último las 6, en vez de 33 y 1.
+- Tiempos muertos con intención: dibujar una jugada (y para quién), ajustar la defensa, cortar la inercia del rival o dar aire a los que están en pista.
+- Voces desde la banda: defensa, a correr, con calma, al aro, abrid el campo o vamos equipo. Duran unas posesiones y hay que elegir el momento.
+- Posesiones decisivas: en los finales igualados el partido se detiene y eliges qué se juega (agotar y tirar, atacar ya, buscar el triple o ir al aro, y para quién) o cómo se defiende (impedir el triple, cerrar el aro o hacer falta).
+- Instrucciones por jugador durante el partido: tirar más o menos, desde dónde, cómo defender, organizar o ir al rebote.
+- El entrenador rival reacciona: cambia la defensa, aprieta a toda pista, duerme el partido o pide tiempo muerto cuando le haces un parcial.
+- Lesiones en el momento en que ocurren, no al final.
+- Pista nueva: parqué, zona con el color del local, jugadores colocados según la jugada, defensa, bloqueos, pases, rebotes, mates y tapones. En el móvil la cámara sigue el balón. El marcador y el texto esperan a que la jugada termine.
+- Velocidad nueva «Jugadas clave»: pasa rápido lo rutinario y se para en lo importante.
+- Probabilidad de ganar en directo, evolución del marcador y carta de tiro con acierto por zonas, por equipo, jugador y periodo. También en la ficha de cada partido, con puntos en la zona, al contraataque, tras rebote ofensivo y tras pérdida.
+- Público de cada partido, con su ambiente.
+
+Jugadores y bases de datos.
+
+- Los atributos de los jugadores reales salen ahora de sus estadísticas de las últimas cinco temporadas en acb.com. Antes tenían mucho azar: Tavares podía tirar de tres como un escolta. Ahora los tiradores tiran, los pívots protegen el aro y cada uno falla y acierta como en la realidad.
+- Cada jugador tiene su estilo: cuánto tira, cuántos triples y cuántas faltas saca. Los líderes de la liga simulada se parecen a los de verdad (en torno a 21 puntos, 8 rebotes y 6 asistencias).
+- Los jugadores inventados (cantera, agentes libres) también tienen perfiles con sentido: tirador, defensor, director, hombre alto que se abre...
+- Ficha del jugador reorganizada: «Cómo juega», con su estilo y un perfil en seis ejes frente a la media de su puesto, y sus temporadas reales anteriores en la Liga Endesa, con minutos y porcentajes.
+- El comparador enfrenta a dos jugadores en el mismo gráfico.
+- Las partidas que ya tenías se ponen al día solas: cada jugador recibe sus atributos nuevos y conserva lo que ha mejorado o empeorado en tu partida (te lo cuenta un mensaje del buzón). Si tenías un partido en directo a medias, empieza de nuevo. Las bases de datos que hayas editado también se convierten y conservan tus cambios.
+
+Buscador.
+
+- Lupa en la barra superior (o las teclas / y Ctrl+K): encuentra jugadores, clubes españoles y europeos, competiciones, partidos, mensajes del buzón, premios, cuerpo técnico, secciones del juego y el significado de los términos.
+- No hacen falta tildes ni el nombre completo, y perdona las erratas. También entiende frases como «pívots libres», «escoltas sub 23» o «jornada 10».
+- Los clubes extranjeros ya tienen ficha: plantilla, partidos, competiciones y palmarés.
+
+Móvil.
+
+- Intercambiar los puestos de dos jugadores en pista desde el móvil, y controles del directo más cómodos.
+
 El buzón enlaza con todo.
 
 - Cada mensaje del buzón trae enlaces a lo que menciona: la ficha de los jugadores (los tuyos primero), el club rival y la sección que toca (ofertas recibidas, finanzas, cantera, Mi carrera, competiciones...).

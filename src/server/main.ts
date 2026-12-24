@@ -33,11 +33,12 @@ import { MATCHDAY_SQUAD, type World } from '../game/model.js';
 import { standings } from '../game/season.js';
 import { createWorld, matchTeam, roster } from '../game/world.js';
 import { DEFAULT_DATABASE, listDatabases, loadDatabase } from '../data/registry.js';
+import { search } from './search.js';
 import { Storage } from './storage.js';
 import { fetchPortraits, fetchStatus, loadPortraitIndex, portraitDirs, readSources } from './portraits.js';
 import { portraitIndex } from '../game/portraits.js';
 import {
-  clubSummary, clubsForChoice, fixturesView, teamStatus, freeAgentsView, gameView, leadersView, playerDetail, playerRow, seriesView, stateView,
+  clubPageView, clubSummary, clubsForChoice, fixturesView, teamStatus, freeAgentsView, gameView, leadersView, playerDetail, playerRow, seriesView, stateView,
   competitionView, competitionsView,
   scoutingView,
   squadNeeds,
@@ -323,6 +324,12 @@ export function buildServer(dataDir = DATA_DIR) {
         players: roster(w, clubId).map(p => playerRow(w, p)).sort((a, b) => a.position - b.position || b.ratingRaw - a.ratingRaw),
       };
     }));
+
+  // Buscador global de la barra superior
+  app.get<{ Params: { id: string }; Querystring: { q?: string; only?: string } }>('/api/saves/:id/search', async (req, reply) =>
+    withWorld(req.params.id, reply, w => search(w, String(req.query.q ?? ''), req.query.only)));
+  app.get<{ Params: { id: string; cid: string } }>('/api/saves/:id/clubs/:cid', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { const c = clubPageView(w, req.params.cid); if (!c) throw new Error('Club no encontrado.'); return c; }));
 
   // Buscador de jugadores (para el comparador): de la liga, de Europa y libres
   app.get<{ Params: { id: string }; Querystring: { q?: string } }>('/api/saves/:id/player-search', async (req, reply) =>

@@ -156,7 +156,7 @@ function playerFromDb(w: World, rng: Rng, d: DbPlayer): PlayerRecord {
     id: d.id, name: d.name, position: d.position, heightCm: d.heightCm, age: d.age, attrs: { ...d.attrs }, ...(d.tend ? { tend: { ...d.tend } } : {}),
     potential: d.potential, nationality: d.nationality, homegrown: d.homegrown, country: d.country, dorsal: d.dorsal,
     teamId: d.clubId, contract: null, morale: 70, condition: 100, fatigue: 0, passport: d.passport, form: 0, rapport: 60, recentPir: [],
-    stats: emptyStats(), history: [],
+    stats: emptyStats(), history: (d.past ?? []).map(h => ({ ...h })),
   };
   if (d.clubId) rec.contract = { salary: marketSalary(rec), years: initialYears(rng, rec) };
   return rec;

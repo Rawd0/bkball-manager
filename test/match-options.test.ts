@@ -3,11 +3,12 @@ import { createMatch, overall, simulateGame } from '../src/engine/engine.js';
 import { generateLeague, generatePlayer } from '../src/engine/generator.js';
 import { Rng } from '../src/engine/rng.js';
 import { archetypeOf } from '../src/engine/shape.js';
-import { realDatabase } from '../src/data/realDatabase.js';
-import { realAbroadPlayers } from '../src/data/europeReal.js';
+import { legacyAcbAttributes, realDatabase } from '../src/data/realDatabase.js';
 import { chooseClub, confirmPrematch, advance } from '../src/game/game.js';
 import { liveAction, liveStep, liveView, rebuildLive, winProbability } from '../src/game/live.js';
-import { applyRevision, offerRevision } from '../src/game/revision.js';
+import { convertLegacy, legacyOverall } from '../src/data/legacyAttributes.js';
+import { reviseDatabase } from '../src/data/upgrade.js';
+import { migrate } from '../src/game/migrate.js';
 import { createWorld } from '../src/game/world.js';
 
 describe('opciones de partido', { timeout: 180_000 }, () => {
@@ -189,21 +190,40 @@ describe('atributos realistas', () => {
     expect(list.filter(p => p.attrs.ballHandling > 35).length).toBeLessThan(5);
   });
 
-  it('una partida empezada puede pasar a los atributos nuevos sin perder su progreso', () => {
+  it('una partida antigua pasa a los atributos nuevos sin perder su progreso', () => {
     const w = createWorld(5, 'T', 'rev', realDatabase());
     chooseClub(w, 'uni');
-    const target = by('Edy Tavares').attrs;
-    const p = Object.values(w.players).find(x => x.name === 'Edy Tavares')!;
-    // Como estaba en las versiones anteriores, con 4 puntos ganados en defensa interior
-    const euro = realAbroadPlayers()[0];
-    expect(euro.legacy).toBeTruthy();
-    offerRevision(w);
-    expect(w.attrRevision).toBe('ofrecida');
-    const news = w.news.find(n => n.decision?.type === 'revision')!;
-    expect(news.important).toBe(true);
-    const n = applyRevision(w);
-    expect(n).toBeGreaterThan(900);
-    expect(p.tend).toBeTruthy();
-    expect(target.block).toBeGreaterThan(80);
+    // Como estaba en las versiones anteriores: atributos de entonces, y Tavares con 6 puntos ganados en defensa interior
+    const old = legacyAcbAttributes();
+    for (const p of Object.values(w.players)) if (old.has(p.id)) { p.attrs = { ...old.get(p.id)! }; delete p.tend; }
+    const tavares = Object.values(w.players).find(x => x.name === 'Edy Tavares')!;
+    tavares.attrs.three += 6;
+    w.schema = 14;
+    w.live = { fixtureId: 'x' } as never;
+    migrate(w);
+    expect(w.schema).toBeGreaterThanOrEqual(15);
+    expect(w.live).toBeUndefined();
+    expect(tavares.attrs.block).toBe(by('Edy Tavares').attrs.block);
+    expect(tavares.attrs.three).toBe(by('Edy Tavares').attrs.three + 6);
+    expect(tavares.tend!.three).toBeLessThan(0.05);
+    expect(w.news.some(n => /Atributos nuevos/.test(n.title) && n.important)).toBe(true);
+    // Los inventados conservan su nivel, pero con el perfil de su puesto
+    const rng = new Rng(3);
+    const p = generatePlayer(rng, 5, 60);
+    const noisy = { ...p.attrs, ballHandling: 45, three: 45, passing: 50 };
+    const next = convertLegacy(5, noisy);
+    expect(Math.abs(overall({ ...p, attrs: next }) - legacyOverall(5, noisy))).toBeLessThan(1.5);
+    expect(next.ballHandling).toBeLessThan(noisy.ballHandling);
+  });
+
+  it('una base de datos antigua se pone al día una sola vez y conserva los retoques', () => {
+    const old = legacyAcbAttributes();
+    const base = { ...db, attrsVersion: undefined, players: db.players.map(p => ({ ...p, tend: undefined, attrs: { ...old.get(p.id)! } })) };
+    base.players[0].attrs.clutch = Math.min(99, base.players[0].attrs.clutch + 10);
+    const next = reviseDatabase(base);
+    expect(next.attrsVersion).toBe(2);
+    expect(next.players[0].attrs.clutch).toBe(Math.min(99, db.players[0].attrs.clutch + 10));
+    expect(next.players[5].attrs).toEqual(db.players[5].attrs);
+    expect(reviseDatabase(next)).toBe(next);
   });
 });

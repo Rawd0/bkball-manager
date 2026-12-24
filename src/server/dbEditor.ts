@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { customDatabaseDir, listDatabases, loadDatabase } from '../data/registry.js';
 import type { DatabaseFile, DbClub, DbPlayer } from '../data/schema.js';
+import { reviseDatabase } from '../data/upgrade.js';
 import { ATTR_KEYS } from '../engine/types.js';
 import { PRESS_ADJUSTMENTS, pressRuleError } from '../data/acb-2026-27/press.js';
 
@@ -106,9 +107,12 @@ export function importDatabase(dataDir: string, raw: unknown): { db: DatabaseFil
   }
   let name = (db.name || 'Base importada').slice(0, 70);
   if (listDatabases(dataDir).some(d => d.name === name)) name = `${name} (importada)`;
-  const out: DatabaseFile = { ...db, version: 1, id: freeId(dataDir, name), name, secondDivision: db.secondDivision ?? [] };
+  let out: DatabaseFile = { ...db, version: 1, id: freeId(dataDir, name), name, secondDivision: db.secondDivision ?? [] };
+  const errors = validateDatabase(out);
+  // Un archivo de una versión anterior pasa a la escala de atributos actual
+  if (!errors.length) out = reviseDatabase(out);
   writeFileSync(fileOf(dataDir, out.id), JSON.stringify(out));
-  return { db: out, errors: validateDatabase(out) };
+  return { db: out, errors };
 }
 
 export function readDatabase(dataDir: string, id: string): DatabaseFile & { editable: boolean; errors: string[] } {

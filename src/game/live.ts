@@ -164,11 +164,14 @@ const erf = (x: number) => {
   const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
   return x >= 0 ? y : -y;
 };
-/** Probabilidad de que gane el local con esa diferencia y ese tiempo; `edge`: margen esperado al empezar */
-export function winProbability(diff: number, secondsLeft: number, edge: number): number {
+/**
+ * Probabilidad de que gane el local con esa diferencia y ese tiempo. `edge`: margen esperado al empezar;
+ * `ball`: 1 si el balón es del local, −1 si es del visitante. Ajustada con 3.000 partidos del simulador.
+ */
+export function winProbability(diff: number, secondsLeft: number, edge: number, ball: -1 | 0 | 1 = 0): number {
   if (secondsLeft <= 0) return diff > 0 ? 1 : diff < 0 ? 0 : 0.5;
   const share = secondsLeft / 2400;
-  const z = (diff + edge * share) / (11.8 * Math.sqrt(share) + 0.35);
+  const z = (diff + edge * share + ball * 0.63 * Math.min(1, (secondsLeft + 1) / 4.8)) / (12.6 * Math.sqrt(share) + 0.75);
   return 0.5 * (1 + erf(z / Math.SQRT2));
 }
 
@@ -219,14 +222,19 @@ export function liveView(w: World, m?: Match) {
     const team = s === 0 ? live.home : live.away;
     const info = clubInfo(w, team.id);
     const byId = new Map(team.players.map(p => [p.id, p]));
+    // Los que no tienen dorsal en la base reciben uno libre, siempre el mismo durante el partido
+    const dorsal = new Map(team.players.map(p => [p.id, p.dorsal ?? w.players[p.id]?.dorsal ?? null]));
+    const used = new Set([...dorsal.values()].filter(x => x != null));
+    let free = 4;
+    for (const [id, n] of dorsal) if (n == null) { while (used.has(free)) free++; dorsal.set(id, free); used.add(free); }
     return {
       id: team.id, name: info.name, short: info.short, color: info.color, foreign: info.foreign,
       pts: m!.score()[s], quarters: m!.quarters(s), teamFouls: m!.teamFouls(s), timeoutsLeft: m!.timeoutsLeft(s),
-      extra: { ...m!.extra(s) },
+      extra: { ...m!.extra(s) }, scheme: m!.liveTactic(s).defense ?? 'individual', fullCourt: (m!.liveTactic(s).fullCourt ?? 0) >= 0.5,
       players: m!.players(s).map(p => {
         const pl = byId.get(p.id)!;
         return {
-          dorsal: pl.dorsal ?? w.players[p.id]?.dorsal ?? null, hurt: p.hurt, target: Math.round(p.target),
+          dorsal: dorsal.get(p.id) ?? null, hurt: p.hurt, target: Math.round(p.target),
           id: p.id, name: pl.name, pos: POS[pl.position], position: pl.position, onCourt: p.onCourt, slot: p.slot, fit: p.fit,
           posFit: pl.posFit ?? null,
           energy: Math.round(p.energy * 100), fouls: p.fouls, starter: team.starters.includes(p.id),
@@ -276,7 +284,7 @@ export function liveView(w: World, m?: Match) {
     run: m.run(),
     /** Inercia, de −100 (visitante) a 100 (local); balón de la próxima posesión y probabilidad de victoria del local */
     momentum: Math.round(m.momentum * 100), ball: m.ball,
-    winProb: Math.round(winProbability(ph - pa, m.done ? 0 : left(m), margin) * 100),
+    winProb: Math.round(winProbability(ph - pa, m.done ? 0 : left(m), margin, m.ball === 0 ? 1 : -1) * 100),
     crowd: { edge, attendance: live.attendance ?? null, capacity: w.clubs[f.homeId]?.arenaCapacity ?? null, arena: w.clubs[f.homeId]?.arenaName ?? null },
     /** Voces desde la banda y tiempos muertos con intención */
     orders: {

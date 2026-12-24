@@ -34,6 +34,14 @@ Usa `clubVars(color)` de `web/src/api.ts` para fijar `--club` y `--club-ink` en 
 (cuadro de un equipo, con punto verde para los que están en pista en directo) y `TeamCompare` (comparativa por filas con barra
 a dos colores).
 
+En `MatchCharts.tsx`: `FlowChart` (diferencia y probabilidad de victoria), `ShotChart` (carta de tiro con acierto por zonas), `ExtraCompare` y
+`MomentumBar` (inercia). En `Radar.tsx`: `Radar` (perfil en seis ejes, un jugador frente a la media de su puesto o dos jugadores). `Search.tsx` es
+el buscador de la barra superior (teclas `/` y `Ctrl+K`).
+
+La pista (`court/scene.ts`) se dibuja en un `canvas`: colocación según la jugada, defensa, balón, zona pintada con el color del local y banquillos.
+`LiveCourt` la envuelve: `play(evento)` anima una acción y dice cuándo se conoce el resultado; el marcador y el texto esperan a ese momento.
+Con `prefers-reduced-motion` las acciones aparecen ya resueltas.
+
 ## Pantallas
 
 Partido en directo (`Live.tsx`: marcador, pista 2D animada con modo inmersivo (`LiveCourt.tsx`), jugada a jugada, quinteto y banquillo con cambios, tiempos muertos, táctica, velocidades y avisos del asistente), Buzón (mensajes del club con remitente y decisiones, prensa, semana, próximo partido, estado del equipo, Copa y Europa, junta), Previa del partido, avance de días (panel con calendario semanal), Copa y Europa (grupos, eliminatorias y palmarés), Plantilla, Jugador (con posiciones), Táctica (quinteto, convocatoria, estilo),
@@ -52,5 +60,6 @@ Finanzas, Club rival, Partidas guardadas y Elegir club. La navegación usa rutas
 - Competiciones: cada una tiene su color de etiqueta (`.chip.c-EL`, `.c-EC`, `.c-BCL`, `.c-copa`; la liga usa el color del club).
 - Atributos de jugadores ajenos: `Attr` ya pinta horquillas (borde discontinuo) y desconocidos («?»). No muestres nunca
   la moral ni la relación con el entrenador de jugadores que no son del usuario.
-- Clubes extranjeros: se muestran con nombre y escudo genérico, sin enlace (`ClubLink`).
-- Móvil: la barra superior se reduce a fecha + Continuar y el menú se abre con ☰.
+- Clubes extranjeros: se muestran con nombre y escudo genérico, y enlazan a su ficha como los de la liga (`ClubLink`).
+- Móvil: la barra superior se reduce a fecha, lupa y Continuar, y el menú se abre con ☰. El buscador ocupa toda la pantalla.
+- Gráficos: un solo eje de valores, leyenda si hay dos series, texto en tinta (nunca del color de la serie) y el dato exacto al pasar por encima o con el teclado.

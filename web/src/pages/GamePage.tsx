@@ -4,13 +4,21 @@ import { clubVars, longDate } from '../api';
 import { useGame } from '../App';
 import { ClubLink, Loading, useLoad } from './shared';
 import { BoxTable, TeamCompare, type BoxSide } from './BoxScore';
+import { ExtraCompare, FlowChart, ShotChart, type Extra, type Flow, type Shot } from './MatchCharts';
+import type { CourtEvent } from './LiveCourt';
 
 interface Line {
   playerId: string; name: string; min: number; pts: number; fg2m: number; fg2a: number; fg3m: number; fg3a: number; ftm: number; fta: number;
   oreb: number; dreb: number; ast: number; stl: number; blk: number; tov: number; pf: number; plusMinus: number; pir: number; started: boolean;
 }
-interface Side { pts: number; quarters: number[]; possessions: number; players: Line[]; club: { id: string; name: string; short: string; color: string; foreign: boolean } }
-export interface Game { id: string; date: string; compName: string; label: string | null; neutral: boolean; home: Side; away: Side; periods: number; events: { period: number; clock: number; teamId: string; text: string; score: [number, number] }[] }
+interface Side { pts: number; quarters: number[]; possessions: number; players: Line[]; extra?: Extra; starters: string[]; dorsals: Record<string, number>; club: { id: string; name: string; short: string; color: string; foreign: boolean } }
+export interface Game {
+  id: string; date: string; compName: string; label: string | null; neutral: boolean; home: Side; away: Side; periods: number; events: CourtEvent[];
+  attendance: number | null; capacity: number | null; leadChanges: number | null; ties: number | null; injuries: { id: string; name: string }[];
+  flow: Flow | null; shots: Shot[] | null;
+}
+
+const chartSide = (s: Side) => ({ id: s.club.id, name: s.club.name, short: s.club.short, color: s.club.color, players: s.players.map(p => ({ id: p.playerId, name: p.name })), extra: s.extra });
 
 
 function toBox(side: Side): BoxSide {
@@ -44,10 +52,19 @@ export function GamePage({ id }: { id: string }) {
             <tr><td>{g.away.club.short}</td>{g.away.quarters.map((q, i) => <td key={i} className={q > g.home.quarters[i] ? 'period-won' : ''}>{q}</td>)}</tr>
           </tbody>
         </table></div>
-        <p className="sb-date">{g.label ?? g.compName}. {longDate(g.date)}{g.neutral ? ', pista neutral' : ''}. {g.home.possessions} posesiones por equipo.</p>
+        <p className="sb-date">{g.label ?? g.compName}. {longDate(g.date)}{g.neutral ? ', pista neutral' : ''}. {g.home.possessions} posesiones por equipo.{g.attendance ? ` ${g.attendance.toLocaleString('es-ES')} espectadores${g.capacity ? ` (${Math.round((g.attendance / g.capacity) * 100)} % del aforo)` : ''}.` : ''}</p>
       </div>
       {g.events.length > 0 && <Replay key={saveId + ':' + id} game={g} />}
-      <section className="panel"><h2>Comparativa</h2><TeamCompare home={toBox(g.home)} away={toBox(g.away)} /></section>
+      {g.injuries.length > 0 && <p className="panel">Lesionados durante el partido: {g.injuries.map((p, i) => <span key={p.id}>{i > 0 && ', '}<a href={'#/jugador/' + p.id}>{p.name}</a></span>)}.</p>}
+      {g.flow && g.flow.length > 2 && (
+        <section className="panel">
+          <h2>Cómo fue el partido</h2>
+          <FlowChart flow={g.flow} home={chartSide(g.home)} away={chartSide(g.away)} periods={g.periods} done />
+          {g.leadChanges != null && <p className="muted small">{g.leadChanges === 0 ? 'Sin cambios de líder' : g.leadChanges === 1 ? 'Un cambio de líder' : `${g.leadChanges} cambios de líder`} y {g.ties === 1 ? 'un empate' : `${g.ties} empates`} en el marcador.</p>}
+        </section>
+      )}
+      {g.shots && g.shots.length > 0 && <section className="panel"><h2>Carta de tiro</h2><ShotChart shots={g.shots} home={chartSide(g.home)} away={chartSide(g.away)} /></section>}
+      <section className="panel"><h2>Comparativa</h2><TeamCompare home={toBox(g.home)} away={toBox(g.away)} /><ExtraCompare home={chartSide(g.home)} away={chartSide(g.away)} /></section>
       <Box side={g.home} />
       <Box side={g.away} />
     </div>

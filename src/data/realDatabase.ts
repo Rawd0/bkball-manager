@@ -6,7 +6,7 @@ import { overall } from '../engine/engine.js';
 import { Rng } from '../engine/rng.js';
 import type { Attributes, Position } from '../engine/types.js';
 import type { Nationality } from '../game/model.js';
-import { deriveFromStats, type Totals } from './attributes.js';
+import { deriveFromStats, pastSeasons, type Totals } from './attributes.js';
 import { legacyDerive } from './legacyAttributes.js';
 import type { DatabaseFile, DbClub, DbPlayer } from './schema.js';
 
@@ -105,11 +105,13 @@ export function realDatabase(): DatabaseFile {
     const pos = POSITION[r.position] ?? 3;
     const heightCm = Math.round(Number(r.height) * 100);
     const age = Number(r.age);
-    const { attrs, tend } = deriveFromStats(r.name, pos, heightCm, age, strength.get(r.club) ?? 58, byRef.get(id) ?? []);
+    const seasons = byRef.get(id) ?? [];
+    const { attrs, tend } = deriveFromStats(r.name, pos, heightCm, age, strength.get(r.club) ?? 58, seasons);
+    const past = pastSeasons(seasons, SEASON);
     const nat = nationality(r.nationality);
     const p: DbPlayer = {
       id, clubId: r.club, name: r.name, position: pos, heightCm, age, nationality: nat, country: r.nationality,
-      homegrown: nat === 'ESP', dorsal: Number(r.dorsal), attrs, tend, potential: 0,
+      homegrown: nat === 'ESP', dorsal: Number(r.dorsal), attrs, tend, potential: 0, ...(past.length ? { past } : {}),
     };
     p.potential = potentialFor(rng, overall({ ...p, id: p.id, attrs }), age);
     return p;
@@ -118,7 +120,7 @@ export function realDatabase(): DatabaseFile {
     format: 'bkball-db', version: 1, id: 'acb-2026-27',
     name: 'Liga Endesa 2026-27 (real)',
     description: 'Los 18 clubes y plantillas reales de la temporada 2026-27, con atributos calculados a partir de sus estadísticas de las últimas cinco temporadas. Solo para uso privado.',
-    season: 2026, real: true, clubs, players, secondDivision: SECOND_DIVISION_REAL,
+    season: 2026, real: true, attrsVersion: 2, clubs, players, secondDivision: SECOND_DIVISION_REAL,
   };
   return structuredClone(cached);
 }

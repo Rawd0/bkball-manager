@@ -161,6 +161,10 @@ p { margin: 0 0 8px; }
 
 /* ---------- Jugador ---------- */
 .player-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+.player-main { min-width: 0; }
+.player-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: stretch; margin-bottom: 16px; }
+.player-two .panel { margin: 0; }
+.pl-nego:empty { display: none; }
 .attr-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 24px; }
 .attr-cols ul { list-style: none; margin: 0 0 12px; padding: 0; }
 .attr-cols li { display: flex; justify-content: space-between; align-items: center; padding: 3px 0; border-bottom: 1px solid #f0f2f5; }
@@ -269,6 +273,15 @@ input[type=range] { width: 100%; accent-color: var(--club); }
 /* ---------- Móvil ---------- */
 @media (max-width: 980px) {
   .home, .player-grid, .standings-grid, .fin-grid { grid-template-columns: 1fr; }
+  /* En una columna: atributos, negociación, resumen, estilo de juego y el resto */
+  .player-grid { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .player-grid > .player-main, .player-grid > aside { display: contents; }
+  .player-grid .panel { order: 6; }
+  .player-grid .attrs { order: 1; }
+  .pl-nego { order: 2; }
+  .player-grid .pl-summary { order: 3; }
+  .player-two { order: 4; }
+  .player-grid .pl-stats { order: 5; }
 }
 @media (max-width: 760px) {
   .shell { grid-template-columns: 1fr; }

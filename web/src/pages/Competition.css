@@ -40,3 +40,15 @@
 
 /* Series de playoffs en Clasificación: cada número en la fila de su equipo */
 .bracket .series b { grid-row: auto; align-self: center; font-size: 17px; }
+/* Ficha de club */
+.club-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; margin-bottom: 16px; }
+.club-cols .panel { margin: 0; }
+.club-games { list-style: none; margin: 0; padding: 0; }
+.club-games li + li { border-top: 1px solid var(--line); }
+.club-games li > * { display: grid; grid-template-columns: 58px 32px 1fr auto; align-items: center; gap: 10px; padding: 7px 0; }
+.club-games li > a:hover { text-decoration: none; background: var(--bg); }
+.club-games .cg-d { color: var(--ink-2); font-size: 13px; }
+.club-games .cg-n { display: flex; flex-direction: column; font-weight: 600; min-width: 0; }
+.club-games small { font-weight: 400; color: var(--ink-2); }
+.club-games b { font-family: var(--cond); font-size: 19px; }
+.club-games b.win { color: var(--win); } .club-games b.loss { color: var(--loss); }

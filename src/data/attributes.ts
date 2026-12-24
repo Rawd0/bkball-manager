@@ -12,6 +12,7 @@ import { autoTendencies } from '../engine/playbook.js';
 import { Rng } from '../engine/rng.js';
 import { fitToOverall, shapedAttributes } from '../engine/shape.js';
 import type { Attributes, Position, Tendencies } from '../engine/types.js';
+import type { PastSeason } from './schema.js';
 
 /** Totales de una temporada. `ago`: temporadas que han pasado (0 = la actual) */
 export interface Totals {
@@ -19,6 +20,16 @@ export interface Totals {
   oreb: number; dreb: number; ast: number; stl: number; tov: number; blk: number; val: number;
   /** Mates, faltas cometidas y recibidas (no todas las fuentes las dan) */
   dunks?: number; pf?: number; fd?: number;
+}
+
+/** Medias por partido de las temporadas anteriores a la de la base de datos, de la más antigua a la más reciente */
+export function pastSeasons(list: Totals[], current: number): PastSeason[] {
+  const pct = (m: number, a: number) => (a ? Math.round((1000 * m) / a) / 10 : null);
+  return list.filter(t => t.ago >= 1 && t.gp > 0).sort((a, b) => b.ago - a.ago).map(t => {
+    const r1 = (v: number) => Math.round((v / t.gp) * 10) / 10;
+    return { season: current - t.ago, teamShort: 'ACB', gp: t.gp, min: r1(t.min), pts: r1(t.pts), reb: r1(t.oreb + t.dreb), ast: r1(t.ast), pir: r1(t.val),
+      fg2: pct(t.t2m, t.t2a), fg3: pct(t.t3m, t.t3a), ft: pct(t.ftm, t.fta) };
+  });
 }
 
 export interface DerivedPlayer { attrs: Attributes; tend: Tendencies; level: number }

@@ -5,8 +5,9 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
 
 ## Qué incluye
 
-- **Liga Endesa 2026-27 real**: 18 clubes y sus plantillas, con atributos calculados a partir de las estadísticas
-  de acb.com (ver `src/data/acb-2026-27/SOURCES.md`). También se puede jugar con una liga ficticia o con una copia
+- **Buscador global** en la barra superior (teclas `/` o `Ctrl+K`): jugadores, clubes, competiciones, partidos, mensajes, secciones y conceptos.
+- **Liga Endesa 2026-27 real**: 18 clubes y sus plantillas, con atributos y estilo de juego calculados a partir de las estadísticas
+  de las últimas cinco temporadas en acb.com (ver `src/data/acb-2026-27/SOURCES.md`). También se puede jugar con una liga ficticia o con una copia
   de la real con todos los nombres regenerados.
 - Liga regular a doble vuelta (34 jornadas) y playoffs de los 8 primeros: cuartos al mejor de 3, semifinales y final al mejor de 5.
   Descienden los 2 últimos y suben 2 de segunda.
@@ -27,10 +28,13 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
 - **Charlas, informe del rival y premios**: charla antes del partido y en el descanso (cada jugador reacciona según su carácter),
   informe del rival con su sistema, jugadores clave y recomendaciones del asistente, y premios de la temporada (MVP, quinteto
   ideal, mejor joven, sexto hombre, defensor, entrenador del año y MVP de la final).
-- Motor de partido posesión a posesión, calibrado con medias de la ACB, con estadísticas completas y jugada a jugada.
+- Motor de partido posesión a posesión, calibrado con las medias reales de la Liga Endesa 2026-27 (acb.com), con factor cancha según el público,
+  inercia, estadísticas completas, jugada a jugada, carta de tiro y evolución de la probabilidad de victoria.
 - **Partidos en directo**: los partidos de tu equipo se juegan en directo, con pista 2D y jugada a jugada a la velocidad
   que elijas. Puedes parar para hacer cambios, pedir tiempos muertos (2 en la primera parte, 3 en la segunda, 1 por prórroga)
-  o cambiar la táctica, y el asistente avisa de cansancio, faltas y parciales del rival. Siempre se puede simular el resto.
+  o cambiar la táctica, y el asistente avisa de cansancio, faltas y parciales del rival. Los tiempos muertos tienen intención (dibujar una
+  jugada, ajustar la defensa, cortar la inercia o dar aire), hay voces desde la banda, instrucciones por jugador y el partido se detiene en
+  las posesiones decisivas para que elijas. El entrenador rival también reacciona. Siempre se puede simular el resto.
 - **Dinámicas que afectan al rendimiento**: estado físico entre partidos, forma (rachas), moral, relación con el
   entrenador, química entre jugadores (minutos juntos), ambiente del vestuario y dominio de cada sistema por cada jugador
   (los fichajes llegan sin conocerlos).
@@ -109,7 +113,7 @@ npm run demo             # partida de ejemplo con 12 jornadas jugadas
 
 | Carpeta | Contenido |
 | --- | --- |
-| `src/engine` | Motor de partido (posesiones, tiro, rebote, cansancio, rotaciones) y parámetros de calibración |
+| `src/engine` | Motor de partido (posesiones, tiro, rebote, cansancio, rotaciones, banquillos), jugadas (`playbook.ts`), perfiles de jugador (`shape.ts`) y parámetros de calibración |
 | `src/game` | Mundo de juego: calendario, playoffs, mercado, finanzas, dinámicas (`dynamics.ts`), prensa (`press.ts`) y fin de temporada |
 | `src/data` | Bases de datos: real ACB 2026-27, ficticia, anónima y registro de bases personalizadas |
 | `docs` | API, guía visual |

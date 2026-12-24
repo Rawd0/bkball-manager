@@ -11,7 +11,7 @@ import { estimateSeasonTickets, initEconomy } from './economy.js';
 import { initialStaff } from './club.js';
 import { initialKnowledge, initialScouts } from './scouting.js';
 import { overall } from '../engine/engine.js';
-import { offerRevision } from './revision.js';
+import { reviseWorld } from './revision.js';
 
 export function migrate(w: World): World {
   if ((w.schema ?? 1) < 2) {
@@ -117,7 +117,8 @@ export function migrate(w: World): World {
       if (w.prematch) w.prematch.confirmed = false;
       addNews(w, 'match', 'El partido se repite desde el principio', 'El simulador de partidos se ha renovado y el que tenías a medias empieza de nuevo. La previa sigue como la dejaste.', { important: true });
     }
-    offerRevision(w);
+    // Atributos nuevos: se ponen al día todos los jugadores
+    reviseWorld(w);
   }
   w.schema = SCHEMA;
   return w;

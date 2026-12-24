@@ -1,6 +1,6 @@
 import './Competition.css';
 import { useGame } from '../App';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Loading, useLoad, useSort } from './shared';
 
 interface Row { clubId: string; name: string; short: string; color: string; gp: number; w: number; l: number; pf: number; pa: number; diff: number; streak: string; last5: string }
@@ -110,7 +110,13 @@ function Feb() {
 }
 
 export function Standings() {
-  const [league, setLeague] = useState<'acb' | 'feb'>('acb');
+  const wanted = () => (new URLSearchParams(location.hash.split('?')[1] ?? '').get('liga') === 'feb' ? 'feb' : 'acb');
+  const [league, setLeague] = useState<'acb' | 'feb'>(wanted);
+  useEffect(() => {
+    const on = () => { if (location.hash.startsWith('#/clasificacion')) setLeague(wanted()); };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
   return (
     <div>
       <div className="page-head row-between">
