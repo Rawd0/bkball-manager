@@ -1,3 +1,9 @@
+Retoques de pantalla.
+
+- En el ordenador y en la tableta, el menú se queda a la vista al bajar por las páginas largas.
+- En el móvil, «Esta semana» se lee bien: rival y resultado en su día, sin letras sueltas.
+- La etiqueta de lesión leve se distingue mejor.
+
 Arreglos tras jugar tres temporadas seguidas de prueba.
 
 - Si tu plantilla se queda con menos de 10 jugadores no se puede seguir: ahora sale un aviso claro en todas las pantallas, con dos salidas. Fichar tú agentes libres o dejar que la dirección deportiva la complete dentro del margen salarial, con todos los puestos y los jugadores de formación que hacen falta.

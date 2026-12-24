@@ -47,3 +47,10 @@
 .short-squad { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 18px; padding: 16px 18px; background: #fff3dc; border: 1px solid #e9c98a; border-left: 6px solid var(--amber); border-radius: var(--radius); }
 .short-squad > div:first-child { flex: 1 1 320px; } .short-squad h2 { margin: 0 0 4px; } .short-squad p { margin: 0; max-width: 72ch; }
 .ss-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* En el ordenador el menú se queda a la vista al bajar por páginas largas */
+@media (min-width: 761px) {
+  #sections { position: sticky; top: 79px; align-self: start; height: calc(100vh - 79px); height: calc(100dvh - 79px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #44566b transparent; }
+  .shell { background: linear-gradient(var(--board), var(--board)) 0 0 / 236px 100% no-repeat; }
+}
+@media (min-width: 761px) and (max-height: 960px) { #sections { gap: 4px; } #sections a { padding-block: 5px; } #sections .side-foot { padding-block: 8px; } }

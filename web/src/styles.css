@@ -361,7 +361,7 @@ input[type=range] { width: 100%; accent-color: var(--club); }
 .chip.c-copa { background: var(--amber); color: #17202b; }
 .chip.c-super { background: #c9a227; color: #17202b; }
 .injury { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 12px; font-weight: 600; white-space: nowrap; color: #fff; background: #b3261e; }
-.injury.inj-leve { background: #c2621a; }
+.injury.inj-leve { background: #ad5410; }
 .fx.mine td { width: auto; }
 .small { font-size: 12.5px; }
 .comps-mini li { display: flex; flex-direction: column; padding: 6px 0; border-bottom: 1px solid var(--line); }
@@ -539,7 +539,7 @@ label.check small { color: var(--ink-2); }
 .pf-bar i { display: block; height: 100%; border-radius: 4px; }
 .pf-hi { background: #2e9d5b; }
 .pf-mid { background: #d9a21b; }
-.pf-lo { background: #c2621a; }
+.pf-lo { background: #ad5410; }
 .pf-label { color: var(--ink-2); font-size: 13px; }
 .lineup .oop { grid-column: 2 / -1; font-size: 12.5px; color: #8a6a12; margin-top: -4px; }
 .lineup .oop.bad { color: #b3261e; }

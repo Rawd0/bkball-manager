@@ -27,7 +27,7 @@ export function Week({ days, compact = false }: { days: WeekDay[]; compact?: boo
               {d.events.filter(e => !compact || e.kind !== 'month').map((e, j) => (
                 <li key={j} className={'wk-ev k-' + e.kind + (e.comp ? ' c-' + e.comp : '')}>
                   {e.kind === 'match' && e.comp && <span className={'chip c-' + e.comp}>{COMP[e.comp] ?? e.comp}</span>}
-                  <span>{e.label}</span>
+                  {e.kind === 'match' ? <span className="wk-m">{e.label.split(' ').map((t, k) => <i key={k}>{k > 0 && ' '}{t}</i>)}</span> : <span>{e.label}</span>}
                 </li>
               ))}
             </ul>
