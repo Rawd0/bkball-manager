@@ -4,7 +4,7 @@ name: BKBALL MANAGER
 tagline: Juego de gestión de baloncesto europeo, en tu propio servidor
 icon: https://raw.githubusercontent.com/Rawd0/bkball-manager/main/web/public/icon.svg
 category: Gaming
-version: "0.26.0"
+version: "0.27.0"
 port: 8742
 description: >-
   Dirige un club de la Liga Endesa como entrenador y director deportivo: plantilla,
@@ -24,6 +24,25 @@ repo: https://github.com/Rawd0/bkball-manager
 support: https://github.com/Rawd0/bkball-manager/issues
 gallery: []
 releaseNotes: >-
+  Finanzas a fondo.
+
+  - Página de Finanzas nueva, con siete apartados: resumen, cuentas, sueldos, entradas y afición, patrocinio, banco y junta, y la liga.
+  - La caja, mes a mes, con la previsión hasta el 30 de junio: cuenta los sueldos, los patrocinios, la taquilla de los partidos que faltan, las obras y los plazos pendientes. Cada mes te llega al buzón un resumen de las cuentas.
+  - Salud económica con una nota de la A a la E y sus motivos.
+  - Sueldos ya comprometidos para las próximas temporadas, y lo que cobra cada uno comparado con lo normal en un club como el tuyo.
+  - Precios por tipo de partido (normal, grande, europeo y playoff) y del abono. Una curva enseña cuánta gente iría y cuánto se ingresaría con cada precio. Se guardan solos.
+  - Campañas: jornada de las familias, redes y medios, colegios y medio abono en enero.
+  - Patrocinadores secundarios: espalda, pantalón, pista, ropa técnica y nombre del pabellón. Las ofertas llegan al buzón y puedes firmar, pedir más (con riesgo) o rechazar.
+  - Banco: préstamos a 12, 24 o 36 meses, con un límite según lo que ingresa el club.
+  - La junta: puedes pedirle más masa salarial, más para fichar o dinero para la caja, y ver antes qué opciones tienes. También mover presupuesto entre sueldos y fichajes.
+  - Si la caja baja de cero hay consecuencias: intereses, menos confianza, jugadores que cobran con retraso y, si se alarga, los fichajes bloqueados. Tú eliges cómo salir.
+  - Primas de equipo: en septiembre los capitanes preguntan por ellas; solo se pagan si se cumple el objetivo.
+  - Compara el dinero de los 18 clubes: presupuesto, sueldos, abonados, asistencia y precios.
+  - Cifras reales: unos 107.000 abonados en toda la liga y cerca de 6.900 espectadores por partido, como en la temporada 2025-26. Los clubes de Euroliga ya no ingresan de más por taquilla y los grandes gastan su presupuesto.
+  - Si el club genera más dinero, la mitad de la mejora se queda en la plantilla del año siguiente.
+  - La ficha del jugador ocupa mejor la pantalla y los enlaces dentro de los textos se distinguen.
+  - Las partidas en marcha se ponen al día al abrirlas sin tocar la caja: solo cambian los precios, los abonados y el patrocinio.
+
   Vestuario.
 
   - Página nueva Vestuario: el ambiente del grupo, quién es el capitán, quiénes pesan más y cómo está cada jugador, con lo que suma y lo que resta en su ánimo.
