@@ -164,7 +164,7 @@ export function Competitions({ id }: { id?: string }) {
       {data.titles.length > 0 && (
         <section className="panel">
           <h2>Palmarés</h2>
-          <table className="grid">
+          <table className="grid wrap">
             <tbody>
               {data.titles.map((t, i) => (
                 <tr key={i}><td className="l">{t.season}-{String((t.season + 1) % 100).padStart(2, '0')}</td><td className="l">{t.compName}</td><td className="l strong">{t.name}</td></tr>

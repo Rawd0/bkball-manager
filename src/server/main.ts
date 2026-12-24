@@ -33,7 +33,7 @@ import { answerPartner } from '../game/sponsors.js';
 import { financesView } from './financeView.js';
 import { FOCUS_LABEL, INTENSITY_LABEL, LOAD_LABEL, hireStaff, releaseStaff, requestFacility, trainingOf } from '../game/club.js';
 import { demote, loanOut, loanTargets, promote, releaseYouth } from '../game/youth.js';
-import { answerBid, makeTransferOffer } from '../game/market.js';
+import { completeSquad, answerBid, makeTransferOffer } from '../game/market.js';
 import { assignScout, cancelAssignment, criteriaLabel, hireScout, normalizeCriteria, queuedAssignments, releaseScout, searchPool, type SearchCriteria } from '../game/scouting.js';
 import { makeOffer, releasePlayer } from '../game/market.js';
 import { MATCHDAY_SQUAD, type World } from '../game/model.js';
@@ -455,6 +455,9 @@ export function buildServer(dataDir = DATA_DIR) {
 
   app.post<{ Params: { id: string; pid: string }; Body: { on?: boolean } }>('/api/saves/:id/players/:pid/listed', async (req, reply) =>
     withWorld(req.params.id, reply, w => ({ ok: true, message: setTransferListed(w, req.params.pid, !!req.body?.on) }), true));
+  /** La dirección deportiva completa la plantilla cuando no llega al mínimo para seguir */
+  app.post<{ Params: { id: string } }>('/api/saves/:id/squad/complete', async (req, reply) =>
+    withWorld(req.params.id, reply, w => ({ ...completeSquad(w), state: stateView(w) }), true));
   app.post<{ Params: { id: string }; Body: { playerId: string } }>('/api/saves/:id/release', async (req, reply) =>
     withWorld(req.params.id, reply, w => releasePlayer(w, userClub(w), req.body.playerId), true));
 

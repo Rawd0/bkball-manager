@@ -1,3 +1,11 @@
+Arreglos tras jugar tres temporadas seguidas de prueba.
+
+- Si tu plantilla se queda con menos de 10 jugadores no se puede seguir: ahora sale un aviso claro en todas las pantallas, con dos salidas. Fichar tú agentes libres o dejar que la dirección deportiva la complete dentro del margen salarial, con todos los puestos y los jugadores de formación que hacen falta.
+- Un partido en directo a medias empieza de nuevo si se actualiza el simulador, en lugar de cambiar el marcador por el camino.
+- El número de mensajes sin leer es el mismo en el menú, la portada y el buzón.
+- Antes del primer partido de la temporada ya no aparece un puesto en la clasificación.
+- Decimales con coma en todas las noticias y alturas, y el palmarés cabe en el móvil.
+
 Interfaz renovada y estadísticas por puesto como las reales.
 
 - Cada club tiene su escudo, inventado y con sus colores. Aparece en la clasificación, el calendario, el mercado, los partidos y el menú.

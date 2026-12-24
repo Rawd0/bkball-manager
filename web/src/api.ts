@@ -88,6 +88,8 @@ export interface State {
   live: boolean;
   liveMode: 'all' | 'off';
   prematch: boolean; pending: number; rehire?: boolean;
+  /** Jugadores que faltan para llegar al mínimo con el que se puede seguir */
+  missing?: number;
   /** Los dos equipos del próximo partido y tu puesto tras cada jornada */
   matchup: { home: Standing | null; away: Standing | null; arena: string | null } | null; places: number[];
 }

@@ -328,6 +328,8 @@ export type LiveAction =
 /** Partido en directo: se guarda la semilla, los equipos y las decisiones, y se reconstruye cuando hace falta */
 export interface LiveState {
   fixtureId: string;
+  /** Versión del motor con la que empezó: con otra no se puede reconstruir */
+  engine?: number;
   seed: number;
   home: Team;
   away: Team;

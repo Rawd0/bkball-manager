@@ -36,10 +36,18 @@ npm run typecheck && npm test          # lógica
 cd web && npm run build                # interfaz (incluye comprobación de tipos)
 ```
 
+## Reglas para la lógica
+
+- **Plantillas:** cualquier cambio de equipo, filial o cesión en `src/game` pasa por `setTeam`, `setYouth` y `setAbroad` (`rosters.ts`), o llama
+  después a `rosterChanged()`. Con `BKBALL_CHECK=1` se comprueba el índice en cada lectura.
+- **Motor:** si un cambio hace que el mismo partido (misma semilla) salga distinto, sube `ENGINE_VERSION` en `src/engine/params.ts`. Después,
+  `npm run calibrate -- 3` tiene que dar las 15 medias dentro de tolerancia.
+- **Partidas guardadas:** un campo nuevo es opcional o se rellena en `migrate.ts` subiendo `SCHEMA`.
+
 ## Encargo actual de interfaz
 
-**Rediseño completo de la interfaz:** lee [docs/REDISENO.md](docs/REDISENO.md) (objetivos, prioridades, inventario
-de pantallas con capturas en `docs/capturas/` y criterios de aceptación).
+El rediseño que pedía [docs/REDISENO.md](docs/REDISENO.md) está hecho (v0.28; sus capturas son de la versión 0.10). Para lo que
+venga, la referencia es [docs/UI.md](docs/UI.md).
 
 **Retratos de los jugadores:** lee [docs/RETRATOS.md](docs/RETRATOS.md) (fotos reales como lista de URLs en
 `src/data/photos/sources.csv` y banco de retratos generados en `assets/portraits/generated/`).
@@ -73,8 +81,6 @@ de pantallas con capturas en `docs/capturas/` y criterios de aceptación).
 
 ## Ideas abiertas para la parte gráfica
 
-- Vista 2D del partido (posiciones aproximadas por jugada a partir del jugada a jugada).
-- Gráficos: evolución de la forma, valoración por partido, reparto de tiros, finanzas por mes.
-- Escudos generados por club (forma + color + siglas) y avatares neutros de jugador.
 - Pantalla de tácticas con pizarra.
 - Tema oscuro.
+- Equipaciones de cada club en la pista y en las fichas (inventadas, con sus colores).

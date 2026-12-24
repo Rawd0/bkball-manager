@@ -682,3 +682,5 @@ label.check small { color: var(--ink-2); }
   .shell:has(.tabbar) .side.open { bottom: 54px; }
   .shell:has(.tabbar) ~ .toast { bottom: 70px; }
 }
+/* Tablas de texto: los nombres largos bajan de línea en vez de ensanchar la página */
+.grid.wrap td { white-space: normal; }

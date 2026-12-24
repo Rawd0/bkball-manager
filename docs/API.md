@@ -50,6 +50,7 @@ Escalas que conviene conocer:
 | `GET /search?q=&only=` | Buscador global: `{ q, fuzzy (true si solo hay resultados parecidos), groups [{ key: 'jugadores'\|'clubes'\|'competiciones'\|'partidos'\|'personal'\|'mensajes'\|'premios'\|'secciones'\|'conceptos', label, total, items [{ title, sub, to?, badge?, portrait?, tag? }] }] }`. `to`: ruta de la interfaz; sin ella es una definición. `only` devuelve un solo grupo con más resultados. Entiende filtros en la frase: puesto, «libres», «sub 23», licencia, «lesionados» y «jornada 10» |
 | `GET /clubs/:cid` | Ficha de cualquier club, también extranjero: datos, competiciones, últimos y próximos partidos, palmarés y plantilla |
 | `GET /player-search?q=` | Buscador de jugadores (mínimo 2 letras, sin tildes): `[{ id, name, pos, team, own }]`, hasta 15 |
+| `POST /squad/complete` | La dirección deportiva completa la plantilla hasta 12 con agentes libres por una temporada (o sube canteranos si no se puede inscribir a nadie más) → `{ message, signed [{ id, name }], state }`. Pensado para cuando `state.missing > 0` |
 | `POST /players/:pid/listed` | Pone o quita de la lista de transferibles a un jugador propio `{ on }`. La ficha trae `market { listed, since, level: 'ninguno'\|'bajo'\|'medio'\|'alto', clubs, releaseCost }` y las filas de jugador, `listed`. Las ofertas llegan al buzón (decisión `bid`); si en dos meses nadie se interesa, llega una decisión `listing` (`release`, `keep`, `unlist`) |
 | `GET /press?mine=1` | Prensa: `{ id, date, headline, body, tag, clubShort, clubColor, playerId? }[]` (`tag`: jugador, equipo, liga, vestuario) |
 | `GET /squad?club=xxx` | `{ club: ClubSummary, status: TeamStatus, starters: string[], players: PlayerRow[] }` |
@@ -206,7 +207,8 @@ Los clubes extranjeros (`foreign: true`, ids que empiezan por `x-`) también tie
 **CompSummary**: `id, name, short, prestige, stage, champion { id, name, short, color } | null, eliminatedIn`
 
 El estado (`GET /state`) incluye `comps: CompSummary[]` con las competiciones del club del jugador, `matchup { home, away: { place, w, l, last5 } | null, arena } | null`
-(cómo llegan los dos equipos al próximo partido) y `places: number[]` (tu puesto tras cada jornada). La ficha de partido
+(cómo llegan los dos equipos al próximo partido), `places: number[]` (tu puesto tras cada jornada) y `missing` (jugadores que faltan para llegar a los
+10 con los que se puede seguir; con `missing > 0`, `POST /continue` responde 400). La ficha de partido
 (`GET /games/:gid`) incluye `compName, label, neutral` y `club.foreign` en cada lado.
 
 **Tactic**: `pace (0–1), shotBias (−1 a 1), offRebFocus (0–1), defPressure (0–1), plays { pickAndRoll, post, isolation, offScreen, cutsMotion, drive }` (pesos 0–100).

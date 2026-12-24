@@ -384,6 +384,8 @@ export function addFinance(w: World, clubId: string, concept: string, amount: nu
   if (list.length > 400) list.splice(0, list.length - 400);
 }
 
+/** Número con coma decimal para los textos: 13,7 */
+export const dec = (v: number, digits = 1) => v.toLocaleString('es-ES', { maximumFractionDigits: digits });
 export const fmtMoney = (v: number) => (Math.abs(v) >= 1_000_000
   ? `${(v / 1_000_000).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} M€`
   : `${Math.round(v / 1000).toLocaleString('es-ES')} mil €`);

@@ -6,7 +6,7 @@ import { expectedMinutes, lockerRoom } from './dynamics.js';
 import type { Fixture, PressItem, World } from './model.js';
 import { clubInfo, clubLevel } from './competitions.js';
 import { standings } from './season.js';
-import { makeRng, nextId, roster } from './world.js';
+import { dec, makeRng, nextId, roster } from './world.js';
 
 const MAX_ITEMS = 170;
 
@@ -74,7 +74,7 @@ export function pressAfterDay(w: World, games: { game: GameResult; homeId: strin
   const mine = roster(w, user).filter(p => p.stats.gp >= 3);
   const hot = mine.filter(p => p.form >= 4).sort((a, b) => b.form - a.form)[0];
   const cold = mine.filter(p => p.form <= -4 && expectedMinutes(w, p) >= 15).sort((a, b) => a.form - b.form)[0];
-  const avg = (p: typeof mine[number], k: 'pts' | 'pir') => Math.round((p.stats[k] / p.stats.gp) * 10) / 10;
+  const avg = (p: typeof mine[number], k: 'pts' | 'pir') => dec(p.stats[k] / p.stats.gp);
   if (hot && makeRng(w).chance(0.6)) {
     add(w, {
       tag: 'jugador', clubId: user, playerId: hot.id,

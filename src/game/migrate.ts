@@ -12,6 +12,7 @@ import { initialPartners, sponsorValue } from './sponsors.js';
 import { initialStaff } from './club.js';
 import { initialKnowledge, initialScouts } from './scouting.js';
 import { overall } from '../engine/engine.js';
+import { ENGINE_VERSION } from '../engine/params.js';
 import { reviseWorld } from './revision.js';
 
 export function migrate(w: World): World {
@@ -113,14 +114,14 @@ export function migrate(w: World): World {
     if (w.userClubId) addNews(w, 'board', 'Revisión de salarios', 'La liga ha revisado los salarios: las fichas de todos los clubes se ajustan a cifras realistas (las de tu plantilla incluidas) y la junta rehace los presupuestos.', { important: true });
   }
   if ((w.schema ?? 1) < 15) {
-    // v15: motor nuevo. Un partido en directo a medias no se puede reconstruir con él: se vuelve a la previa
-    if (w.live) {
-      delete w.live;
-      if (w.prematch) w.prematch.confirmed = false;
-      addNews(w, 'match', 'El partido se repite desde el principio', 'El simulador de partidos se ha renovado y el que tenías a medias empieza de nuevo. La previa sigue como la dejaste.', { important: true });
-    }
-    // Atributos nuevos: se ponen al día todos los jugadores
+    // v15: motor nuevo y atributos nuevos: se ponen al día todos los jugadores
     reviseWorld(w);
+  }
+  // Un directo a medias empezado con otra versión del motor no se puede reconstruir: se vuelve a la previa
+  if (w.live && w.live.engine !== ENGINE_VERSION) {
+    delete w.live;
+    if (w.prematch) w.prematch.confirmed = false;
+    addNews(w, 'match', 'El partido se repite desde el principio', 'El simulador de partidos se ha actualizado y el que tenías a medias empieza de nuevo. La previa sigue como la dejaste.', { important: true });
   }
   if ((w.schema ?? 1) < 16) financeV16(w, original);
   w.schema = SCHEMA;

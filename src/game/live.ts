@@ -3,6 +3,7 @@
 // que se tomaron) y el partido se reconstruye jugando de nuevo desde el principio, que es determinista y muy rápido.
 import { HALF_TONES, halftimeTalk, type HalfTone } from './talks.js';
 import { createMatch, overall, pir, type Match, type Side } from '../engine/engine.js';
+import { ENGINE_VERSION } from '../engine/params.js';
 import { ORDER_INFO, TIMEOUT_INFO } from '../engine/playbook.js';
 import type { FinalDefense, FinalKind, GameEvent, OrderKind, PlayerInstructions, Tactic, Team, TimeoutPlan } from '../engine/types.js';
 import { COMP_INFO, clubInfo } from './competitions.js';
@@ -58,7 +59,7 @@ export function startLiveIfNeeded(w: World, weeklyHook: (w: World) => void): boo
   const userSide: Side = f.homeId === w.userClubId ? 0 : 1;
   const seed = Math.floor(makeRng(w).next() * 2 ** 31);
   const edge = Math.round(crowdEdge(w, f) * 100) / 100;
-  w.live = { fixtureId: f.id, seed, home, away, userSide, ticks: 0, actions: [], edge, ...(f.crowd ? { attendance: f.crowd.attendance } : {}) };
+  w.live = { fixtureId: f.id, engine: ENGINE_VERSION, seed, home, away, userSide, ticks: 0, actions: [], edge, ...(f.crowd ? { attendance: f.crowd.attendance } : {}) };
   // Cambios automáticos del asistente activados por defecto
   return true;
 }

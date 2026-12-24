@@ -5,11 +5,12 @@ import { advance, chooseClub } from '../src/game/game.js';
 import { addDays } from '../src/game/dates.js';
 import { decide } from '../src/game/inbox.js';
 import { loanIn, loanQuote } from '../src/game/loans.js';
-import { sellerAsk, sign, waitingDiscount } from '../src/game/market.js';
+import { completeSquad, missingPlayers, sellerAsk, sign, waitingDiscount } from '../src/game/market.js';
 import { marketDaily } from '../src/game/marketlife.js';
 import { canInscribe, domesticOpen, inscriptions, MAX_INSCRIPTIONS } from '../src/game/moves.js';
 import { acceptCounter, activeNegotiation, startNegotiation, tidyNegotiations } from '../src/game/negotiation.js';
 import { counterBid } from '../src/game/transfers.js';
+import { setTeam } from '../src/game/rosters.js';
 import { returnLoans } from '../src/game/youth.js';
 import { createWorld, freeAgents, nonEuCount, payroll, roster } from '../src/game/world.js';
 import { marketLiveView } from '../src/server/views.js';
@@ -163,5 +164,33 @@ describe('mercado vivo', () => {
     expect(v.inscriptions.max).toBe(20);
     expect(payroll(w, 'uni')).toBeGreaterThan(0);
     expect(activeNegotiation(w, fa.id)).toBeUndefined();
+  });
+
+  it('con menos de 10 jugadores no se puede seguir, y la dirección deportiva puede completar la plantilla', () => {
+    const w = game(11);
+    const out = roster(w, 'uni').slice(5);
+    for (const p of out) { setTeam(p, null); p.contract = null; }
+    expect(missingPlayers(w)).toBe(5);
+    expect(() => advance(w)).toThrow(/al menos 10 jugadores/);
+    const r = completeSquad(w);
+    expect(r.signed).toHaveLength(7);
+    expect(roster(w, 'uni')).toHaveLength(12);
+    expect(missingPlayers(w)).toBe(0);
+    // Dentro del margen salarial, de todos los puestos y con jugadores de formación
+    expect(payroll(w, 'uni')).toBeLessThanOrEqual(w.clubs.uni.salaryBudget);
+    expect(new Set(roster(w, 'uni').map(p => p.position)).size).toBe(5);
+    expect(roster(w, 'uni').filter(p => p.homegrown).length).toBeGreaterThanOrEqual(4);
+    expect(() => completeSquad(w)).toThrow(/12 jugadores/);
+    advance(w);
+    // Sin margen ni inscripciones libres, suben los de la cantera
+    const w2 = game(12);
+    inSeason(w2, '2027-01-10');
+    for (const p of roster(w2, 'uni').slice(9)) { setTeam(p, null); p.contract = null; }
+    w2.clubs.uni.inscribed = { season: w2.season, ids: Array.from({ length: 20 }, (_, i) => 'x' + i) };
+    const kids = Object.values(w2.players).filter(p => p.teamId === 'uni' && p.youth).map(p => p.id);
+    const up = completeSquad(w2);
+    expect(kids).toContain(up.signed[0].id);
+    expect(w2.players[up.signed[0].id].youth).toBeFalsy();
+    expect(missingPlayers(w2)).toBe(0);
   });
 });

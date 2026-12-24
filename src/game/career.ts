@@ -6,7 +6,7 @@ import { overall } from '../engine/engine.js';
 import { COMP_INFO } from './competitions.js';
 import type { ClubRecord, Objective, PlayerRecord, World } from './model.js';
 import { compOf, standings } from './season.js';
-import { addNews, autoStarters, makeRng } from './world.js';
+import { dec, addNews, autoStarters, makeRng } from './world.js';
 
 export interface SeasonRecord {
   season: number; clubId: string; clubName: string;
@@ -175,7 +175,7 @@ export function careerEndSeason(w: World, o: { place: number; champ: boolean; re
     objective: club.objective, met: o.confDelta > 0, repDelta,
   });
   addNews(w, 'board', 'Tu reputación como entrenador',
-    `Termina la temporada con una reputación de ${Math.round(c.reputation)}/100 (${repLabel(c.reputation).toLowerCase()}), ${repDelta >= 0 ? '+' : ''}${repDelta} respecto al año pasado.`);
+    `Termina la temporada con una reputación de ${Math.round(c.reputation)}/100 (${repLabel(c.reputation).toLowerCase()}), ${repDelta >= 0 ? '+' : ''}${dec(repDelta)} respecto al año pasado.`);
   seasonJobOffers(w);
   nationalOffer(w);
 }
@@ -193,7 +193,7 @@ function seasonJobOffers(w: World): void {
     .sort((a, b) => b.prestige - a.prestige).slice(0, 2);
   for (const x of offers) {
     addNews(w, 'board', `${x.name} quiere ficharte`,
-      `${x.name} (prestigio ${x.prestige}) te ofrece su banquillo para la temporada que viene. Masa salarial: ${Math.round(x.salaryBudget / 1e5) / 10} M€. ` +
+      `${x.name} (prestigio ${x.prestige}) te ofrece su banquillo para la temporada que viene. Masa salarial: ${dec(x.salaryBudget / 1e6)} M€. ` +
       'Si aceptas, al pasar a la nueva temporada dejarás tu club actual.',
       { important: true, from: x.name, decision: { type: 'job', options: [{ key: 'accept', label: 'Aceptar' }, { key: 'reject', label: 'Rechazar' }], payload: { clubId: x.id } } });
   }

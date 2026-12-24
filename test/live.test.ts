@@ -3,6 +3,7 @@ import { createMatch, simulateGame } from '../src/engine/engine.js';
 import { generateLeague } from '../src/engine/generator.js';
 import { advance, chooseClub, finishLive, confirmPrematch } from '../src/game/game.js';
 import { liveAction, liveStep, liveView, rebuildLive } from '../src/game/live.js';
+import { migrate } from '../src/game/migrate.js';
 import { createWorld } from '../src/game/world.js';
 import { realDatabase } from '../src/data/realDatabase.js';
 
@@ -70,5 +71,24 @@ describe('partido en directo', { timeout: 120_000 }, () => {
     expect((game.events as { text: string }[]).some(e => e.text.startsWith('Tiempo muerto de UNI'))).toBe(true);
     // Todos los partidos de ese día están jugados
     expect(w.fixtures.filter(f => f.date === fx.date).every(f => f.result)).toBe(true);
+  });
+
+  it('un partido a medias empezado con otro motor vuelve a la previa; con el mismo, sigue igual', () => {
+    const w = createWorld(8, 'Test', 'l2', realDatabase());
+    chooseClub(w, 'uni');
+    let r = advance(w, { live: true });
+    for (let k = 0; !r.live && k < 10; k++) { if (r.stop === 'preview') confirmPrematch(w); r = advance(w, { live: true }); }
+    liveStep(w, 20);
+    const same = migrate(structuredClone(w)), score = liveView(w).home.pts;
+    expect(liveView(same).home.pts).toBe(score);
+    const old = structuredClone(w);
+    delete old.live!.engine;
+    migrate(old);
+    expect(old.live).toBeUndefined();
+    expect(old.prematch?.confirmed ?? false).toBe(false);
+    expect(old.news.some(n => n.title === 'El partido se repite desde el principio')).toBe(true);
+    // Y se puede volver a jugar
+    if (old.prematch) confirmPrematch(old);
+    expect(advance(old, { live: true }).live).toBe(true);
   });
 });

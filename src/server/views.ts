@@ -18,7 +18,7 @@ import { overall, pir } from '../engine/engine.js';
 import type { Attributes, GameResult, PlayerInstructions, PlayerLine, Tactic } from '../engine/types.js';
 import { MAX_PLAN_RULES, MAX_SYSTEMS, activeSystem, famLabel, famOf, isNewcomer, systemsOf, teamFamiliarity } from '../game/systems.js';
 import { INTENSITY, MAX_TEMPLATES, PRESETS, SESSIONS, SESSION_INFO, dayIndex, sessionOn, weekOf } from '../game/training.js';
-import { askingSalary } from '../game/market.js';
+import { askingSalary, missingPlayers } from '../game/market.js';
 import { MATCHDAY_SQUAD, MAX_NON_EU, MIN_HOMEGROWN, type ClubRecord, type Competition, type Fixture, type PlayerRecord, type World } from '../game/model.js';
 import { objectiveText } from '../game/offseason.js';
 import { addDays, compOf, foreignTeam, nextDay, standings } from '../game/season.js';
@@ -143,7 +143,7 @@ export function careerView(w: World) {
   return {
     manager: w.managerName,
     reputation: Math.round(c.reputation), label: repLabel(c.reputation),
-    reach: reachOf(c.reputation),
+    reach: Math.round(reachOf(c.reputation)),
     club: user ? {
       id: user.id, name: user.name, short: user.short, color: user.color, prestige: user.prestige,
       confidence: user.boardConfidence, objective: objectiveText(user.objective), place, expected: EXPECTED_PLACE[user.objective],
@@ -370,7 +370,7 @@ export function stateView(w: World) {
     matchup: next ? matchup(w, next.homeId, next.awayId) : null,
     places: user ? tableEvolution(w).clubs.find(c => c.id === user.id)?.places ?? [] : [],
     lastFixture: fx(lastUserGame) ?? null,
-    unread: w.news.filter(n => !n.read).length,
+    unread: w.news.slice(0, INBOX_MAX).filter(n => !n.read).length,
     champions: w.champions,
     comps: user ? clubComps(w, user.id).map(c => compSummary(w, c, user.id)) : [],
     live: !!w.live,
@@ -378,6 +378,8 @@ export function stateView(w: World) {
     /** Previa pendiente de confirmar (el próximo partido es hoy) */
     prematch: !!w.prematch && !w.prematch.confirmed && w.fixtures.some(f => f.id === w.prematch!.fixtureId && !f.result && f.date === w.date),
     pending: w.news.filter(n => n.decision && !n.decision.resolved).length,
+    /** Jugadores que faltan para llegar al mínimo con el que se puede seguir (0 si no falta ninguno) */
+    missing: missingPlayers(w),
     /** Ya has entrenado antes: al elegir club solo salen los que te llaman */
     rehire: (w.career?.stints.length ?? 0) > 0,
   };
@@ -1146,8 +1148,11 @@ export function newsLinks(w: World, n: { title: string; body: string; kind: stri
 }
 
 /** Buzón: mensajes del club y noticias de prensa juntos, del más reciente al más antiguo */
+/** Mensajes del club que enseña el buzón: los más recientes */
+const INBOX_MAX = 150;
+
 export function inboxView(w: World) {
-  const club = w.news.slice(0, 150).map(n => ({
+  const club = w.news.slice(0, INBOX_MAX).map(n => ({
     id: n.id, date: n.date, source: 'club' as const, kind: n.kind, from: n.from ?? null, title: n.title, body: n.body,
     important: !!n.important, read: n.read, decision: n.decision ?? null, clubShort: null as string | null, clubColor: null as string | null, mine: true,
     links: newsLinks(w, n),

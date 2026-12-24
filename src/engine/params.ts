@@ -1,6 +1,12 @@
 // Parámetros de ajuste del motor. Son los "mandos" de la calibración:
 // se cambian aquí, se ejecuta `npm run calibrate` y se comparan las medias con las reales.
 
+/**
+ * Versión del motor. Súbela si un cambio hace que el mismo partido (misma semilla) salga distinto: los directos a medias se
+ * reconstruyen repitiéndolos desde el principio, y con otro motor cambiaría el marcador, así que se vuelven a empezar.
+ */
+export const ENGINE_VERSION = 28;
+
 export const PARAMS = {
   // Ritmo
   possessionSeconds: 15.2,     // duración media de una posesión en estático

@@ -5,9 +5,11 @@ import { abroadRoster } from './abroad.js';
 import { shortlistMoved } from './contracts.js';
 import { sellAbroad } from './transfers.js';
 import { addDays } from './dates.js';
+import { promote } from './youth.js';
 import { canInscribe, domesticOpen, inscriptions, logMove, MAX_INSCRIPTIONS } from './moves.js';
 import { clubInfo } from './competitions.js';
 import { overall } from '../engine/engine.js';
+import type { Rng } from '../engine/rng.js';
 import type { Position } from '../engine/types.js';
 import { MAX_NON_EU, ROSTER_MAX, ROSTER_MIN, type PlayerRecord, type World } from './model.js';
 import { addFinance, addNews, autoStarters, fmtMoney, freeAgents, licenseOf, makeRng, marketSalary, nextId, nonEuCount, payroll, roster, roundMoney } from './world.js';
@@ -127,37 +129,70 @@ export function releasePlayer(w: World, clubId: string, playerId: string): Offer
   return { ok: true, message: `${p.name} deja el club. Indemnización: ${fmtMoney(cost)}.` };
 }
 
+/**
+ * Ficha agentes libres asequibles para los puestos más flojos hasta llegar a `target` jugadores. Devuelve los fichados.
+ * Con `spread` reparte el dinero entre todos los huecos y busca antes jugadores de formación si hay menos de cuatro.
+ */
+function fillSquad(w: World, clubId: string, target: number, rng: Rng, years: () => number, spread = false): PlayerRecord[] {
+  const club = w.clubs[clubId], signed: PlayerRecord[] = [];
+  let guard = 0;
+  while (roster(w, clubId).length < target && guard++ < 14) {
+    const players = roster(w, clubId);
+    const count = (pos: Position) => players.filter(p => p.position === pos).length;
+    const needPos = ([1, 2, 3, 4, 5] as Position[]).sort((a, b) => count(a) - count(b))[0];
+    const room = club.salaryBudget - payroll(w, clubId);
+    const extFull = nonEuCount(w, clubId) >= MAX_NON_EU;
+    const options = freeAgents(w)
+      .filter(p => !(extFull && licenseOf(p) === 'EXT') && canInscribe(w, clubId, p.id))
+      .filter(p => Math.abs(p.position - needPos) <= (rng.chance(0.7) ? 0 : 1))
+      .map(p => ({ p, ask: askingSalary(w, p, clubId) }))
+      .filter(o => o.ask <= room * (spread ? Math.min(1, 1.6 / (target - players.length)) : 1))
+      .sort((a, b) => overall(b.p) - overall(a.p));
+    const formed = spread && players.filter(p => p.homegrown).length < 4 ? options.find(o => o.p.homegrown) : undefined;
+    let pick = formed ?? options[0];
+    if (!pick && players.length < ROSTER_MIN) {
+      // Por debajo del mínimo: el más barato disponible aunque se pase del presupuesto
+      const cheap = freeAgents(w).filter(p => !(extFull && licenseOf(p) === 'EXT') && canInscribe(w, clubId, p.id))
+        .map(p => ({ p, ask: askingSalary(w, p, clubId) })).sort((a, b) => a.ask - b.ask);
+      pick = cheap.find(o => o.p.position === needPos) ?? cheap[0];
+    }
+    if (!pick) break;
+    sign(w, clubId, pick.p, pick.ask, years());
+    signed.push(pick.p);
+  }
+  return signed;
+}
+
+/** Jugadores que le faltan al club del usuario para poder seguir */
+export const missingPlayers = (w: World): number => (w.userClubId ? Math.max(0, ROSTER_MIN - roster(w, w.userClubId).length) : 0);
+
+/**
+ * La dirección deportiva completa la plantilla del usuario con agentes libres por una temporada (hasta 12, o hasta 10 si la
+ * caja está en negativo). Si ya no se puede inscribir a nadie más, sube a los mejores de la cantera. Así nunca se queda sin salida.
+ */
+export function completeSquad(w: World): { message: string; signed: { id: string; name: string }[] } {
+  const id = w.userClubId;
+  if (!id) throw new Error('Ahora mismo no diriges ningún club.');
+  const before = roster(w, id).length;
+  if (before >= 12) throw new Error('Tu plantilla ya tiene 12 jugadores o más.');
+  const target = w.clubs[id].balance < 0 ? ROSTER_MIN : 12;
+  const signed = before < target ? fillSquad(w, id, target, makeRng(w), () => 1, true) : [];
+  const youth = Object.values(w.players).filter(p => p.teamId === id && p.youth).sort((a, b) => overall(b) - overall(a));
+  while (roster(w, id).length < ROSTER_MIN && youth.length) { const p = youth.shift()!; promote(w, p.id); signed.push(p); }
+  if (!signed.length) throw new Error('No hay agentes libres que se puedan inscribir ahora mismo.');
+  const names = signed.map(p => p.name);
+  return {
+    message: `La dirección deportiva incorpora a ${names.length > 1 ? `${names.slice(0, -1).join(', ')} y ${names.at(-1)}` : names[0]}. Ya sois ${roster(w, id).length}.`,
+    signed: signed.map(p => ({ id: p.id, name: p.name })),
+  };
+}
+
 /** IA: completa plantillas y cubre posiciones vacías con agentes libres asequibles */
 export function aiMarket(w: World, intensity: 'light' | 'full'): void {
   const rng = makeRng(w);
   for (const club of Object.values(w.clubs)) {
     if (club.id === w.userClubId) continue;
-    const target = intensity === 'full' ? 13 : 11;
-    let size = roster(w, club.id).length;
-    let guard = 0;
-    while (size < target && guard++ < 10) {
-      const players = roster(w, club.id);
-      const count = (pos: Position) => players.filter(p => p.position === pos).length;
-      const needPos = ([1, 2, 3, 4, 5] as Position[]).sort((a, b) => count(a) - count(b))[0];
-      const room = club.salaryBudget - payroll(w, club.id);
-      const extFull = nonEuCount(w, club.id) >= MAX_NON_EU;
-      const options = freeAgents(w)
-        .filter(p => !(extFull && licenseOf(p) === 'EXT'))
-        .filter(p => Math.abs(p.position - needPos) <= (rng.chance(0.7) ? 0 : 1))
-        .map(p => ({ p, ask: askingSalary(w, p, club.id) }))
-        .filter(o => o.ask <= room)
-        .sort((a, b) => overall(b.p) - overall(a.p));
-      let pick = options[0];
-      if (!pick && size < ROSTER_MIN) {
-        // Por debajo del mínimo: el más barato disponible aunque se pase del presupuesto
-        const cheap = freeAgents(w).filter(p => !(extFull && licenseOf(p) === 'EXT'))
-          .map(p => ({ p, ask: askingSalary(w, p, club.id) })).sort((a, b) => a.ask - b.ask);
-        pick = cheap.find(o => o.p.position === needPos) ?? cheap[0];
-      }
-      if (!pick) break;
-      sign(w, club.id, pick.p, pick.ask, rng.int(1, 3));
-      size++;
-    }
+    fillSquad(w, club.id, intensity === 'full' ? 13 : 11, rng, () => rng.int(1, 3));
     if (intensity === 'full') squadUpkeep(w, club.id);
     club.starters = autoStarters(w, club.id);
   }

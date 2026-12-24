@@ -33,7 +33,7 @@ export function Home() {
           })()}
           <li className="t-place">
             <span>Puesto en la liga</span>
-            <a href="#/clasificacion">{place}.º</a>
+            <a href="#/clasificacion">{state.places.length ? `${place}.º` : 'Aún no ha empezado'}</a>
             {state.places.length > 1 && <PlaceSpark places={state.places} />}
           </li>
           <li className={confidence < 30 ? 'lost' : ''}>

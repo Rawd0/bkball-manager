@@ -168,6 +168,12 @@ function Shell({ onExit }: { onExit: () => void }) {
       notify((e as Error).message);
     } finally { runningRef.current = false; setAdvancing(false); setStopping(false); setBusy(false); refresh(); }
   };
+  const completeSquad = async () => {
+    setBusy(true);
+    try { const r = await api.post<{ message: string; state: State }>(`/api/saves/${saveId}/squad/complete`); setGameState(r.state); notify(r.message); }
+    catch (e) { notify((e as Error).message); }
+    finally { setBusy(false); refresh(); }
+  };
   const stopAdvance = () => { stopRef.current = true; setStopping(true); };
   const cont = () => {
     if (state.live) { go('directo'); return; }
@@ -232,7 +238,7 @@ function Shell({ onExit }: { onExit: () => void }) {
         </div>
         <div className="board-cell board-rank">
           <span className="board-k">Puesto</span>
-          <span className="board-v">{club.position}º</span>
+          <span className="board-v">{state.places.length ? `${club.position}.º` : '—'}</span>
         </div>
         <Search />
         {advancing
@@ -269,6 +275,15 @@ function Shell({ onExit }: { onExit: () => void }) {
         </div>
       </nav>
       <main className="main">
+        {!!state.missing && !state.live && (
+          <section className="short-squad" role="status">
+            <div>
+              <h2>{state.missing === 1 ? 'Te falta un jugador para poder seguir' : `Te faltan ${state.missing} jugadores para poder seguir`}</h2>
+              <p>La plantilla necesita 10 como mínimo. Fíchalos tú o deja que la dirección deportiva la complete con agentes libres por una temporada, repartiendo el margen salarial que os queda.</p>
+            </div>
+            <div className="ss-actions"><a className="btn" href="#/mercado?tab=free">Ver agentes libres</a><button className="btn primary" onClick={completeSquad} disabled={busy}>Que la complete la dirección deportiva</button></div>
+          </section>
+        )}
         {content}
       </main>
       {page !== 'directo' && page !== 'previa' && (
