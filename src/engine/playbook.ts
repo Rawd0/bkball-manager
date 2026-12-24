@@ -35,6 +35,12 @@ export const PLAY_ROLE: Record<PlayType, Record<Position, number>> = {
   handoff:     { 1: 1.1, 2: 1.5, 3: 1.2, 4: 0.8, 5: 0.9 },
   flex:        { 1: 0.8, 2: 1.0, 3: 1.2, 4: 1.3, 5: 1.1 },
 };
+/**
+ * Lo que terminaría cada puesto solo por su papel en las jugadas y por el perfil medio de ese puesto, con un reparto de
+ * jugadas normal. El motor divide por ello: cada jugador termina lo que dicen sus estadísticas (`tend.use`) y las jugadas
+ * que se eligen lo suben o lo bajan a partir de ahí.
+ */
+export const SLOT_NEUTRAL: Record<Position, number> = { 1: 1.34, 2: 1.15, 3: 0.96, 4: 0.93, 5: 0.84 };
 export const PNR_PLAYS = new Set<PlayType>(['pickAndRoll', 'horns', 'handoff']);
 
 export const PLAY_NAMES: Record<PlayType, string> = {

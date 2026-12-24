@@ -1,7 +1,8 @@
 import './Competition.css';
 import { useGame } from '../App';
 import { useEffect, useState } from 'react';
-import { Loading, useLoad, useSort } from './shared';
+import { useWidth } from './MatchCharts';
+import { Crest, Loading, useLoad, useSort } from './shared';
 
 interface Row { clubId: string; name: string; short: string; color: string; gp: number; w: number; l: number; pf: number; pa: number; diff: number; streak: string; last5: string }
 interface SeriesV {
@@ -73,7 +74,7 @@ function Feb() {
               {s.rows.map(r => (
                 <tr key={r.short} className={s.sorted ? '' : [r.rank === 1 ? 'cut' : '', r.rank === 5 ? 'cut' : '', r.rank === data.table.length - 2 ? 'cut-down' : ''].join(' ')}>
                   <td className="r">{r.rank}</td>
-                  <td className="l"><span className="swatch" style={{ background: r.color }} />{r.name}</td>
+                  <td className="l"><Crest club={r} size="xs" />{r.name}</td>
                   <td className="r">{r.gp}</td><td className="r strong">{r.w}</td><td className="r">{r.l}</td>
                   <td className="r">{r.pf}</td><td className="r">{r.pa}</td>
                   <td className={'r ' + (r.diff >= 0 ? 'pos-n' : 'neg')}>{r.diff > 0 ? '+' : ''}{r.diff}</td>
@@ -131,14 +132,62 @@ export function Standings() {
   );
 }
 
+interface Evolution { rounds: number[]; clubs: { id: string; name: string; short: string; color: string; places: number[] }[] }
+
+/** Lo que ha subido o bajado desde la jornada anterior */
+function Move({ places }: { places?: number[] }) {
+  if (!places || places.length < 2) return null;
+  const d = places.at(-2)! - places.at(-1)!;
+  if (!d) return <span className="mv0" title="Igual que la jornada anterior">=</span>;
+  return <span className={d > 0 ? 'mvup' : 'mvdn'} title={`${d > 0 ? 'Sube' : 'Baja'} ${Math.abs(d)} ${Math.abs(d) === 1 ? 'puesto' : 'puestos'}`}>{d > 0 ? '▲' : '▼'}{Math.abs(d)}</span>;
+}
+
+/** Puesto de cada club tras cada jornada: el tuyo y otro a elegir, sobre el resto en gris */
+function EvolutionChart({ data, mine }: { data: Evolution; mine: string }) {
+  const [ref, w] = useWidth<HTMLDivElement>();
+  const [other, setOther] = useState(() => data.clubs.filter(c => c.id !== mine).sort((a, b) => (a.places.at(-1) ?? 18) - (b.places.at(-1) ?? 18))[0]?.id ?? '');
+  const [at, setAt] = useState<number | null>(null);
+  const n = data.clubs.length, last = data.rounds.length - 1;
+  const H = 300, L = 30, R = 46, T = 12, B = 24;
+  const X = (i: number) => L + (i / Math.max(1, last)) * Math.max(1, w - L - R), Y = (p: number) => T + ((p - 1) / Math.max(1, n - 1)) * (H - T - B);
+  const me = data.clubs.find(c => c.id === mine), rival = data.clubs.find(c => c.id === other);
+  const path = (ps: number[]) => ps.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(p).toFixed(1)}`).join('');
+  const i = at ?? last, every = Math.max(1, Math.ceil(data.rounds.length / Math.max(1, Math.floor((w - L - R) / 34))));
+  if (data.rounds.length < 2) return null;
+  return (
+    <section className="panel evo">
+      <div className="row-between"><h2>Jornada a jornada</h2>
+        <label className="evo-pick"><span>Comparar con</span><select value={other} onChange={e => setOther(e.target.value)}>{data.clubs.filter(c => c.id !== mine).sort((a, b) => a.name.localeCompare(b.name)).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label></div>
+      <p className="evo-read" aria-live="polite">Jornada {data.rounds[i]}: {me && <><i style={{ background: 'var(--club)' }} />{me.name}, {me.places[i]}.º</>}{rival && <><i className="alt" />{rival.name}, {rival.places[i]}.º</>}</p>
+      <div ref={ref}>
+        {w > 0 && (
+          <svg width={w} height={H} role="img" aria-label={`Puesto en la liga tras cada jornada. ${me ? `${me.name} empezó ${me.places[0]}.º y va ${me.places[last]}.º` : ''}${rival ? `; ${rival.name}, ${rival.places[last]}.º` : ''}.`} tabIndex={0}
+            onPointerLeave={() => setAt(null)} onPointerMove={e => { const x = e.clientX - e.currentTarget.getBoundingClientRect().left; setAt(Math.max(0, Math.min(last, Math.round(((x - L) / Math.max(1, w - L - R)) * last)))); }}
+            onKeyDown={e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setAt(v => Math.max(0, Math.min(last, (v ?? last) + (e.key === 'ArrowLeft' ? -1 : 1)))); } }}>
+            {[1, 4, 8, 12, 16, n].filter((v, k, a) => a.indexOf(v) === k).map(p => <g key={p}><line x1={L} x2={w - R} y1={Y(p)} y2={Y(p)} className="fc-grid" /><text x={L - 8} y={Y(p) + 4} textAnchor="end">{p}</text></g>)}
+            <line x1={L} x2={w - R} y1={Y(8.5)} y2={Y(8.5)} className="evo-cut" /><line x1={L} x2={w - R} y1={Y(n - 1.5)} y2={Y(n - 1.5)} className="evo-cut down" />
+            {data.rounds.map((r, k) => (k % every === 0 || k === last) && <text key={r} x={X(k)} y={H - 6} textAnchor="middle">{r}</text>)}
+            {data.clubs.filter(c => c.id !== mine && c.id !== other).map(c => <path key={c.id} d={path(c.places)} className="evo-bg" />)}
+            {rival && <g><path d={path(rival.places)} className="evo-line alt" /><circle cx={X(last)} cy={Y(rival.places[last])} r={4.5} className="evo-dot alt" /><text x={X(last) + 9} y={Y(rival.places[last]) + 4} className="evo-name">{rival.short}</text></g>}
+            {me && <g><path d={path(me.places)} className="evo-line" /><circle cx={X(last)} cy={Y(me.places[last])} r={4.5} className="evo-dot" /><text x={X(last) + 9} y={Y(me.places[last]) + 4} className="evo-name">{me.short}</text></g>}
+            {at != null && <line x1={X(at)} x2={X(at)} y1={T} y2={H - B} className="fc-cross" />}
+          </svg>
+        )}
+      </div>
+      <p className="muted small">Por encima de la primera línea se juegan los playoffs; por debajo de la segunda se desciende.</p>
+    </section>
+  );
+}
+
 function Acb() {
   const { saveId, state } = useGame();
-  const { data, error } = useLoad<{ table: Row[]; series: SeriesV[]; userClubId: string }>(`/api/saves/${saveId}/standings`, [state.date]);
+  const { data, error } = useLoad<{ table: Row[]; evolution: Evolution; series: SeriesV[]; userClubId: string }>(`/api/saves/${saveId}/standings`, [state.date]);
   const { data: awards } = useLoad<AwardsV>(`/api/saves/${saveId}/awards`, [state.date]);
   const { data: leaders } = useLoad<Record<'pts' | 'reb' | 'ast' | 'pir', Leader[]>>(`/api/saves/${saveId}/leaders`, [state.date]);
   const s = useSort((data?.table ?? []).map((r, i) => ({ ...r, rank: i + 1 })));
   if (!data) return <Loading error={error} />;
   const n = data.table.length;
+  const moves = new Map(data.evolution.clubs.map(c => [c.id, c.places]));
   const place = data.table.findIndex(r => r.clubId === data.userClubId);
   const us = data.table[place];
   return (
@@ -155,18 +204,18 @@ function Acb() {
           <div className="scroll">
             <table className="grid table-league">
               <thead>
-                <tr>{s.th('#', 'rank', r => -r.rank)}{s.th('Equipo', 'name', r => r.name, 'l')}{s.th('PJ', 'gp', r => r.gp)}{s.th('V', 'w', r => r.w)}{s.th('D', 'l', r => r.l)}{s.th('PF', 'pf', r => r.pf)}{s.th('PC', 'pa', r => r.pa)}{s.th('Dif', 'diff', r => r.diff)}{s.th('Últimos', 'last5', r => r.last5.split('').filter(c => c === 'V').length, 'l', 'Ordena por victorias en los últimos cinco')}</tr>
+                <tr>{s.th('#', 'rank', r => -r.rank)}{s.th('Equipo', 'name', r => r.name, 'l')}{s.th('PJ', 'gp', r => r.gp, 'r st-pj')}{s.th('V', 'w', r => r.w)}{s.th('D', 'l', r => r.l)}{s.th('PF', 'pf', r => r.pf, 'r st-pts')}{s.th('PC', 'pa', r => r.pa, 'r st-pts')}{s.th('Dif', 'diff', r => r.diff)}{s.th('Últimos', 'last5', r => r.last5.split('').filter(c => c === 'V').length, 'l', 'Ordena por victorias en los últimos cinco')}</tr>
               </thead>
               <tbody>
                 {s.rows.map(r => (
                   <tr key={r.clubId} className={[r.clubId === data.userClubId ? 'starter' : '', !s.sorted && r.rank === 8 ? 'cut' : '', !s.sorted && r.rank === n - 2 ? 'cut-down' : ''].join(' ')}>
                     <td className="r">{r.rank}</td>
-                    <td className="l"><span className="swatch" style={{ background: r.color }} /><a href={'#/club/' + r.clubId}>{r.name}</a></td>
-                    <td className="r">{r.gp}</td>
+                    <td className="l st-team"><Crest club={r} size="xs" /><a href={'#/club/' + r.clubId}>{r.name}</a><Move places={moves.get(r.clubId)} /></td>
+                    <td className="r st-pj">{r.gp}</td>
                     <td className="r strong">{r.w}</td>
                     <td className="r">{r.l}</td>
-                    <td className="r">{r.pf}</td>
-                    <td className="r">{r.pa}</td>
+                    <td className="r st-pts">{r.pf}</td>
+                    <td className="r st-pts">{r.pa}</td>
                     <td className={'r ' + (r.diff >= 0 ? 'pos-n' : 'neg')}>{r.diff > 0 ? '+' : ''}{r.diff}</td>
                     <td className="l form">{r.last5.split('').map((c, k) => <i key={k} className={c === 'V' ? 'w' : 'l'}>{c}</i>)}</td>
                   </tr>
@@ -176,6 +225,7 @@ function Acb() {
           </div>
           <p className="muted legend">Los 8 primeros juegan los playoffs; los 2 últimos descienden.</p>
         </section>
+        <div className="st-evo"><EvolutionChart data={data.evolution} mine={data.userClubId} /></div>
         <aside>
           {data.series.length > 0 && (
             <section className="panel bracket">
@@ -204,7 +254,7 @@ function Acb() {
                 <div key={k}>
                   <h3>{label}</h3>
                   <ol>
-                    {leaders[k].slice(0, 5).map(l => <li key={l.id}><a href={'#/jugador/' + l.id}>{l.name}</a> <small className="muted">{l.team}</small><b>{l.value}</b></li>)}
+                    {leaders[k].slice(0, 5).map(l => <li key={l.id}><a href={'#/jugador/' + l.id}>{l.name}</a> <small className="muted">{l.team}</small><b>{l.value.toLocaleString('es-ES', { minimumFractionDigits: 1 })}</b></li>)}
                   </ol>
                 </div>
               ))}

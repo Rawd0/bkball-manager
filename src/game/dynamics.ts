@@ -17,6 +17,7 @@ import { pairKey } from '../engine/types.js';
 import type { ClubRecord, PlayerRecord, World } from './model.js';
 import { matchTeam, roster } from './world.js';
 import { loadOf, recoveryContext } from './club.js';
+import { clubLevel } from './competitions.js';
 import { activeSystem, enginePlans, engineTactic, famAfterGame, famMaps, seasonFamDecay } from './systems.js';
 import { dayEffects } from './training.js';
 import { injuryRisk } from './injuries.js';
@@ -29,9 +30,13 @@ export function expectedMinutes(w: World, p: PlayerRecord): number {
   return roleMinutes(roleOf(w, p));
 }
 
-/** Ajuste de atributos por forma, moral y relación con el entrenador (escala interna) */
+/**
+ * Ajuste de atributos por forma, moral y relación con el entrenador (escala interna). Estar mal resta más de lo que suma
+ * estar muy bien: si no, los que ganan ganarían cada vez más y la clasificación se abriría más que la de la liga real.
+ */
 export function performanceDelta(p: PlayerRecord): number {
-  return clamp(p.form * 0.4 + (p.morale - 60) * 0.08 + (p.rapport - 60) * 0.03, -7, 7);
+  const m = p.morale - 60;
+  return clamp(p.form * 0.4 + m * (m > 0 ? 0.045 : 0.07) + (p.rapport - 60) * 0.03, -7, 7);
 }
 
 /** Química de una pareja: 0 sin haber jugado juntos, 1 a partir de unos 700 minutos compartidos */
@@ -99,12 +104,23 @@ export function matchTeamWithState(w: World, clubId: string, quotas = false): Te
   };
 }
 
-/** Valoración esperada en 30 minutos según su calidad: sirve para saber si rinde por encima o por debajo */
-const expectedPir30 = (p: PlayerRecord) => clamp((overall(p) - 55) * 0.55 + 7, 2, 25);
+/** Valoración en 30 minutos de un jugador de nivel 73 en cada puesto (medida con el simulador, que calca la de la liga real) */
+const PIR30: Record<number, number> = { 1: 15.5, 2: 13, 3: 12.1, 4: 13.2, 5: 18 };
+/**
+ * Valoración esperada en 30 minutos: la de su nivel y su puesto y, según va jugando, la suya de esta temporada.
+ * La forma mide si está por encima o por debajo de su propio nivel, no si es bueno.
+ */
+export function expectedPir30(p: PlayerRecord): number {
+  const base = Math.max(3, PIR30[p.position] + (overall(p) - 73) * 0.26);
+  const { min, pir: total } = p.stats, known = min / (min + 200);
+  return min > 0 ? base * (1 - known) + (total / min) * 30 * known : base;
+}
 
 /** Actualiza todo tras un partido */
 export function afterGame(w: World, game: GameResult, homeId: string, awayId: string): void {
   const homeWon = game.home.pts > game.away.pts;
+  // Ventaja del local antes de jugar, en puntos de nivel: la alegría o el disgusto dependen de lo que se esperaba
+  const edge = clubLevel(w, homeId) - clubLevel(w, awayId) + 3;
   for (const [line, clubId, won] of [[game.home, homeId, homeWon], [game.away, awayId, !homeWon]] as const) {
     const club = w.clubs[clubId];
     if (!club) continue;
@@ -118,6 +134,8 @@ export function afterGame(w: World, game: GameResult, homeId: string, awayId: st
     // Dominio del sistema: cada jugador aprende según los minutos que juega con él
     famAfterGame(w, clubId, line.players);
     const margin = (homeWon === (clubId === homeId) ? 1 : -1) * Math.abs(game.home.pts - game.away.pts);
+    const favour = clubId === homeId ? edge : -edge, chance = 1 / (1 + Math.exp(-0.15 * favour));
+    const surprise = 0.5 + (won ? 1 - chance : chance);
     for (const l of line.players as PlayerLine[]) {
       const p = w.players[l.playerId];
       if (!p) continue;
@@ -129,7 +147,7 @@ export function afterGame(w: World, game: GameResult, homeId: string, awayId: st
       // Forma: valoración por minuto frente a lo esperado
       if (minutes >= 6) {
         const perf = (pir(l) / minutes) * 30;
-        const delta = clamp((perf - expectedPir30(p)) / 2.5, -10, 10);
+        const delta = clamp((perf - expectedPir30(p)) / 2, -10, 10);
         p.form = clamp(p.form * 0.7 + delta * 0.3, -10, 10);
         p.recentPir = [...p.recentPir, pir(l)].slice(-5);
       } else {
@@ -139,7 +157,7 @@ export function afterGame(w: World, game: GameResult, homeId: string, awayId: st
       // Moral: el resultado se nota enseguida; lo demás (minutos, papel, sueldo…) la mueve día a día (mood.ts)
       const exp = expectedMinutes(w, p);
       const result = won ? (has(p, 'competitivo') ? 1.2 : 0.8) : (has(p, 'competitivo') ? -1.4 : has(p, 'leal') ? -0.6 : -0.9);
-      let dm = result + clamp(margin / 30, -0.6, 0.6);
+      let dm = result * surprise + clamp((margin - favour * 0.6) / 30, -0.6, 0.6);
       if (dm < 0 && has(p, 'profesional')) dm *= 0.7;
       p.morale = clamp(p.morale + dm, 0, 100);
       // Relación con el entrenador: depende de si se cumple su rol
@@ -198,5 +216,5 @@ export function newSeasonReset(w: World): void {
 
 /** Texto corto de tendencia para la interfaz */
 export function formLabel(form: number): string {
-  return form >= 6 ? 'En racha' : form >= 2 ? 'Al alza' : form <= -6 ? 'Mal momento' : form <= -2 ? 'A la baja' : 'Estable';
+  return form >= 5 ? 'En racha' : form >= 2 ? 'Al alza' : form <= -5 ? 'Mal momento' : form <= -2 ? 'A la baja' : 'Estable';
 }

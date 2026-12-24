@@ -1,6 +1,6 @@
 import './Management.css';
 import { Fragment, useEffect, useState } from 'react';
-import { api, money, type PlayerDetail, type PlayerRow, type Shown } from '../api';
+import { api, money, type PlayerDetail, type PlayerRow, type Shown, metres } from '../api';
 import { go, useGame } from '../App';
 import { Attr, Loading, PlayerAvatar, useLoad } from './shared';
 import { Radar } from './Radar';
@@ -123,7 +123,7 @@ export function Compare() {
                 <tr className="cmp-sec"><th colSpan={list.length + 1}>Resumen</th></tr>
                 {row('Media', p => mid(p.rating), p => <Attr v={p.rating} />)}
                 {row('Proyección', () => null, p => p.potential)}
-                {row('Altura', p => p.heightCm, p => (p.heightCm / 100).toLocaleString('es-ES', { minimumFractionDigits: 2 }) + ' m')}
+                {row('Altura', p => p.heightCm, p => metres(p.heightCm) + ' m')}
                 {row('Edad', () => null, p => p.age)}
                 {row('Sueldo', p => p.salary, p => (p.salary ? money(p.salary) : '—'), true)}
                 {row('Contrato', () => null, p => (p.years ? `${p.years} ${p.years === 1 ? 'temporada' : 'temporadas'}` : '—'))}

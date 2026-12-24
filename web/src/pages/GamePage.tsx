@@ -1,15 +1,16 @@
 import './Competition.css';
+import type { CSSProperties } from 'react';
 import { Replay } from './Replay';
 import { clubVars, longDate } from '../api';
 import { useGame } from '../App';
-import { ClubLink, Loading, useLoad } from './shared';
+import { ClubLink, Crest, Loading, PlayerAvatar, useLoad } from './shared';
 import { BoxTable, TeamCompare, type BoxSide } from './BoxScore';
 import { ExtraCompare, FlowChart, ShotChart, type Extra, type Flow, type Shot } from './MatchCharts';
 import type { CourtEvent } from './LiveCourt';
 
 interface Line {
   playerId: string; name: string; min: number; pts: number; fg2m: number; fg2a: number; fg3m: number; fg3a: number; ftm: number; fta: number;
-  oreb: number; dreb: number; ast: number; stl: number; blk: number; tov: number; pf: number; plusMinus: number; pir: number; started: boolean;
+  oreb: number; dreb: number; ast: number; stl: number; blk: number; tov: number; pf: number; plusMinus: number; pir: number; started: boolean; portrait?: string | null;
 }
 interface Side { pts: number; quarters: number[]; possessions: number; players: Line[]; extra?: Extra; starters: string[]; dorsals: Record<string, number>; club: { id: string; name: string; short: string; color: string; foreign: boolean } }
 export interface Game {
@@ -28,9 +29,36 @@ function toBox(side: Side): BoxSide {
 function Box({ side }: { side: Side }) {
   return (
     <section className="panel" style={clubVars(side.club.color)}>
-      <h2 className="box-title"><span className="swatch" style={{ background: side.club.color }} />{side.club.name} <b>{side.pts}</b></h2>
+      <h2 className="box-title"><Crest club={side.club} size="sm" />{side.club.name} <b>{side.pts}</b></h2>
       <BoxTable side={toBox(side)} />
     </section>
+  );
+}
+
+/** MVP (el más valorado del ganador), el mejor del otro equipo y los que más rebotes y asistencias dieron */
+function Figures({ g }: { g: Game }) {
+  const win = g.home.pts > g.away.pts ? g.home : g.away, lose = win === g.home ? g.away : g.home;
+  const all = [g.home, g.away].flatMap(side => side.players.filter(l => l.min > 0).map(l => ({ l, side })));
+  if (!all.length) return null;
+  const top = (get: (l: Line) => number, of = all) => [...of].sort((a, b) => get(b.l) - get(a.l) || b.l.pir - a.l.pir)[0];
+  const reb = (l: Line) => l.oreb + l.dreb;
+  const line = (l: Line) => `${l.pts} pts, ${reb(l)} reb, ${l.ast} ast`;
+  const items = [
+    { label: 'MVP del partido', ...top(l => l.pir, all.filter(x => x.side === win)), value: (l: Line) => l.pir, unit: 'val' },
+    { label: 'El mejor de ' + lose.club.name, ...top(l => l.pir, all.filter(x => x.side === lose)), value: (l: Line) => l.pir, unit: 'val' },
+    { label: 'Más rebotes', ...top(reb), value: reb, unit: 'reb' },
+    { label: 'Más asistencias', ...top(l => l.ast), value: (l: Line) => l.ast, unit: 'ast' },
+  ];
+  return (
+    <ul className="figures">
+      {items.map(({ label, l, side, value, unit }) => (
+        <li key={label} style={clubVars(side.club.color)}>
+          <PlayerAvatar portrait={l.portrait} />
+          <span className="fg-t"><small>{label}</small>{side.club.foreign ? <b>{l.name}</b> : <a href={'#/jugador/' + l.playerId}>{l.name}</a>}<small>{side.club.short}. {line(l)}</small></span>
+          <strong>{value(l)}<small>{unit}</small></strong>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -41,10 +69,10 @@ export function GamePage({ id }: { id: string }) {
   const periods = g.home.quarters.map((_, i) => (i < 4 ? `${i + 1}º` : `PR${i - 3}`));
   return (
     <div className="game">
-      <div className="scoreboard">
-        <div className="sb-team" style={clubVars(g.home.club.color)}><span className="crest-badge">{g.home.club.short}</span><ClubLink club={g.home.club} /></div>
-        <div className="sb-score"><b>{g.home.pts}</b><i>–</i><b>{g.away.pts}</b></div>
-        <div className="sb-team right" style={clubVars(g.away.club.color)}><ClubLink club={g.away.club} /><span className="crest-badge">{g.away.club.short}</span></div>
+      <div className="scoreboard" style={{ '--a': g.home.club.color, '--b': g.away.club.color } as CSSProperties}>
+        <div className="sb-team"><Crest club={g.home.club} size="lg" /><ClubLink club={g.home.club} /></div>
+        <div className="sb-score"><b className={g.home.pts < g.away.pts ? 'lost' : ''}>{g.home.pts}</b><i>–</i><b className={g.away.pts < g.home.pts ? 'lost' : ''}>{g.away.pts}</b></div>
+        <div className="sb-team right"><ClubLink club={g.away.club} /><Crest club={g.away.club} size="lg" /></div>
         <div className="periods"><table className="sb-q">
           <thead><tr><th />{periods.map(p => <th key={p}>{p}</th>)}</tr></thead>
           <tbody>
@@ -54,6 +82,7 @@ export function GamePage({ id }: { id: string }) {
         </table></div>
         <p className="sb-date">{g.label ?? g.compName}. {longDate(g.date)}{g.neutral ? ', pista neutral' : ''}. {g.home.possessions} posesiones por equipo.{g.attendance ? ` ${g.attendance.toLocaleString('es-ES')} espectadores${g.capacity ? ` (${Math.round((g.attendance / g.capacity) * 100)} % del aforo)` : ''}.` : ''}</p>
       </div>
+      <Figures g={g} />
       {g.events.length > 0 && <Replay key={saveId + ':' + id} game={g} />}
       {g.injuries.length > 0 && <p className="panel">Lesionados durante el partido: {g.injuries.map((p, i) => <span key={p.id}>{i > 0 && ', '}<a href={'#/jugador/' + p.id}>{p.name}</a></span>)}.</p>}
       {g.flow && g.flow.length > 2 && (

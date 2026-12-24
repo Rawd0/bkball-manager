@@ -1,4 +1,5 @@
 // Conversión del estado interno a lo que ve la interfaz (escala 1–20, sin datos ocultos).
+import { gameLog, matchup, ratingTrack, tableEvolution } from './seasonViews.js';
 import { ROLE_INFO, expectedRole } from '../game/negotiation.js';
 import { traitView } from '../game/personality.js';
 import { PRE_TONES, contextLabel, strengthGap, type PreTone } from '../game/talks.js';
@@ -243,6 +244,7 @@ export function playerDetail(w: World, p: PlayerRecord) {
     positionLong: POS_LONG[p.position],
     potential: potentialKnown(k) ? potentialText(p) : 'Sin informe de ojeo',
     marketSalary: devKnown ? marketSalary(p) : null,
+    log: gameLog(w, p.id), track: devKnown ? ratingTrack(p) : [],
     seasonChange: devKnown && p.ovrSeasonStart != null ? Math.round((overall(p) - p.ovrSeasonStart) / 5 * 10) / 10 : null,
     scouting: assignment ? { kind: assignment.kind, queued: !assignment.scoutId, daysLeft: Math.max(0, assignment.days - assignment.done) } : null,
     transfer: transferInfo(w, p),
@@ -364,6 +366,9 @@ export function stateView(w: World) {
     status: user ? teamStatus(w, user.id) : null,
     database: w.database,
     nextFixture: fx(next) ?? null,
+    /** Puesto, balance y racha de los dos equipos del próximo partido, y tu puesto tras cada jornada */
+    matchup: next ? matchup(w, next.homeId, next.awayId) : null,
+    places: user ? tableEvolution(w).clubs.find(c => c.id === user.id)?.places ?? [] : [],
     lastFixture: fx(lastUserGame) ?? null,
     unread: w.news.filter(n => !n.read).length,
     champions: w.champions,
@@ -460,7 +465,7 @@ export function gameView(w: World, gameId: string) {
   if (!g) return null;
   const box = g.box as Omit<GameResult, 'events'>;
   const events = (g.events as GameResult['events'] | undefined) ?? [];
-  const lines = (pl: PlayerLine[]) => pl.map(l => ({ ...l, pir: pir(l), min: Math.round(l.seconds / 60) }));
+  const lines = (pl: PlayerLine[]) => pl.map(l => { const p = w.players[l.playerId]; return { ...l, pir: pir(l), min: Math.round(l.seconds / 60), portrait: p ? portraitUrl(w, p) : null }; });
   const f = w.fixtures.find(x => x.result?.gameId === gameId);
   const club = (id: string) => { const c = clubInfo(w, id); return { id, name: c.name, short: c.short, color: c.color, foreign: c.foreign }; };
   // Quinteto inicial por puestos y dorsales, para repetir el partido en la pista
@@ -1027,13 +1032,15 @@ export function prematchView(w: World) {
       defFocus: depth >= 70 ? label(TACTIC_OPTIONS.defFocus, t.defFocus ?? 'equilibrada') : '',
     };
   }
-  // Jugadores clave y a quién emparejar con ellos
+  // Jugadores clave y a quién emparejar con ellos: a cada uno, un defensor distinto
+  const taken = new Set<string>();
   const keyPlayers = rivals.filter(r => !r.injury && r.knowledge >= 15).slice(0, 12).sort((a, b) => b.pts - a.pts || overall(w.players[b.id]) - overall(w.players[a.id])).slice(0, depth >= 60 ? 3 : 2).map(r => {
     const rec = w.players[r.id];
     const role = !rec?.stats.gp ? (r.position === 1 ? 'Director' : r.position >= 4 ? 'Interior' : 'Exterior') : r.ast >= Math.max(5, r.pts / 2.5) ? 'Director' : r.reb >= 7 ? 'Reboteador' : rec && rec.attrs.three >= 70 && r.knowledge >= 50 ? 'Tirador' : 'Anotador';
     const inside = r.position >= 4;
-    const stopper = [...mine].sort((a, b) => (inside ? b.attrs.interiorDef - a.attrs.interiorDef : b.attrs.perimeterDef - a.attrs.perimeterDef))
-      .find(p => inside ? p.position >= 4 : p.position <= 3);
+    const free = mine.filter(p => !taken.has(p.id) && (inside ? p.position >= 4 : p.position <= 3)).sort((a, b) => (inside ? b.attrs.interiorDef - a.attrs.interiorDef : b.attrs.perimeterDef - a.attrs.perimeterDef));
+    const stopper = free.find(p => Math.abs(p.position - r.position) <= 1) ?? free[0];
+    if (stopper) taken.add(stopper.id);
     return { id: r.id, name: r.name, pos: r.pos, role, played: (rec?.stats.gp ?? 0) > 0, pts: r.pts, reb: r.reb, ast: r.ast, stopperId: stopper?.id ?? null, stopper: stopper?.name ?? null };
   });
   const st = row(rivalId);

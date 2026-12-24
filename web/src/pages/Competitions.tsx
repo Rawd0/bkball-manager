@@ -30,7 +30,7 @@ function GroupTable({ name, rows: base, cut, userId, single }: { name: string; r
             return (
               <tr key={r.clubId} className={[r.clubId === userId ? 'starter' : '', zone ? 'z-' + zone : '', !s.sorted && cut && (i === cut[0] - 1 || i === cut[1] - 1) ? 'cut' : ''].join(' ')}>
                 <td className="c">{r.rank}</td>
-                <td className="l"><span className="swatch" style={{ background: r.color }} />{spanish ? <a className="strong" href={'#/club/' + r.clubId}>{r.name}</a> : r.name}</td>
+                <td className="l"><Crest club={r} size="xs" />{spanish ? <a className="strong" href={'#/club/' + r.clubId}>{r.name}</a> : r.name}</td>
                 <td className="r">{r.gp}</td><td className="r">{r.w}</td><td className="r">{r.l}</td>
                 <td className={'r ' + (r.diff < 0 ? 'neg' : '')}>{r.diff > 0 ? '+' : ''}{r.diff}</td>
               </tr>

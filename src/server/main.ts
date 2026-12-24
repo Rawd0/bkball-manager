@@ -1,4 +1,5 @@
 // Servidor de BKBALL MANAGER: API REST + interfaz web estática.
+import { tableEvolution } from './seasonViews.js';
 import { withRosters } from '../game/rosters.js';
 import { decidePress, deleteDatabase, duplicateDatabase, importDatabase, pressProposals, readDatabase, saveDatabase, validateDatabase, type PressDecision } from './dbEditor.js';
 import type { DatabaseFile } from '../data/schema.js';
@@ -407,7 +408,7 @@ export function buildServer(dataDir = DATA_DIR) {
 
   // ---------- Competición ----------
   app.get<{ Params: { id: string } }>('/api/saves/:id/standings', async (req, reply) =>
-    withWorld(req.params.id, reply, w => ({ table: standings(w), series: seriesView(w), userClubId: w.userClubId, champions: w.champions })));
+    withWorld(req.params.id, reply, w => ({ table: standings(w), evolution: tableEvolution(w), series: seriesView(w), userClubId: w.userClubId, champions: w.champions })));
 
   app.get<{ Params: { id: string }; Querystring: { club?: string; all?: string; comp?: string } }>('/api/saves/:id/fixtures', async (req, reply) =>
     withWorld(req.params.id, reply, w => fixturesView(w, req.query.all ? undefined : req.query.club ?? w.userClubId ?? undefined, req.query.comp)));

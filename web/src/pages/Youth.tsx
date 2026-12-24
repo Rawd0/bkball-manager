@@ -1,6 +1,6 @@
 import { ClubSummaryBar } from './ClubSummary';
 import { useState } from 'react';
-import { api } from '../api';
+import { avg, api } from '../api';
 import { useGame } from '../App';
 import { Attr, Loading, PlayerAvatar, useLoad, useSort } from './shared';
 import type { PlayerRow } from '../api';
@@ -17,16 +17,16 @@ function YTable({ rows, actions }: { rows: Row[]; actions: (p: Row) => React.Rea
   return (
     <div className="scroll">
       <table className="grid players">
-        <thead><tr>{s.th('Pos', 'pos', p => p.pos, 'c')}{s.th('Jugador', 'name', p => p.name, 'l')}{s.th('Edad', 'age', p => p.age)}{s.th('Media', 'rating', (r => (r.rating == null ? null : Array.isArray(r.rating) ? (r.rating[0] + r.rating[1]) / 2 : r.rating)))}{s.th('Proyección', 'pot', p => p.potential, 'l')}{s.th('PJ', 'gp', p => p.gp)}{s.th('Min', 'min', p => p.min)}{s.th('Val', 'pir', p => p.pir)}<th /></tr></thead>
+        <thead><tr>{s.th('Pos', 'pos', p => p.pos, 'c')}{s.th('Jugador', 'name', p => p.name, 'l')}{s.th('Edad', 'age', p => p.age)}{s.th('Media', 'rating', (r => (r.rating == null ? null : Array.isArray(r.rating) ? (r.rating[0] + r.rating[1]) / 2 : r.rating)))}{s.th('Proyección', 'pot', p => p.potential, 'l opt')}{s.th('PJ', 'gp', p => p.gp, 'r opt')}{s.th('Min', 'min', p => p.min, 'r opt')}{s.th('Val', 'pir', p => p.pir, 'r opt')}<th /></tr></thead>
         <tbody>
           {s.rows.map(p => (
             <tr key={p.id}>
               <td className="c"><span className="pos">{p.pos}</span></td>
-              <td className="l"><span className="player-label"><PlayerAvatar portrait={p.portrait} /><a className="strong" href={'#/jugador/' + p.id}>{p.name}</a></span>{p.clubName && <span className="muted"> en {p.clubName}</span>}</td>
+              <td className="l"><span className="player-label"><PlayerAvatar portrait={p.portrait} /><span><a className="strong" href={'#/jugador/' + p.id}>{p.name}</a><small className="only-sm muted">{p.potential}</small></span></span>{p.clubName && <span className="muted"> en {p.clubName}</span>}</td>
               <td className="r">{p.age}</td>
               <td className="r"><Attr v={p.rating} /></td>
-              <td className="l">{p.potential}</td>
-              <td className="r">{p.gp}</td><td className="r">{p.min || '—'}</td><td className="r">{p.pir || '—'}</td>
+              <td className="l opt">{p.potential}</td>
+              <td className="r opt">{p.gp}</td><td className="r opt">{p.min ? avg(p.min) : '—'}</td><td className="r opt">{p.pir ? avg(p.pir) : '—'}</td>
               <td className="r actions">{actions(p)}</td>
             </tr>
           ))}

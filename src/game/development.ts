@@ -77,6 +77,14 @@ export function developMonth(p: PlayerRecord, rng: { range(a: number, b: number)
 }
 
 /** Evolución de todos los jugadores durante `months` meses, con un informe para el equipo del jugador */
+/** Apunta la media del mes (como mucho, las de los últimos tres años) */
+function trackRating(w: World, p: PlayerRecord, d: number): void {
+  const ym = w.date.slice(0, 7), v = Math.round(overall(p) * 10) / 10;
+  const list = (p.track ??= [[`${w.season}-08`, Math.round((p.ovrSeasonStart ?? overall(p) - d) * 10) / 10]]);
+  if (list.at(-1)![0] === ym) list.at(-1)![1] = v; else list.push([ym, v]);
+  if (list.length > 36) list.splice(0, list.length - 36);
+}
+
 export function developAll(w: World, months: number): void {
   if (months <= 0) return;
   const rng = makeRng(w);
@@ -98,6 +106,7 @@ export function developAll(w: World, months: number): void {
     const ctx = extra !== 1 ? { ...ctxOf(p), rate: ctxOf(p).rate * extra } : ctxOf(p);
     for (let i = 0; i < months; i++) d += developMonth(p, rng, share, ctx);
     p.ovrSeasonStart ??= overall(p) - d;
+    if (p.teamId) trackRating(w, p, d);
     if (p.teamId === w.userClubId && !p.youth) changes.push({ p, d });
     if (p.teamId === w.userClubId && p.youth && d >= 0.8) youthUps.push({ p, d });
   }

@@ -2,7 +2,8 @@ import './Home.css';
 import { useEffect, useState } from 'react';
 import { api, longDate, type PlayerRow } from '../api';
 import { go, useGame } from '../App';
-import { PlayerAvatar, useLoad } from './shared';
+import { Icon } from './icons';
+import { Crest, PlayerAvatar, useLoad } from './shared';
 
 interface Option { key: string; label: string; hint?: string; link?: string }
 interface Decision { type: string; options: Option[]; resolved?: string; expires?: string }
@@ -80,6 +81,8 @@ export function Inbox() {
   // Todo por fecha, lo más reciente arriba (el servidor ya lo da así)
   const items = (data?.items ?? []).filter(n => match(filter, n) && (!pressMine || n.source !== 'prensa' || n.mine))
     .map(n => (readNow[n.id] ? { ...n, read: true } : n));
+  const days: [string, InboxItem[]][] = [];
+  for (const n of items) { const last = days.at(-1); if (last && last[0] === n.date) last[1].push(n); else days.push([n.date, [n]]); }
   const unread = items.filter(n => !n.read).length;
   const pending = data?.pending ?? 0;
 
@@ -104,8 +107,11 @@ export function Inbox() {
       )}
       {!data && <p className="muted">Cargando…</p>}
       {data && items.length === 0 && <p className="muted">{filter === 'pendiente' ? 'No hay nada pendiente de decidir.' : 'Sin mensajes.'}</p>}
+      {days.map(([day, list]) => (
+      <section key={day} className="ib-day">
+      <h3>{dayName(day, state.date)}</h3>
       <ul className="inbox-list">
-        {items.map(n => {
+        {list.map(n => {
           const isPlayer = n.source === 'club' && n.kind === 'player';
           const candidates = squad?.players.filter(p => n.playerId ? p.id === n.playerId : p.name === n.from) ?? [];
           const portrait = n.portrait ?? (candidates.length === 1 ? candidates[0].portrait : null);
@@ -116,10 +122,13 @@ export function Inbox() {
             <li key={n.id} id={'msg-' + n.id} className={['ib', 'k-' + n.kind, n.source, n.read ? '' : 'unread', n.important ? 'important' : '', pendingHere ? 'pending' : ''].join(' ')}
               style={n.clubColor ? { ['--club' as string]: n.clubColor } : undefined}>
               <button className="ib-head" onClick={() => open(n, expanded)} aria-expanded={expanded}>
-                <span className="ib-from">{isPlayer && <PlayerAvatar portrait={portrait} />}{n.from ?? (n.source === 'prensa' ? 'Prensa' : 'Club')}{n.clubShort && n.source === 'prensa' ? `, ${n.clubShort}` : ''}</span>
-                <time>{longDate(n.date)}</time>
+                <span className={'ib-ic i-' + (n.source === 'prensa' ? 'press' : n.kind)}>
+                  {isPlayer || portrait ? <PlayerAvatar portrait={portrait} /> : n.source === 'prensa' && n.clubShort && n.clubColor ? <Crest club={{ short: n.clubShort, color: n.clubColor }} size="sm" /> : <Icon name={n.source === 'prensa' ? 'press' : KIND[n.kind] ?? 'info'} />}
+                </span>
+                <span className="ib-from">{n.from ?? (n.source === 'prensa' ? 'Prensa' : 'Club')}{n.clubShort && n.source === 'prensa' ? `, ${n.clubShort}` : ''}</span>
                 <strong>{!n.read && <span className="ib-unread" title="Sin leer"><span className="sr-only">Sin leer: </span></span>}{n.title}</strong>
                 {pendingHere && <em className="ib-flag">Por decidir</em>}
+                {!expanded && <span className="ib-peek">{n.body}</span>}
               </button>
               {expanded && (
                 <div className="ib-body">
@@ -149,6 +158,15 @@ export function Inbox() {
           );
         })}
       </ul>
+      </section>
+      ))}
     </section>
   );
+}
+
+const KIND: Record<string, string> = { medical: 'medical', board: 'board', transfer: 'mercado', match: 'directo', staff: 'cuerpo-tecnico', season: 'competiciones', player: 'carrera', info: 'info' };
+/** Hoy, Ayer o la fecha */
+function dayName(day: string, today: string): string {
+  const d = Math.round((Date.parse(today) - Date.parse(day)) / 864e5);
+  return d === 0 ? 'Hoy' : d === 1 ? 'Ayer' : longDate(day);
 }

@@ -1,7 +1,7 @@
 import { RolesPanel } from './Roles';
 import './Home.css';
 import { useState } from 'react';
-import { api, clubVars, longDate, type FixtureView, type PlayerRow } from '../api';
+import { avg, api, clubVars, longDate, type FixtureView, type PlayerRow } from '../api';
 import { go, useGame, type ContinueResponse } from '../App';
 import { Attr, Crest, Loading, PlayerAvatar, useLoad, useSort } from './shared';
 import { AttackEditor, DefenseEditor, GameOptionsEditor, GamePlanEditor, InstructionsEditor, LineupEditor, SquadPanel, SystemBar, useTacticDraft } from './TacticPage';
@@ -96,7 +96,7 @@ export function Prematch() {
 
   const rec = (s: Standing | null) => !s ? 'Sin partidos de liga' : (
     <span className="pm-record">
-      {s.w} V / {s.l} D
+      {s.w}-{s.l}
       {s.last5 && <span aria-label="Últimos resultados">{[...s.last5].map((r, i) =>
         <i key={i} className={r === 'V' ? 'won' : ''}>{r}</i>)}</span>}
     </span>
@@ -104,13 +104,13 @@ export function Prematch() {
 
   return (
     <div className="prematch" style={clubVars(state.club!.color)}>
-      <section className="pm-head">
+      <section className="pm-head" style={{ ['--a' as string]: f.home.color, ['--b' as string]: f.away.color }}>
         <h1>Previa del partido</h1>
         <p className="pm-comp">{f.label && f.comp !== 'liga' ? f.label : f.compName}{f.label && f.comp === 'liga' ? `, ${f.label.toLowerCase()}` : ''}. {longDate(f.date)}{f.neutral ? ', pista neutral' : home ? ', en casa' : ', a domicilio'}</p>
         <div className="pm-teams">
-          <div className="pm-team"><Crest club={f.home} /><strong>{f.home.name}</strong><span>{rec(home ? data.me.standing : data.rival.standing)}</span></div>
+          <div className="pm-team"><Crest club={f.home} size="xl" /><strong>{f.home.name}</strong><span>{rec(home ? data.me.standing : data.rival.standing)}</span></div>
           <b className="pm-vs">contra</b>
-          <div className="pm-team"><Crest club={f.away} /><strong>{f.away.name}</strong><span>{rec(home ? data.rival.standing : data.me.standing)}</span></div>
+          <div className="pm-team"><Crest club={f.away} size="xl" /><strong>{f.away.name}</strong><span>{rec(home ? data.rival.standing : data.me.standing)}</span></div>
         </div>
         <button className="btn primary pm-play" onClick={play} disabled={busy}>
           {busy ? 'Saliendo a la pista…' : data.live ? 'Confirmar y jugar en directo' : 'Confirmar y jugar'}
@@ -141,7 +141,7 @@ export function Prematch() {
                   {data.scouting.keyPlayers.map(k => (
                     <li key={k.id}>
                       <strong>{data.rival.foreign ? k.name : <a href={'#/jugador/' + k.id}>{k.name}</a>}</strong>
-                      <span>{k.pos}, {k.role.toLowerCase()}{k.played ? `: ${k.pts} pts, ${k.reb} reb, ${k.ast} ast` : ' (aún sin partidos esta temporada)'}</span>
+                      <span>{k.pos}, {k.role.toLowerCase()}{k.played ? `: ${avg(k.pts)} pts, ${avg(k.reb)} reb, ${avg(k.ast)} ast` : ' (aún sin partidos esta temporada)'}</span>
                       {k.stopper && <span className="muted small">Su par natural en tu equipo: {k.stopper}</span>}
                     </li>
                   ))}
@@ -172,7 +172,7 @@ export function Prematch() {
                   <tr key={p.id} className={data.rival.likelyStarters.includes(p.id) ? 'starter' : ''} style={clubVars(data.rival.color)}>
                     <td className="l"><span className="tr-pos">{p.pos}</span><span className="player-label"><PlayerAvatar portrait={p.portrait ?? portraits.get(p.id)} />{data.rival.foreign ? p.name : <a href={'#/jugador/' + p.id}>{p.name}</a>}</span>{p.injury && <span className="injury inj-leve pm-inj">Lesionado</span>}</td>
                     <td><Attr v={p.rating} /></td>
-                    <td className="r">{p.pts}</td><td className="r">{p.reb}</td><td className="r">{p.ast}</td>
+                    <td className="r">{avg(p.pts)}</td><td className="r">{avg(p.reb)}</td><td className="r">{avg(p.ast)}</td>
                   </tr>
                 ))}
               </tbody>

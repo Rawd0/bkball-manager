@@ -18,6 +18,16 @@ const ROLE_EFFECT: Record<string, string> = {
 
 const qText = (q: number) => (q >= 16 ? 'excelente' : q >= 12 ? 'bueno' : q >= 8 ? 'correcto' : 'flojo');
 
+/** Calidad de un técnico, comparada con la del que tienes en ese puesto */
+function Quality({ v, now }: { v: number; now?: number }) {
+  const d = now == null ? 0 : v - now;
+  return (
+    <span className="staff-q" title={`Calidad ${v} de 20`}>
+      <span className="know-bar"><i style={{ width: v * 5 + '%' }} /></span><b>{v}</b> {qText(v)}{now != null && d !== 0 && <em className={d > 0 ? 'pos-n' : 'neg'}>{d > 0 ? '+' : '−'}{Math.abs(d)} que el tuyo</em>}
+    </span>
+  );
+}
+
 export function Staff() {
   const { saveId, state, notify, refresh } = useGame();
   const { data, error, reload } = useLoad<StaffView>(`/api/saves/${saveId}/staff`, [state.date]);
@@ -33,8 +43,7 @@ export function Staff() {
         <p className="muted">Tus técnicos deciden cuánto rinde el entrenamiento, cómo se recuperan los jugadores y cuántas lesiones hay. El plan de trabajo está en <a href="#/entrenamiento">Entrenamiento</a>.</p>
       </div>
       <ClubSummaryBar items={[['Puestos cubiertos', data.staff.filter(s => s.member).length], ['Vacantes', data.staff.filter(s => !s.member).length], ['Candidatos', data.pool.length]]} />
-      <div className="club-grid">
-        <div className="stack">
+      <div className="staff-grid">
           <section className="panel">
             <h2>Tu cuerpo técnico</h2>
             <ul className="sc-list">
@@ -42,7 +51,8 @@ export function Staff() {
                 <li key={s.role}>
                   <div className="sc-who">
                     <strong>{s.roleName}: {s.member ? s.member.name : <span className="neg">vacante</span>}</strong>
-                    <span className="muted">{s.member ? `Calidad ${s.member.quality}/20 (${qText(s.member.quality)}). ${money(s.member.salary)} al año. ` : 'Sin nadie en el puesto, su efecto es mínimo. '}{ROLE_EFFECT[s.role]}</span>
+                    {s.member && <Quality v={s.member.quality} />}
+                    <span className="muted">{s.member ? `${s.member.age} años, ${money(s.member.salary)} al año. ` : 'Sin nadie en el puesto, su efecto es mínimo. '}{ROLE_EFFECT[s.role]}</span>
                   </div>
                   {s.member && <button className="link danger" onClick={() => { if (confirm(`¿Despedir a ${s.member!.name}? Se le paga medio año.`)) call('post', 'staff/release', { staffId: s.member!.id }, `${s.member!.name} deja el club.`); }}>Despedir</button>}
                 </li>
@@ -55,13 +65,12 @@ export function Staff() {
             <ul className="sc-list">
               {data.pool.map(m => (
                 <li key={m.id}>
-                  <div className="sc-who"><strong>{m.name}</strong><span className="muted">{m.roleName}. Calidad {m.quality}/20 ({qText(m.quality)}). Pide {money(m.salary)} al año.</span></div>
+                  <div className="sc-who"><strong>{m.name}</strong><span className="muted">{m.roleName}, {m.age} años. Pide {money(m.salary)} al año.</span><Quality v={m.quality} now={data.staff.find(s => s.role === m.role)?.member?.quality} /></div>
                   <button className="btn" onClick={() => call('post', 'staff/hire', { staffId: m.id }, `${m.name} se incorpora como ${m.roleName.toLowerCase()}.`)}>Contratar</button>
                 </li>
               ))}
             </ul>
           </section>
-        </div>
       </div>
     </div>
   );

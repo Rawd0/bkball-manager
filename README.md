@@ -6,6 +6,8 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
 ## Qué incluye
 
 - **Buscador global** en la barra superior (teclas `/` o `Ctrl+K`): jugadores, clubes, competiciones, partidos, mensajes, secciones y conceptos.
+- **Interfaz** clara para ordenador y móvil: escudos inventados con los colores de cada club, calendario por meses, evolución de la clasificación jornada a jornada,
+  partidos y media de cada jugador en gráficos, y barra inferior en el móvil.
 - **Liga Endesa 2026-27 real**: 18 clubes y sus plantillas, con atributos y estilo de juego calculados a partir de las estadísticas
   de las últimas cinco temporadas en acb.com (ver `src/data/acb-2026-27/SOURCES.md`). También se puede jugar con una liga ficticia o con una copia
   de la real con todos los nombres regenerados.
@@ -28,7 +30,7 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
 - **Charlas, informe del rival y premios**: charla antes del partido y en el descanso (cada jugador reacciona según su carácter),
   informe del rival con su sistema, jugadores clave y recomendaciones del asistente, y premios de la temporada (MVP, quinteto
   ideal, mejor joven, sexto hombre, defensor, entrenador del año y MVP de la final).
-- Motor de partido posesión a posesión, calibrado con las medias reales de la Liga Endesa 2026-27 (acb.com), con factor cancha según el público,
+- Motor de partido posesión a posesión, calibrado con las medias reales de la Liga Endesa 2026-27 (acb.com), por equipos y por puestos, con factor cancha según el público,
   inercia, estadísticas completas, jugada a jugada, carta de tiro y evolución de la probabilidad de victoria.
 - **Partidos en directo**: los partidos de tu equipo se juegan en directo, con pista 2D y jugada a jugada a la velocidad
   que elijas. Puedes parar para hacer cambios, pedir tiempos muertos (2 en la primera parte, 3 en la segunda, 1 por prórroga)

@@ -9,7 +9,7 @@
 //  - Lesiones durante el partido y minutos de la basura.
 // Cada jugada se guarda con su detalle (quién, qué tiro, desde dónde) para pintarla en la pista.
 import { PARAMS } from './params.js';
-import { aptitude, DEF_FOCUS, NEUTRAL_THREE, ORDER_COOLDOWN, ORDER_INFO, ORDER_TICKS, PLAY_NAMES, PLAY_ROLE, PLAY_SHOTS, PNR_PLAYS, SCHEME, tendenciesOf } from './playbook.js';
+import { aptitude, DEF_FOCUS, NEUTRAL_THREE, ORDER_COOLDOWN, ORDER_INFO, ORDER_TICKS, PLAY_NAMES, PLAY_ROLE, PLAY_SHOTS, PNR_PLAYS, SCHEME, SLOT_NEUTRAL, tendenciesOf } from './playbook.js';
 import { Rng } from './rng.js';
 import {
   pairKey, type Attributes, type DefFocus, type DefenseScheme, type EventDetail, type FinalDefense, type FinalKind, type GameEvent, type GameResult, type OrderKind, type PlayerInstructions,
@@ -27,6 +27,10 @@ const fitIn = (p: Player, slot: Position) => {
   const d = Math.abs(p.position - slot);
   return d === 0 ? 1 : d === 1 ? 0.85 : d === 2 ? 0.6 : 0.35;
 };
+
+/** Parte de sus tiros junto al aro que acaban en mate: altura, salto y contraataque */
+const dunkChance = (p: Player, transition: boolean) =>
+  clamp((p.attrs.jumping - 38) / 85 + (p.heightCm - 199) / 55 + (transition ? 0.15 : 0), 0.01, 0.62) * 0.75;
 
 // ---------- Estado del partido ----------
 
@@ -594,7 +598,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
         * (off.calm > 0 ? 0.8 : 1) * (drawn ? 0.5 : 1);
       if (rng.chance(pTO)) {
         // Casi siempre la pierde quien la lleva; el resto, más cuanto más participa y peor la maneja
-        const loser = rng.weighted(offCourt, offCourt.map(st => (st === handler ? 6 : 0) + st.tend.use * (1.4 - st.p.attrs.ballHandling / 100)));
+        const loser = rng.weighted(offCourt, offCourt.map(st => (st === handler ? PARAMS.handlerLoses : 0) + st.tend.use * (1.4 - st.p.attrs.ballHandling / 100) * (slotOf(off, st) === 5 ? PARAMS.screenLoses : 1)));
         loser.line.tov++;
         const r = rng.next();
         if (r < PARAMS.stealShareOfTurnovers) {
@@ -620,7 +624,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
         * (1 - 0.03 * homeFactor(def)) * (1 + 0.18 * ordered(def, 'defensa')) * (1 + 0.12 * ordered(off, 'aro'));
       if (rng.chance(pFoul)) {
         const fouler = rng.weighted(defCourt, defCourt.map((st, i) => (defStyle(def, st) === 'agresiva' ? 1.5 : defStyle(def, st) === 'conservadora' ? 0.6 : 1) * (i >= 3 ? 1.15 : 1)));
-        const fouled = rng.weighted(offCourt, offCourt.map((st, i) => touches[i] * st.tend.foul));
+        const fouled = rng.weighted(offCourt, offCourt.map((st, i) => Math.pow(touches[i], PARAMS.foulTouchShape) * st.tend.foul));
         commitFoul(def, fouler, fouled);
         if (def.teamFouls > PARAMS.teamFoulBonus) {
           log(def, `Falta de ${fouler.p.name} (bonus)`, { k: 'foul', p: fouler.p.id, o: fouled.p.id });
@@ -660,7 +664,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
     const shooter = putback ?? rng.weighted(offCourt, offCourt.map(st => {
       const slot = slotOf(off, st);
       const pl = play as PlayType | 'transition';
-      const role = pl === 'transition' ? 1 : PLAY_ROLE[pl][slot];
+      const role = (pl === 'transition' ? 1 : PLAY_ROLE[pl][slot]) / SLOT_NEUTRAL[slot];
       const i = ins(off, st);
       const vol = i.shots === 1 ? 1.6 : i.shots === -1 ? 0.55 : 1;
       const create = i.creator && (play === 'pickAndRoll' || play === 'isolation' || play === 'handoff' || play === 'horns') ? 1.3 : 1;
@@ -728,6 +732,8 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       + PARAMS.attrSlope[shotType] * (effShot - defQuality) / 100
       - PARAMS.fatiguePenalty * (1 - shooter.energy);
     if (transition && shotType === 'rim') pMake += PARAMS.transitionRimBonus;
+    // Quien llega por encima del aro acaba mejor: los pívots tiran de dos con más acierto que los bases
+    if (shotType === 'rim') pMake += PARAMS.sizeFinish * (dunkChance(shooter.p, transition) - 0.16);
     if (!transition && !putback && tac.clock === 'agotar') pMake -= 0.012; // tiros forzados al final de posesión
     if (putback) pMake += 0.03;
     if (clutchTime()) pMake += 0.03 * (off.team.mods?.clutch?.[shooter.p.id] ?? 0) + (shooter.p.attrs.clutch - 55) / 1500;
@@ -750,7 +756,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
     const pts = is3 ? 3 : 2;
     const at = logEvents ? spot(shotType) : { x: 0, y: 0 };
     const a = shooter.p.attrs;
-    const dunk = shotType === 'rim' && deco.chance(clamp((a.jumping - 38) / 85 + (shooter.p.heightCm - 199) / 55 + (transition ? 0.15 : 0), 0.01, 0.62) * 0.75);
+    const dunk = shotType === 'rim' && deco.chance(dunkChance(shooter.p, transition));
     const shotName = is3 ? (at.y < 2.8 && Math.abs(at.x) > 6.5 ? 'triple desde la esquina' : 'triple') : shotType === 'mid' ? 'tiro de media distancia'
       : shotType === 'post' ? 'tiro desde el poste' : 'bandeja';
     const playText = play === 'transition' ? ' en contraataque' : play === 'putback' ? ' tras rebote'

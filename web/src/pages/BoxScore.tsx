@@ -14,7 +14,7 @@ export interface BoxLine {
 export interface BoxSide { name: string; short: string; color: string; foreign: boolean; pts: number; lines: BoxLine[] }
 
 const sum = (lines: BoxLine[], k: keyof BoxLine) => lines.reduce((s, l) => s + (l[k] as number), 0);
-const pct = (m: number, a: number) => (a ? Math.round((m / a) * 100) + '%' : '—');
+const pct = (m: number, a: number) => (a ? Math.round((m / a) * 100) + '\u00a0%' : '—');
 
 /** Cuadro individual de un equipo */
 export function BoxTable({ side, live = false }: { side: BoxSide; live?: boolean }) {

@@ -1,11 +1,12 @@
 import './Team.css';
 import { useState } from 'react';
-import { api, money, NAT, type PlayerDetail } from '../api';
+import { api, money, NAT, type PlayerDetail, metres } from '../api';
 import { useGame } from '../App';
 import { Attr, Condition, Knowledge, Loading, Trend, useLoad, useSort } from './shared';
 import { NegotiationPanel, ShortlistButton } from './Negotiation';
 import { addToCompare } from './Compare';
 import { Radar } from './Radar';
+import { PlayerGames, RatingTrack } from './PlayerGames';
 import { MoodBar, MoodFactors, TalkPanel } from './LockerRoom';
 
 export function PlayerPage({ id }: { id: string }) {
@@ -47,7 +48,7 @@ export function PlayerPage({ id }: { id: string }) {
         )}
         <div className="row-between"><h1>{p.name}</h1><span className="head-actions"><button className="btn" onClick={() => addToCompare(p.id)}>Comparar</button>{!mine && <ShortlistButton playerId={p.id} on={p.shortlisted} onChange={reload} />}</span></div>
         <p className="muted">
-          {p.dorsal != null ? `#${p.dorsal}. ` : ''}{p.positionLong}, {p.age} años, {(p.heightCm / 100).toFixed(2)} m. {p.country ?? NAT[p.nationality]}{p.nationality !== 'ESP' ? ` (${NAT[p.nationality].toLowerCase()})` : ''}{p.homegrown ? ', jugador de formación' : ''}.
+          {p.dorsal != null ? `#${p.dorsal}. ` : ''}{p.positionLong}, {p.age} años, {metres(p.heightCm)} m. {p.country ?? NAT[p.nationality]}{p.nationality !== 'ESP' ? ` (${NAT[p.nationality].toLowerCase()})` : ''}{p.homegrown ? ', jugador de formación' : ''}.
           {' '}{p.abroad ? <>{p.abroad.name} ({p.abroad.country})</> : p.teamShort ? <a href={'#/club/' + p.teamId}>{p.teamShort}</a> : 'Agente libre'}.
         </p>
       </div>
@@ -138,8 +139,9 @@ export function PlayerPage({ id }: { id: string }) {
           {!p.traits && !p.own && <section className="panel"><h2>Personalidad</h2><p className="muted small">Hace falta conocerle mejor (ojeo) para saber cómo es.</p></section>}
           </div>
         </div>
+        <PlayerGames log={p.log} />
         <section className="panel pl-stats">
-          <h2>Estadísticas</h2>
+          <h2>Estadísticas por temporada</h2>
           <div className="scroll">
             <SeasonTable rows={[
               { season: state.season, current: true, team: p.teamShort ?? '—', gp: p.gp, min: p.min, pts: p.pts, reb: p.reb, ast: p.ast, pir: p.pir, fg2: p.shooting.fg2, fg3: p.shooting.fg3, ft: p.shooting.ft },
@@ -187,6 +189,7 @@ export function PlayerPage({ id }: { id: string }) {
               <div><dt>Valor de mercado</dt><dd>{p.marketSalary != null ? `${money(p.marketSalary)} al año` : 'Sin informe'}</dd></div>
             </dl>
           </section>
+          <RatingTrack track={p.track} />
           {p.naturalization && (
             <section className="panel">
               <h2>Nacionalidad</h2>

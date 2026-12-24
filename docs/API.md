@@ -59,11 +59,11 @@ Escalas que conviene conocer:
 | `POST /tactic/systems` | `{ name, from? }` crea un sistema copiando otro (los jugadores lo dominan igual que el original) → `TacticView` + `created` |
 | `PUT /tactic/systems/:sid` | `{ name }` lo renombra → `TacticView` |
 | `DELETE /tactic/systems/:sid` | Lo borra (debe quedar uno; se quitan sus reglas del plan) → `TacticView` |
-| `GET /standings` | `{ table: StandingRow[], series: Series[], userClubId, champions }` |
+| `GET /standings` | `{ table: StandingRow[], series: Series[], userClubId, champions, evolution { rounds: number[], clubs [{ id, name, short, color, places: number[] (puesto tras cada jornada) }] } }` |
 | `GET /fixtures?club=xxx` o `?all=1`, opcional `&comp=liga\|copa\|EL\|EC\|BCL` | `FixtureView[]` (todas las competiciones del club) |
 | `GET /competitions` | `{ season, comps: CompSummary[] (con mine), titles: { season, comp, compName, clubId, name }[] }` |
 | `GET /competitions/:cid` | `CompDetail`: fase actual, `groups` con su clasificación, `pastGroups`, `rounds` (eliminatorias con sus series), `fixtures` y `userClubId` |
-| `GET /games/:gid` | Partido: marcador por cuartos, estadísticas de cada jugador, `extra` por equipo (puntos en la zona, contraataque, segundas opciones, tras pérdida, banquillo, mayor ventaja y mejor parcial), `attendance`, `leadChanges`, `ties`, `injuries` y, en los partidos del usuario, `events` (jugada a jugada), `flow` (`[segundo, diferencia local, % de victoria local, inercia]`) y `shots` (`{ s: 0 local \| 1 visitante, p: id, x, y (metros desde el centro, −7,5 a 7,5, y desde la línea de fondo del aro que se ataca), m: anotado, v: 2 \| 3, q: periodo }`) |
+| `GET /games/:gid` | Partido: marcador por cuartos, estadísticas de cada jugador (con su `portrait`), `extra` por equipo (puntos en la zona, contraataque, segundas opciones, tras pérdida, banquillo, mayor ventaja y mejor parcial), `attendance`, `leadChanges`, `ties`, `injuries` y, en los partidos del usuario, `events` (jugada a jugada), `flow` (`[segundo, diferencia local, % de victoria local, inercia]`) y `shots` (`{ s: 0 local \| 1 visitante, p: id, x, y (metros desde el centro, −7,5 a 7,5, y desde la línea de fondo del aro que se ataca), m: anotado, v: 2 \| 3, q: periodo }`) |
 | `GET /career` | Mi carrera: `{ manager, reputation (1–100), label, reach (prestigio máximo de los clubes que te llamarían), club { id, name, short, color, prestige, confidence, objective, place (0 sin partidos), expected, since } \| null, moveTo { id, name } \| null, offers [{ newsId, title, type: 'job'\|'national', clubId, country }], national { country, since, rank, teams, squad, pool (40 mejores) [{ id, name, pos, age, club, rating, injury, chosen, inSquad }], log [{ date, event, opp, us, them }], titles [{ season, event, result }] } \| null, nationalTeams [{ country, need }], stints [{ clubId, clubName, short, color, from, to?, reason? }], history [{ season, clubName, place, won, lost, playoff, titles, objective, met, repDelta }], titles, awards }`. Las ofertas se aceptan o rechazan con `POST /inbox/:nid/decide` (`accept`/`reject`) |
 | `PUT /career/national` | Convocatoria de la selección `{ squad: id[] }` (hasta 12; se completa con los mejores disponibles) |
 | `POST /career/national/resign` | Dejar la selección |
@@ -196,7 +196,8 @@ gp, min, pts, reb, ast, pir` (promedios de la temporada) y `attrs` (20 atributos
 
 **PlayerDetail** = PlayerRow + `positions ([{ position 1–5, name, value 0–100, label: 'Natural'|'Muy cómodo'|'Competente'|'Aceptable'|'Forzado', natural }] solo de los puestos en los que puede jugar; null si no se le conoce bien), positionLong, potential (texto, o "Sin informe de ojeo"), marketSalary (null sin informe), askingSalary,
 profile { style, axes [{ key, label, value, avg (media de su puesto en la liga) }], tendencies [{ label, value, text }] } | null (cómo juega), seasonChange (evolución de la media esta temporada, escala 1–20, o null), scouting { kind, queued, daysLeft } | null, traits [{ key, label, text, good }] | null (de los tuyos o con conocimiento ≥ 50), squadRole { role, label, minutes, status, recent } | null (solo los tuyos), country, dorsal,
-recentPir (últimas valoraciones), history [{ season, teamShort («ACB»: temporada real anterior en la Liga Endesa), gp, min, pts, reb, ast, pir, fg2, fg3, ft }], shooting { fg2, fg3, ft }, groups` (atributos agrupados con su nombre en español).
+recentPir (últimas valoraciones), log [{ gameId, date, comp, home, opp { id, name, short, color }, won, score, starter, min, pts, reb, ast, stl, blk, tov, fg2, fg3, ft, pir }] (partidos de la temporada, del más antiguo al más reciente),
+track [{ ym, v }] (media mes a mes, escala 1–20; vacía si no es tuyo ni lo conoces bien), history [{ season, teamShort («ACB»: temporada real anterior en la Liga Endesa), gp, min, pts, reb, ast, pir, fg2, fg3, ft }], shooting { fg2, fg3, ft }, groups` (atributos agrupados con su nombre en español).
 
 **FixtureView**: `id, date, round, phase ('regular'|'playoff'|'group'|'ko'), seriesId, comp ('liga'|'super'|'copa'|'EL'|'EC'|'BCL'), compName,
 label ("Fase regular, grupo B, jornada 3"), neutral, home { id, name, short, color, foreign }, away, result { home, away, gameId, ot } | null`.
@@ -204,7 +205,8 @@ Los clubes extranjeros (`foreign: true`, ids que empiezan por `x-`) también tie
 
 **CompSummary**: `id, name, short, prestige, stage, champion { id, name, short, color } | null, eliminatedIn`
 
-El estado (`GET /state`) incluye `comps: CompSummary[]` con las competiciones del club del jugador. La ficha de partido
+El estado (`GET /state`) incluye `comps: CompSummary[]` con las competiciones del club del jugador, `matchup { home, away: { place, w, l, last5 } | null, arena } | null`
+(cómo llegan los dos equipos al próximo partido) y `places: number[]` (tu puesto tras cada jornada). La ficha de partido
 (`GET /games/:gid`) incluye `compName, label, neutral` y `club.foreign` en cada lado.
 
 **Tactic**: `pace (0–1), shotBias (−1 a 1), offRebFocus (0–1), defPressure (0–1), plays { pickAndRoll, post, isolation, offScreen, cutsMotion, drive }` (pesos 0–100).

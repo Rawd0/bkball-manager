@@ -73,3 +73,20 @@ Propuestas en `press.ts`, con todas las fuentes enlazadas. Se revisan a mano en 
 Consultadas en diciembre de 2026: realmadrid.com (premios al mejor defensor de la Liga Endesa 2023-24 a 2025-26),
 euroleaguebasketball.net y eurohoops.net (mejor defensor de la Euroliga), unicajabaloncesto.com, valenciabasket.com,
 lapatilla.com (EFE), esdiario.com, es.soccerway.com, menorca.info, diretta.it y ui1.es.
+
+## Reparto por puestos (v0.28)
+
+El simulador se compara con `history.csv` también por puestos. Cifras por 30 minutos, simuladas (cinco vueltas completas) y reales
+(jugadores actuales de la liga, temporadas 2022-23 a 2026-27):
+
+| Puesto | Puntos | Asistencias | Rebotes | Pérdidas | Valoración | % de dos |
+| --- | --- | --- | --- | --- | --- | --- |
+| Base | 13,9 / 13,0 | 5,9 / 4,9 | 2,7 / 3,2 | 2,2 / 2,3 | 15,7 / 14,1 | 52,6 / 51,0 |
+| Escolta | 15,0 / 13,9 | 2,9 / 2,6 | 3,1 / 3,5 | 2,0 / 1,8 | 12,8 / 12,5 | 51,1 / 50,9 |
+| Alero | 11,7 / 11,3 | 2,0 / 2,0 | 5,0 / 5,2 | 1,5 / 1,4 | 12,1 / 12,5 | 53,7 / 54,2 |
+| Ala-pívot | 12,2 / 11,9 | 1,6 / 1,5 | 6,1 / 5,8 | 1,4 / 1,3 | 13,1 / 13,0 | 56,9 / 57,0 |
+| Pívot | 14,2 / 14,0 | 1,5 / 1,6 | 8,0 / 7,9 | 1,9 / 1,9 | 17,2 / 18,7 | 60,8 / 62,0 |
+
+Antes de este ajuste los bases anotaban 17,7 y los pívots 11,4: el papel de cada puesto en las jugadas contaba dos veces, porque el uso de cada
+jugador ya sale de sus estadísticas. Jugador a jugador (108 con más de 400 minutos reales), la correlación entre sus puntos simulados y los
+reales pasa de 0,78 a 0,90, y la de la valoración, de 0,65 a 0,81.

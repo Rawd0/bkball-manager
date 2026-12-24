@@ -1,3 +1,20 @@
+Interfaz renovada y estadísticas por puesto como las reales.
+
+- Cada club tiene su escudo, inventado y con sus colores. Aparece en la clasificación, el calendario, el mercado, los partidos y el menú.
+- Menú con iconos. En el móvil, una barra abajo con lo que más se usa: Buzón, Plantilla, Táctica, Calendario y Más.
+- El buzón abre con el próximo partido: los dos equipos, su puesto, su racha y el pabellón. Debajo, tu puesto jornada a jornada. Los mensajes se agrupan por días, con la foto o el escudo de quien se habla y una línea de avance.
+- Calendario por meses, en lista o de toda la liga por jornadas. Recuerda la vista que prefieres.
+- Clasificación: flechas de quién sube y quién baja, y un gráfico con el puesto de los 18 clubes en cada jornada.
+- Ficha del jugador: sus partidos en barras y en tabla, y su media mes a mes.
+- Plantilla por puestos, para ver dónde falta gente. Cuerpo técnico con cada candidato comparado con el tuyo.
+- Previa y acta con los dos equipos cara a cara. En el acta, el MVP, el mejor del otro equipo y quién dio más rebotes y asistencias.
+- Textos más legibles en todas las pantallas y varios arreglos en el móvil: finanzas, filtros del mercado, cantera y ficha.
+- Estadísticas por puesto como las de la Liga Endesa: los bases tiraban de más y los pívots de menos. Ahora los puntos, rebotes y asistencias de cada jugador se parecen mucho más a los suyos de verdad.
+- La forma se mide contra el nivel de cada jugador. Antes casi todos los titulares salían «A la baja», aunque ganaran, y eso les restaba rendimiento.
+- La moral tras un partido depende de lo que se esperaba: ganar al colista alegra poco y sorprender a un grande, mucho. La distancia entre clubes se acerca a la de la liga real.
+- En la previa, cada estrella rival tiene un defensor distinto recomendado.
+- Arreglado: en los descansos, las opciones de ganar descontaban un cuarto de más.
+
 Finanzas a fondo.
 
 - Página de Finanzas nueva, con siete apartados: resumen, cuentas, sueldos, entradas y afición, patrocinio, banco y junta, y la liga.

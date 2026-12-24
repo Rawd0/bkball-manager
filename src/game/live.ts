@@ -186,6 +186,9 @@ export function expectedMargin(home: Team, away: Team, edge: number): number {
 }
 
 const left = (e: { period: number; clock: number }) => (e.period <= 4 ? (4 - e.period) * 600 + e.clock : e.clock);
+/** Segundos por jugar. En los descansos el simulador ya está en el periodo siguiente, con el reloj aún a cero */
+export const timeLeft = (m: { period: number; clock: number; done: boolean }) =>
+  (m.done ? 0 : left(m.clock === 0 ? { period: m.period, clock: m.period <= 4 ? 600 : 300 } : m));
 /** Segundos jugados al producirse un evento */
 const elapsed = (e: { period: number; clock: number }) => (e.period <= 4 ? e.period * 600 - e.clock : 2400 + (e.period - 4) * 300 - e.clock);
 
@@ -284,7 +287,7 @@ export function liveView(w: World, m?: Match) {
     run: m.run(),
     /** Inercia, de −100 (visitante) a 100 (local); balón de la próxima posesión y probabilidad de victoria del local */
     momentum: Math.round(m.momentum * 100), ball: m.ball,
-    winProb: Math.round(winProbability(ph - pa, m.done ? 0 : left(m), margin, m.ball === 0 ? 1 : -1) * 100),
+    winProb: Math.round(winProbability(ph - pa, timeLeft(m), margin, m.ball === 0 ? 1 : -1) * 100),
     crowd: { edge, attendance: live.attendance ?? null, capacity: w.clubs[f.homeId]?.arenaCapacity ?? null, arena: w.clubs[f.homeId]?.arenaName ?? null },
     /** Voces desde la banda y tiempos muertos con intención */
     orders: {

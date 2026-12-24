@@ -23,7 +23,7 @@
 @media (max-width: 760px) {
   #sections { inset: 0; padding-top: 0; z-index: 19; overscroll-behavior: contain; }
   .shell:has(#sections.open) .board { position: sticky; z-index: 20; }
-  #sections.open { top: 72px; }
+  #sections.open { top: 66px; }
   #sections a { min-height: 44px; align-items: center; }
   .intro:not(.wide) { padding: 16px 12px; }
   .intro .field, .intro .field :is(input, select) { width: 100%; min-width: 0; }
@@ -35,7 +35,7 @@
   .save-list button { min-height: 44px; }
 }
 @media (max-width: 760px) {
-  .shell #sections.open { top: 72px; }
+  .shell #sections.open { top: 66px; }
   .shell .board-date { padding-inline: 8px; }
   .shell .board-date .board-v { font-size: 19px; }
   .shell .continue { padding-inline: 12px; font-size: 20px; }

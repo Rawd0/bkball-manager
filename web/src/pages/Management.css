@@ -5,6 +5,7 @@
 }
 .club-summary dt { color: #d3deeb; font-size: 13px; }
 .club-summary dd { margin: 0; color: var(--amber); font: 600 26px/1.2 var(--cond); font-variant-numeric: tabular-nums; }
+.filters .field { margin: 0; }
 .management .filters { padding: 12px; background: white; border-radius: 6px; border: 1px solid var(--line); }
 .management .tabs { max-width: 100%; flex-wrap: wrap; }
 .management .tabs button { flex: 1 1 auto; min-height: 44px; }
@@ -125,3 +126,12 @@
 table.players th.lead, table.players td.lead { width: 1%; white-space: nowrap; padding-left: 2px; padding-right: 2px; }
 .sc-report, #buscar-perfil { scroll-margin-top: 96px; }
 .scouting .panel > .btn.primary + h3 { margin-top: 24px; }
+
+/* Cuerpo técnico */
+.staff-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 16px; align-items: start; } .staff-grid .panel { margin: 0; }
+.staff-q { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; margin: 3px 0; } .staff-q .know-bar { width: 90px; } .staff-q b { font: 600 17px/1 var(--cond); } .staff-q em { font-style: normal; font-weight: 600; }
+@media (max-width: 600px) {
+  .management .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+  .management .filters > .tabs, .management .filters > .check { grid-column: 1 / -1; }
+  .management .filters .field.inline { display: grid; gap: 3px; margin: 0; } .management .filters .field select { width: 100%; }
+}

@@ -1,3 +1,4 @@
+import { Crest } from './Crest';
 import { DbEditor } from './DbEditor';
 import './Lobby.css';
 import { useEffect, useState } from 'react';
@@ -84,7 +85,7 @@ export function Lobby({ onOpen, version, last }: { onOpen: (id: string) => void;
         {saves === null && <p className="lobby-muted">Cargando partidas…</p>}
         {main && (
           <section className="lobby-main" style={clubVars(main.meta?.clubColor ?? '#ffb547')} aria-labelledby="lobby-continue">
-            <span className="lobby-crest">{main.meta?.clubShort ?? (main.clubName ?? '?').slice(0, 3).toUpperCase()}</span>
+            <Crest size="xl" club={{ short: main.meta?.clubShort ?? (main.clubName ?? '?').slice(0, 3).toUpperCase(), color: main.meta?.clubColor ?? '#5a6675' }} />
             <div className="lobby-main-text">
               <h2 id="lobby-continue">{main.clubName ?? 'Sin club'}</h2>
               <p>{main.managerName}, temporada {seasonLabel(main.season)}</p>
@@ -106,7 +107,7 @@ export function Lobby({ onOpen, version, last }: { onOpen: (id: string) => void;
               {others.map(s => (
                 <li key={s.id} style={clubVars(s.meta?.clubColor ?? '#9aa7b6')}>
                   <button className="lobby-save" onClick={() => onOpen(s.id)}>
-                    <span className="lobby-crest small">{s.meta?.clubShort ?? (s.clubName ?? '?').slice(0, 3).toUpperCase()}</span>
+                    <Crest club={{ short: s.meta?.clubShort ?? (s.clubName ?? '?').slice(0, 3).toUpperCase(), color: s.meta?.clubColor ?? '#5a6675' }} />
                     <span className="lobby-save-text">
                       <strong>{s.clubName ?? 'Sin club'}</strong>
                       <small>{s.managerName}, {seasonLabel(s.season)}, {longDate(s.date)}</small>

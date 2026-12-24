@@ -332,7 +332,7 @@ function Tickets({ d, put, post }: Acts) {
           <p className="muted small">Un pabellón lleno empuja: el factor cancha crece con el público y con su ánimo.</p>
           {d.soon.some(s => s.home) && (
             <><h3 className="sp">Próximos partidos en casa</h3>
-              <table className="grid"><tbody>{d.soon.filter(s => s.home).slice(0, 5).map(s => (
+              <table className="grid fin-soon"><tbody>{d.soon.filter(s => s.home).slice(0, 5).map(s => (
                 <tr key={s.date + s.text}><td className="l muted">{shortDate(s.date)}</td><td className="l">{s.home!.opp}</td><td className="r">{s.home!.price} €</td><td className="r">{n(s.home!.people)} <small className="muted">{Math.round((100 * s.home!.people) / s.home!.capacity)} %</small></td><td className="r">{money(s.amount)}</td></tr>
               ))}</tbody></table></>
           )}

@@ -139,7 +139,7 @@
   .lv-clock div { min-width: 84px; padding: 2px 6px; }
   .lv-clock span { white-space: normal; text-align: center; }
   .lv-board { gap: 5px; }
-  .lv-team .crest-badge { height: 34px; width: 34px; font-size: 12px; }
+  .lv-team .crest-badge { width: 30px; height: 35px; }
   .lv-squad .lv-p { gap: 4px; grid-template-columns: 30px 1fr auto 40px; padding: 6px 2px; }
 }
 @media (max-width: 600px) {

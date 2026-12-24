@@ -39,10 +39,11 @@ describe('personalidad', () => {
   });
 
   it('los clutch tiran más y mejor en los finales igualados', () => {
+    // Solo cambia algo en los finales apretados (uno de cada diez partidos): hacen falta muchos para verlo
     let clutchPts = 0, frioPts = 0;
-    for (let i = 0; i < 60; i++) {
-      const rng = new Rng(300 + i);
-      const a = generateTeam(rng, 'A', 'AAA', 62), b = generateTeam(rng, 'B', 'BBB', 62);
+    const pairs = Array.from({ length: 30 }, (_, k) => { const rng = new Rng(300 + k); return [generateTeam(rng, 'A', 'AAA', 62), generateTeam(rng, 'B', 'BBB', 62)] as const; });
+    for (let i = 0; i < 700; i++) {
+      const [a, b] = pairs[i % 30];
       const ids = a.players.map(p => p.id);
       const mk = (v: number) => ({ ...a, mods: { clutch: Object.fromEntries(ids.map(id => [id, v])) } });
       clutchPts += simulateGame(mk(1), b, i, { events: false }).home.pts;

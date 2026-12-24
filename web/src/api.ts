@@ -88,7 +88,10 @@ export interface State {
   live: boolean;
   liveMode: 'all' | 'off';
   prematch: boolean; pending: number; rehire?: boolean;
+  /** Los dos equipos del próximo partido y tu puesto tras cada jornada */
+  matchup: { home: Standing | null; away: Standing | null; arena: string | null } | null; places: number[];
 }
+export interface Standing { place: number; w: number; l: number; last5: string }
 export interface Injury { type: string; severity: 'leve' | 'moderada' | 'grave'; daysLeft: number }
 /** Valor de un atributo tal como se conoce: exacto, horquilla [mín, máx] o desconocido (null) */
 export type Shown = number | [number, number] | null;
@@ -122,6 +125,7 @@ export interface PlayerDetail extends PlayerRow {
   shortlisted: boolean; negotiating: boolean; youth: boolean;
   /** Pedirlo cedido, fin de su contrato temporal y si ha pedido salir (los tuyos) */
   loanOffer: { ok: boolean; why?: string; fee: number; salary: number } | null; temporary: string | null; wantsOut: string | null;
+  log: import('./pages/PlayerGames').GameLine[]; track: { ym: string; v: number }[];
   mood: import('./pages/LockerRoom').Mood | null; talk: import('./pages/LockerRoom').Talk | null;
   /** Estilo, tendencias y perfil en seis ejes (si se le conoce algo) */
   profile: { style: string; axes: { key: string; label: string; value: number; avg: number }[]; tendencies: { label: string; value: number; text: string }[] } | null;
@@ -175,3 +179,8 @@ export function clubVars(color: string): Record<string, string> {
   const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   return { '--club': color, '--club-ink': lum > 0.4 ? '#17202b' : '#ffffff' };
 }
+
+/** Promedio con un decimal y coma: 14,3 */
+/** Altura en metros, con coma: 1,98 */
+export const metres = (cm: number) => (cm / 100).toFixed(2).replace('.', ',');
+export const avg = (v: number | null | undefined) => (v == null ? '—' : v.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));

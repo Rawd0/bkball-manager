@@ -21,7 +21,7 @@ a.gs-row.on { background: #fff1d6; box-shadow: inset 4px 0 var(--amber); }
 .gs-row.note { align-items: flex-start; }
 .gs-ic { flex: none; width: 34px; display: grid; place-items: center; }
 .gs-ic .player-avatar { width: 34px; height: 34px; }
-.gs-ic .crest-badge { width: 34px; height: 34px; font-size: 11.5px; }
+.gs-ic .crest-badge { width: 30px; height: 35px; }
 .gs-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--club); }
 .gs-tx { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .gs-t { font-weight: 500; overflow-wrap: anywhere; line-height: 1.25; }

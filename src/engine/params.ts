@@ -11,7 +11,7 @@ export const PARAMS = {
   secondChanceSeconds: 6,      // tiempo consumido tras un rebote ofensivo
 
   // Pérdidas y faltas
-  turnoverBase: 0.152,         // por intento de tiro
+  turnoverBase: 0.155,         // por intento de tiro
   stealShareOfTurnovers: 0.585,
   offensiveFoulShare: 0.10,
   nonShootingFoulBase: 0.162,  // falta sin tiro por posesión (entra en bonus a partir de 5 de equipo)
@@ -20,9 +20,10 @@ export const PARAMS = {
 
   // Tiro
   threeShare: 1.12,            // multiplicador global de la frecuencia de triple
-  baseMake: { rim: 0.638, post: 0.533, mid: 0.41, three: 0.338 },
+  baseMake: { rim: 0.633, post: 0.537, mid: 0.404, three: 0.341 },
   attrSlope: { rim: 0.24, post: 0.22, mid: 0.24, three: 0.26 }, // efecto de (ataque − defensa)/100
   transitionRimBonus: 0.08,
+  sizeFinish: 0.27,            // cuánto ayuda acabar por encima del aro
   fatiguePenalty: 0.12,        // pérdida de acierto con energía 0
   blockRate: { rim: 0.088, post: 0.075, mid: 0.026, three: 0.007 },
   assistRate: { rim: 0.555, post: 0.39, mid: 0.44, three: 0.78 },
@@ -32,12 +33,15 @@ export const PARAMS = {
   ftSlope: 0.52,
 
   // Reparto entre los cinco: cuanto más alto el exponente, más se concentra en los mejores
-  usageShape: 1.15,            // quién termina las jugadas según su tendencia
+  usageShape: 1.08,            // quién termina las jugadas según su tendencia
   aptitudeShape: 1.1,          // y según lo bueno que es para cada sistema
-  assistShape: 3.6,
-  offRebShape: 1.5,
-  defRebShape: 1.35,
-  threeShift: 0.05,               // ajuste general de la frecuencia de triple (en log-odds)
+  assistShape: 2.45,
+  handlerLoses: 3.5,           // peso extra de quien lleva el balón al repartir las pérdidas
+  screenLoses: 1.4,            // las faltas en ataque y los bloqueos ilegales caen sobre todo en el pívot
+  foulTouchShape: 0.14,        // cuánto cuenta tener el balón para que te hagan falta sin tiro
+  offRebShape: 1.35,
+  defRebShape: 1.1,
+  threeShift: 0.12,               // ajuste general de la frecuencia de triple (en log-odds)
   /** Diferencia típica entre el defensor del tirador y la media de sus compañeros */
   helpOffset: { rim: 0, post: 18, mid: 6, three: 6 },
 

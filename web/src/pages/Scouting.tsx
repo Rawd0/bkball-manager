@@ -1,8 +1,8 @@
 import { ClubSummaryBar } from './ClubSummary';
 import { useState } from 'react';
-import { api, longDate, money } from '../api';
+import { api, longDate, money, metres } from '../api';
 import { useGame } from '../App';
-import { Loading, useLoad } from './shared';
+import { Crest, Loading, useLoad } from './shared';
 import { useEffect } from 'react';
 import type { PlayerRow } from '../api';
 import { ShortlistButton } from './Negotiation';
@@ -122,6 +122,15 @@ export function Scouting() {
             </>
           )}
           <p className="muted small">Un informe de un jugador tarda entre 4 y 11 días; una búsqueda por perfil, de 10 a 23; el de una plantilla entera, de 8 a 28. Los ojeadores con mejor criterio trabajan más rápido y afinan más.</p>
+          <h3>Lo que sabemos de cada club</h3>
+          <ul className="sc-clubs">
+            {data.clubs.map(c => (
+              <li key={c.id}>
+                <Crest club={c} size="xs" /><a href={'#/club/' + c.id}>{c.name}</a>
+                <span className="know-bar"><i style={{ width: c.knowledge + '%' }} /></span><small>{c.knowledge} %</small>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section className="panel">
@@ -141,7 +150,7 @@ export function Scouting() {
             </label>
             <label className="field"><span>Altura mínima</span>
               <select value={crit.minHeight} onChange={e => setC('minHeight', Number(e.target.value))}>
-                {[0, 185, 190, 195, 200, 205, 210].map(h => <option key={h} value={h}>{h === 0 ? 'Cualquiera' : `${(h / 100).toFixed(2).replace('.', ',')} m`}</option>)}
+                {[0, 185, 190, 195, 200, 205, 210].map(h => <option key={h} value={h}>{h === 0 ? 'Cualquiera' : `${metres(h)} m`}</option>)}
               </select>
             </label>
             <label className="field"><span>Edad máxima</span>
@@ -191,15 +200,6 @@ export function Scouting() {
             {free === 0 ? 'Poner en cola' : 'Enviar ojeador'}
           </button>
           {free === 0 && data.scouts.length > 0 && <p className="muted small">Todos tus ojeadores están ocupados: el encargo esperará en la cola.</p>}
-          <h3>Lo que sabemos de cada club</h3>
-          <ul className="sc-clubs">
-            {data.clubs.map(c => (
-              <li key={c.id}>
-                <span className="swatch" style={{ background: c.color }} /><a href={'#/club/' + c.id}>{c.name}</a>
-                <span className="know-bar"><i style={{ width: c.knowledge + '%' }} /></span><small>{c.knowledge} %</small>
-              </li>
-            ))}
-          </ul>
         </section>
 
         <section className="panel">

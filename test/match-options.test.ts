@@ -5,7 +5,7 @@ import { Rng } from '../src/engine/rng.js';
 import { archetypeOf } from '../src/engine/shape.js';
 import { legacyAcbAttributes, realDatabase } from '../src/data/realDatabase.js';
 import { chooseClub, confirmPrematch, advance } from '../src/game/game.js';
-import { liveAction, liveStep, liveView, rebuildLive, winProbability } from '../src/game/live.js';
+import { liveAction, liveStep, liveView, rebuildLive, timeLeft, winProbability } from '../src/game/live.js';
 import { convertLegacy, legacyOverall } from '../src/data/legacyAttributes.js';
 import { reviseDatabase } from '../src/data/upgrade.js';
 import { migrate } from '../src/game/migrate.js';
@@ -115,6 +115,14 @@ describe('opciones de partido', { timeout: 180_000 }, () => {
     expect(winProbability(10, 600, 0)).toBeGreaterThan(0.9);
     expect(winProbability(3, 10, 0)).toBeGreaterThan(winProbability(3, 600, 0));
     expect(winProbability(-1, 0, 5)).toBe(0);
+  });
+
+  it('en los descansos cuenta el cuarto que está por empezar', () => {
+    const m = createMatch(a, b, 5, {}), breaks: number[] = [];
+    expect(timeLeft(m)).toBe(2400);
+    while (m.tick()) if (m.clock === 0 && !m.done) breaks.push(timeLeft(m));
+    expect(breaks.slice(0, 3)).toEqual([1800, 1200, 600]);
+    expect(timeLeft(m)).toBe(0);
   });
 
   it('en el directo se dan órdenes, instrucciones y se para en la última posesión decisiva', () => {

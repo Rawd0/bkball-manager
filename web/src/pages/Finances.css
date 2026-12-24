@@ -47,7 +47,7 @@
 .fin-barcol { width: 170px; white-space: nowrap; } .fin-barcol.wide { width: 240px; }
 .fin-share { display: inline-flex; vertical-align: middle; gap: 2px; width: 100px; height: 9px; margin-right: 8px; background: #eef1f4; border-radius: 4px; overflow: hidden; }
 .wide .fin-share { width: 220px; } .fin-share i { background: #3c5570; } .fin-share u { background: #a9b8c7; }
-.fin-entries td:nth-child(2) { white-space: normal; } .fin-entries td:first-child { width: 62px; white-space: nowrap; }
+.fin-soon td:nth-child(2) { white-space: normal; } .fin-entries td:nth-child(2) { white-space: normal; } .fin-entries td:first-child { width: 62px; white-space: nowrap; }
 /* Precios */
 .fin-prices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 16px; }
 .fin-price h3 { margin: 0; font-size: 20px; } .fin-price .row-between { align-items: center; margin-bottom: 6px; } .fin-price p { margin: 0 0 6px; }
@@ -65,3 +65,5 @@
   .fin-commit li { grid-template-columns: 62px minmax(0, 1fr); } .fin-commit b { grid-column: 2; }
   .fc-read { margin-left: 0; flex-basis: 100%; }
 }
+@media (max-width: 600px) { .fin-soon td { padding-inline: 5px; } .fin-soon td small { display: block; } }
+.fin-camp em { white-space: nowrap; }

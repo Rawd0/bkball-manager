@@ -1,4 +1,6 @@
 import './pages/Navigation.css';
+import { Crest } from './pages/Crest';
+import { Icon } from './pages/icons';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, clubVars, longDate, money, PHASE, type ClubSummary, type DatabaseInfo, type State } from './api';
 import { Calendar } from './pages/Calendar';
@@ -239,14 +241,14 @@ function Shell({ onExit }: { onExit: () => void }) {
       </header>
       <nav id="sections" aria-label="Secciones" className={'side' + (menu ? ' open' : '')} onClick={() => setMenu(false)}>
         <div className="crest">
-          <span className="crest-badge">{club.short}</span>
+          <Crest club={club} />
           <div>
             <strong>{club.name}</strong>
             <span>{state.managerName}, temporada {state.season}-{String((state.season + 1) % 100).padStart(2, '0')}</span>
           </div>
         </div>
-        {state.live && <a href="#/directo" className={'live-link' + (page === 'directo' ? ' on' : '')}>Partido en directo<em>●</em></a>}
-        {!state.live && state.prematch && <a href="#/previa" className={'live-link' + (page === 'previa' ? ' on' : '')}>Previa del partido<em>●</em></a>}
+        {state.live && <a href="#/directo" className={'live-link' + (page === 'directo' ? ' on' : '')}><Icon name="directo" /><span>Partido en directo</span><em>●</em></a>}
+        {!state.live && state.prematch && <a href="#/previa" className={'live-link' + (page === 'previa' ? ' on' : '')}><Icon name="previa" /><span>Previa del partido</span><em>●</em></a>}
         {NAV.map(group => (
           <section key={group.title}>
             <h2>{group.title}</h2>
@@ -254,7 +256,7 @@ function Shell({ onExit }: { onExit: () => void }) {
               const active = page === k || (page === 'inicio' && k === 'buzon');
               return (
                 <a key={k} href={'#/' + k} aria-current={active ? 'page' : undefined} className={active ? 'on' : ''}>
-                  {label}{k === 'buzon' && state.pending + state.unread > 0 && <em>{state.pending || state.unread}</em>}
+                  <Icon name={k} /><span>{label}</span>{k === 'buzon' && state.pending + state.unread > 0 && <em>{state.pending || state.unread}</em>}
                 </a>
               );
             })}
@@ -269,6 +271,15 @@ function Shell({ onExit }: { onExit: () => void }) {
       <main className="main">
         {content}
       </main>
+      {page !== 'directo' && page !== 'previa' && (
+        <nav className="tabbar" aria-label="Accesos rápidos">
+          {([['buzon', 'Buzón'], ['plantilla', 'Plantilla'], ['tactica', 'Táctica'], ['calendario', 'Calendario']] as const).map(([k, l]) => {
+            const active = !menu && (page === k || (page === 'inicio' && k === 'buzon'));
+            return <a key={k} href={'#/' + k} className={active ? 'on' : ''} aria-current={active ? 'page' : undefined}><Icon name={k} /><span>{l}</span>{k === 'buzon' && state.pending > 0 && <em>{state.pending}</em>}</a>;
+          })}
+          <button type="button" className={menu ? 'on' : ''} aria-expanded={menu} aria-controls="sections" onClick={() => setMenu(m => !m)}><Icon name="mas" /><span>{menu ? 'Cerrar' : 'Más'}</span></button>
+        </nav>
+      )}
     </div>
   );
 }
@@ -294,7 +305,7 @@ function ChooseClub({ saveId, state, onDone, onExit }: { saveId: string; state: 
       <div className="club-grid">
         {clubs.map(c => (
           <button key={c.id} className="club-card" style={clubVars(c.color)} onClick={() => pick(c.id)}>
-            <span className="crest-badge">{c.short}</span>
+            <Crest club={c} size="lg" />
             <strong>{c.name}</strong>
             <span>{c.city}</span>
             <dl>

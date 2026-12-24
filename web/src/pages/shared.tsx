@@ -1,6 +1,6 @@
 import './Shared.css';
 import { useCallback, useEffect, useState } from 'react';
-import { api, attrClass, clubVars, LICENSE, money, type PlayerRow, type Shown, type TeamStatus, type Injury } from '../api';
+import { api, attrClass, avg, LICENSE, money, type PlayerRow, type Shown, type TeamStatus, type Injury, metres } from '../api';
 
 /** Carga datos de la API y los recarga cuando cambia la clave */
 export function useLoad<T>(url: string | null, deps: unknown[] = []) {
@@ -54,11 +54,7 @@ export function Condition({ v, fatigue = 0, label, injury }: { v: number; fatigu
   );
 }
 
-/** Escudo genérico: círculo con el color y las siglas del club */
-export function Crest({ club, size }: { club: { short: string; color: string }; size?: 'sm' }) {
-  const ink = clubVars(club.color)['--club-ink'];
-  return <span className={'crest-badge' + (size ? ' ' + size : '')} style={{ background: club.color, color: ink }}>{club.short}</span>;
-}
+export { Crest } from './Crest';
 
 /** Enlace a la ficha de un club, de la liga o extranjero */
 export function ClubLink({ club }: { club: { id: string; name: string; foreign?: boolean } }) {
@@ -220,18 +216,18 @@ export function PlayerTable({ players, starters, extra, showTeam, lead }: {
                 {p.listed && <span className="tag listed" title="En la lista de transferibles">En venta</span>}</td>
               {showTeam && <td className="l">{p.teamShort ?? 'Libre'}</td>}
               <td className="r">{p.age}</td>
-              <td className="r">{(p.heightCm / 100).toFixed(2)}</td>
+              <td className="r">{metres(p.heightCm)}</td>
               <td className="l" title={LICENSE[p.license]}>{p.nationality}</td>
               <td className="r"><Attr v={p.rating} /></td>
               <td className="l"><Condition v={p.condition} fatigue={p.fatigue} label={p.fatigueLabel} injury={p.injury} /></td>
               <td className="l"><Trend v={p.form} label={p.formLabel} /></td>
               <td className="l">{p.own ? <Morale v={p.morale} /> : <span className="muted" title="Solo se conoce la moral de tus jugadores">—</span>}</td>
               <td className="r">{p.gp}</td>
-              <td className="r">{p.min || '—'}</td>
-              <td className="r">{p.pts || '—'}</td>
-              <td className="r">{p.reb || '—'}</td>
-              <td className="r">{p.ast || '—'}</td>
-              <td className="r">{p.pir || '—'}</td>
+              <td className="r">{p.min ? avg(p.min) : '—'}</td>
+              <td className="r">{p.pts ? avg(p.pts) : '—'}</td>
+              <td className="r">{p.reb ? avg(p.reb) : '—'}</td>
+              <td className="r">{p.ast ? avg(p.ast) : '—'}</td>
+              <td className="r">{p.pir ? avg(p.pir) : '—'}</td>
               <td className="r">{money(p.salary)}</td>
               <td className="r">{p.years ?? '—'}</td>
               {extra?.map(e => <td key={e.header} className="r">{e.cell(p)}</td>)}

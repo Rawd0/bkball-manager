@@ -82,6 +82,8 @@ export interface PlayerRecord extends Player {
   ovrSeasonStart?: number;
   /** Atributos al empezar la temporada, para ver la evolución en Entrenamiento */
   attrsSeasonStart?: Attributes;
+  /** Media (1–100) al cierre de cada mes, para ver la evolución: [AAAA-MM, media] */
+  track?: [string, number][];
   /** Plan individual: enfoque propio (sin él, el del equipo) y carga de trabajo */
   plan?: { focus?: TrainingFocus; load?: TrainingLoad; restUntil?: string };
   /** Último aviso del cuerpo técnico sobre este jugador (para no repetirlo) */

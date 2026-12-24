@@ -72,8 +72,8 @@ export function pressAfterDay(w: World, games: { game: GameResult; homeId: strin
 
   // 3. Jugadores propios en racha o en mal momento (como mucho uno por día)
   const mine = roster(w, user).filter(p => p.stats.gp >= 3);
-  const hot = mine.filter(p => p.form >= 6).sort((a, b) => b.form - a.form)[0];
-  const cold = mine.filter(p => p.form <= -6 && expectedMinutes(w, p) >= 15).sort((a, b) => a.form - b.form)[0];
+  const hot = mine.filter(p => p.form >= 4).sort((a, b) => b.form - a.form)[0];
+  const cold = mine.filter(p => p.form <= -4 && expectedMinutes(w, p) >= 15).sort((a, b) => a.form - b.form)[0];
   const avg = (p: typeof mine[number], k: 'pts' | 'pir') => Math.round((p.stats[k] / p.stats.gp) * 10) / 10;
   if (hot && makeRng(w).chance(0.6)) {
     add(w, {

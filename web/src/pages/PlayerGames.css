@@ -1,0 +1,7 @@
+.pl-games svg, .pl-track svg { display: block; touch-action: pan-y; }
+.pl-games text, .pl-track text { font: 12px var(--text); fill: var(--ink-2); }
+.pg-read { font-size: 14px; font-weight: 600; margin: 4px 0 6px; min-height: 1.45em; }
+.pg-bar { fill: var(--club); } .pg-bar.lost { fill: color-mix(in srgb, var(--club) 38%, #cfd7df); }
+.pg-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; font-size: 13px; color: var(--ink-2); } .pg-key span { display: inline-flex; align-items: center; gap: 6px; }
+.pg-key i { width: 11px; height: 11px; border-radius: 3px; background: var(--club); } .pg-key i.lost { background: color-mix(in srgb, var(--club) 38%, #cfd7df); } .pg-key i.ref { height: 0; width: 18px; border-radius: 0; background: none; border-top: 1.5px dashed var(--ink-2); }
+.pg-line { fill: none; stroke: var(--club); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; } .pg-dot { fill: var(--club); stroke: #fff; stroke-width: 2; }
