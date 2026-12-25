@@ -4,7 +4,7 @@ name: BKBALL MANAGER
 tagline: Juego de gestión de baloncesto europeo, en tu propio servidor
 icon: https://raw.githubusercontent.com/Rawd0/bkball-manager/main/web/public/icon.svg
 category: Gaming
-version: "0.29.0"
+version: "0.30.0"
 port: 8742
 description: >-
   Dirige un club de la Liga Endesa como entrenador y director deportivo: plantilla,
@@ -24,6 +24,21 @@ repo: https://github.com/Rawd0/bkball-manager
 support: https://github.com/Rawd0/bkball-manager/issues
 gallery: []
 releaseNotes: >-
+  Primera FEB jugable, con ascensos y descensos de verdad.
+
+  - Al empezar una partida eliges club de la Liga Endesa o de la Primera FEB: 18 clubes con sus plantillas, calendario, cupos y plazos reales de 2026-27.
+  - Sube el primero. Del 2.º al 9.º juegan los playoffs de ascenso: cuartos al mejor de cinco y Final Four en sede única. Bajan tres a la Segunda FEB, que tiene sus 28 clubes y jugadores reales.
+  - Puedes subir y jugar en la Liga Endesa, o bajar y seguir en el banquillo. Cambian la masa salarial, la televisión, los patrocinios, los sueldos y la afición. Si tu club cae a la Segunda FEB te quedas sin equipo y te llaman otros.
+  - Copa España FEB: 32 equipos a partido único, en casa del de menor categoría, y Final Four en enero.
+  - Los partidos de las dos divisiones se juegan enteros con el mismo simulador, cada liga con su estilo ajustado a sus medias reales.
+  - Clasificación, líderes, calendario, premios y palmarés de las dos ligas. En el mercado y el ojeo eliges dónde buscar, también en la Segunda FEB, y a tus jóvenes puedes cederlos a cualquiera de las dos divisiones.
+  - En la Primera FEB no se inscribe a nadie desde el 28 de febrero. Un jugador con nivel de primera división no baja a la segunda, salvo que sea veterano.
+  - El Campeonato de España Júnior reúne a los 32 mejores equipos de las dos divisiones.
+  - Partidas ya empezadas: la temporada acaba como estaba y en verano entra la Primera FEB entera, con todos sus jugadores.
+  - Partidas largas: cuando falta talento de un nivel, en verano llegan jugadores nuevos de fuera que lo tapan, y el buzón te los presenta.
+  - Las ofertas de otros banquillos caducan al empezar la temporada o al firmar por un club.
+  - El editor de bases de datos reparte los clubes por división.
+
   Pizarra táctica y partidas largas.
 
   - Pizarra, dentro de Táctica: dibuja tus jugadas paso a paso arrastrando a los cinco. Los botes, cortes, bloqueos y pases se reconocen solos. Puedes empezar en blanco o con una clásica: bloqueo español, cuernos, Floppy, Hammer, corte UCLA, mano a mano o penetrar y doblar.
