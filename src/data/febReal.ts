@@ -23,7 +23,7 @@ function csv(name: string): Record<string, string>[] {
 }
 
 /** Países con acuerdo de asociación con la Unión Europea (Cotonou): sus jugadores no ocupan plaza de extracomunitario */
-const COTONOU = new Set(['Angola', 'Antigua y Barbuda', 'Bahamas', 'Barbados', 'Benín', 'Burkina Faso', 'Cabo Verde', 'Camerún', 'Chad', 'Congo', 'Costa de Marfil',
+export const COTONOU = new Set(['Angola', 'Antigua y Barbuda', 'Bahamas', 'Barbados', 'Benín', 'Burkina Faso', 'Cabo Verde', 'Camerún', 'Chad', 'Congo', 'Costa de Marfil',
   'Gabón', 'Gambia', 'Ghana', 'Guinea', 'Guinea Ecuatorial', 'Guinea-Bisáu', 'Haití', 'Jamaica', 'Kenia', 'Liberia', 'Mali', 'Mozambique', 'Nigeria',
   'RD del Congo', 'República Centroafricana', 'República Dominicana', 'Ruanda', 'San Cristóbal y Nieves', 'San Vicente y las Granadinas', 'Santa Lucía',
   'Senegal', 'Sierra Leona', 'Sudán del Sur', 'Togo', 'Trinidad y Tobago', 'Uganda', 'Zimbabue']);

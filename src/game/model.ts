@@ -127,9 +127,50 @@ export interface PlayerRecord extends Player {
   lastPraise?: string;
   /** Dominio de los sistemas de su club (0–100 por id de sistema). Si cambia de club, empieza de cero */
   tacticFam?: { clubId: string; sys: Record<string, number> };
+  // ---- Filial (0.31) ----
+  /** Liga U: estadísticas de la temporada, valoración de los últimos partidos, minutos y partidos del mes y temporadas anteriores */
+  uStats?: SeasonStats;
+  uRecent?: number[];
+  uMonth?: [number, number];
+  uHistory?: { season: number; team: string; gp: number; min: number; pts: number; reb: number; ast: number; pir: number }[];
+  /** Del filial, pero entrena con el primer equipo y se le puede convocar */
+  linked?: boolean;
+  /** Del primer equipo: si baja a jugar con el filial (sin valor, lo decide el cuerpo técnico) */
+  withFilial?: boolean;
+  /** Minutos que se le quieren dar en el filial (sin valor, los que se gane) */
+  filialRole?: FilialRole;
+  /** Día en que jugó por primera vez con el primer equipo (los de la cantera) */
+  debut?: string;
   stats: SeasonStats;         // temporada actual
   /** Temporadas anteriores: las reales de antes de empezar y las jugadas en la partida */
   history: PastSeason[];
+}
+
+export type FilialRole = 'protagonista' | 'rotacion' | 'poco';
+
+/** Fases de la Liga U: 1 primera, 2 cruces de diciembre, 3 segunda, 4 cruces por la final a seis, 5 cuartos, 6 semifinales, 7 final y 8 terminada */
+export type LigaUStage = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export interface UFixture {
+  id: string; stage: LigaUStage; group?: 'A' | 'B'; round: number; date: string;
+  homeId: string; awayId: string; neutral?: boolean;
+  result?: { home: number; away: number; ot?: boolean };
+  /** Acta guardada (solo los partidos del filial del usuario) */
+  gameId?: string;
+}
+/** Liga U (sub-22) de la temporada: los equipos se identifican por su club */
+export interface LigaU {
+  season: number; stage: LigaUStage;
+  names: Record<string, string>;
+  /** Grupos de la fase en curso y clasificación final de cada fase */
+  groups: { A: string[]; B: string[] };
+  first?: { A: string[]; B: string[] };
+  second?: { A: string[]; B: string[] };
+  fixtures: UFixture[];
+  champion?: string; runnerUp?: string;
+}
+export interface LigaUEdition {
+  season: number; champion: { id: string; name: string }; runnerUp: { id: string; name: string };
+  user?: { clubId: string; name: string; place: number; won: number; lost: number };
 }
 
 export interface ClubRecord {
@@ -382,7 +423,7 @@ export interface NewsItem {
 export interface NewsLink { label: string; to: string }
 
 export interface Decision {
-  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national' | 'listing' | 'clause' | 'leave' | 'temp' | 'discipline' | 'press' | 'restall' | 'partner' | 'crisis' | 'primas' | 'abonos';
+  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national' | 'listing' | 'clause' | 'leave' | 'temp' | 'discipline' | 'press' | 'restall' | 'partner' | 'crisis' | 'primas' | 'abonos' | 'filial';
   options: { key: string; label: string; hint?: string; link?: string }[];
   payload?: Record<string, string>;
   /** Opción elegida (o 'expired' si caducó) */
@@ -403,6 +444,8 @@ export interface StoredGame {
   awayId: string;
   box: unknown;               // GameResult sin eventos
   events?: unknown;           // solo los partidos del jugador
+  /** Partido de la Liga U */
+  filial?: boolean;
   /** Dibujo de las jugadas de la pizarra que salen en `events`, tal y como eran ese día */
   drawn?: Record<string, import('../engine/board.js').BoardPlay>;
 }
@@ -487,6 +530,9 @@ export interface World {
   promises?: { playerId: string; date: string; minutes: number; kind?: 'minutos' | 'renovar' }[];
   /** Gestión del grupo: últimas reuniones y actividades, incidentes de disciplina y ruedas de prensa */
   people?: import('./people.js').PeopleState;
+  /** Liga U de la temporada y ediciones anteriores */
+  ligaU?: LigaU;
+  ligaUPast?: LigaUEdition[];
   /** Campeonato de España Júnior: últimas ediciones */
   junior?: import('./junior.js').JuniorEdition[];
   /** Ofertas de patrocinadores secundarios sin contestar */

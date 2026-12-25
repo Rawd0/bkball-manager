@@ -1,6 +1,7 @@
 // Paso de los atributos de versiones anteriores a la 0.24 a los nuevos: los jugadores reales, a los que salen de sus
 // estadísticas de varias temporadas; los inventados, al perfil nuevo de su puesto con el mismo nivel. En los dos casos se
 // conserva lo que cada uno ha cambiado desde entonces (progreso en la partida o retoques a mano en el editor).
+import { ligaUPlayers } from './ligaU.js';
 import { overall } from '../engine/engine.js';
 import type { Attributes, Position, Tendencies } from '../engine/types.js';
 import { realAbroadPlayers } from './europeReal.js';
@@ -41,7 +42,14 @@ export const upgraded = (position: Position, attrs: Attributes, c: Change | unde
 
 /** Pone al día una base de datos personalizada hecha con una versión anterior (conserva lo editado a mano) */
 export function reviseDatabase(db: DatabaseFile): DatabaseFile {
-  return withDivisions(reviseAttributes(db));
+  return withFilials(withDivisions(reviseAttributes(db)));
+}
+
+/** Las bases reales hechas antes de la versión 0.31 no traían los filiales */
+function withFilials(db: DatabaseFile): DatabaseFile {
+  if (!db.real || db.players.some(p => p.youth)) return db;
+  const clubs = new Set(db.clubs.map(c => c.id)), names = new Set(db.players.map(p => nameKey(p.name))), ids = new Set(db.players.map(p => p.id));
+  return { ...db, players: [...db.players, ...ligaUPlayers().filter(p => clubs.has(p.clubId!) && !names.has(nameKey(p.name)) && !ids.has(p.id))] };
 }
 
 /** Las bases hechas antes de la versión 0.30 solo traían la primera división: se les añaden las de debajo */

@@ -1,3 +1,4 @@
+import { leagueIdOf } from '../src/game/leagues.js';
 import { describe, expect, it } from 'vitest';
 import { realDatabase } from '../src/data/realDatabase.js';
 import { overall } from '../src/engine/engine.js';
@@ -37,8 +38,8 @@ describe('mercado vivo', () => {
     const incoming = moves.filter(m => m.to && w.clubs[m.to] && m.kind !== 'renovacion');
     expect(incoming.length).toBeGreaterThan(12);
     expect(incoming.length).toBeLessThan(110);
-    // Tras el 28 de febrero no hay cambios entre clubes de la liga, y nadie pasa de 20 inscritos
-    expect(incoming.filter(m => m.date > '2027-02-28' && m.from && w.clubs[m.from])).toHaveLength(0);
+    // Tras el 28 de febrero no hay cambios entre clubes de la misma liga, y nadie pasa de 20 inscritos
+    expect(incoming.filter(m => m.date > '2027-02-28' && m.from && w.clubs[m.from] && leagueIdOf(w, m.from) === leagueIdOf(w, m.to!))).toHaveLength(0);
     for (const c of Object.values(w.clubs)) expect(inscriptions(w, c.id).length).toBeLessThanOrEqual(MAX_INSCRIPTIONS);
     expect(w.press.some(p => p.tag === 'mercado')).toBe(true);
   }, 60_000);

@@ -1,4 +1,6 @@
 // Servidor de BKBALL MANAGER: API REST + interfaz web estática.
+import { linkPlayer, setFilialRole, setWithFilial } from '../game/filial.js';
+import { ligaUView, youthView } from './filialView.js';
 import { tableEvolution } from './seasonViews.js';
 import { withRosters } from '../game/rosters.js';
 import { decidePress, deleteDatabase, duplicateDatabase, importDatabase, pressProposals, readDatabase, saveDatabase, validateDatabase, type PressDecision } from './dbEditor.js';
@@ -38,9 +40,9 @@ import { demote, loanOut, loanTargets, promote, releaseYouth } from '../game/you
 import { completeSquad, answerBid, makeTransferOffer } from '../game/market.js';
 import { assignScout, cancelAssignment, criteriaLabel, hireScout, normalizeCriteria, queuedAssignments, releaseScout, searchPool, type SearchCriteria } from '../game/scouting.js';
 import { makeOffer, releasePlayer } from '../game/market.js';
-import { MATCHDAY_SQUAD, type World } from '../game/model.js';
+import { MATCHDAY_SQUAD, type FilialRole, type World } from '../game/model.js';
 import { hasLeague, LEAGUES, type LeagueId, userLeague } from '../game/leagues.js';
-import { createWorld, matchTeam, roster } from '../game/world.js';
+import { available, createWorld, matchTeam, roster } from '../game/world.js';
 import { DEFAULT_DATABASE, listDatabases, loadDatabase } from '../data/registry.js';
 import { search } from './search.js';
 import { Storage } from './storage.js';
@@ -53,7 +55,7 @@ import {
   squadNeeds,
   type LicenseFilter, type ListWhere,
   lockerView, marketLiveView, offersView, rolesView, transferListView,
-  facilitiesView, staffView, youthView,
+  facilitiesView, staffView,
   PLAY_KEYS, abroadCountries, cleanInstructions, cleanOne, inboxView, prematchView, tacticView, trainingView, validateSquad, weekView, awardsView, careerView, febView } from './views.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -330,7 +332,7 @@ export function buildServer(dataDir = DATA_DIR) {
         club: clubSummary(w, club),
         status: teamStatus(w, clubId),
         starters: club.starters,
-        players: roster(w, clubId).map(p => playerRow(w, p)).sort((a, b) => a.position - b.position || b.ratingRaw - a.ratingRaw),
+        players: available(w, clubId).map(p => playerRow(w, p)).sort((a, b) => a.position - b.position || b.ratingRaw - a.ratingRaw),
       };
     }));
 
@@ -372,13 +374,13 @@ export function buildServer(dataDir = DATA_DIR) {
         // Se edita el sistema indicado (por defecto, el activo)
         const sys = systemsOf(club).find(x => x.id === (req.body.systemId ?? activeSystem(club).id));
         if (!sys) throw new Error('Ese sistema no existe.');
-        const next = sanitizeTactic(t, sys.tactic, new Set(roster(w, club.id).map(p => p.id)));
+        const next = sanitizeTactic(t, sys.tactic, new Set(available(w, club.id).map(p => p.id)));
         familiarityLoss = editSystem(w, club, sys.id, next);
       }
       if (Array.isArray(req.body.gamePlan)) setGamePlan(club, req.body.gamePlan);
       if (req.body.starters) {
         const ids = [...new Set(req.body.starters)];
-        const own = new Set(roster(w, club.id).map(p => p.id));
+        const own = new Set(available(w, club.id).map(p => p.id));
         if (ids.length !== 5 || !ids.every(id => own.has(id))) throw new Error('El quinteto debe tener 5 jugadores de tu plantilla.');
         club.starters = ids;
       }
@@ -572,15 +574,19 @@ export function buildServer(dataDir = DATA_DIR) {
 
   app.get<{ Params: { id: string } }>('/api/saves/:id/youth', async (req, reply) =>
     withWorld(req.params.id, reply, w => { userClub(w); return youthView(w); }));
+  app.get<{ Params: { id: string } }>('/api/saves/:id/youth/league', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { const v = ligaUView(w); if (!v) throw new Error('Esta temporada no hay Liga U en la partida: empieza el próximo verano.'); return v; }));
   app.get<{ Params: { id: string; pid: string } }>('/api/saves/:id/youth/loan-targets/:pid', async (req, reply) =>
     withWorld(req.params.id, reply, w => { const p = w.players[req.params.pid]; if (!p) throw new Error('Jugador no encontrado.'); return loanTargets(w, p); }));
-  app.post<{ Params: { id: string }; Body: { action: 'promote' | 'demote' | 'release' | 'loan'; playerId: string; clubId?: string } }>('/api/saves/:id/youth/action', async (req, reply) =>
+  app.post<{ Params: { id: string }; Body: { action: 'promote' | 'demote' | 'release' | 'loan' | 'link' | 'unlink' | 'with' | 'without' | 'role'; playerId: string; clubId?: string; role?: FilialRole } }>('/api/saves/:id/youth/action', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
       userClub(w);
       const b = req.body ?? ({} as never);
       const id = String(b.playerId);
       const message = b.action === 'promote' ? promote(w, id) : b.action === 'demote' ? demote(w, id)
-        : b.action === 'release' ? releaseYouth(w, id) : b.action === 'loan' ? loanOut(w, id, String(b.clubId)) : (() => { throw new Error('Acción no válida.'); })();
+        : b.action === 'release' ? releaseYouth(w, id) : b.action === 'loan' ? loanOut(w, id, String(b.clubId))
+        : b.action === 'link' || b.action === 'unlink' ? linkPlayer(w, id, b.action === 'link') : b.action === 'with' || b.action === 'without' ? setWithFilial(w, id, b.action === 'with')
+        : b.action === 'role' ? setFilialRole(w, id, b.role as FilialRole) : (() => { throw new Error('Acción no válida.'); })();
       return { message, view: youthView(w) };
     }, true));
 

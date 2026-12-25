@@ -1,4 +1,5 @@
 // Vistas que recorren la temporada: partidos de un jugador, evolución de la clasificación y datos del próximo partido.
+import { filialName } from '../game/filial.js';
 import { pir } from '../engine/engine.js';
 import type { GameResult, PlayerLine } from '../engine/types.js';
 import { clubInfo } from '../game/competitions.js';
@@ -18,9 +19,9 @@ export function gameLog(w: World, playerId: string) {
       const l = team.players.find((x: PlayerLine) => x.playerId === playerId);
       if (!l) continue;
       const mine = team.pts, theirs = (at === 0 ? box.away : box.home).pts;
-      const f = w.fixtures.find(x => x.result?.gameId === g.id);
+      const f = w.fixtures.find(x => x.result?.gameId === g.id), rival = at === 0 ? g.awayId : g.homeId;
       out.push({
-        gameId: g.id, date: g.date, comp: f ? compOf(f) : 'liga', home: at === 0, opp: side(w, at === 0 ? g.awayId : g.homeId), won: mine > theirs, score: `${mine}-${theirs}`,
+        gameId: g.id, date: g.date, comp: g.filial ? 'U' : f ? compOf(f) : 'liga', home: at === 0, opp: { ...side(w, rival), ...(g.filial ? { name: filialName(w, rival) } : {}) }, won: mine > theirs, score: `${mine}-${theirs}`,
         starter: l.started, min: Math.round(l.seconds / 60), pts: l.pts, reb: l.oreb + l.dreb, ast: l.ast, stl: l.stl, blk: l.blk, tov: l.tov,
         fg2: `${l.fg2m}/${l.fg2a}`, fg3: `${l.fg3m}/${l.fg3a}`, ft: `${l.ftm}/${l.fta}`, pir: pir(l),
       });

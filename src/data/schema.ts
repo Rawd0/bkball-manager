@@ -47,6 +47,10 @@ export interface DbPlayer {
   potential: number;       // valoración global máxima alcanzable (escala interna)
   /** Temporadas anteriores reales (opcional): aparecen en su ficha */
   past?: PastSeason[];
+  /** Juega en el filial (Liga U): no cuenta en la plantilla del primer equipo */
+  youth?: boolean;
+  /** Rasgos de personalidad (opcional: sin ellos se le asignan) */
+  traits?: string[];
 }
 
 export interface DatabaseFile {

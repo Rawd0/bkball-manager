@@ -22,6 +22,7 @@ import { developAll } from './development.js';
 import { boardBudgets, summerCommercial } from './economy.js';
 import { aiYouth, returnLoans, youthIntake } from './youth.js';
 import { refreshStaffPool } from './club.js';
+import { agingOut, archiveFilial, setupLigaU, U22_MAX } from './filial.js';
 import { newcomers } from './talent.js';
 import {
   addFinance, addNews, autoStarters, createPlayerRecord, emptyStats, fmtMoney, makeRng, marketSalary, payroll, roster, roundMoney, leagueMedian, setObjectives, squadLevel,
@@ -104,6 +105,7 @@ export function endSeason(w: World): void {
   addNews(w, 'board', 'Valoración de la junta',
     `El objetivo era ${goalText(uClub)}. Confianza de la junta: ${uClub.boardConfidence}/100.` +
     (verdict.relegated ? ' El equipo ha descendido.' : verdict.promoted ? ' El equipo ha ascendido.' : ''));
+  agingOut(w);
   payTitleBonuses(w, o.champ, def.name);
   if (verdict.promoted && !verdict.champ) payTitleBonuses(w, user, 'promoción a la primera división');
   clubOptionDecisions(w);
@@ -165,9 +167,9 @@ function contracts(w: World) {
   for (const p of Object.values(w.players)) {
     if (!p.contract || !p.teamId) continue;
     p.contract.years--;
-    if (p.contract.years > 0) continue;
-    // Contratos de formación: se renuevan solos mientras siguen en la cantera
-    if (p.youth && p.age <= 20) { p.contract = { salary: 15_000, years: 2 }; continue; }
+    // Contratos de formación: se renuevan solos mientras tienen edad de filial; al pasarla, se acaban (los de los demás clubes, en aiYouth)
+    if (p.youth && (p.age <= U22_MAX || p.teamId !== w.userClubId)) { if (p.contract.years < 1) p.contract = { salary: 15_000, years: 2 }; continue; }
+    if (p.contract.years > 0 && !p.youth) continue;
     // Contratos «+1»: opción de club o de jugador
     if (resolveOption(w, p)) continue;
     const club = w.clubs[p.teamId];
@@ -187,11 +189,12 @@ function contracts(w: World) {
       }
     }
     if (club?.id === w.userClubId) {
-      addNews(w, 'transfer', `${p.name} termina contrato`, `${p.name} deja el club como agente libre.`);
+      addNews(w, 'transfer', p.youth ? `${p.name} deja el filial` : `${p.name} termina contrato`, `${p.name} ${p.youth ? 'cumple la edad y' : ''} deja el club como agente libre.`.replace('  ', ' '));
       (w.knowledge ??= {})[p.id] = 100;
     }
     shortlistMoved(w, p, null);
     logMove(w, p, { kind: 'baja', from: p.teamId, to: null });
+    if (p.youth) setYouth(p, false);
     setTeam(p, null);
     p.contract = null;
     settle(w, p);
@@ -234,6 +237,7 @@ export function startNewSeason(w: World): NewSeasonOutcome {
   closeSeason(w);
   summerTournament(w);
   archiveStats(w);
+  archiveFilial(w);
   newSeasonReset(w);
   develop(w);
   retirements(w);
@@ -271,6 +275,7 @@ export function startNewSeason(w: World): NewSeasonOutcome {
   const moved = applyMove(w);
   buildSchedule(w);
   setupCompetitions(w);
+  setupLigaU(w);
   w.pursuits = [];
   w.raids = [];
   // Partidos guardados de la temporada anterior: se borran para no crecer sin límite

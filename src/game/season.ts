@@ -1,4 +1,5 @@
 // Calendario, jornadas, clasificación y playoffs.
+import { debuts, filialDay, filialWeekly } from './filial.js';
 import { withRosters } from './rosters.js';
 import { juniorBetween } from './junior.js';
 import { febRound } from './feb.js';
@@ -219,7 +220,7 @@ function prepare(w: World, day: string, weeklyHook: (w: World) => void): void {
   healDays(w, days);
   assignPortraits(w);
   // El mercado se mueve día a día, también si se avanza de golpe
-  for (let i = 1; i <= days; i++) { w.date = addDays(before, i); marketDaily(w); }
+  for (let i = 1; i <= days; i++) { w.date = addDays(before, i); marketDaily(w); filialDay(w, w.date); filialWeekly(w); }
   w.date = day;
   // Cada día con su fecha: los demás clubes se ponen al día los lunes, también si se avanza de partido en partido
   if (w.phase === 'regular' || w.phase === 'playoffs') for (let i = 1; i <= days; i++) moodDaily(w, id => lockerRoom(w, id), addDays(before, i));
@@ -294,7 +295,7 @@ export function playFixture(w: World, f: Fixture): GameResult | null {
   };
   pruneBoxes(w, f.date);
   if (isUser) {
-    const withEvents = Object.values(w.games).filter(g => g.events).sort((a, b) => b.date.localeCompare(a.date));
+    const withEvents = Object.values(w.games).filter(g => g.events && !g.filial).sort((a, b) => b.date.localeCompare(a.date));
     for (const g of withEvents.slice(20)) { delete g.events; delete g.drawn; }
   }
   if (comp === 'liga') {
@@ -304,6 +305,7 @@ export function playFixture(w: World, f: Fixture): GameResult | null {
   afterGame(w, game, f.homeId, f.awayId);
   knowledgeFromGame(w, game, f.homeId, f.awayId);
   injuriesAfterGame(w, game, f.homeId, f.awayId);
+  if (isUser) debuts(w, (f.homeId === w.userClubId ? game.home : game.away).players, gameId);
   const margin = game.home.pts - game.away.pts;
   fanMoodAfterGame(w, f.homeId, margin > 0, margin);
   fanMoodAfterGame(w, f.awayId, margin < 0, -margin);

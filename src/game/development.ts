@@ -1,6 +1,7 @@
 // Evolución de los jugadores mes a mes: crecen hacia su potencial mientras son jóvenes, se estabilizan entre los
 // 26 y los 29 años y después declinan, primero en lo físico. Lo mental (IQ, visión, concentración) madura más tarde.
 // Los atributos internos pueden tener decimales; la interfaz los redondea.
+import { filialShare } from './filial.js';
 import { has } from './personality.js';
 import { overall } from '../engine/engine.js';
 import type { Attributes } from '../engine/types.js';
@@ -103,8 +104,11 @@ export function developAll(w: World, months: number): void {
     return ctxs.get(key)!;
   };
   for (const p of Object.values(w.players)) {
-    // Minutos por partido de la temporada (más de 20 = rol importante); la cantera juega en el filial
-    const share = p.youth ? 0.55 : p.stats.gp ? clamp(p.stats.min / p.stats.gp / 22, 0, 1) : 0.3;
+    // Minutos por partido de la temporada (más de 20 = rol importante). En el filial cuentan los del último mes, algo menos que los
+    // del primer equipo; sin Liga U (en verano o en los clubes que no la juegan), lo normal en una cantera
+    const first = p.stats.gp ? clamp(p.stats.min / p.stats.gp / 22, 0, 1) : 0.3, u = filialShare(p);
+    const share = p.youth ? clamp((u ?? 0.55) + (p.stats.gp ? first * 0.4 : 0), 0, 1) : u === null ? first : clamp(Math.max(first, u) + Math.min(first, u) * 0.3, 0, 1);
+    delete p.uMonth;
     let d = 0;
     p.attrsSeasonStart ??= { ...p.attrs };
     // Los profesionales sacan más de cada entrenamiento

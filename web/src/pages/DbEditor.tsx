@@ -6,8 +6,8 @@ import { api, type DatabaseInfo } from '../api';
 type Nat = 'ESP' | 'UE' | 'EXT';
 type League = 'acb' | 'feb' | 'feb2';
 const LEAGUES: [League, string, string][] = [
-  ['acb', 'Liga Endesa', 'La primera división necesita un número par de clubes, entre 10 y 24, con al menos 10 jugadores cada uno.'],
-  ['feb', 'Primera FEB', 'La segunda división se juega entera, igual que la primera: número par de clubes, entre 10 y 24, con al menos 10 jugadores cada uno.'],
+  ['acb', 'Liga Endesa', 'La primera división necesita un número par de clubes, entre 10 y 24, con al menos 10 jugadores en cada primer equipo.'],
+  ['feb', 'Primera FEB', 'La segunda división se juega entera, igual que la primera: número par de clubes, entre 10 y 24, con al menos 10 jugadores en cada primer equipo.'],
   ['feb2', 'Segunda FEB', 'No juegan su liga en la partida: disputan la Copa España, se les puede fichar y suben tres cada verano. Hacen falta al menos 6 clubes; si les faltan jugadores, se completan solos.'],
 ];
 const leagueOf = (c: DbClub): League => c.league ?? 'acb';
@@ -16,6 +16,8 @@ interface DbPlayer {
   id: string; clubId: string | null; name: string; position: 1 | 2 | 3 | 4 | 5; heightCm: number; age: number;
   nationality: Nat; country?: string; homegrown: boolean; passport?: boolean; dorsal?: number;
   attrs: Record<string, number>; potential: number;
+  /** Del filial: no cuenta en la plantilla del primer equipo */
+  youth?: boolean;
 }
 interface Db {
   format: 'bkball-db'; version: 1; id: string; name: string; description: string; season: number; real: boolean;
@@ -281,7 +283,7 @@ function Players({ db, change }: { db: Db; change: Change }) {
   const rows = useMemo(() => db.players
     .filter(p => (club === '*' ? true : club === '' ? p.clubId === null : p.clubId === club))
     .filter(p => !q || norm(p.name).includes(norm(q)))
-    .sort((a, b) => a.position - b.position) /* estable: no salta mientras se escribe */, [db.players, club, q]);
+    .sort((a, b) => Number(!!a.youth) - Number(!!b.youth) || a.position - b.position) /* estable: no salta mientras se escribe */, [db.players, club, q]);
   const set = (pid: string, patch: Partial<DbPlayer>) => change(d => ({ ...d, players: d.players.map(p => (p.id === pid ? { ...p, ...patch } : p)) }));
   const add = () => {
     const pid = newId('u');
@@ -304,7 +306,7 @@ function Players({ db, change }: { db: Db; change: Change }) {
         <button className="btn" onClick={add}>Añadir jugador{club && club !== '*' ? ' a este club' : ''}</button>
       </div>
       <div className="scroll"><table className="grid dbe-table">
-        <thead><tr><th className="l">Nombre</th><th className="l">Club</th><th className="l">Puesto</th><th className="r">Edad</th><th className="r">Altura</th><th className="l">Origen</th><th className="l">País</th><th title="Jugador de formación">JFL</th><th /></tr></thead>
+        <thead><tr><th className="l">Nombre</th><th className="l">Club</th><th className="l">Puesto</th><th className="r">Edad</th><th className="r">Altura</th><th className="l">Origen</th><th className="l">País</th><th title="Jugador de formación">JFL</th><th title="Juega en el filial, no en el primer equipo (21 años o menos)">Filial</th><th /></tr></thead>
         <tbody>
           {rows.map(p => (
             <PlayerRow key={p.id} p={p} db={db} open={open === p.id} toggle={() => setOpen(o => (o === p.id ? null : p.id))} set={patch => set(p.id, patch)} del={() => del(p)} />
@@ -341,6 +343,7 @@ function PlayerRow({ p, db, open, toggle, set, del }: { p: DbPlayer; db: Db; ope
         </td>
         <td className="l"><input className="w9" value={p.country ?? ''} onChange={e => set({ country: e.target.value })} aria-label={`País de ${p.name}`} /></td>
         <td className="c"><input type="checkbox" checked={p.homegrown} onChange={e => set({ homegrown: e.target.checked })} aria-label={`${p.name} es jugador de formación`} /></td>
+        <td className="c"><input type="checkbox" checked={!!p.youth} disabled={!p.youth && (p.age > 21 || !p.clubId)} onChange={e => set({ youth: e.target.checked || undefined })} aria-label={`${p.name} juega en el filial`} /></td>
         <td className="r nowrap">
           <button className="btn" onClick={toggle} aria-expanded={open}>{open ? 'Cerrar' : 'Atributos'}</button>
           <button className="btn danger" onClick={del}>Quitar</button>
@@ -348,7 +351,7 @@ function PlayerRow({ p, db, open, toggle, set, del }: { p: DbPlayer; db: Db; ope
       </tr>
       {open && (
         <tr className="dbe-attrs">
-          <td colSpan={9}>
+          <td colSpan={10}>
             <div className="dbe-attr-grid">
               {ATTRS.map(([k, label]) => (
                 <label key={k}>

@@ -50,8 +50,9 @@ export function validateDatabase(db: DatabaseFile): string[] {
     if (!/^#[0-9a-fA-F]{6}$/.test(c.color ?? '')) errors.push(`${who}: el color debe ser hexadecimal (#rrggbb).`);
     if (!(c.level >= 40 && c.level <= 75)) errors.push(`${who}: el nivel debe estar entre 40 y 75.`);
     if (!(c.arenaCapacity >= 500 && c.arenaCapacity <= 25000)) errors.push(`${who}: el aforo debe estar entre 500 y 25.000.`);
-    const n = players.filter(p => p.clubId === c.id).length, need = c.league === 'feb2' ? 0 : MIN_PLAYERS_PER_CLUB;
-    if (n < need) errors.push(`${who}: necesita al menos ${need} jugadores (tiene ${n}).`);
+    // Los del filial no cuentan para el primer equipo
+    const n = players.filter(p => p.clubId === c.id && !p.youth).length, need = c.league === 'feb2' ? 0 : MIN_PLAYERS_PER_CLUB;
+    if (n < need) errors.push(`${who}: necesita al menos ${need} jugadores en el primer equipo (tiene ${n}).`);
   }
   const pids = new Set<string>();
   for (const p of players) {
@@ -62,6 +63,7 @@ export function validateDatabase(db: DatabaseFile): string[] {
     if (p.clubId !== null && !ids.has(p.clubId)) errors.push(`${who}: su club (${p.clubId}) no existe.`);
     if (![1, 2, 3, 4, 5].includes(p.position)) errors.push(`${who}: puesto no válido.`);
     if (!(p.age >= 15 && p.age <= 45)) errors.push(`${who}: edad fuera de rango (15–45).`);
+    if (p.youth && p.age > 21) errors.push(`${who}: en el filial solo puede haber jugadores de 21 años o menos.`);
     if (!(p.heightCm >= 160 && p.heightCm <= 235)) errors.push(`${who}: altura fuera de rango (160–235 cm).`);
     if (!['ESP', 'UE', 'EXT'].includes(p.nationality)) errors.push(`${who}: nacionalidad no válida.`);
     for (const k of ATTR_KEYS) {

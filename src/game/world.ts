@@ -1,4 +1,5 @@
 // Creación de una partida nueva y utilidades comunes.
+import { TRAITS, traitsOf } from './personality.js';
 import { FLOOR_SALARY, initialYears, normalizeClubPayroll, salaryForLevel, targetPayroll } from './salaries.js';
 import { activeLeagues, defOf, goalFor, leagueClubs, leagueOf, LEAGUES, type LeagueId } from './leagues.js';
 import { seedPool } from './divisions.js';
@@ -9,7 +10,7 @@ import type { DatabaseFile, DbClub, DbPlayer } from '../data/schema.js';
 import { Rng } from '../engine/rng.js';
 import { initialKnowledge, initialScouts } from './scouting.js';
 import { initEconomy, ledgerAdd } from './economy.js';
-import { freeAgents, roster, rosterChanged } from './rosters.js';
+import { freeAgents, roster, rosterChanged, youthSquad } from './rosters.js';
 import { initialStaff } from './club.js';
 import { initFamiliarity } from './systems.js';
 import { assignPortraits } from './portraits.js';
@@ -19,7 +20,7 @@ import {
   MATCHDAY_SQUAD, type ClubRecord, type Decision, type NewsLink, type Nationality, type NewsItem, type PlayerRecord, type SeasonStats, type World,
 } from './model.js';
 
-export const SCHEMA = 17;
+export const SCHEMA = 18;
 
 export function emptyStats(): SeasonStats {
   return { gp: 0, min: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, fg2m: 0, fg2a: 0, fg3m: 0, fg3a: 0, ftm: 0, fta: 0, pir: 0 };
@@ -58,8 +59,11 @@ function potentialFor(rng: Rng, ovr: number, age: number): number {
   return Math.min(92, Math.round(ovr + extra));
 }
 
+/** ¿Lo lleva ya alguien en la partida? Los inventados no repiten el nombre de un jugador real */
+export const nameTaken = (w: World, name: string): boolean => Object.values(w.players).some(p => p.name === name);
+
 export function createPlayerRecord(w: World, rng: Rng, position: Position, level: number, teamId: string | null, ageRange?: [number, number]): PlayerRecord {
-  const base = generatePlayer(rng, position, level);
+  const base = generatePlayer(rng, position, level, name => nameTaken(w, name));
   if (ageRange) base.age = rng.int(ageRange[0], ageRange[1]);
   const id = nextId(w, 'p');
   const nationality = nationalityFor(rng);
@@ -170,9 +174,12 @@ export function playerFromDb(rng: Rng, d: DbPlayer): PlayerRecord {
     id: d.id, name: d.name, position: d.position, heightCm: d.heightCm, age: d.age, attrs: { ...d.attrs }, ...(d.tend ? { tend: { ...d.tend } } : {}),
     potential: d.potential, nationality: d.nationality, homegrown: d.homegrown, country: d.country, dorsal: d.dorsal,
     teamId: d.clubId, contract: null, morale: 70, condition: 100, fatigue: 0, passport: d.passport, form: 0, rapport: 60, recentPir: [],
-    stats: emptyStats(), history: (d.past ?? []).map(h => ({ ...h })),
+    stats: emptyStats(), history: (d.past ?? []).map(h => ({ ...h })), ...(d.traits ? { traits: [...d.traits] } : {}),
   };
-  if (d.clubId) rec.contract = { salary: marketSalary(rec), years: initialYears(rng, rec) };
+  // A un menor de edad no se le cuelga un mal carácter
+  if (d.age < 18 && !d.traits) rec.traits = traitsOf(rec).filter(t => TRAITS[t].good);
+  if (d.clubId && d.youth) { rec.youth = true; rec.contract = { salary: 15_000, years: 3 }; }
+  else if (d.clubId) rec.contract = { salary: marketSalary(rec), years: initialYears(rng, rec) };
   return rec;
 }
 
@@ -215,7 +222,7 @@ export function createWorld(seed: number, managerName: string, id: string, db: D
   const tierOf = new Map(clubs.map(c => [c.id, tier(c)]));
   for (const d of [...db.players].sort((a, b) => (tierOf.get(a.clubId ?? '') ?? 0) - (tierOf.get(b.clubId ?? '') ?? 0))) if (!d.clubId || !pool.has(d.clubId)) w.players[d.id] = playerFromDb(rng, d);
   for (const c of clubs.filter(x => !pool.has(x.id))) {
-    const players = Object.values(w.players).filter(p => p.teamId === c.id);
+    const players = Object.values(w.players).filter(p => p.teamId === c.id && !p.youth);
     w.clubs[c.id] = clubRecord(w, c as DbClub & { league?: LeagueId }, players);
     capNonEu(w, c.id);
   }
@@ -234,7 +241,8 @@ export function createWorld(seed: number, managerName: string, id: string, db: D
   initialScouts(w);
   initialStaff(w);
   for (const c of Object.values(w.clubs)) initEconomy(w, c);
-  youthIntake(w);
+  // Juveniles para los clubes cuya cantera no viene en la base de datos
+  youthIntake(w, true);
   initFamiliarity(w);
   assignPortraits(w);
   return w;
@@ -247,6 +255,12 @@ export function setObjectives(w: World): void {
 
 /** Primer equipo (sin la cantera ni el filial) */
 export { freeAgents, roster, youthSquad } from './rosters.js';
+
+/** Con quién se puede contar para un partido: la plantilla y, en el club del usuario, los del filial que entrenan con ella */
+export function available(w: World, clubId: string): PlayerRecord[] {
+  const first = roster(w, clubId);
+  return clubId === w.userClubId ? [...first, ...youthSquad(w, clubId).filter(p => p.linked)] : first;
+}
 
 export function payroll(w: World, clubId: string): number {
   return roster(w, clubId).reduce((s, p) => s + (p.contract?.salary ?? 0), 0);
@@ -297,7 +311,7 @@ const fitRating = (p: PlayerRecord) => overall(p) - Math.max(0, 75 - p.condition
 export function matchTeam(w: World, clubId: string, quotas = false): Team {
   const club = w.clubs[clubId];
   // Lesionados y convocados con su selección no juegan
-  const all = roster(w, clubId);
+  const all = available(w, clubId);
   const fit = all.filter(p => !(p.injury && p.injury.daysLeft > 0) && !p.callUp && !(p.benched && p.benched >= w.date));
   const players = fit.length >= 5 ? fit : all;
   const isUser = clubId === w.userClubId;

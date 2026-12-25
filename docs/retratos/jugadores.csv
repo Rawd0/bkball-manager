@@ -8,7 +8,6 @@ chuma-okeke;Chuma Okeke;rma;Real Madrid;Liga Endesa;Ala-pívot;28;EE.UU.
 gabriele-procida;Gabriele Procida;rma;Real Madrid;Liga Endesa;Alero;24;Italia
 theo-maledon;Theo Maledon;rma;Real Madrid;Liga Endesa;Base;25;Francia
 gabriel-deck;Gabriel Deck;rma;Real Madrid;Liga Endesa;Alero;31;España
-pablo-mera;Pablo Mera;rma;Real Madrid;Liga Endesa;Base;16;España
 mikael-jantunen;Mikael Jantunen;rma;Real Madrid;Liga Endesa;Ala-pívot;26;Finlandia
 edy-tavares;Edy Tavares;rma;Real Madrid;Liga Endesa;Pívot;34;Cabo Verde
 sergio-llull;Sergio Llull;rma;Real Madrid;Liga Endesa;Escolta;39;España
@@ -30,7 +29,6 @@ tosan-evbuomwan;Tosan Evbuomwan;bar;Barça;Liga Endesa;Ala-pívot;25;Reino Unido
 olek-balcerowski;Olek Balcerowski;bar;Barça;Liga Endesa;Pívot;26;Polonia
 justin-minaya;Justin Minaya;bar;Barça;Liga Endesa;Alero;27;República Dominicana
 josh-nebo;Josh Nebo;bar;Barça;Liga Endesa;Pívot;29;Eslovenia
-abdu-kone;Abdu Kone;bar;Barça;Liga Endesa;Pívot;17;Malí
 joel-parra;Joel Parra;bar;Barça;Liga Endesa;Alero;26;España
 yoan-makoundou;Yoan Makoundou;bar;Barça;Liga Endesa;Ala-pívot;26;Francia
 tj-shorts;TJ Shorts;val;Valencia Basket;Liga Endesa;Base;29;Macedonia del Norte
@@ -140,7 +138,6 @@ roberts-blumbergs;Roberts Blumbergs;zar;Casademont Zaragoza;Liga Endesa;Ala-pív
 juan-garcia;Juan Garcia;zar;Casademont Zaragoza;Liga Endesa;Base;19;España
 caleb-homesley;Caleb Homesley;zar;Casademont Zaragoza;Liga Endesa;Escolta;30;EE.UU.
 miguel-gonzalez;Miguel González;zar;Casademont Zaragoza;Liga Endesa;Escolta;27;España
-matija-lukic;Matija Lukic;zar;Casademont Zaragoza;Liga Endesa;Escolta;17;Países Bajos
 nico-brussino;Nico Brussino;zar;Casademont Zaragoza;Liga Endesa;Alero;33;Italia
 jaime-fernandez-bernabe;Jaime Fernández Bernabé;zar;Casademont Zaragoza;Liga Endesa;Ala-pívot;26;España
 justin-jaworski;Justin Jaworski;zar;Casademont Zaragoza;Liga Endesa;Escolta;27;EE.UU.
@@ -191,7 +188,6 @@ artem-pustovyi;Artem Pustovyi;and;MoraBanc Andorra;Liga Endesa;Pívot;34;Ucrania
 kyle-kuric;Kyle Kuric;and;MoraBanc Andorra;Liga Endesa;Escolta;37;Eslovaquia
 wes-iwundu;Wes Iwundu;and;MoraBanc Andorra;Liga Endesa;Alero;31;Nigeria
 kassius-robertson;Kassius Robertson;and;MoraBanc Andorra;Liga Endesa;Escolta;32;Jamaica
-luka-bottiroli;Luka Bottiroli;and;MoraBanc Andorra;Liga Endesa;Base;17;España
 leon-radosevic;Leon Radosevic;and;MoraBanc Andorra;Liga Endesa;Pívot;36;Croacia
 rati-andronikashvili;Rati Andronikashvili;and;MoraBanc Andorra;Liga Endesa;Base;25;Georgia
 timmy-allen;Timmy Allen;man;Kids&Us Manresa;Liga Endesa;Ala-pívot;26;EE.UU.
@@ -823,6 +819,105 @@ juanmi-molina;Juanmi Molina;gan;UPB Gandía;Segunda FEB;Escolta;26;España
 juanjo-santana;Juanjo Santana;gan;UPB Gandía;Segunda FEB;Ala-pívot;25;España
 fabio-santana;Fabio Santana;gan;UPB Gandía;Segunda FEB;Base;34;España
 jaden-wells;Jaden Wells;gan;UPB Gandía;Segunda FEB;Escolta;24;EE.UU.
+pau-bermejo;Pau Bermejo;bar;Barça;Liga U;Ala-pívot;18;España
+adama-traore;Adama Traoré;bur;Recoletas Salud San Pablo Burgos;Liga U;Ala-pívot;21;Mali
+code-mbengue;Code Mbengue;bur;Recoletas Salud San Pablo Burgos;Liga U;Pívot;18;Senegal
+daniel-rodriguez;Daniel Rodríguez;bur;Recoletas Salud San Pablo Burgos;Liga U;Ala-pívot;21;España
+gega-tsulaia;Gega Tsulaia;bur;Recoletas Salud San Pablo Burgos;Liga U;Alero;21;Georgia
+leo-aramburu;Leo Aramburu;bur;Recoletas Salud San Pablo Burgos;Liga U;Alero;19;España
+liam-krispin;Liam Krispin;bur;Recoletas Salud San Pablo Burgos;Liga U;Base;20;Israel
+marcos-bella;Marcos Bella;bur;Recoletas Salud San Pablo Burgos;Liga U;Escolta;20;España
+nouhou-maiga;Nouhou Maiga;bur;Recoletas Salud San Pablo Burgos;Liga U;Alero;19;Mali
+ramiro-rodriguez;Ramiro Rodríguez;bur;Recoletas Salud San Pablo Burgos;Liga U;Escolta;20;Italia
+samuel-martin;Samuel Martín;bur;Recoletas Salud San Pablo Burgos;Liga U;Escolta;19;España
+sergi-kemu;Sergi Kemu;bur;Recoletas Salud San Pablo Burgos;Liga U;Escolta;19;España
+anthony-rodriguez;Anthony Rodríguez;zar;Casademont Zaragoza;Liga U;Pívot;20;Cuba
+babel-lipasi;Babel Lipasi;zar;Casademont Zaragoza;Liga U;Ala-pívot;18;RD del Congo
+hugo-valle;Hugo Valle;zar;Casademont Zaragoza;Liga U;Alero;18;España
+iyayi-igbinedion;Iyayi Igbinedion;zar;Casademont Zaragoza;Liga U;Base;18;España
+lluc-pluvinet;Lluc Pluvinet;zar;Casademont Zaragoza;Liga U;Escolta;19;España
+ruben-valero;Rubén Valero;zar;Casademont Zaragoza;Liga U;Ala-pívot;20;España
+alvaro-cativiela;Álvaro Cativiela;zar;Casademont Zaragoza;Liga U;Escolta;18;España
+alejandro-guerra;Alejandro Guerra;tfe;La Laguna Tenerife;Liga U;Alero;19;España
+antonio-de-luis-perez;Antonio de Luis Pérez;tfe;La Laguna Tenerife;Liga U;Pívot;18;España
+diego-fernandez;Diego Fernández;tfe;La Laguna Tenerife;Liga U;Escolta;21;España
+erickson-lima;Erickson Lima;tfe;La Laguna Tenerife;Liga U;Pívot;18;España
+luca-medal;Luca Medal;tfe;La Laguna Tenerife;Liga U;Escolta;20;España
+saul-rodriguez;Saúl Rodríguez;tfe;La Laguna Tenerife;Liga U;Ala-pívot;19;España
+sergio-garcia;Sergio García;tfe;La Laguna Tenerife;Liga U;Escolta;20;España
+serigne-modou-sow;Serigne Modou Sow;tfe;La Laguna Tenerife;Liga U;Alero;19;Senegal
+javier-viguer;Javier Viguer;val;Valencia Basket;Liga U;Alero;18;España
+juan-manuel-martin;Juan Manuel Martín;val;Valencia Basket;Liga U;Pívot;19;España
+axel-serkan;Axel Serkan;gir;FIATC Girona;Liga U;Alero;18;España
+ferran-julia;Ferran Julià;gir;FIATC Girona;Liga U;Pívot;18;España
+izan-soler;Izan Soler;gir;FIATC Girona;Liga U;Alero;20;España
+joan-esqueu;Joan Esqueu;gir;FIATC Girona;Liga U;Escolta;19;España
+oriol-molist;Oriol Molist;gir;FIATC Girona;Liga U;Base;19;España
+pol-coll;Pol Coll;gir;FIATC Girona;Liga U;Escolta;20;España
+roger-alum;Roger Alum;gir;FIATC Girona;Liga U;Base;18;España
+alex-baque;Àlex Baqué;gir;FIATC Girona;Liga U;Pívot;18;España
+oscar-fernandez;Óscar Fernández;gir;FIATC Girona;Liga U;Escolta;18;España
+guillem-naspler;Guillem Naspler;man;Kids&Us Manresa;Liga U;Escolta;19;España
+jordi-salo;Jordi Saló;man;Kids&Us Manresa;Liga U;Escolta;19;España
+lucas-sanchez;Lucas Sánchez;man;Kids&Us Manresa;Liga U;Base;18;España
+marc-rosell;Marc Rosell;man;Kids&Us Manresa;Liga U;Base;20;España
+alex-muncunill;Àlex Muncunill;man;Kids&Us Manresa;Liga U;Escolta;18;España
+eduard-coll;Eduard Coll;jov;Asisa Joventut;Liga U;Escolta;20;España
+pau-batlle;Pau Batlle;jov;Asisa Joventut;Liga U;Alero;18;España
+pau-majoral;Pau Majoral;jov;Asisa Joventut;Liga U;Base;21;España
+pol-salo;Pol Saló;jov;Asisa Joventut;Liga U;Ala-pívot;21;España
+albert-marva;Albert Marvà;lle;iLERNA Lleida;Liga U;Base;20;España
+babacar-sow;Babacar Sow;lle;iLERNA Lleida;Liga U;Ala-pívot;18;Senegal
+bru-pallas;Bru Pallàs;lle;iLERNA Lleida;Liga U;Base;21;España
+eduard-galatanu;Eduard Galatanu;lle;iLERNA Lleida;Liga U;Alero;18;Rumanía
+ibrahima-dabo;Ibrahima Dabo;lle;iLERNA Lleida;Liga U;Ala-pívot;20;Senegal
+ivan-montull;Ivan Montull;lle;iLERNA Lleida;Liga U;Escolta;20;España
+izan-martos;Izan Martos;lle;iLERNA Lleida;Liga U;Base;18;España
+marc-gustran;Marc Gustran;lle;iLERNA Lleida;Liga U;Escolta;20;España
+marc-ros;Marc Ros;lle;iLERNA Lleida;Liga U;Base;18;España
+marti-ibars;Martí Ibars;lle;iLERNA Lleida;Liga U;Escolta;19;España
+roger-fernandez;Roger Fernández;lle;iLERNA Lleida;Liga U;Escolta;21;España
+sergi-mestre;Sergi Mestre;lle;iLERNA Lleida;Liga U;Base;20;España
+aimar-mintegui;Aimar Mintegui;bil;Surne Bilbao;Liga U;Escolta;19;España
+aner-sardui;Aner Sardui;bil;Surne Bilbao;Liga U;Base;19;España
+anton-alana;Anton Alaña;bil;Surne Bilbao;Liga U;Escolta;19;España
+asier-fernandez;Asier Fernández;bil;Surne Bilbao;Liga U;Escolta;18;España
+bingen-errasti;Bingen Errasti;bil;Surne Bilbao;Liga U;Escolta;19;España
+guillermo-bravo;Guillermo Bravo;bil;Surne Bilbao;Liga U;Base;19;España
+haritz-mateo;Haritz Mateo;bil;Surne Bilbao;Liga U;Alero;19;España
+ivan-montero;Iván Montero;bil;Surne Bilbao;Liga U;Alero;18;España
+javier-ochoa;Javier Ochoa;bil;Surne Bilbao;Liga U;Ala-pívot;18;España
+julen-gascon;Julen Gascón;bil;Surne Bilbao;Liga U;Pívot;18;España
+oier-ibarrola;Oier Ibarrola;bil;Surne Bilbao;Liga U;Escolta;21;España
+oier-de-las-heras;Oier de las Heras;bil;Surne Bilbao;Liga U;Escolta;21;España
+urko-madariaga;Urko Madariaga;bil;Surne Bilbao;Liga U;Pívot;21;España
+alan-garcia;Alan García;ucm;UCAM Murcia;Liga U;Ala-pívot;19;España
+anthony-estrella;Anthony Estrella;ucm;UCAM Murcia;Liga U;Base;20;República Dominicana
+daniel-gonzalez;Daniel González;ucm;UCAM Murcia;Liga U;Escolta;19;España
+diego-berruga;Diego Berruga;ucm;UCAM Murcia;Liga U;Escolta;18;España
+gildas-gimenez;Gildas Giménez;ucm;UCAM Murcia;Liga U;Alero;19;España
+jiahao-wu;Jiahao Wu;ucm;UCAM Murcia;Liga U;Base;19;China
+joao-ricardo-neves;João Ricardo Neves;ucm;UCAM Murcia;Liga U;Alero;18;Brasil
+khalifa-gaye;Khalifa Gaye;ucm;UCAM Murcia;Liga U;Ala-pívot;19;Senegal
+mohamed-cissoko;Mohamed Cissoko;ucm;UCAM Murcia;Liga U;Pívot;20;Francia
+nicolas-marina;Nicolás Marina;ucm;UCAM Murcia;Liga U;Base;18;España
+pablo-sevilla;Pablo Sevilla;ucm;UCAM Murcia;Liga U;Alero;19;España
+samuel-nohel;Samuel Nohel;ucm;UCAM Murcia;Liga U;Pívot;18;Chequia
+andrii-sytar;Andrii Sytar;uni;Unicaja;Liga U;Ala-pívot;20;Ucrania
+carl-jarnum;Carl Jarnum;uni;Unicaja;Liga U;Escolta;19;Dinamarca
+daniel-carrasco;Daniel Carrasco;uni;Unicaja;Liga U;Base;18;España
+erkin-kas;Erkin Kas;uni;Unicaja;Liga U;Alero;18;Turquía
+nikola-tomic;Nikola Tomic;uni;Unicaja;Liga U;Alero;21;Alemania
+hadrian-mateo;Hadrián Mateo;obr;Monbus Obradoiro;Liga U;Escolta;19;España
+hugo-sanchez;Hugo Sánchez;obr;Monbus Obradoiro;Liga U;Escolta;19;España
+illia-butenko;Illia Butenko;obr;Monbus Obradoiro;Liga U;Alero;19;Ucrania
+louis-riga;Louis Riga;obr;Monbus Obradoiro;Liga U;Ala-pívot;21;Francia
+mateo-cambon;Mateo Cambón;obr;Monbus Obradoiro;Liga U;Ala-pívot;20;España
+miguel-rodriguez;Miguel Rodríguez;obr;Monbus Obradoiro;Liga U;Base;19;España
+miquel-gonzalez-de-ubieta;Miquel González de Ubieta;obr;Monbus Obradoiro;Liga U;Alero;19;España
+pablo-rodriguez;Pablo Rodríguez;obr;Monbus Obradoiro;Liga U;Pívot;20;España
+pedro-baddini;Pedro Baddini;obr;Monbus Obradoiro;Liga U;Base;19;Italia
+alvaro-soneira;Álvaro Soneira;obr;Monbus Obradoiro;Liga U;Base;18;España
 shaquielle-mckissic;Shaquielle McKissic;x-oly;Olympiacos;Europa;Escolta;36;Estados Unidos
 bryant-dunston;Bryant Dunston;x-oly;Olympiacos;Europa;Pívot;40;Estados Unidos
 nikolaos-plotas;Nikolaos Plotas;x-oly;Olympiacos;Europa;Escolta;22;Grecia
@@ -867,7 +962,6 @@ bruno-fernando;Bruno Fernando;x-efs;Anadolu Efes;Europa;Pívot;28;Angola
 santi-yusta;Santi Yusta;x-efs;Anadolu Efes;Europa;Alero;29;España
 collin-malcolm;Collin Malcolm;x-efs;Anadolu Efes;Europa;Alero;29;Estados Unidos
 jordan-loyd;Jordan Loyd;x-efs;Anadolu Efes;Europa;Escolta;33;Estados Unidos
-darius-karutasu;Darius Karutasu;x-efs;Anadolu Efes;Europa;Alero;17;Turquía
 erkan-yilmaz;Erkan Yilmaz;x-efs;Anadolu Efes;Europa;Alero;29;Turquía
 ercan-osmani;Ercan Osmani;x-efs;Anadolu Efes;Europa;Ala-pívot;28;Turquía
 david-mutaf;David Mutaf;x-efs;Anadolu Efes;Europa;Escolta;24;Turquía
@@ -971,8 +1065,6 @@ marcus-carr;Marcus Carr;x-vir;Virtus Bolonia;Europa;Base;27;Canadá
 aliou-diarra;Aliou Diarra;x-vir;Virtus Bolonia;Europa;Pívot;24;Mali
 francesco-ferrari;Francesco Ferrari;x-vir;Virtus Bolonia;Europa;Ala-pívot;21;Italia
 derrick-alston-jr;Derrick Alston Jr.;x-vir;Virtus Bolonia;Europa;Ala-pívot;29;Estados Unidos
-yohan-bassoumba;Yohan Bassoumba;x-asv;ASVEL Villeurbanne;Europa;Alero;17;Francia
-lorenz-antoine-sanz;Lorenz Antoine Sanz;x-asv;ASVEL Villeurbanne;Europa;Base;17;Francia
 juhann-begarin;Juhann Begarin;x-asv;ASVEL Villeurbanne;Europa;Alero;24;Francia
 jae-crowder;Jae Crowder;x-asv;ASVEL Villeurbanne;Europa;Alero;36;Estados Unidos
 nathan-sestina;Nathan Sestina;x-asv;ASVEL Villeurbanne;Europa;Ala-pívot;29;Estados Unidos
@@ -1021,7 +1113,6 @@ kyle-allman;Kyle Allman;x-ptz;Partizán;Europa;Base;29;Estados Unidos
 arijan-lakic;Arijan Lakic;x-ptz;Partizán;Europa;Alero;26;Serbia
 mario-nakic;Mario Nakic;x-ptz;Partizán;Europa;Alero;25;Serbia
 christian-junior-koloko;Christian Junior Koloko;x-czv;Estrella Roja;Europa;Pívot;26;Camerún
-ognjen-simjanovski;Ognjen Simjanovski;x-czv;Estrella Roja;Europa;Escolta;17;Serbia
 aleksej-nedeljkovic;Aleksej Nedeljkovic;x-czv;Estrella Roja;Europa;Escolta;18;Serbia
 andrej-bjelic;Andrej Bjelic;x-czv;Estrella Roja;Europa;Escolta;18;Serbia
 chris-jones;Chris Jones;x-czv;Estrella Roja;Europa;Base;33;Estados Unidos
@@ -1039,7 +1130,6 @@ ognjen-dobric;Ognjen Dobric;x-czv;Estrella Roja;Europa;Alero;32;Serbia
 tyson-carter;Tyson Carter;x-czv;Estrella Roja;Europa;Escolta;28;Estados Unidos
 jared-butler;Jared Butler;x-czv;Estrella Roja;Europa;Base;26;Estados Unidos
 stefan-miljenovic;Stefan Miljenovic;x-czv;Estrella Roja;Europa;Escolta;25;Serbia
-caspar-vossenberg;Caspar Vossenberg;x-bay;Bayern Múnich;Europa;Escolta;17;Alemania
 rokas-jokubaitis;Rokas Jokubaitis;x-bay;Bayern Múnich;Europa;Escolta;26;Lituania
 austin-wiley;Austin Wiley;x-bay;Bayern Múnich;Europa;Pívot;27;Estados Unidos
 andrija-susic;Andrija Susic;x-bay;Bayern Múnich;Europa;Escolta;18;Serbia
@@ -1119,9 +1209,6 @@ dusan-miletic;Dusan Miletic;x-hmj;Hapoel Midtown Jerusalem;Europa;Pívot;28;Serb
 jaleen-smith;Jaleen Smith;x-hmj;Hapoel Midtown Jerusalem;Europa;Base;32;Estados Unidos
 jared-harper;Jared Harper;x-hmj;Hapoel Midtown Jerusalem;Europa;Base;29;Estados Unidos
 devontae-cacok;Devontae Cacok;x-hmj;Hapoel Midtown Jerusalem;Europa;Pívot;30;Estados Unidos
-nejc-roznik;Nejc Roznik;x-olj;Cedevita Olimpija Ljubljana;Europa;Pívot;17;Eslovenia
-jaka-jagodnik;Jaka Jagodnik;x-olj;Cedevita Olimpija Ljubljana;Europa;Base;17;Eslovenia
-besir-briant;Besir Briant;x-olj;Cedevita Olimpija Ljubljana;Europa;Pívot;17;Turquía
 uros-stjepanovic;Uros Stjepanovic;x-olj;Cedevita Olimpija Ljubljana;Europa;Base;19;Eslovenia
 rihards-lomazs;Rihards Lomazs;x-olj;Cedevita Olimpija Ljubljana;Europa;Base;30;Letonia
 matthew-hurt;Matthew Hurt;x-olj;Cedevita Olimpija Ljubljana;Europa;Ala-pívot;26;Estados Unidos
@@ -1215,18 +1302,14 @@ leland-walker;Leland Walker;x-clu;U-BT Cluj-Napoca;Europa;Base;23;Estados Unidos
 luca-ionut-illes;Luca-Ionut Illes;x-clu;U-BT Cluj-Napoca;Europa;Escolta;19;Rumanía
 kristian-kullamae;Kristian Kullamae;x-clu;U-BT Cluj-Napoca;Europa;Escolta;27;Estonia
 patrick-richard;Patrick Richard;x-clu;U-BT Cluj-Napoca;Europa;Escolta;36;Rumanía
-tudor-tancau;Tudor Tancau;x-clu;U-BT Cluj-Napoca;Europa;Pívot;17;Rumanía
 bobe-nicolescu;Bobe Nicolescu;x-clu;U-BT Cluj-Napoca;Europa;Alero;29;Rumanía
 uros-plavsic;Uros Plavsic;x-clu;U-BT Cluj-Napoca;Europa;Pívot;27;Serbia
 malcolm-hill;Malcolm Hill;x-clu;U-BT Cluj-Napoca;Europa;Escolta;31;Estados Unidos
 christian-bishop;Christian Bishop;x-clu;U-BT Cluj-Napoca;Europa;Pívot;26;Estados Unidos
-alexandru-campean;Alexandru Campean;x-clu;U-BT Cluj-Napoca;Europa;Alero;17;Rumanía
 jalyn-mc-creary;Jalyn MC Creary;x-clu;U-BT Cluj-Napoca;Europa;Alero;26;Estados Unidos
 andrei-cepoi;Andrei Cepoi;x-clu;U-BT Cluj-Napoca;Europa;Base;18;Rumanía
 dusan-beslac;Dusan Beslac;x-clu;U-BT Cluj-Napoca;Europa;Ala-pívot;28;Serbia
-thomas-bernat;Thomas Bernat;x-clu;U-BT Cluj-Napoca;Europa;Escolta;17;Rumanía
 javonte-smart;Javonte Smart;x-clu;U-BT Cluj-Napoca;Europa;Escolta;27;Estados Unidos
-gabriele-sarghini;Gabriele Sarghini;x-ven;Umana Reyer Venecia;Europa;Escolta;17;Italia
 federico-fasolo;Federico Fasolo;x-ven;Umana Reyer Venecia;Europa;Base;18;Italia
 sasha-grant;Sasha Grant;x-ven;Umana Reyer Venecia;Europa;Alero;24;Italia
 kyle-wiltjer;Kyle Wiltjer;x-ven;Umana Reyer Venecia;Europa;Ala-pívot;34;Estados Unidos
@@ -1309,7 +1392,6 @@ morgan-selebangue;Morgan Selebangue;x-jlb;JL Bourg-en-Bresse;Europa;Base;19;Fran
 leni-monnet;Leni Monnet;x-jlb;JL Bourg-en-Bresse;Europa;Escolta;20;Francia
 hugo-robineau;Hugo Robineau;x-jlb;JL Bourg-en-Bresse;Europa;Escolta;26;Francia
 kadin-shedrick;Kadin Shedrick;x-jlb;JL Bourg-en-Bresse;Europa;Pívot;25;Estados Unidos
-nathan-soliman;Nathan Soliman;x-jlb;JL Bourg-en-Bresse;Europa;Ala-pívot;17;Francia
 lionel-gaudoux;Lionel Gaudoux;x-jlb;JL Bourg-en-Bresse;Europa;Pívot;31;Francia
 tyson-walker;Tyson Walker;x-jlb;JL Bourg-en-Bresse;Europa;Base;26;Estados Unidos
 antony-labanca;Antony Labanca;x-jlb;JL Bourg-en-Bresse;Europa;Escolta;32;Francia
@@ -1354,12 +1436,10 @@ oumar-fall;Oumar Fall;x-tre;Dolomiti Energia Trento;Europa;Pívot;18;Senegal
 jordan-bayehe;Jordan Bayehe;x-tre;Dolomiti Energia Trento;Europa;Pívot;27;Camerún
 isaiah-bigelow;Isaiah Bigelow;x-tre;Dolomiti Energia Trento;Europa;Alero;26;Estados Unidos
 selom-mawugbe;Selom Mawugbe;x-tre;Dolomiti Energia Trento;Europa;Pívot;28;Estados Unidos
-mansour-bayo;Mansour Bayo;x-tre;Dolomiti Energia Trento;Europa;Ala-pívot;17;Gambia
 antonio-barra;Antonio Barra;x-tre;Dolomiti Energia Trento;Europa;Alero;18;Italia
 vittorio-triggiani;Vittorio Triggiani;x-tre;Dolomiti Energia Trento;Europa;Alero;18;Italia
 federico-cattapan;Federico Cattapan;x-tre;Dolomiti Energia Trento;Europa;Escolta;18;Italia
 toto-forray;Toto Forray;x-tre;Dolomiti Energia Trento;Europa;Base;40;Italia
-cosimo-flauto;Cosimo Flauto;x-tre;Dolomiti Energia Trento;Europa;Escolta;17;Italia
 quincy-olivari;Quincy Olivari;x-tre;Dolomiti Energia Trento;Europa;Base;25;Estados Unidos
 cheickh-niang;Cheickh Niang;x-tre;Dolomiti Energia Trento;Europa;Escolta;18;Italia
 giulio-vergnaghi;Giulio Vergnaghi;x-tre;Dolomiti Energia Trento;Europa;Base;18;Italia
@@ -1393,7 +1473,6 @@ yannick-franke;Yannick Franke;x-nep;Neptunas Klaipeda;Europa;Escolta;30;Países 
 donatas-tarolis;Donatas Tarolis;x-nep;Neptunas Klaipeda;Europa;Alero;32;Lituania
 henri-drell;Henri Drell;x-nep;Neptunas Klaipeda;Europa;Ala-pívot;26;Estonia
 ryan-mikesell;Ryan Mikesell;x-che;NINERS Chemnitz;Europa;Alero;29;Estados Unidos
-anton-bock;Anton Bock;x-che;NINERS Chemnitz;Europa;Pívot;17;Alemania
 jannis-von-seckendorff;Jannis Von Seckendorff;x-che;NINERS Chemnitz;Europa;Ala-pívot;24;Alemania
 ben-burnham;Ben Burnham;x-che;NINERS Chemnitz;Europa;Alero;24;Estados Unidos
 cobe-williams;Cobe Williams;x-che;NINERS Chemnitz;Europa;Base;26;Estados Unidos
@@ -1457,7 +1536,6 @@ namori-omog;Namori Omog;x-ulm;ratiopharm Ulm;Europa;Base;20;Alemania
 adam-atamna;Adam Atamna;x-ulm;ratiopharm Ulm;Europa;Escolta;19;Francia
 myles-cale;Myles Cale;x-rom;Roma Basketball;Europa;Escolta;27;Estados Unidos
 kelly-olynyk;Kelly Olynyk;x-rom;Roma Basketball;Europa;Pívot;35;Canadá
-valerio-ciotoli;Valerio Ciotoli;x-rom;Roma Basketball;Europa;Base;17;Italia
 corey-davis-jr;Corey Davis Jr.;x-rom;Roma Basketball;Europa;Base;29;Estados Unidos
 giannis-odzebe;Giannis Odzebe;x-rom;Roma Basketball;Europa;Alero;18;Congo
 paul-watson-jr;Paul Watson Jr.;x-rom;Roma Basketball;Europa;Alero;31;Estados Unidos
@@ -1471,7 +1549,6 @@ trentyn-flowers;Trentyn Flowers;x-rom;Roma Basketball;Europa;Ala-pívot;21;Estad
 giovanni-emejuru;Giovanni Emejuru;x-rom;Roma Basketball;Europa;Pívot;23;Italia
 niccolo-mannion;Niccolo Mannion;x-rom;Roma Basketball;Europa;Base;25;Italia
 bandja-sy;Bandja Sy;x-pan;Lietkabelis Panevėžys;Europa;Ala-pívot;36;Francia
-titas-katauskas;Titas Katauskas;x-pan;Lietkabelis Panevėžys;Europa;Base;17;Lituania
 gabrielius-maldunas;Gabrielius Maldunas;x-pan;Lietkabelis Panevėžys;Europa;Pívot;33;Lituania
 nojus-radzius;Nojus Radzius;x-pan;Lietkabelis Panevėžys;Europa;Base;21;Lituania
 marius-valinskas;Marius Valinskas;x-pan;Lietkabelis Panevėžys;Europa;Base;27;Lituania
@@ -1701,7 +1778,6 @@ matteo-librizzi;Matteo Librizzi;x-var;Pallacanestro Varese;Europa;Base;24;Italia
 mauro-villa;Mauro Villa;x-var;Pallacanestro Varese;Europa;Alero;22;Italia
 maximilian-ladurner;Maximilian Ladurner;x-var;Pallacanestro Varese;Europa;Pívot;25;Italia
 nate-renfro;Nate Renfro;x-var;Pallacanestro Varese;Europa;Alero;30;Estados Unidos
-robert-kangur;Robert Kangur;x-var;Pallacanestro Varese;Europa;Base;17;Italia
 stefan-nikolic;Stefan Nikolic;x-var;Pallacanestro Varese;Europa;Escolta;29;Italia
 william-mcdowell-white;William McDowell-White;x-var;Pallacanestro Varese;Europa;Base;28;Estados Unidos
 alexandros-nikolaidis;Alexandros Nikolaidis;x-per;Peristeri;Europa;Base;24;Grecia
@@ -1756,8 +1832,6 @@ riccardo-visconti;Riccardo Visconti;x-reg;Pallacanestro Reggiana;Europa;Escolta;
 rob-edwards;Rob Edwards;x-reg;Pallacanestro Reggiana;Europa;Escolta;29;Estados Unidos
 speedy-smith;Speedy Smith;x-reg;Pallacanestro Reggiana;Europa;Base;33;Estados Unidos
 tomas-woldetensae;Tomas Woldetensae;x-reg;Pallacanestro Reggiana;Europa;Escolta;28;Italia
-aaron-towo-nansi;Aaron Towo-Nansi;x-cho;Cholet Basket;Europa;Base;17;Francia
-amadou-fall;Amadou Fall;x-cho;Cholet Basket;Europa;Base;17;Francia
 digue-diawara;Digue Diawara;x-cho;Cholet Basket;Europa;Ala-pívot;28;Francia
 jarrod-west;Jarrod West;x-cho;Cholet Basket;Europa;Base;27;Estados Unidos
 jequan-lewis;Jequan Lewis;x-cho;Cholet Basket;Europa;Base;32;Estados Unidos
@@ -1864,7 +1938,6 @@ zack-bryant;Zack Bryant;x-her;Bnei Herzliya;Europa;Base;29;Estados Unidos
 andre-bessa;Andre Bessa;x-por;FC Porto;Europa;Base;37;Estados Unidos
 childe-dundao;Childe Dundao;x-por;FC Porto;Europa;Base;28;Estados Unidos
 corey-allen;Corey Allen;x-por;FC Porto;Europa;Escolta;28;Estados Unidos
-francisco-faria;Francisco Faria;x-por;FC Porto;Europa;Base;17;Portugal
 goncalo-delgado;Goncalo Delgado;x-por;FC Porto;Europa;Pívot;28;Portugal
 james-woodard;James Woodard;x-por;FC Porto;Europa;Escolta;32;Estados Unidos
 joao-guerreiro;Joao Guerreiro;x-por;FC Porto;Europa;Ala-pívot;36;Portugal

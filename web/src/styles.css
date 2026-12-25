@@ -130,7 +130,7 @@ p { margin: 0 0 8px; }
 .sortable[aria-sort]::after { content: ' ▾'; color: var(--club); }
 .sortable[aria-sort='ascending']::after { content: ' ▴'; }
 .pos { display: inline-block; min-width: 28px; font-family: var(--cond); font-weight: 600; color: var(--ink-2); }
-.tag { margin-left: 6px; font-size: 11px; font-weight: 600; color: var(--club); border: 1px solid currentColor; border-radius: 3px; padding: 0 3px; vertical-align: 1px; }
+.tag { margin-left: 6px; font-size: 11px; font-weight: 600; color: var(--ink); border: 1px solid color-mix(in srgb, var(--club) 70%, var(--ink)); border-radius: 3px; padding: 0 3px; vertical-align: 1px; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; vertical-align: 0; box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
 
 .attr { display: inline-block; min-width: 30px; text-align: center; border-radius: 4px; font-family: var(--cond); font-weight: 600; font-size: 16px; padding: 0 4px; }
@@ -611,6 +611,7 @@ label.check small { color: var(--ink-2); }
 .wk-ev.k-match span:last-child { font-weight: 700; }
 .wk-ev.k-training, .wk-ev.k-league, .wk-ev.k-month { color: var(--ink-2); }
 .wk-ev.k-fiba { color: #1d4f91; font-weight: 600; }
+.wk-ev.k-filial { color: var(--ink); font-weight: 500; }
 .week.compact > li { min-height: 70px; }
 .advance { position: sticky; top: 0; z-index: 20; margin: -4px 0 16px; padding: 12px; border-radius: var(--radius); background: var(--board); color: #fff; box-shadow: 0 6px 18px rgba(23, 32, 43, .25); }
 .advance .week > li { background: var(--board-2); border-color: #33465a; color: #fff; }

@@ -15,12 +15,13 @@ const clubName = new Map(db.clubs.map(c => [c.id, c.name]));
 const comp = new Map(db.clubs.map(c => [c.id, COMP[c.league ?? 'acb']]));
 for (const c of db.clubs) clubs.push([c.id, c.name, c.short, c.color, comp.get(c.id), 'España'].join(';'));
 for (const p of db.players) {
-  if (!p.clubId) continue;
-  rows.push([photoKey(p.name), p.name, p.clubId, clubName.get(p.clubId), comp.get(p.clubId), POS[p.position], p.age, p.country ?? ''].join(';'));
+  // De los menores de edad no se buscan fotos: se quedan con el banco generado
+  if (!p.clubId || p.age < 18) continue;
+  rows.push([photoKey(p.name), p.name, p.clubId, clubName.get(p.clubId), p.youth ? 'Liga U' : comp.get(p.clubId), POS[p.position], p.age, p.country ?? ''].join(';'));
 }
 const real = realAbroadPlayers();
 for (const c of FOREIGN_CLUBS) {
-  const list = real.filter(p => p.clubId === c.id);
+  const list = real.filter(p => p.clubId === c.id && p.age >= 18);
   if (!list.length) continue;
   clubs.push([c.id, c.name, c.short, c.color, 'Europa', c.country].join(';'));
   for (const p of list) rows.push([photoKey(p.name), p.name, c.id, c.name, 'Europa', POS[p.position], p.age, p.country].join(';'));

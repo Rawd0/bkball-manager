@@ -133,8 +133,6 @@ function playerHits(w: World, words: string[], f: Filters): { p: PlayerRecord; s
     if (f.maxAge && p.age > f.maxAge) continue;
     if (f.license && licenseOf(p) !== f.license) continue;
     if (f.injured && !(p.injury && p.injury.daysLeft > 0)) continue;
-    // La cantera de otros clubes no se conoce
-    if (p.youth && p.teamId !== w.userClubId) continue;
     let s = 0;
     if (words.length) {
       const name = norm(p.name), club = p.teamId ?? p.abroad?.clubId;
@@ -150,7 +148,7 @@ function playerHits(w: World, words: string[], f: Filters): { p: PlayerRecord; s
     }
     if (p.teamId === w.userClubId) s += 3;
     if (w.shortlist?.includes(p.id)) s += 1.5;
-    if (p.teamId) s += 1;
+    if (p.teamId) s += p.youth ? 0.3 : 1;
     out.push({ p, s });
   }
   return out;
@@ -191,7 +189,7 @@ export function search(w: World, raw: string, only?: string): { q: string; fuzzy
     return {
       title: p.name, sub: `${POS[p.position]}, ${p.age} años, ${c ? c.name : 'agente libre'}`, to: 'jugador/' + p.id, portrait: portraitUrl(w, p),
       ...(c ? { badge: { short: c.short, color: c.color } } : {}),
-      ...(p.injury && p.injury.daysLeft > 0 ? { tag: 'Lesionado' } : p.teamId === w.userClubId ? { tag: p.youth ? 'Tu cantera' : 'Tu equipo' } : w.shortlist?.includes(p.id) ? { tag: 'En seguimiento' } : !id ? { tag: 'Libre' } : {}),
+      ...(p.injury && p.injury.daysLeft > 0 ? { tag: 'Lesionado' } : p.teamId === w.userClubId ? { tag: p.youth ? 'Tu cantera' : 'Tu equipo' } : w.shortlist?.includes(p.id) ? { tag: 'En seguimiento' } : !id ? { tag: 'Libre' } : p.youth ? { tag: 'Filial' } : {}),
     };
   };
   const players = rated.slice(0, max('jugadores', 7)).map(x => playerHit(x.p));
@@ -265,7 +263,7 @@ export function search(w: World, raw: string, only?: string): { q: string; fuzzy
       const d = words.map(x => Math.min(...text.split(' ').map(y => editDistance(x, y))));
       return d.every((v, i) => v <= (words[i].length >= 7 ? 2 : 1)) ? d.reduce((a, b) => a + b, 0) : null;
     };
-    const near = Object.values(w.players).filter(p => !p.youth || p.teamId === w.userClubId).flatMap(p => { const d = close(norm(p.name)); return d === null ? [] : [{ p, d }]; })
+    const near = Object.values(w.players).flatMap(p => { const d = close(norm(p.name)); return d === null ? [] : [{ p, d }]; })
       .sort((a, b) => a.d - b.d || overall(b.p) - overall(a.p));
     const nearClubs = [...Object.keys(w.clubs), ...Object.keys(w.foreign?.clubs ?? {})].map(id => clubInfo(w, id)).filter(c => close(norm(c.name)) !== null);
     add('clubes', 'Clubes', nearClubs.map(c => ({ title: c.name, sub: c.country ?? (w.clubs[c.id] ? defOf(w.clubs[c.id]).name : ''), to: 'club/' + c.id, badge: { short: c.short, color: c.color } })), 3);

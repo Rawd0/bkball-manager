@@ -110,6 +110,8 @@ export interface PlayerRow {
   loan?: { from: string; fromShort: string | null } | null;
   listed?: boolean;
   shortlisted?: boolean;
+  /** Del filial (y si entrena con el primer equipo) */
+  youth?: boolean; linked?: boolean;
   id: string; name: string; pos: string; position: number; age: number; heightCm: number; nationality: string; homegrown: boolean;
   portrait: string | null;
   rating: Shown; ratingRaw: number; knowledge: number; own: boolean; morale: number; condition: number; form: number; formLabel: string; rapport: number;
@@ -132,6 +134,11 @@ export interface PlayerDetail extends PlayerRow {
   groups: { group: string; attrs: { key: string; label: string }[] }[];
   deal: { role: string | null; roleLabel: string | null; roleMinutes: number | null; option: 'none' | 'club' | 'player'; optionExercised: boolean; bonusPlayoffs: number; bonusTitle: number } | null;
   shortlisted: boolean; negotiating: boolean; youth: boolean;
+  /** Con el filial, en la Liga U: esta temporada y las anteriores */
+  filial: {
+    team: string | null; season: { gp: number; min: number; pts: number; reb: number; ast: number; stl: number; blk: number; pir: number; fg2: number | null; fg3: number | null; ft: number | null } | null;
+    history: { season: number; team: string; gp: number; min: number; pts: number; reb: number; ast: number; pir: number }[]; linked: boolean; debut: string | null;
+  } | null;
   /** Pedirlo cedido, fin de su contrato temporal y si ha pedido salir (los tuyos) */
   loanOffer: { ok: boolean; why?: string; fee: number; salary: number } | null; temporary: string | null; wantsOut: string | null;
   log: import('./pages/PlayerGames').GameLine[]; track: { ym: string; v: number }[];

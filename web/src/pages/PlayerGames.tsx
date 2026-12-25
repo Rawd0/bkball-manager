@@ -10,9 +10,13 @@ export interface GameLine {
   gameId: string; date: string; comp: string; home: boolean; opp: { id: string; name: string; short: string; color: string }; won: boolean; score: string; starter: boolean;
   min: number; pts: number; reb: number; ast: number; stl: number; blk: number; tov: number; fg2: string; fg3: string; ft: string; pir: number;
 }
-const COMP: Record<string, string> = { liga: 'Liga', copa: 'Copa', super: 'Supercopa', EL: 'Euroliga', EC: 'Eurocup', BCL: 'BCL' };
+const COMP: Record<string, string> = { liga: 'Liga', copa: 'Copa', super: 'Supercopa', cfeb: 'Copa', EL: 'Euroliga', EC: 'Eurocup', BCL: 'BCL', U: 'Liga U' };
 
-export function PlayerGames({ log }: { log: GameLine[] }) {
+export function PlayerGames({ log: every }: { log: GameLine[] }) {
+  // Quien juega con el primer equipo y con el filial tiene los partidos por separado: sus medias no se comparan
+  const down = every.filter(g => g.comp === 'U'), up = every.filter(g => g.comp !== 'U'), both = down.length > 0 && up.length > 0;
+  const [filial, setFilial] = useState(down.length > up.length);
+  const log = both ? (filial ? down : up) : every;
   const [ref, w] = useWidth<HTMLDivElement>();
   const [metric, setMetric] = useState<'pir' | 'pts' | 'min'>('pir');
   const [at, setAt] = useState<number | null>(null);
@@ -30,9 +34,10 @@ export function PlayerGames({ log }: { log: GameLine[] }) {
   return (
     <section className="panel pl-games">
       <div className="row-between"><h2>Partido a partido</h2>
+        {both && <div className="tabs" role="group" aria-label="Equipo">{([[false, 'Primer equipo'], [true, 'Filial']] as const).map(([k, l]) => <button key={l} aria-pressed={filial === k} className={filial === k ? 'on' : ''} onClick={() => { setFilial(k); setAt(null); }}>{l}</button>)}</div>}
         <div className="tabs" role="group" aria-label="Dato">{([['pir', 'Valoración'], ['pts', 'Puntos'], ['min', 'Minutos']] as const).map(([k, l]) => <button key={k} aria-pressed={metric === k} className={metric === k ? 'on' : ''} onClick={() => setMetric(k)}>{l}</button>)}</div>
       </div>
-      <p className="pg-read" aria-live="polite">{cur ? say(cur) : `${log.length} partidos. Media: ${mean.toLocaleString('es-ES', { maximumFractionDigits: 1 })}. Mejor: ${Math.max(...vals)}.`}</p>
+      <p className="pg-read" aria-live="polite">{cur ? say(cur) : `${log.length} ${log.length === 1 ? 'partido' : 'partidos'}. Media: ${mean.toLocaleString('es-ES', { maximumFractionDigits: 1 })}. Mejor: ${Math.max(...vals)}.`}</p>
       <div ref={ref}>
         {w > 0 && (
           <svg width={w} height={H} role="img" tabIndex={0} aria-label={`${metric === 'pir' ? 'Valoración' : metric === 'pts' ? 'Puntos' : 'Minutos'} de cada partido. Media ${mean.toFixed(1).replace('.', ',')}.`} onKeyDown={keys} onPointerLeave={() => setAt(null)}

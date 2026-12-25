@@ -212,7 +212,7 @@ export function SquadPanel({ d }: { d: TacticDraft }) {
               <label>
                 <input type="checkbox" checked={on} disabled={!manual || isStarter} onChange={() => toggle(p.id)} />
                 <span className="pos">{p.pos}</span>
-                <span className="nm"><a href={'#/jugador/' + p.id}>{p.name}</a>{isStarter && <small>Titular</small>}</span>
+                <span className="nm"><a href={'#/jugador/' + p.id}>{p.name}</a>{(isStarter || p.youth) && <small>{[isStarter && 'Titular', p.youth && 'Filial'].filter(Boolean).join(', ')}</small>}</span>
                 <span className={'lic lic-' + p.license} title={LICENSE[p.license]}>{p.license}</span>
                 <Attr v={p.rating} />
                 <Condition v={p.condition} fatigue={p.fatigue} label={p.fatigueLabel} injury={p.injury} />

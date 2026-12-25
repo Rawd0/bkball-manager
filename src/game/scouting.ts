@@ -9,7 +9,7 @@ import type { GameResult } from '../engine/types.js';
 import { homeGames, type LeagueId, leagueIdOf, LEAGUES, levelIn, type PoolId, userLeague } from './leagues.js';
 import type { PlayerRecord, World } from './model.js';
 import { abroadRoster } from './rosters.js';
-import { addFinance, addNews, makeRng, nextId, roster, roundMoney } from './world.js';
+import { addFinance, addNews, makeRng, nextId, roster, youthSquad, roundMoney } from './world.js';
 import { salaryForLevel } from './salaries.js';
 
 export interface Scout { id: string; name: string; age: number; judging: number; salary: number }
@@ -345,9 +345,11 @@ export function scoutingDays(w: World, days: number): void {
     } else {
       const club = w.clubs[a.targetId] ?? w.foreign?.clubs[a.targetId];
       if (!club) continue;
-      const players = w.clubs[a.targetId] ? roster(w, club.id) : abroadRoster(w, club.id);
+      const players = w.clubs[a.targetId] ? roster(w, club.id) : abroadRoster(w, club.id), kids = w.clubs[a.targetId] ? youthSquad(w, club.id) : [];
       for (const p of players) raiseKnowledge(w, p.id, Math.min(92, 50 + quality * 1.6));
-      addNews(w, 'info', `Informe de ojeo: ${club.name}`, `${scout.name} ha visto a toda la plantilla de ${club.name}. Los datos de sus jugadores ya se ven con más detalle.`,
+      // De paso ve algún partido del filial
+      for (const p of kids) raiseKnowledge(w, p.id, Math.min(80, 38 + quality * 1.4));
+      addNews(w, 'info', `Informe de ojeo: ${club.name}`, `${scout.name} ha visto a toda la plantilla de ${club.name}${kids.length ? ' y a su filial' : ''}. Los datos de sus jugadores ya se ven con más detalle.`,
         { links: [{ label: `Ver la plantilla de ${club.name}`, to: `club/${club.id}` }] });
     }
     (w.scoutReports ??= []).unshift({ id: rid, date: w.date, kind: a.kind, targetId: a.targetId, scoutName: scout.name });

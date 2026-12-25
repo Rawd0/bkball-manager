@@ -118,6 +118,7 @@ export function releasePlayer(w: World, clubId: string, playerId: string): Offer
   const p = w.players[playerId];
   if (!p || p.teamId !== clubId) return { ok: false, message: 'El jugador no pertenece a tu plantilla.' };
   if (p.loan) return { ok: false, message: `${p.name} está cedido: vuelve a su club al acabar la temporada.` };
+  if (p.youth) return { ok: false, message: `${p.name} es del filial: se le da de baja desde la cantera.` };
   if (roster(w, clubId).length <= ROSTER_MIN) return { ok: false, message: `La plantilla no puede bajar de ${ROSTER_MIN} jugadores.` };
   inscriptions(w, clubId);
   const cost = releaseCost(w, p);

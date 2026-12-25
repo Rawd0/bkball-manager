@@ -1,4 +1,5 @@
 // Actualiza partidas guardadas con versiones anteriores al formato actual.
+import { installFilials } from './filial.js';
 import { hasLeague } from './leagues.js';
 import { normalizeClubPayroll } from './salaries.js';
 import { rebaseBudgets } from './economy.js';
@@ -132,6 +133,8 @@ export function migrate(w: World): World {
       'La temporada que viene la segunda división se jugará entera: sus dieciocho clubes, sus jugadores reales, su mercado, sus playoffs de ascenso y la Copa España. Si tu equipo baja, podrás seguir en el banquillo y pelear por volver.',
       { from: 'Federación Española de Baloncesto', links: [{ label: 'Ver la Primera FEB', to: 'clasificacion?liga=feb' }] });
   }
+  // v18: el filial juega la Liga U
+  if ((w.schema ?? 1) < 18) installFilials(w);
   w.schema = SCHEMA;
   return w;
 }

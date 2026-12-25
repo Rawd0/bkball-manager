@@ -145,11 +145,14 @@ El directo no guarda el estado del motor: guarda semilla, equipos y decisiones, 
 | `PUT /training` | `{ week?: [7 × { session, intensity }], applyTemplate?: id, saveTemplate?: nombre (guarda el plan actual; sobrescribe si existe), deleteTemplate?: id, focus?, intensity?, player?: { id, focus?: string \| null, load? } }`. Devuelve `TrainingView` |
 | `GET /facilities` | `{ levels { training, youth, commercial }, arena { capacity, name, max }, projects [], options [{ kind, name, level, target, cost, months, available, reason }], balance, confidence }` |
 | `POST /facilities/request` | `{ kind: 'training'\|'youth'\|'commercial'\|'arena' }` → `{ message, view }` |
-| `GET /youth` | `{ max, loanMaxAge, youth [], young [], loans [], director, facility, junior { date, played, team [{ id, name, pos, age, youth }], editions [{ season, champion, runnerUp, mvp, user { result, games } }] } }` (jugadores con `potential` en texto) |
+| `GET /youth` | `{ max, loanMaxAge, u22 (edad máxima del filial), linked, linkedMax (los que entrenan con el primer equipo), room (fichas libres arriba), team \| null, youth [], young [], loans [], director, facility, junior { date, played, team [{ id, name, pos, age, youth }], editions [{ season, champion, runnerUp, mvp, user { result, games } }] } }`. Los jugadores son `PlayerRow` + `potential` (texto), `change` (media ganada esta temporada), `u { gp, min, pts, reb, ast, stl, blk, pir, fg2, fg3, ft } \| null` (con el filial) y `role` (`'protagonista'\|'rotacion'\|'poco'`). Los de `youth` añaden `linked`, `lastYear` y `debut`; los de `young` (del primer equipo), `eligible` y `withFilial`. `team`: `{ name, stage, stageLabel, group, place, teams, zone, record { w, l }, last, next, champion, games [] }` |
+| `GET /youth/league` | La Liga U: `{ season, stage (1–8), stageLabel, mine, phases [{ id (1 o 3), label, groups [{ name: 'A'\|'B', rows [{ clubId, name, short, color, place, gp, w, l, pf, pa, diff, last5, zone: 'final'\|'sube'\|'cruce'\|'baja'\|null }] }] }], knockouts [{ stage, label, games [] }], games [{ id, date, stage, group, round, label, neutral, home, away, result { home, away, ot } \| null, gameId, mine }], leaders { pts, reb, ast, pir }, champion, past [] }`. Con `gameId`, el acta está en `GET /games/:gameId` (`filial: true`, `comp: 'ligau'`) |
 | `GET /youth/loan-targets/:pid` | `{ id, name, accepts }[]` |
-| `POST /youth/action` | `{ action: 'promote'\|'demote'\|'release'\|'loan', playerId, clubId? }` → `{ message, view }` |
+| `POST /youth/action` | `{ action: 'promote'\|'demote'\|'release'\|'loan'\|'link'\|'unlink'\|'with'\|'without'\|'role', playerId, clubId?, role? }` → `{ message, view }`. `link`: entrena con el primer equipo y se le puede convocar sin dejar el filial; `with`: un joven del primer equipo juega también con el filial |
 
-`PlayerRow` incluye `youth` (cantera) y `loan { from, fromShort } | null`. La plantilla (`/squad`) es solo el primer equipo.
+`PlayerRow` incluye `youth` (del filial), `linked` (del filial, pero entrena con el primer equipo) y `loan { from, fromShort } | null`. La plantilla (`/squad`), la táctica y
+la convocatoria traen al primer equipo y a los vinculados. La ficha (`/players/:pid`) añade `filial { team, season, history [], role, linked, debut } | null` y en `log` los
+partidos del filial llevan `comp: 'U'`. La ficha de club (`/clubs/:cid`) añade `filial { name, players [] } | null`. En `/week`, los partidos del filial son `kind: 'filial'`.
 
 ## Vestuario
 

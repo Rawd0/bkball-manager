@@ -1,6 +1,7 @@
 // Base de datos real de España 2026-27 (uso privado): la Liga Endesa y, en febReal.ts, la Primera y la Segunda FEB.
 // Plantillas y estadísticas de acb.com (ver acb-2026-27/SOURCES.md). Los atributos salen de las estadísticas de cada jugador
 // en las últimas temporadas (attributes.ts); los que no tienen, de su posición, altura, edad y nivel del club.
+import { ligaUPlayers } from './ligaU.js';
 import { readFileSync } from 'node:fs';
 import { overall } from '../engine/engine.js';
 import { Rng } from '../engine/rng.js';
@@ -99,10 +100,12 @@ export function realDatabase(): DatabaseFile {
   const feb = febDatabase(new Rng(20262028));
   clubs.push(...feb.clubs);
   players.push(...feb.players);
+  // Los filiales de la Liga U
+  players.push(...ligaUPlayers());
   cached = {
     format: 'bkball-db', version: 1, id: 'acb-2026-27',
     name: 'España 2026-27 (real)',
-    description: 'La Liga Endesa y la Primera FEB con sus clubes y plantillas reales de la temporada 2026-27, y los clubes de Segunda FEB. Los atributos salen de las estadísticas de cada jugador. Solo para uso privado.',
+    description: 'La Liga Endesa y la Primera FEB con sus clubes y plantillas reales de la temporada 2026-27, los filiales de la Liga U y los clubes de Segunda FEB. Los atributos salen de las estadísticas de cada jugador. Solo para uso privado.',
     season: 2026, real: true, attrsVersion: 2, clubs, players, secondDivision: [],
   };
   return structuredClone(cached);

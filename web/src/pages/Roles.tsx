@@ -51,7 +51,7 @@ export function RolesPanel() {
           <tbody>
             {s.rows.map(p => (
               <tr key={p.id}>
-                <td className="l"><span className="pos-tag">{p.pos}</span> <span className="player-label"><PlayerAvatar portrait={p.portrait} /><a href={'#/jugador/' + p.id}>{p.name}</a></span>{!p.called && <small className="muted"> (no convocado)</small>}</td>
+                <td className="l"><span className="pos-tag">{p.pos}</span> <span className="player-label"><PlayerAvatar portrait={p.portrait} /><a href={'#/jugador/' + p.id}>{p.name}</a></span>{(p.youth || !p.called) && <small className="muted"> ({[p.youth && 'filial', !p.called && 'no convocado'].filter(Boolean).join(', ')})</small>}</td>
                 <td className="l">
                   <select value={p.source === 'entrenador' ? p.role : ''} onChange={e => setRole(p, e.target.value)} aria-label={`Rol de ${p.name}`}>
                     <option value="">{p.promised ? `Prometido: ${p.promisedLabel}` : `Automático: ${data.roles.find(r => r.key === p.expected)?.label}`}</option>

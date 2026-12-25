@@ -213,6 +213,7 @@ export function PlayerTable({ players, starters, extra, showTeam, lead }: {
               <td className="l"><span className="player-label"><PlayerAvatar portrait={p.portrait} /><a className="strong" href={'#/jugador/' + p.id}>{p.name}</a></span>
                 {p.license === 'JFL' && <span className="tag" title="Jugador de formación: cuenta para el cupo de la convocatoria">F</span>}
                 {p.license === 'EXT' && <span className="tag ext" title="Extracomunitario: máximo 2 por plantilla">EXT</span>}
+                {p.youth && <span className="tag" title="Es del filial">Filial</span>}
                 {p.listed && <span className="tag listed" title="En la lista de transferibles">En venta</span>}</td>
               {showTeam && <td className="l">{p.teamShort ?? 'Libre'}</td>}
               <td className="r">{p.age}</td>

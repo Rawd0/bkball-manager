@@ -1,5 +1,6 @@
 // Orquestación de una partida: elegir club, avanzar el tiempo, renovar contratos.
 import { withRosters } from './rosters.js';
+import { joinLigaU } from './filial.js';
 import { sponsorAutoSign, sponsorOnNewClub } from './sponsors.js';
 import { ROSTER_MIN, type World } from './model.js';
 import { canChoose, expireJobOffers, openStint } from './career.js';
@@ -36,6 +37,7 @@ export function chooseClub(w: World, clubId: string): void {
     setupCompetitions(w);
     if (!w.champions.length) w.talent ??= census(w);
   }
+  joinLigaU(w);
   w.phase = !w.fixtures.some(f => f.result) ? 'preseason' : stageOf(w, leagueOf(club)) === 'regular' ? 'regular' : 'playoffs';
   addNews(w, 'board', `Bienvenido a ${club.name}`,
     `Juega en ${defOf(club).the}. La junta espera ${goalText(club)}. Masa salarial permitida: ${fmtMoney(club.salaryBudget)} (ahora ${fmtMoney(payroll(w, clubId))}). Presupuesto de fichajes: ${fmtMoney(club.transferBudget)}. ` +

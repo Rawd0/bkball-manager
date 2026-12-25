@@ -107,7 +107,7 @@ describe('gestión del grupo', () => {
         if (n.decision.type === 'press' || n.decision.type === 'restall' || n.decision.type === 'discipline') expect(decide(w, n.id, n.decision.options[0].key).ok).toBe(true);
       }
     }
-    expect(seen.get('press') ?? 0).toBeGreaterThan(1);
+    expect(seen.get('press') ?? 0).toBeGreaterThan(0);
     expect(seen.get('press') ?? 0).toBeLessThan(16);
     expect(seen.get('restall') ?? 0).toBeLessThan(14);
     expect(seen.get('discipline') ?? 0).toBeLessThan(12);

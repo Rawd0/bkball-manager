@@ -26,16 +26,30 @@ const LAST = ['García', 'Martínez', 'López', 'Sánchez', 'Romero', 'Navarro',
 let counter = 0;
 const usedNames = new Set<string>();
 
-function uniqueName(rng: Rng): string {
+/** Nombre que no lleve nadie: ni otro inventado ni, con `taken`, ningún jugador de la partida */
+function uniqueName(rng: Rng, taken?: (name: string) => boolean, first = FIRST, last = LAST): string {
   // Siempre consume lo mismo del generador aleatorio (dos elecciones), aunque el nombre ya exista:
   // así una partida sale igual aunque el servidor ya haya creado otras antes
-  const f = Math.floor(rng.next() * FIRST.length), l = Math.floor(rng.next() * LAST.length);
-  for (let i = 0; i < FIRST.length * LAST.length; i++) {
-    const name = `${FIRST[(f + i) % FIRST.length]} ${LAST[(l + Math.floor(i / FIRST.length) * 7 + i) % LAST.length]}`;
-    if (!usedNames.has(name)) { usedNames.add(name); return name; }
+  const f = Math.floor(rng.next() * first.length), l = Math.floor(rng.next() * last.length);
+  for (let i = 0; i < first.length * last.length; i++) {
+    const name = `${first[(f + i) % first.length]} ${last[(l + Math.floor(i / first.length) * 7 + i) % last.length]}`;
+    if (!usedNames.has(name) && !taken?.(name)) { usedNames.add(name); return name; }
   }
-  return `${FIRST[f]} ${LAST[l]} ${usedNames.size}`;
+  return `${first[f]} ${last[l]} ${usedNames.size}`;
 }
+
+// Los que más se repiten entre los nacidos en España en los últimos años, para los juveniles
+const KIDS = ('Hugo Daniel Pablo Alejandro Álvaro Adrián David Martín Mario Diego Javier Lucas Nicolás Manuel Marcos Leo Iker Sergio Izan Jorge Carlos Miguel Antonio Gonzalo Juan '
+  + 'Ángel Rubén Samuel Víctor Eric Marc Aitor Joel Ignacio Rodrigo Raúl Guillermo Jaime Pau Jan Arnau Biel Pol Nil Unai Ander Markel Julen Oier Xabier Brais Iago Xoel Bruno Mateo Gabriel '
+  + 'Saúl Héctor Óscar Francisco Rafael Andrés Enrique Alonso Yago Santiago Tomás Jesús Cristian Darío Isaac Aarón Asier Teo Jordi Oriol Roger Bernat Guillem Ferran Ibai Eneko Beñat').split(' ');
+const SURNAMES = ('García Martínez López Sánchez Pérez Gómez Martín Jiménez Ruiz Hernández Díaz Moreno Álvarez Muñoz Romero Alonso Gutiérrez Navarro Torres Domínguez Vázquez Ramos Gil Ramírez '
+  + 'Serrano Blanco Molina Suárez Morales Ortega Delgado Castro Ortiz Rubio Marín Sanz Iglesias Núñez Medina Garrido Cortés Castillo Santos Lozano Guerrero Cano Prieto Méndez Cruz Calvo Gallego '
+  + 'Vidal León Herrera Márquez Peña Cabrera Flores Campos Vega Fuentes Carrasco Reyes Caballero Nieto Aguilar Pascual Herrero Santana Lorenzo Hidalgo Montero Ibáñez Giménez Ferrer Durán '
+  + 'Benítez Arias Mora Vargas Carmona Crespo Román Pastor Soto Sáez Velasco Soler Moya Esteban Parra Bravo Gallardo Rojas Pardo Merino Franco Espinosa Lara Izquierdo Rivas Casado Arroyo '
+  + 'Redondo Camacho Otero Luque Galán Montes Ríos Segura Sierra Carrillo Soriano Bernal Vila Robles Valero Palacios Guerra Varela Miranda Roldán Bueno Villar Escudero Casas Aparicio '
+  + 'Menéndez Estévez Beltrán Plaza Quintana Roca Acosta Aguirre Bermúdez Etxeberria Aranburu Zabala Urrutia Garmendia Elorza Puig Serra Roig Riera Pujol Bosch Ribas Font Vives Seoane Lago').split(' ');
+/** Nombre de un juvenil español que no lleve nadie en la partida */
+export const youthName = (rng: Rng, taken?: (name: string) => boolean): string => uniqueName(rng, taken, KIDS, SURNAMES);
 
 /** Vacía el registro de nombres usados (para empezar una base de datos nueva) */
 export function resetNames(): void { usedNames.clear(); counter = 0; }
@@ -44,10 +58,10 @@ export function resetNames(): void { usedNames.clear(); counter = 0; }
 export const LEVEL_TO_OVERALL = 8;
 
 /** Jugador inventado de un puesto y un nivel: perfil coherente con su puesto y un estilo de juego propio */
-export function generatePlayer(rng: Rng, position: Position, level: number): Player {
+export function generatePlayer(rng: Rng, position: Position, level: number, taken?: (name: string) => boolean): Player {
   const [hMin, hMax] = HEIGHT[position];
   counter++;
-  const name = uniqueName(rng);
+  const name = uniqueName(rng, taken);
   const heightCm = rng.int(hMin, hMax);
   const age = rng.int(19, 35);
   const target = Math.max(20, Math.min(96, level + LEVEL_TO_OVERALL + rng.normal(0, 2)));

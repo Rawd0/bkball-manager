@@ -74,7 +74,9 @@ Primera FEB como entrenador y director deportivo a la vez. Se juega en el navega
 - **Cuerpo técnico y entrenamiento**: segundo entrenador, preparador físico y director de cantera con calidad y sueldo;
   plan semanal de entrenamiento día a día (sesión e intensidad) con plantillas propias.
 - **Instalaciones**: ciudad deportiva, cantera, zona comercial y ampliación del pabellón, con obras que aprueba la junta.
-- **Cantera, filial y cesiones**: juveniles cada verano, subir y bajar entre el filial y el primer equipo, ceder jóvenes.
+- **Filial en la Liga U**: los segundos equipos de la Liga Endesa juegan la temporada entera (dos fases y final a seis) con sus jugadores reales. Los
+  minutos los hacen crecer; hasta cuatro pueden entrenar con el primer equipo e ir convocados sin dejar el filial, y los jóvenes de arriba bajan a coger ritmo.
+- **Cantera y cesiones**: juveniles cada verano, Campeonato de España Júnior, subir jugadores al primer equipo y ceder jóvenes.
 - Fin de temporada: retiradas, contratos, ascensos y descensos.
 - Partidas guardadas en el servidor (SQLite en `/data`).
 
@@ -83,10 +85,10 @@ Primera FEB como entrenador y director deportivo a la vez. Se juega en el navega
 Las bases de datos siguen el formato de `src/data/schema.ts` (`DatabaseFile`). El **editor** (botón «Abrir el editor»
 en la pantalla de inicio) hace copias editables de las bases incluidas, que no se modifican, y permite cambiar el nombre,
 la temporada, los clubes (nombre, abreviatura, ciudad, color, nivel, aforo), los jugadores (club, puesto, edad, altura,
-origen, país, formación, atributos y potencial en la escala 1–20) y en qué división juega cada club (Liga Endesa, Primera FEB o Segunda FEB). Guarda solo, al momento.
+origen, país, formación, si es del filial, atributos y potencial en la escala 1–20) y en qué división juega cada club (Liga Endesa, Primera FEB o Segunda FEB). Guarda solo, al momento.
 Las bases se exportan e importan en JSON (`.bkball-db.json`) y se guardan en `DATA_DIR/databases/`; también vale copiar
 ahí un archivo a mano. Solo se puede jugar con una base que cumpla las reglas (entre 10 y 24 clubes por división, número par, al menos
-10 jugadores por club, valores en rango; la Primera FEB es opcional); el editor lista lo que falta. Cada partida copia la base al crearse, así que
+10 jugadores en cada primer equipo, valores en rango; la Primera FEB es opcional); el editor lista lo que falta. Cada partida copia la base al crearse, así que
 editarla después no cambia las partidas existentes. En la pestaña «Revisión de prensa» se aceptan o rechazan, uno a uno, los ajustes de atributos
 basados en prensa (`src/data/acb-2026-27/press.ts`: como mucho ±2, al menos tres medios distintos, solo atributos poco visibles). `anonymizeDatabase()` (en `src/data/fictional.ts`) regenera todos
 los nombres conservando atributos y plantillas.
@@ -131,8 +133,8 @@ npm run demo             # partida de ejemplo con 12 jornadas jugadas
 | Carpeta | Contenido |
 | --- | --- |
 | `src/engine` | Motor de partido (posesiones, tiro, rebote, cansancio, rotaciones, banquillos), jugadas (`playbook.ts`), pizarra (`board.ts`, compartido con la interfaz), perfiles de jugador (`shape.ts`) y parámetros de calibración |
-| `src/game` | Mundo de juego: ligas y sus normas (`leagues.ts`), ascensos y descensos (`divisions.ts`), calendario, playoffs, mercado, finanzas, dinámicas (`dynamics.ts`), prensa (`press.ts`) y fin de temporada |
-| `src/data` | Bases de datos: Liga Endesa, Primera FEB, Segunda FEB y clubes europeos de 2026-27 (cada carpeta con sus fuentes en `SOURCES.md`), ficticia, anónima y registro de bases personalizadas |
+| `src/game` | Mundo de juego: ligas y sus normas (`leagues.ts`), ascensos y descensos (`divisions.ts`), el filial y la Liga U (`filial.ts`), calendario, playoffs, mercado, finanzas, dinámicas (`dynamics.ts`), prensa (`press.ts`) y fin de temporada |
+| `src/data` | Bases de datos: Liga Endesa, Primera FEB, Segunda FEB, filiales de la Liga U y clubes europeos de 2026-27 (cada carpeta con sus fuentes en `SOURCES.md`), ficticia, anónima y registro de bases personalizadas |
 | `docs` | API, guía visual |
 | `src/server` | API REST (Fastify) y partidas guardadas (SQLite) |
 | `src/cli` | Simulador y calibración por consola |
@@ -142,5 +144,4 @@ npm run demo             # partida de ejemplo con 12 jornadas jugadas
 
 ## Pendiente (próximas versiones)
 
-- Filial con partidos (Liga U).
 - Más ligas europeas jugables: Turquía, Grecia, Italia, Francia y Alemania.

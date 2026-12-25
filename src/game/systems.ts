@@ -7,7 +7,7 @@ import type { GamePlanRule, Tactic } from '../engine/types.js';
 import { has } from './personality.js';
 import { staffQuality } from './club.js';
 import type { ClubRecord, PlayerRecord, World } from './model.js';
-import { makeRng, roster } from './world.js';
+import { available, makeRng, roster } from './world.js';
 
 export interface TacticSystem {
   id: string; name: string; tactic: Tactic;
@@ -184,7 +184,7 @@ export function famTraining(w: World, clubId: string, active: number, others: nu
   const list = systemsOf(c);
   const act = activeSystem(c).id;
   for (const s of list) delete s.before;
-  for (const p of roster(w, clubId)) {
+  for (const p of available(w, clubId)) {
     if (p.injury && p.injury.daysLeft > 0) continue;
     for (const s of list) {
       const gain = s.id === act ? active : others;

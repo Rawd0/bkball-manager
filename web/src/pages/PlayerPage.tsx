@@ -1,6 +1,6 @@
 import './Team.css';
 import { useState } from 'react';
-import { api, money, NAT, type PlayerDetail, metres } from '../api';
+import { api, longDate, money, NAT, type PlayerDetail, metres } from '../api';
 import { useGame } from '../App';
 import { Attr, Condition, Knowledge, Loading, Trend, useLoad, useSort } from './shared';
 import { NegotiationPanel, ShortlistButton } from './Negotiation';
@@ -49,7 +49,8 @@ export function PlayerPage({ id }: { id: string }) {
         <div className="row-between"><h1>{p.name}</h1><span className="head-actions"><button className="btn" onClick={() => addToCompare(p.id)}>Comparar</button>{!mine && <ShortlistButton playerId={p.id} on={p.shortlisted} onChange={reload} />}</span></div>
         <p className="muted">
           {p.dorsal != null ? `#${p.dorsal}. ` : ''}{p.positionLong}, {p.age} años, {metres(p.heightCm)} m. {p.country ?? NAT[p.nationality]}{p.nationality !== 'ESP' ? ` (${NAT[p.nationality].toLowerCase()})` : ''}{p.homegrown ? ', jugador de formación' : ''}.
-          {' '}{p.abroad ? <>{p.abroad.name} ({p.abroad.country})</> : p.teamShort ? <a href={'#/club/' + p.teamId}>{p.teamShort}</a> : 'Agente libre'}.
+          {' '}{p.abroad ? <>{p.abroad.name} ({p.abroad.country})</> : p.teamShort ? <a href={mine && p.youth ? '#/cantera' : '#/club/' + p.teamId}>{p.youth && p.filial?.team ? p.filial.team : p.teamShort}</a> : 'Agente libre'}.
+          {p.youth && p.linked && ' Entrena con el primer equipo.'}{p.filial?.debut && ` Debutó con el primer equipo el ${longDate(p.filial.debut)}.`}
         </p>
       </div>
       <div className="player-grid">
@@ -145,8 +146,10 @@ export function PlayerPage({ id }: { id: string }) {
           <div className="scroll">
             <SeasonTable rows={[
               { season: state.season, current: true, team: p.teamShort ?? '—', gp: p.gp, min: p.min, pts: p.pts, reb: p.reb, ast: p.ast, pir: p.pir, fg2: p.shooting.fg2, fg3: p.shooting.fg3, ft: p.shooting.ft },
+              ...(p.filial?.season ? [{ ...p.filial.season, season: state.season, current: true, team: p.filial.team ?? 'Filial' }] : []),
               ...p.history.slice().reverse().map(h => ({ season: h.season, current: false, team: h.teamShort === 'ACB' ? 'Liga Endesa' : h.teamShort + (h.league === 'feb' ? ' (Primera FEB)' : ''), gp: h.gp, min: h.min ?? null, pts: h.pts, reb: h.reb, ast: h.ast, pir: h.pir, fg2: h.fg2 ?? null, fg3: h.fg3 ?? null, ft: h.ft ?? null })),
-            ]} />
+              ...(p.filial?.history ?? []).map(h => ({ ...h, current: false, team: h.team || 'Filial', fg2: null, fg3: null, ft: null })),
+            ].filter(r => r.gp > 0 || !p.filial || r.team !== (p.teamShort ?? '—')).sort((a, b) => b.season - a.season)} />
           </div>
         </section>
         {p.awards && p.awards.length > 0 && (
@@ -161,12 +164,14 @@ export function PlayerPage({ id }: { id: string }) {
         <aside>
           <div className="pl-nego">
           {p.wantsOut && <p className="tr-explain warn"><strong>Quiere marcharse</strong> desde el {new Date(p.wantsOut).toLocaleDateString('es-ES')}. Si recupera la moral, cambiará de idea.</p>}
+          {mine && p.youth && <p className="tr-explain">Juega en el filial. En la <a href="#/cantera">cantera</a> decides sus minutos y si entrena con el primer equipo o sube ya.</p>}
           {p.temporary && <p className="tr-explain">Contrato temporal hasta el {new Date(p.temporary).toLocaleDateString('es-ES')}.</p>}
           {p.own && p.loan && <p className="tr-explain">{p.teamId === state.club!.id ? `Cedido por ${p.loan.fromShort} hasta final de temporada.` : 'Está cedido en otro club hasta final de temporada.'}</p>}
           {(free || (mine && p.years === 1 && !p.youth && !p.loan && !p.temporary) || p.negotiating) && (
             <NegotiationPanel key={p.id + (mine ? 'r' : 'f')} playerId={p.id} name={p.name} mode={mine ? 'renew' : free ? 'free' : 'transfer'} transfer={p.transfer} onDone={reload} />
           )}
-          {!mine && !free && !p.negotiating && p.transfer && (
+          {!mine && !free && p.youth && <section className="panel"><h2>Fichar</h2><p className="muted">Es del filial de su club y no está en venta. Si no le suben al primer equipo, quedará libre al cumplir la edad.</p></section>}
+          {!mine && !free && !p.youth && !p.negotiating && p.transfer && (
             p.transfer.onLoan
               ? <section className="panel"><h2>Fichar</h2><p className="muted">Está cedido: no se puede traspasar ahora.</p></section>
               : <NegotiationPanel key={p.id + 't'} playerId={p.id} name={p.name} mode="transfer" transfer={p.transfer} onDone={reload} />
@@ -238,7 +243,7 @@ export function PlayerPage({ id }: { id: string }) {
               </button>
             </section>
           )}
-          {mine && !p.loan && (
+          {mine && !p.loan && !p.youth && (
             <section className="panel">
               <h2>Dar de baja</h2>
               <p className="muted">{p.temporary ? 'Se paga lo que le falta de contrato' : 'Se paga la mitad de lo que queda de contrato'}: {money(p.market?.releaseCost ?? 0)}.</p>

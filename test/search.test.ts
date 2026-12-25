@@ -44,9 +44,9 @@ describe('buscador global', () => {
     expect(group('bienvenido', 'mensajes')!.items[0].to).toMatch(/^buzon\?msg=/);
   });
 
-  it('no revela a la cantera de otros clubes ni atributos ocultos', () => {
-    const other = Object.values(w.players).find(p => p.youth && p.teamId && p.teamId !== 'uni');
-    if (other) expect((group(other.name, 'jugadores')?.items ?? []).some(h => h.to === 'jugador/' + other.id)).toBe(false);
+  it('a los del filial de otros clubes los señala como tales, y no revela atributos ocultos', () => {
+    const other = Object.values(w.players).find(p => p.youth && p.teamId && p.teamId !== 'uni')!;
+    expect(group(other.name, 'jugadores')!.items.find(h => h.to === 'jugador/' + other.id)).toMatchObject({ tag: 'Filial' });
     expect(JSON.stringify(search(w, 'tavares'))).not.toContain('attrs');
   });
 

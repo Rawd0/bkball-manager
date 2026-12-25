@@ -172,6 +172,18 @@
 .roles .role-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px 16px; margin: 12px 0 0; font-size: 12.5px; }
 .roles .role-legend dt { font-weight: 600; }
 .roles .role-legend dd { margin: 0; color: var(--ink-2); }
+/* En el móvil, cada jugador es una ficha: el rol a lo ancho y, debajo, lo que se le pide y lo que juega */
+@media (max-width: 700px) {
+  .roles .roles-table, .roles .roles-table tbody { display: block; }
+  .roles .roles-table thead { display: none; }
+  .roles .roles-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); background: none; }
+  .roles .roles-table td { display: block; padding: 0; border: 0; background: none; text-align: left; position: static; white-space: normal; }
+  .roles .roles-table td:nth-child(6) { grid-area: 1 / 2; justify-self: end; } .roles .roles-table td:nth-child(2) { grid-area: 2 / 1 / 3 / 3; }
+  .roles .roles-table td:nth-child(3) { grid-area: 3 / 1; } .roles .roles-table td:nth-child(5) { grid-area: 3 / 2; }
+  .roles .roles-table td:nth-child(3)::before { content: 'Objetivo: '; color: var(--ink-2); } .roles .roles-table td:nth-child(5)::before { content: 'Juega: '; color: var(--ink-2); } .roles .roles-table td:nth-child(5)::after { content: ' min'; }
+  .roles .roles-table td:is(:nth-child(4), :nth-child(7), :nth-child(8)) { display: none; }
+  .roles .roles-table select { width: 100%; max-width: none; min-height: 40px; font-size: 15px; }
+}
 .profile-avatar.photo { aspect-ratio: 1; border-radius: 50%; object-fit: cover; background: #43586d; }
 
 /* Nombres enlazados a la ficha en Táctica */

@@ -1,5 +1,7 @@
 // Conversión del estado interno a lo que ve la interfaz (escala 1–20, sin datos ocultos).
-import { clubDorsals } from '../game/dorsals.js';
+import { filialLine, uLabel } from './filialView.js';
+import { filialName, inLigaU } from '../game/filial.js';
+import { clubDorsals, dorsalsOf } from '../game/dorsals.js';
 import { gameLog, matchup, ratingTrack, tableEvolution } from './seasonViews.js';
 import { ROLE_INFO, expectedRole } from '../game/negotiation.js';
 import { traitView } from '../game/personality.js';
@@ -27,7 +29,7 @@ import { fibaWindows } from '../game/national.js';
 import { userFixtureOn } from '../game/game.js';
 import { fatigueLabel, formLabel, lockerRoom, starterChemistry } from '../game/dynamics.js';
 import { COMP_INFO, clubComps, clubInfo, groupTable } from '../game/competitions.js';
-import { freeAgents, licenseOf, matchTeam, marketSalary, payroll, roster, youthSquad } from '../game/world.js';
+import { available, freeAgents, licenseOf, marketSalary, matchTeam, payroll, roster, youthSquad } from '../game/world.js';
 import { ROLES, LOAD_LABEL, focusAttrs, staffQuality as sq, ARENA_MAX_EXTRA, FACILITY_NAME, FOCUS_LABEL, INTENSITY_LABEL, ROLE_NAME, facilityOptions, staffQuality, trainingOf } from '../game/club.js';
 import { positionFit } from '../game/positions.js';
 import { abroadByClub, abroadRoster } from '../game/abroad.js';
@@ -71,7 +73,7 @@ export const ATTR_GROUPS: { group: string; attrs: { key: keyof Attributes; label
   { group: 'Mental', attrs: [{ key: 'iq', label: 'IQ baloncestístico' }, { key: 'clutch', label: 'Concentración' }] },
 ];
 
-function potentialText(p: PlayerRecord): string {
+export function potentialText(p: PlayerRecord): string {
   const gap = p.potential - overall(p);
   if (p.age >= 29 || gap < 2) return 'Ha tocado techo';
   if (gap < 6) return 'Puede mejorar algo';
@@ -101,7 +103,7 @@ export function playerRow(w: World, p: PlayerRecord) {
     // Comodidad por puesto (solo de los tuyos), para avisar en el quinteto
     posFit: p.teamId === w.userClubId ? Object.fromEntries(positionFit(p).map(x => [x.position, { value: x.value, label: x.label }])) : null,
     rating: known.rating, ratingRaw: known.sortRating, knowledge: known.k, own: (!!p.teamId && p.teamId === w.userClubId) || p.loan?.from === w.userClubId,
-    youth: !!p.youth, loan: p.loan ? { from: p.loan.from, fromShort: clubInfo(w, p.loan.from).short } : null,
+    youth: !!p.youth, linked: !!p.linked, loan: p.loan ? { from: p.loan.from, fromShort: clubInfo(w, p.loan.from).short } : null,
     morale: Math.round(p.morale),
     condition: Math.round(p.condition),
     fatigue: Math.round(p.fatigue ?? 0),
@@ -294,8 +296,10 @@ export function playerDetail(w: World, p: PlayerRecord) {
         releaseCost: releaseCost(w, p) };
     })() : null,
     naturalization: p.teamId === w.userClubId && p.nationality === 'EXT' && !p.passport ? { ...natOptions(w, p), years: seasonsInSpain(p) } : null,
-    squadRole: p.teamId === w.userClubId ? { role: roleOf(w, p), label: ROLE_INFO[roleOf(w, p)].label, minutes: roleMinutes(roleOf(w, p)), status: roleStatus(w, p), recent: p.recentMin ?? [] } : null,
+    squadRole: p.teamId === w.userClubId && (!p.youth || p.linked) ? { role: roleOf(w, p), label: ROLE_INFO[roleOf(w, p)].label, minutes: roleMinutes(roleOf(w, p)), status: roleStatus(w, p), recent: p.recentMin ?? [] } : null,
     youth: !!p.youth,
+    /** Con el filial: esta temporada, las anteriores y lo que se ha decidido sobre él */
+    filial: p.uStats?.gp || p.uHistory?.length || p.youth ? { team: p.teamId && w.clubs[p.teamId] ? filialName(w, p.teamId) : null, season: filialLine(p.uStats), history: p.uHistory ?? [], role: p.filialRole ?? 'rotacion', linked: !!p.linked, debut: p.debut ?? null } : null,
     negotiating: (w.negotiations ?? []).some(n => n.playerId === p.id && n.status === 'open'),
     askingSalary: w.userClubId ? askingSalary(w, p, w.userClubId) : null,
     history: p.history,
@@ -330,7 +334,7 @@ export function clubPageView(w: World, id: string) {
   const mine = w.fixtures.filter(f => f.homeId === id || f.awayId === id).sort((a, b) => a.date.localeCompare(b.date));
   const played = mine.filter(f => f.result), next = mine.filter(f => !f.result);
   const user = w.userClubId;
-  const people = c ? roster(w, id).filter(p => !p.youth || id === user) : abroadRoster(w, id);
+  const people = c ? roster(w, id) : abroadRoster(w, id);
   const rows = people.map(p => playerRow(w, p)).sort((a, b) => a.position - b.position || b.ratingRaw - a.ratingRaw);
   const table = c ? standings(w, leagueIdOf(w, id)) : [], row = table.find(r => r.clubId === id);
   const titles = [
@@ -352,6 +356,8 @@ export function clubPageView(w: World, id: string) {
     versus: user && user !== id ? mine.filter(f => f.homeId === user || f.awayId === user).map(f => fixtureView(w, f)) : [],
     titles, starters: c?.starters ?? [], players: rows,
     moves: movesView(w, { club: id, season: w.season, limit: 40 }),
+    /** Su filial en la Liga U */
+    filial: c && inLigaU(w, id) ? { name: filialName(w, id), players: youthSquad(w, id).map(p => ({ ...playerRow(w, p), u: filialLine(p.uStats) })).sort((a, b) => b.ratingRaw - a.ratingRaw) } : null,
   };
 }
 
@@ -498,9 +504,11 @@ export function gameView(w: World, gameId: string) {
   const events = (g.events as GameResult['events'] | undefined) ?? [];
   const lines = (pl: PlayerLine[]) => pl.map(l => { const p = w.players[l.playerId]; return { ...l, pir: pir(l), min: Math.round(l.seconds / 60), portrait: p ? portraitUrl(w, p) : null }; });
   const f = w.fixtures.find(x => x.result?.gameId === gameId);
-  const club = (id: string) => { const c = clubInfo(w, id); return { id, name: c.name, short: c.short, color: c.color, foreign: c.foreign }; };
+  // Un partido del filial: los equipos se llaman de otra manera y los dorsales son los suyos
+  const u = g.filial ? w.ligaU?.fixtures.find(x => x.gameId === gameId) : undefined;
+  const club = (id: string) => { const c = clubInfo(w, id); return { id, name: g.filial ? filialName(w, id) : c.name, short: c.short, color: c.color, foreign: c.foreign }; };
   // Quinteto inicial por puestos y dorsales, para repetir el partido en la pista
-  const cast = (pl: PlayerLine[], clubId: string, num = clubDorsals(w, clubId)) => ({
+  const cast = (pl: PlayerLine[], clubId: string, num = g.filial ? dorsalsOf(pl.map(l => w.players[l.playerId]).filter(Boolean)) : clubDorsals(w, clubId)) => ({
     starters: pl.filter(l => l.started).map(l => l.playerId).sort((x, y) => (w.players[x]?.position ?? 3) - (w.players[y]?.position ?? 3) || (w.players[x]?.heightCm ?? 0) - (w.players[y]?.heightCm ?? 0)),
     // Quien ya no está en el club conserva el suyo si no lo lleva otro
     dorsals: Object.fromEntries(pl.map((l, i) => { const d = w.players[l.playerId]?.dorsal; return [l.playerId, num.get(l.playerId) ?? (d != null && ![...num.values()].includes(d) ? d : 80 + i)]; })),
@@ -508,7 +516,8 @@ export function gameView(w: World, gameId: string) {
   const detailed = events.some(e => e.d?.k === 'shot');
   return {
     id: g.id, date: g.date,
-    comp: f ? compOf(f) : 'liga', compName: f ? COMP_NAME(f) : LEAGUES[mainLeague(w)].name, label: f?.label ?? null, neutral: !!f?.neutral,
+    filial: !!g.filial,
+    comp: g.filial ? 'ligau' : f ? compOf(f) : 'liga', compName: g.filial ? 'Liga U' : f ? COMP_NAME(f) : LEAGUES[mainLeague(w)].name, label: u ? uLabel(u) : f?.label ?? null, neutral: !!(u ?? f)?.neutral,
     attendance: f?.crowd?.attendance ?? null, capacity: f?.crowd ? w.clubs[f.homeId]?.arenaCapacity ?? null : null,
     home: { ...box.home, players: lines(box.home.players), club: club(g.homeId), ...cast(box.home.players, g.homeId) },
     away: { ...box.away, players: lines(box.away.players), club: club(g.awayId), ...cast(box.away.players, g.awayId) },
@@ -518,7 +527,7 @@ export function gameView(w: World, gameId: string) {
     /** Dibujo de las jugadas de la pizarra que salieron, para repetirlas en la pista */
     drawn: g.drawn ?? {},
     /** Uso de las jugadas de la pizarra en el partido (solo tu equipo) */
-    ownPlays: Object.entries((g.homeId === w.userClubId ? box.home : g.awayId === w.userClubId ? box.away : null)?.own ?? {}).map(([pid, c]) => ({ id: pid, ...c })).sort((a, b) => b.n - a.n),
+    ownPlays: g.filial ? [] : Object.entries((g.homeId === w.userClubId ? box.home : g.awayId === w.userClubId ? box.away : null)?.own ?? {}).map(([pid, c]) => ({ id: pid, ...c })).sort((a, b) => b.n - a.n),
     /** Evolución del marcador y tiros (partidos jugados desde la versión 0.24) */
     flow: events.length ? gameFlow(events, f?.neutral ? 0 : 3) : null,
     shots: detailed ? shotList(events, g.homeId) : null,
@@ -619,8 +628,8 @@ export function rolesView(w: World) {
   return {
     roles: Object.entries(ROLE_INFO).map(([key, r]) => ({ key, label: r.label, minutes: r.minutes, text: r.text })),
     /** Minutos que suman los roles de los convocados para el próximo partido (un partido tiene 200) */
-    squadMinutes: roster(w, c.id).filter(p => squad.includes(p.id)).reduce((s, p) => s + roleMinutes(roleOf(w, p)), 0),
-    players: roster(w, c.id).filter(p => !p.youth).sort((a, b) => overall(b) - overall(a)).map(p => {
+    squadMinutes: available(w, c.id).filter(p => squad.includes(p.id)).reduce((s, p) => s + roleMinutes(roleOf(w, p)), 0),
+    players: available(w, c.id).sort((a, b) => overall(b) - overall(a)).map(p => {
       const role = roleOf(w, p);
       return {
         ...playerRow(w, p),
@@ -782,27 +791,10 @@ export function facilitiesView(w: World) {
   };
 }
 
-export function youthView(w: World) {
-  const id = w.userClubId!;
-  const detail = (p: PlayerRecord) => ({ ...playerRow(w, p), potential: potentialText(p) });
-  return {
-    max: YOUTH_MAX, loanMaxAge: LOAN_MAX_AGE,
-    youth: youthSquad(w, id).map(detail).sort((a, b) => b.ratingRaw - a.ratingRaw),
-    young: roster(w, id).filter(p => p.age <= LOAN_MAX_AGE).map(detail).sort((a, b) => a.age - b.age),
-    loans: loanedOut(w).map(p => ({ ...detail(p), clubName: w.clubs[p.teamId ?? '']?.name ?? '—' })),
-    director: staffQuality(w, id, 'youth'), facility: w.clubs[id].facilities?.youth ?? 2,
-    junior: {
-      date: juniorDate(w.season), played: (w.junior ?? []).some(e => e.season === w.season),
-      team: juniorTeam(w, id).map(p => ({ id: p.id, name: p.name, pos: POS[p.position], age: p.age, youth: !!p.youth })),
-      editions: w.junior ?? [],
-    },
-  };
-}
-
 // ---------- Táctica y convocatoria ----------
 /** Comprueba una convocatoria manual: de 8 a 12 jugadores propios y los cupos de la liga */
 export function validateSquad(w: World, clubId: string, ids: string[]): string[] {
-  const own = roster(w, clubId);
+  const own = available(w, clubId);
   const set = [...new Set(ids)].filter(id => own.some(p => p.id === id));
   if (set.length < 8 || set.length > MATCHDAY_SQUAD) throw new Error(`La convocatoria debe tener entre 8 y ${MATCHDAY_SQUAD} jugadores (ahora ${set.length}).`);
   const chosen = own.filter(p => set.includes(p.id));
@@ -886,7 +878,7 @@ export function cleanOne(r: PlayerInstructions, isRival: (id: string) => boolean
 }
 
 export function cleanInstructions(w: World, clubId: string, raw: Record<string, PlayerInstructions>): Record<string, PlayerInstructions> {
-  const own = new Set(roster(w, clubId).map(p => p.id));
+  const own = new Set(available(w, clubId).map(p => p.id));
   const out: Record<string, PlayerInstructions> = {};
   for (const [id, r] of Object.entries(raw ?? {})) {
     if (!own.has(id) || !r) continue;
@@ -903,7 +895,7 @@ const fullTactic = (t: Tactic) => ({
 
 export function tacticView(w: World) {
   const club = w.clubs[w.userClubId!];
-  const own = roster(w, club.id);
+  const own = available(w, club.id);
   const team = matchTeam(w, club.id, true);
   const squad = club.squad?.filter(id => own.some(p => p.id === id)) ?? null;
   const systems = systemsOf(club);
@@ -916,7 +908,7 @@ export function tacticView(w: World) {
     gamePlan: club.gamePlan ?? [],
     maxSystems: MAX_SYSTEMS, maxPlanRules: MAX_PLAN_RULES,
     /** Dominio de cada jugador de cada sistema */
-    playerFam: Object.fromEntries(own.filter(p => !p.youth).map(p => [p.id, {
+    playerFam: Object.fromEntries(own.map(p => [p.id, {
       newcomer: isNewcomer(p),
       sys: Object.fromEntries(systems.map(s => [s.id, Math.round(famOf(p, club.id, s.id))])),
     }])),
@@ -1242,6 +1234,8 @@ export function weekView(w: World) {
     if (others && !events.length) events.push({ kind: 'league', label: 'Jornada de liga' });
     if (fiba.some(e => day > addDays(e, -7) && day <= e)) events.push({ kind: 'fiba', label: 'Ventana FIBA' });
     if (day.endsWith('-01')) events.push({ kind: 'month', label: 'Informe mensual' });
+    const u = w.ligaU?.season === w.season ? w.ligaU.fixtures.find(x => x.date === day && (x.homeId === w.userClubId || x.awayId === w.userClubId)) : undefined;
+    if (u) { const home = u.homeId === w.userClubId; events.push({ kind: 'filial', fixtureId: u.id, home, label: `Filial ${home ? 'vs' : 'en'} ${w.clubs[home ? u.awayId : u.homeId]?.short ?? ''}${u.result ? ` ${home ? u.result.home : u.result.away}-${home ? u.result.away : u.result.home}` : ''}` }); }
     if (!events.some(e => e.kind === 'match')) events.push({ kind: 'training', label: focus === 'equilibrado' ? 'Entreno general' : `Entreno de ${FOCUS_LABEL[focus].toLowerCase()}` });
     return { date: day, today: day === w.date, past: day < w.date, events };
   });

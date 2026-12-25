@@ -19,18 +19,17 @@ export const portraitIndex = { real: new Map<string, string>(), bank: null as Po
 const ageGroup = (age: number): PortraitItem['age'] => (age <= 22 ? 'joven' : age <= 31 ? 'adulto' : 'veterano');
 const buildOf = (pos: number): NonNullable<PortraitItem['build']> => (pos <= 2 ? 'exterior' : pos === 3 ? 'alero' : 'interior');
 
-/** Elige un retrato del banco para un jugador: del banco de su club si es canterano, si no del genérico; por edad y físico */
-function pickFromBank(p: PlayerRecord): string | null {
-  const bank = portraitIndex.bank;
-  if (!bank?.items.length) return null;
-  const club = p.youth && p.teamId ? bank.items.filter(i => i.club === p.teamId) : [];
-  const pool0 = club.length ? club : bank.items.filter(i => !i.club);
-  if (!pool0.length) return null;
-  const byAge = pool0.filter(i => i.age === ageGroup(p.age));
-  const pool1 = byAge.length ? byAge : pool0;
-  const byBuild = pool1.filter(i => !i.build || i.build === buildOf(p.position));
-  const pool = byBuild.length ? byBuild : pool1;
-  return pool[Math.floor(hash01(`${p.id}|retrato`) * pool.length)].file;
+/**
+ * Elige un retrato del banco para un jugador: del banco de su club si es canterano, si no del genérico; por edad y físico. Primero, los que
+ * no lleva ningún compañero (`used`): en un filial hay más de doce jóvenes.
+ */
+function pickFromBank(p: PlayerRecord, used: Set<string>): string | null {
+  const items = portraitIndex.bank?.items ?? [];
+  const club = p.youth && p.teamId ? items.filter(i => i.club === p.teamId) : [], generic = items.filter(i => !i.club);
+  const age = (l: PortraitItem[]) => l.filter(i => i.age === ageGroup(p.age)), build = (l: PortraitItem[]) => l.filter(i => !i.build || i.build === buildOf(p.position));
+  const steps = [club, generic].flatMap(l => [build(age(l)), age(l), l]);
+  const pool = steps.map(l => l.filter(i => !used.has(i.file))).find(l => l.length) ?? steps.find(l => l.length);
+  return pool ? pool[Math.floor(hash01(`${p.id}|retrato`) * pool.length)].file : null;
 }
 
 /** URL del retrato de un jugador (o null: la interfaz pinta la silueta) */
@@ -45,10 +44,13 @@ export function portraitUrl(w: World, p: PlayerRecord): string | null {
 /** Da un retrato del banco a quien aún no tiene (una vez: luego es suyo aunque cambie de club) */
 export function assignPortraits(w: World): void {
   if (!portraitIndex.bank?.items.length) return;
+  const byClub = new Map<string, Set<string>>();
+  const usedIn = (p: PlayerRecord) => { const id = p.teamId ?? p.abroad?.clubId ?? ''; if (!byClub.has(id)) byClub.set(id, new Set()); return byClub.get(id)!; };
+  for (const p of Object.values(w.players)) if (p.portrait && (p.teamId || p.abroad)) usedIn(p).add(p.portrait);
   for (const p of Object.values(w.players)) {
     if (p.portrait) continue;
     if (w.database?.real && portraitIndex.real.has(photoKey(p.name))) continue;
-    const f = pickFromBank(p);
-    if (f) p.portrait = f;
+    const free = !p.teamId && !p.abroad, f = pickFromBank(p, free ? new Set() : usedIn(p));
+    if (f) { p.portrait = f; if (!free) usedIn(p).add(f); }
   }
 }

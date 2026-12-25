@@ -1,0 +1,62 @@
+/* Cantera: el filial, la Liga U y los cedidos */
+.youth .fixture-banner { gap: 8px 22px; }
+.youth .fixture-banner strong { font-weight: 600; }
+.youth .fixture-banner .yb-games { display: flex; flex-wrap: wrap; gap: 8px; }
+.youth .fixture-banner .yb-games a { background: var(--board-2); color: #fff; padding: 8px 12px; font-weight: 500; }
+.youth .fixture-banner .yb-games :is(b, span) { color: inherit; font-size: inherit; }
+.youth .fixture-banner .yb-games .yb-next { padding: 8px 0; }
+.youth .page-head .tabs button { min-height: 40px; }
+
+/* Una fila por jugador: quién es, cómo va, cuánto juega y qué se puede hacer con él */
+.yl { list-style: none; margin: 0; padding: 0; }
+.yl-row { display: grid; grid-template-columns: minmax(230px, 1.25fr) minmax(250px, 1fr) minmax(210px, .8fr) 168px; gap: 10px 22px; align-items: center; padding: 12px 0; }
+.yl-row + .yl-row { border-top: 1px solid var(--line); }
+.yl-who { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.yl-who .player-avatar { width: 46px; height: 46px; }
+.yl-who a { font-weight: 600; } .yl-who small { display: block; color: var(--ink-2); font-size: 13px; line-height: 1.35; }
+.yl-rate { text-align: right; } .yl-rate small { color: var(--win); font-weight: 600; } .yl-rate small.down { color: var(--loss); }
+.yl-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 6px; margin: 0; text-align: right; }
+.yl-stats dt { font-size: 12px; color: var(--ink-2); } .yl-stats dd { margin: 0; font: 600 18px/1.25 var(--cond); font-variant-numeric: tabular-nums; }
+.yl-none { margin: 0; color: var(--ink-2); font-size: 14px; }
+.yl-set { display: grid; gap: 7px; font-size: 14px; }
+.yl-set label { display: flex; align-items: center; gap: 8px; } .yl-set label.yl-min { justify-content: space-between; } .yl-set select { min-height: 34px; }
+.yl-set input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--board); flex: none; }
+.yl-act { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: flex-end; }
+.yl-act button { min-height: 32px; }
+.youth .panel > .row-between { align-items: baseline; }
+.yl-tag { display: inline-block; margin-left: 6px; font-size: 11.5px; font-weight: 600; padding: 0 6px; border-radius: 4px; background: #e6eaee; color: var(--ink); vertical-align: 1px; }
+
+/* Liga U */
+.lu-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 16px; }
+.lu-groups .panel, .lu-cols .panel { margin: 0; }
+.lu-groups .table-league th { background: var(--board); color: #fff; padding-block: 10px; }
+.lu-groups tr:is(.zn-sube, .zn-final, .zn-cruce, .zn-baja) td:first-child { box-shadow: inset 4px 0 var(--zone); }
+.zn-sube, .zn-final { --zone: var(--win); } .zn-cruce { --zone: var(--amber); } .zn-baja { --zone: var(--loss); }
+.lu-key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 13.5px; color: var(--ink-2); }
+.lu-key i { display: inline-block; width: 4px; height: 14px; margin-right: 7px; vertical-align: -2px; background: var(--zone); }
+.lu-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; margin-top: 16px; align-items: start; }
+.lu-games { list-style: none; margin: 0; padding: 0; }
+.lu-games li + li { border-top: 1px solid var(--line); }
+.lu-games li > :is(a, div) { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; color: inherit; }
+.lu-games li > a:hover { background: var(--bg); text-decoration: none; }
+.lu-games time { font-size: 13px; color: var(--ink-2); } .lu-games small { display: block; color: var(--ink-2); font-size: 12.5px; }
+.lu-games b { font: 600 18px/1 var(--cond); font-variant-numeric: tabular-nums; } .lu-games b.w { color: var(--win); } .lu-games b.l { color: var(--loss); }
+.lu-duel { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 8px 0; font-size: 15px; } .lu-duel + .lu-duel { border-top: 1px solid var(--line); }
+.lu-duel b { font: 600 18px/1.2 var(--cond); text-align: right; } .lu-duel .muted { font-weight: 400; }
+
+@media (max-width: 1180px) {
+  .yl-row { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+  .yl-act { justify-content: flex-start; }
+}
+@media (max-width: 700px) {
+  /* En el móvil, los minutos y las acciones comparten línea */
+  .yl-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 14px 0 10px; }
+  .yl-who, .yl-row > :is(.yl-stats, .yl-none) { grid-column: 1 / -1; }
+  .yl-set { display: contents; }
+  .yl-set label { grid-column: 1 / -1; order: 3; min-height: 32px; } .yl-set label.yl-min { grid-column: 1; order: 1; justify-content: flex-start; }
+  .yl-act { grid-column: 2; order: 2; flex-wrap: nowrap; align-items: center; } .yl-act button { min-height: 38px; }
+  .yl-row:not(:has(.yl-min)) .yl-act { grid-column: 1 / -1; justify-content: flex-start; order: 4; }
+  .youth .row-between { row-gap: 0; }
+  .youth .page-head .tabs { width: 100%; } .youth .page-head .tabs button { flex: 1; padding-inline: 8px; }
+  .lu-groups .st-pj, .lu-groups .st-pts { display: none; }
+}

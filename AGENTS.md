@@ -43,6 +43,9 @@ cd web && npm run build                # interfaz (incluye comprobación de tipo
 - **Ligas:** en `w.clubs` conviven dos divisiones (`club.league`; sin valor, la Liga Endesa). No trates `w.clubs` como una sola liga: usa
   `leagueClubs`, `leagueIdOf`, `userLeague`, `stageOf` y las normas de `LEAGUES` (`src/game/leagues.ts`). Los niveles fijos se escriben en la escala de la
   Liga Endesa y se convierten con `levelIn`. Los clubes de Segunda FEB son clubes de fuera (`x-es-…`) que suben y bajan en `divisions.ts`.
+- **Filial:** los del filial son `p.youth` y no salen en `roster()`. Para saber con quién se puede contar en un partido o en una pantalla de equipo, usa
+  `available()` (la plantilla y los vinculados del usuario). La Liga U vive en `w.ligaU` (`filial.ts`), con sus partidos aparte de `w.fixtures`; las actas del
+  filial del usuario están en `w.games` con `filial: true`: tenlo en cuenta si recorres las actas.
 - **Motor:** si un cambio hace que el mismo partido (misma semilla) salga distinto, sube `ENGINE_VERSION` en `src/engine/params.ts`. Después,
   `npm run calibrate -- 3` tiene que dar las 15 medias dentro de tolerancia, y `npm run calibrate -- 3 --liga=feb` las de la Primera FEB.
 - **Partidas guardadas:** un campo nuevo es opcional o se rellena en `migrate.ts` subiendo `SCHEMA`.

@@ -1,6 +1,8 @@
 // Buzón: mensajes del club con decisiones (ofertas, descansos, quejas por minutos, contratos que acaban)
 // y los avisos diarios del cuerpo técnico. Las decisiones se responden desde el buzón.
 import { releasePlayer } from './market.js';
+import { linkPlayer } from './filial.js';
+import { promote } from './youth.js';
 import { counterBid, setTransferListed } from './transfers.js';
 import { answerWantOut, resolveRaid } from './marketlife.js';
 import { naturalizationDaily } from './naturalization.js';
@@ -257,6 +259,12 @@ export function decide(w: World, newsId: string, option: string): { ok: boolean;
       const price = Number(d.payload![option]);
       setPrices(w, w.clubs[w.userClubId!], undefined, price);
       message = `Los abonos costarán ${price} €. La campaña se cierra el 1 de septiembre.`;
+      break;
+    }
+    case 'filial': {
+      if (!p || p.teamId !== w.userClubId || !p.youth) return { ok: false, message: 'Ese jugador ya no está en el filial.' };
+      try { message = option === 'link' ? linkPlayer(w, p.id, true) : option === 'promote' ? promote(w, p.id) : `${p.name} sigue en el filial.`; }
+      catch (e) { return { ok: false, message: (e as Error).message }; }
       break;
     }
     case 'national':
