@@ -1,3 +1,4 @@
+import type { BoardPlay } from '../../../src/engine/board';
 import './Competition.css';
 import type { CSSProperties } from 'react';
 import { Replay } from './Replay';
@@ -17,6 +18,7 @@ export interface Game {
   id: string; date: string; compName: string; label: string | null; neutral: boolean; home: Side; away: Side; periods: number; events: CourtEvent[];
   attendance: number | null; capacity: number | null; leadChanges: number | null; ties: number | null; injuries: { id: string; name: string }[];
   flow: Flow | null; shots: Shot[] | null;
+  drawn?: Record<string, BoardPlay>; ownPlays?: { id: string; name: string; n: number; clean: number; pts: number }[];
 }
 
 const chartSide = (s: Side) => ({ id: s.club.id, name: s.club.name, short: s.club.short, color: s.club.color, players: s.players.map(p => ({ id: p.playerId, name: p.name })), extra: s.extra });
@@ -94,6 +96,18 @@ export function GamePage({ id }: { id: string }) {
       )}
       {g.shots && g.shots.length > 0 && <section className="panel"><h2>Carta de tiro</h2><ShotChart shots={g.shots} home={chartSide(g.home)} away={chartSide(g.away)} /></section>}
       <section className="panel"><h2>Comparativa</h2><TeamCompare home={toBox(g.home)} away={toBox(g.away)} /><ExtraCompare home={chartSide(g.home)} away={chartSide(g.away)} /></section>
+      {!!g.ownPlays?.length && (
+        <section className="panel">
+          <h2>Vuestras jugadas de la pizarra</h2>
+          <div className="scroll">
+            <table className="grid own-plays">
+              <thead><tr><th className="l">Jugada</th><th>Veces</th><th>Puntos</th><th title="Puntos por ataque">Por ataque</th><th className="opt" title="Veces que salió como está dibujada">Limpia</th></tr></thead>
+              <tbody>{g.ownPlays.map(p => <tr key={p.id}><td className="l"><a href={'#/tactica/pizarra?jugada=' + p.id}>{p.name}</a></td><td>{p.n}</td><td>{p.pts}</td><td><strong>{(p.pts / p.n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></td><td className="opt">{p.clean}</td></tr>)}</tbody>
+            </table>
+          </div>
+          <p className="muted small">El uso de toda la temporada está en la <a href="#/tactica/pizarra">pizarra</a>.</p>
+        </section>
+      )}
       <Box side={g.home} />
       <Box side={g.away} />
     </div>

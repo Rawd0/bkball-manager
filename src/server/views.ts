@@ -1,4 +1,5 @@
 // Conversión del estado interno a lo que ve la interfaz (escala 1–20, sin datos ocultos).
+import { clubDorsals } from '../game/dorsals.js';
 import { gameLog, matchup, ratingTrack, tableEvolution } from './seasonViews.js';
 import { ROLE_INFO, expectedRole } from '../game/negotiation.js';
 import { traitView } from '../game/personality.js';
@@ -281,7 +282,7 @@ export function playerDetail(w: World, p: PlayerRecord) {
     askingSalary: w.userClubId ? askingSalary(w, p, w.userClubId) : null,
     history: p.history,
     country: p.country ?? null,
-    dorsal: p.dorsal ?? null,
+    dorsal: (p.teamId || p.abroad ? clubDorsals(w, p.teamId ?? p.abroad!.clubId).get(p.id) : null) ?? p.dorsal ?? null,
     recentPir: p.recentPir,
     shooting: { fg2: pct(s.fg2m, s.fg2a), fg3: pct(s.fg3m, s.fg3a), ft: pct(s.ftm, s.fta) },
     totals: s,
@@ -471,20 +472,25 @@ export function gameView(w: World, gameId: string) {
   const f = w.fixtures.find(x => x.result?.gameId === gameId);
   const club = (id: string) => { const c = clubInfo(w, id); return { id, name: c.name, short: c.short, color: c.color, foreign: c.foreign }; };
   // Quinteto inicial por puestos y dorsales, para repetir el partido en la pista
-  const cast = (pl: PlayerLine[]) => ({
+  const cast = (pl: PlayerLine[], clubId: string, num = clubDorsals(w, clubId)) => ({
     starters: pl.filter(l => l.started).map(l => l.playerId).sort((x, y) => (w.players[x]?.position ?? 3) - (w.players[y]?.position ?? 3) || (w.players[x]?.heightCm ?? 0) - (w.players[y]?.heightCm ?? 0)),
-    dorsals: Object.fromEntries(pl.map((l, i) => [l.playerId, w.players[l.playerId]?.dorsal ?? 80 + i])),
+    // Quien ya no está en el club conserva el suyo si no lo lleva otro
+    dorsals: Object.fromEntries(pl.map((l, i) => { const d = w.players[l.playerId]?.dorsal; return [l.playerId, num.get(l.playerId) ?? (d != null && ![...num.values()].includes(d) ? d : 80 + i)]; })),
   });
   const detailed = events.some(e => e.d?.k === 'shot');
   return {
     id: g.id, date: g.date,
     comp: f ? compOf(f) : 'liga', compName: f ? COMP_NAME(f) : 'Liga Endesa', label: f?.label ?? null, neutral: !!f?.neutral,
     attendance: f?.crowd?.attendance ?? null, capacity: f?.crowd ? w.clubs[f.homeId]?.arenaCapacity ?? null : null,
-    home: { ...box.home, players: lines(box.home.players), club: club(g.homeId), ...cast(box.home.players) },
-    away: { ...box.away, players: lines(box.away.players), club: club(g.awayId), ...cast(box.away.players) },
+    home: { ...box.home, players: lines(box.home.players), club: club(g.homeId), ...cast(box.home.players, g.homeId) },
+    away: { ...box.away, players: lines(box.away.players), club: club(g.awayId), ...cast(box.away.players, g.awayId) },
     periods: box.periods, leadChanges: box.leadChanges ?? null, ties: box.ties ?? null,
     injuries: (box.injuries ?? []).map(id => ({ id, name: w.players[id]?.name ?? '—' })),
     events,
+    /** Dibujo de las jugadas de la pizarra que salieron, para repetirlas en la pista */
+    drawn: g.drawn ?? {},
+    /** Uso de las jugadas de la pizarra en el partido (solo tu equipo) */
+    ownPlays: Object.entries((g.homeId === w.userClubId ? box.home : g.awayId === w.userClubId ? box.away : null)?.own ?? {}).map(([pid, c]) => ({ id: pid, ...c })).sort((a, b) => b.n - a.n),
     /** Evolución del marcador y tiros (partidos jugados desde la versión 0.24) */
     flow: events.length ? gameFlow(events, f?.neutral ? 0 : 3) : null,
     shots: detailed ? shotList(events, g.homeId) : null,
@@ -1095,7 +1101,7 @@ function sectionLinks(kind: string, title: string, body: string): Link[] {
   if (/playoffs|campe[oó]n de liga|mvp|ascensos y descensos|primera feb/.test(t)) add('Ver la clasificación', 'clasificacion');
   if (/j[uú]nior|juveniles|cantera/.test(t)) add('Ir a la cantera', 'cantera');
   if (/^nuevo .*:/i.test(title) || kind === 'staff' && /cansancio|agotado/.test(t)) add(/agotado|cansancio/.test(t) ? 'Ir a entrenamiento' : 'Ir al cuerpo técnico', /agotado|cansancio/.test(t) ? 'entrenamiento' : 'cuerpo-tecnico');
-  if (/minutos|papel/.test(t) && kind === 'player') add('Ir a roles y minutos', 'tactica');
+  if (/minutos|papel/.test(t) && kind === 'player') add('Ir a roles y minutos', 'tactica/roles');
   return out;
 }
 

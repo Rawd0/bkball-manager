@@ -43,6 +43,10 @@ cd web && npm run build                # interfaz (incluye comprobación de tipo
 - **Motor:** si un cambio hace que el mismo partido (misma semilla) salga distinto, sube `ENGINE_VERSION` en `src/engine/params.ts`. Después,
   `npm run calibrate -- 3` tiene que dar las 15 medias dentro de tolerancia.
 - **Partidas guardadas:** un campo nuevo es opcional o se rellena en `migrate.ts` subiendo `SCHEMA`.
+- **Pizarra:** `src/engine/board.ts` lo usan el motor, el servidor y la interfaz (`web/src/pages/board/`). Solo puede importar tipos: nada de Node ni del
+  resto del motor. Si cambia cómo se lee una jugada, cambia en los tres sitios a la vez.
+- **Partidas largas:** si tocas la evolución de los jugadores, la cantera, el mercado o los presupuestos, `test/long-save.test.ts` juega cinco temporadas y
+  comprueba que la liga siga pareciéndose a la de salida.
 
 ## Encargo actual de interfaz
 
@@ -81,6 +85,5 @@ venga, la referencia es [docs/UI.md](docs/UI.md).
 
 ## Ideas abiertas para la parte gráfica
 
-- Pantalla de tácticas con pizarra.
 - Tema oscuro.
 - Equipaciones de cada club en la pista y en las fichas (inventadas, con sus colores).

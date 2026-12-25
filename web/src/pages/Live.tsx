@@ -1,3 +1,4 @@
+import type { BoardPlay } from '../../../src/engine/board';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Reactions, type Reaction } from './Prematch';
 import { api, clubVars, type Tactic, type PlayerRow } from '../api';
@@ -41,6 +42,8 @@ interface LiveView {
   timeoutPlans: Option[]; instructions: Record<string, Instructions>; rivalBench: string[];
   moment: { attack: boolean; clock: number; diff: number } | null;
   flow: Flow; shots: Shot[];
+  /** Jugadas de tu cuaderno y dibujo de las que se están jugando */
+  ownPlays: { id: string; name: string; known: number; finisher: number }[]; drawn: Record<string, BoardPlay>;
 }
 
 /** Velocidades: con animación (escala de tiempo), solo las jugadas clave o a saltos */
@@ -204,6 +207,8 @@ export function Live() {
   const [timeoutOpen, setTimeoutOpen] = useState(false);
   const [drawFor, setDrawFor] = useState('');
   const [lastFor, setLastFor] = useState('');
+  const [drawPlay, setDrawPlay] = useState('');
+  const [lastPlay, setLastPlay] = useState('');
   const [narration, setNarration] = useState('');
   playingRef.current = playing;
 
@@ -268,7 +273,7 @@ export function Live() {
             if (sp.scale > 0 || highlight) {
               // El marcador y el texto esperan a que la jugada se resuelva en la pista
               const r = court.current?.play(e, five.current, highlight ? 0.85 : sp.scale) ?? { ms: 600, reveal: 0 };
-              if (r.reveal > 250) { setShown(prevAll + i); setNarration(buildUp(e, toCourt(d.home), toCourt(d.away))); await wait(r.reveal); }
+              if (r.reveal > 250) { setShown(prevAll + i); setNarration(buildUp(e, toCourt(d.home), toCourt(d.away), d.drawn)); await wait(r.reveal); }
               reveal();
               await wait(Math.max(0, r.ms - r.reveal) + (highlight ? 350 : 0));
               continue;
@@ -306,8 +311,9 @@ export function Live() {
     setPlaying(false);
     try {
       const r = await api.post<{ gameId: string | null; message: string }>(`/api/saves/${saveId}/live/finish`);
+      // Primero se sale de la pista: al refrescar cambia el día y ya no hay directo que enseñar
+      go(r.gameId ? 'partido/' + r.gameId : 'inicio');
       await refresh();
-      if (r.gameId) go('partido/' + r.gameId); else go('inicio');
     } catch (e) { notify((e as Error).message); } finally { setBusy(false); }
   };
 
@@ -341,11 +347,13 @@ export function Live() {
   const myProb = panel.userSide === 0 ? panel.winProb : 100 - panel.winProb;
   const moment = !playing && !v.done ? v.moment : null;
   const decide = async (body: unknown) => { if (await act(body)) setPlaying(true); };
-  const callTimeout = async (plan: string) => {
+  const callTimeout = async (plan: string, play = drawPlay, shooter = drawFor) => {
     setTimeoutOpen(false);
     setPlaying(false);
     const t = v.timeoutPlans.find(x => x.key === plan);
-    await act({ type: 'timeout', plan, ...(plan === 'jugada' && drawFor ? { shooterId: drawFor } : {}) }, t ? `Tiempo muerto. ${t.text}` : undefined);
+    const mine = plan === 'jugada' ? v.ownPlays.find(p => p.id === play) : undefined;
+    const text = mine ? `Tiempo muerto. El próximo ataque, «${mine.name}».` : t ? `Tiempo muerto. ${t.text}` : undefined;
+    await act({ type: 'timeout', plan, ...(plan !== 'jugada' ? {} : mine ? { playId: mine.id } : shooter && onCourt.some(p => p.id === shooter) ? { shooterId: shooter } : {}) }, text);
   };
   const skipPeriod = () => { setPlaying(false); setTimeoutOpen(false); step('period').catch(e => notify((e as Error).message)); };
   const skipAll = () => {
@@ -437,16 +445,22 @@ export function Live() {
         <section className="panel lv-tomenu" aria-label="Tiempo muerto">
           <div className="lv-tohead">
             <h2>Tiempo muerto: ¿para qué?</h2>
-            <label className="lv-inline"><span>La jugada, para</span>
-              <select value={drawFor} onChange={e => setDrawFor(e.target.value)}>
-                <option value="">El mejor colocado</option>
-                {onCourt.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
-            </label>
+            <PlayChoice v={v} five={onCourt} play={drawPlay} onPlay={setDrawPlay} none="La elige tu segundo" />
+            {!drawPlay && (
+              <label className="lv-inline"><span>La jugada, para</span>
+                <select value={drawFor} onChange={e => setDrawFor(e.target.value)}>
+                  <option value="">El mejor colocado</option>
+                  {onCourt.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+              </label>
+            )}
             <button className="btn" onClick={() => setTimeoutOpen(false)}>Cerrar</button>
           </div>
           <div className="talk-tones">
-            {v.timeoutPlans.map(t => <button key={t.key} className="talk-tone" onClick={() => callTimeout(t.key)}><strong>{t.label}</strong><span>{t.text}</span></button>)}
+            {v.timeoutPlans.map(t => {
+              const mine = t.key === 'jugada' ? v.ownPlays.find(p => p.id === drawPlay) : undefined;
+              return <button key={t.key} className="talk-tone" onClick={() => callTimeout(t.key)}><strong>{mine ? `Jugar «${mine.name}»` : t.label}</strong><span>{mine ? 'El próximo ataque sale como lo has dibujado, recién explicado y casi sin pérdidas.' : t.text}</span></button>;
+            })}
           </div>
         </section>
       )}
@@ -455,7 +469,8 @@ export function Live() {
         <section className="panel lv-moment" role="alertdialog" aria-label="Posesión decisiva">
           <div className="lv-tohead">
             <h2>{moment.attack ? 'Balón vuestro' : 'Balón del rival'} a {moment.clock} segundos: {moment.diff === 0 ? 'empate' : moment.diff > 0 ? `ganáis de ${moment.diff}` : `perdéis de ${-moment.diff}`}</h2>
-            {moment.attack && (
+            {moment.attack && <PlayChoice v={v} five={onCourt} play={lastPlay} onPlay={setLastPlay} none="Sin jugada dibujada" />}
+            {moment.attack && !lastPlay && (
               <label className="lv-inline"><span>Balón para</span>
                 <select value={lastFor} onChange={e => setLastFor(e.target.value)}>
                   <option value="">El mejor colocado</option>
@@ -468,7 +483,7 @@ export function Live() {
             <>
               <div className="talk-tones">
                 {([['ultimo', 'Agotar y tirar', 'Última posesión: tiro al final, sin dejar tiempo al rival.'], ['rapido', 'Atacar ya', 'Tiro rápido para tener otra posesión.'], ['triple', 'Buscar el triple', 'Se juega para un triple.'], ['dentro', 'Ir al aro', 'Penetrar y buscar la canasta o la falta.']] as const).map(([k, l, t]) => (
-                  <button key={k} className="talk-tone" onClick={() => decide({ type: 'final', kind: k, ...(lastFor && onCourt.some(p => p.id === lastFor) ? { shooterId: lastFor } : {}) })}><strong>{l}</strong><span>{t}</span></button>
+                  <button key={k} className="talk-tone" onClick={() => decide({ type: 'final', kind: k, ...(lastPlay ? { playId: lastPlay } : lastFor && onCourt.some(p => p.id === lastFor) ? { shooterId: lastFor } : {}) })}><strong>{l}</strong><span>{t}</span></button>
                 ))}
               </div>
             </>
@@ -481,7 +496,7 @@ export function Live() {
           )}
           <div className="row">
             <button className="btn primary" onClick={() => setPlaying(true)}>{moment.attack ? 'Que decidan ellos' : 'Defensa normal'}</button>
-            {me.timeoutsLeft > 0 && <button className="btn" onClick={() => callTimeout(moment.attack ? 'jugada' : 'defensa')}>Tiempo muerto: {moment.attack ? 'dibujar una jugada' : 'ajustar la defensa'}</button>}
+            {me.timeoutsLeft > 0 && <button className="btn" onClick={() => callTimeout(moment.attack ? 'jugada' : 'defensa', lastPlay, lastFor)}>Tiempo muerto: {!moment.attack ? 'ajustar la defensa' : lastPlay ? 'preparar esa jugada' : 'dibujar una jugada'}</button>}
           </div>
         </section>
       )}
@@ -522,7 +537,7 @@ export function Live() {
               <small>{v.crowd.attendance ? `${v.crowd.attendance.toLocaleString('es-ES')} espectadores${v.crowd.capacity ? ` (${Math.round((v.crowd.attendance / v.crowd.capacity) * 100)} %)` : ''}. ` : ''}{v.crowd.edge === 0 ? 'Pista neutral' : v.crowd.edge >= 1.15 ? 'Pabellón encendido' : v.crowd.edge < 0.8 ? 'Pabellón frío' : 'Buen ambiente'}</small>
               <span className={colorsClash(v.home.color, v.away.color) ? 'clash' : ''} style={{ ['--c' as string]: v.away.color }}>{v.away.short}<i /></span>
             </div>
-            <LiveCourt ref={court} home={toCourt(v.home)} away={toCourt(v.away)} lineups={five.current} caption={chrono.at(-1)?.text} />
+            <LiveCourt ref={court} home={toCourt(v.home)} away={toCourt(v.away)} lineups={five.current} caption={chrono.at(-1)?.text} drawn={v.drawn} />
             <p className={'lv-last' + (narration ? ' building' : '')} aria-live="polite" style={clubVars(chrono.at(-1)?.teamId === v.away.id ? v.away.color : v.home.color)}>{narration || (chrono.at(-1)?.text ?? 'El balón está en el aire: cambia el quinteto o empieza el partido.')}</p>
             {!v.done && (
               <div className="lv-shouts" role="group" aria-label="Voces desde la banda">
@@ -694,5 +709,20 @@ export function Live() {
         </aside>
       </div>
     </div>
+  );
+}
+
+/** Jugada del cuaderno para el tiempo muerto o la última posesión. Dice quién la termina con los que hay en pista */
+function PlayChoice({ v, five, play, none, onPlay }: { v: LiveView; five: LivePlayer[]; play: string; none: string; onPlay(id: string): void }) {
+  if (!v.ownPlays.length) return null;
+  const cur = v.ownPlays.find(p => p.id === play);
+  return (
+    <label className="lv-inline"><span>De la pizarra</span>
+      <select value={cur ? play : ''} onChange={e => onPlay(e.target.value)}>
+        <option value="">{none}</option>
+        {v.ownPlays.map(p => <option key={p.id} value={p.id}>{p.name} (dominio {p.known})</option>)}
+      </select>
+      {cur && <small className="muted">Termina {five[cur.finisher]?.name ?? 'el que esté en su puesto'}</small>}
+    </label>
   );
 }

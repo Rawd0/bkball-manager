@@ -1,5 +1,6 @@
 // Modelo de una partida de BKBALL MANAGER. Todo es JSON serializable.
 import type { Attributes, FinalDefense, FinalKind, OrderKind, Player, PlayerInstructions, Tactic, Team, TimeoutPlan } from '../engine/types.js';
+import type { OwnPlay } from '../engine/board.js';
 import type { PastSeason } from '../data/schema.js';
 
 export type Nationality = 'ESP' | 'UE' | 'EXT'; // español, comunitario, extracomunitario
@@ -315,9 +316,9 @@ export interface Competition {
 export type LiveAction =
   | { at: number; type: 'sub'; side: 0 | 1; outId: string; inId: string }
   | { at: number; type: 'swap'; side: 0 | 1; aId: string; bId: string }
-  | { at: number; type: 'timeout'; side: 0 | 1; plan?: TimeoutPlan; shooterId?: string }
+  | { at: number; type: 'timeout'; side: 0 | 1; plan?: TimeoutPlan; shooterId?: string; play?: OwnPlay }
   | { at: number; type: 'order'; side: 0 | 1; kind: OrderKind }
-  | { at: number; type: 'final'; side: 0 | 1; kind: FinalKind; shooterId?: string }
+  | { at: number; type: 'final'; side: 0 | 1; kind: FinalKind; shooterId?: string; play?: OwnPlay }
   | { at: number; type: 'stand'; side: 0 | 1; kind: FinalDefense }
   | { at: number; type: 'ins'; side: 0 | 1; playerId: string; ins: PlayerInstructions }
   | { at: number; type: 'tactic'; side: 0 | 1; tactic: Tactic; keepPlan?: boolean }
@@ -385,6 +386,8 @@ export interface StoredGame {
   awayId: string;
   box: unknown;               // GameResult sin eventos
   events?: unknown;           // solo los partidos del jugador
+  /** Dibujo de las jugadas de la pizarra que salen en `events`, tal y como eran ese día */
+  drawn?: Record<string, import('../engine/board.js').BoardPlay>;
 }
 
 export interface PressItem {
@@ -422,6 +425,8 @@ export interface World {
   database: { id: string; name: string; real: boolean };
   finances: Record<string, FinanceEntry[]>; // solo se guarda el detalle del club del jugador
   games: Record<string, StoredGame>;
+  /** Cuaderno de jugadas del entrenador (pizarra) */
+  notebook?: import('./board.js').Notebook;
   champions: { season: number; clubId: string; name: string }[];
   /** Conocimiento del jugador de BKBALL sobre cada jugador ajeno, 0–100 */
   knowledge?: Record<string, number>;

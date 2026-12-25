@@ -153,7 +153,7 @@ export function Replay({ game }: { game: Game }) {
           ))}
           <time>{time(play)}</time>
         </div>
-        {detailed ? <LiveCourt ref={court} home={cast[0]} away={cast[1]} lineups={lineups[current]} caption={play.text} /> : <Court game={game} index={current} />}
+        {detailed ? <LiveCourt ref={court} home={cast[0]} away={cast[1]} lineups={lineups[current]} caption={play.text} drawn={game.drawn} /> : <Court game={game} index={current} />}
         <p className="replay-caption" aria-live="polite">{play.text}</p>
         <div className="replay-track">
           <input type="range" min={0} max={last} value={cursor} aria-label="Jugada"

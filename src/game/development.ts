@@ -21,9 +21,13 @@ export function ageCurve(age: number): number {
   if (age <= 25) return 0.35;
   if (age <= 27) return 0.15;
   if (age <= 29) return 0;
-  if (age <= 31) return -0.3;
-  if (age <= 33) return -0.6;
-  return -0.95;
+  // Declive suave: en las cinco últimas temporadas reales, quien sigue en la liga mantiene su valoración por minuto hasta
+  // pasados los 35 y lo que pierde son minutos
+  if (age <= 31) return -0.14;
+  if (age <= 33) return -0.32;
+  if (age <= 35) return -0.52;
+  if (age <= 37) return -0.78;
+  return -1.05;
 }
 
 /** Peso de cada tipo de atributo en el crecimiento y en el declive */
@@ -45,8 +49,10 @@ export function developMonth(p: PlayerRecord, rng: { range(a: number, b: number)
   const keys = Object.keys(p.attrs) as AttrKey[];
   if (curve > 0) {
     const gap = Math.max(0, p.potential - before);
-    // Los minutos ayudan a crecer; sin minutos también se progresa, pero menos
-    const rate = gap * 0.05 * curve * (0.55 + 0.45 * minutesShare) * ctx.rate * clamp(rng.normal(1, 0.35), 0.2, 2);
+    // Los minutos ayudan a crecer; sin minutos también se progresa, pero menos. Y llegar a la élite cuesta más: los últimos pasos
+    // son los más lentos
+    const steep = clamp(1 - (before - 78) / 14, 0.35, 1);
+    const rate = gap * 0.05 * curve * steep * (0.55 + 0.45 * minutesShare) * ctx.rate * clamp(rng.normal(1, 0.35), 0.2, 2);
     const total = keys.reduce((s, k) => s + weights(k, p.age).grow * ctx.attrMult(k), 0);
     for (const k of keys) {
       const w = weights(k, p.age).grow * ctx.attrMult(k);

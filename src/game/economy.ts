@@ -394,20 +394,23 @@ export function syncSponsor(w: World, c: ClubRecord): void {
   c.sponsorIncome = c.id === w.userClubId ? main : c.sponsor ? roundMoney(main + value * (1 - MAIN_SHARE)) : value;
 }
 
-/** Patrocinio y aportación de la entidad para la temporada siguiente, según resultados */
-export function summerCommercial(w: World, c: ClubRecord, resultBonus: number): void {
+/**
+ * Patrocinio y aportación de la entidad para la temporada siguiente, según resultados. `spent` es la masa salarial de la que
+ * acaba y `floor`, lo mínimo para competir en la liga: si el club no llega, lo cubre la entidad.
+ */
+export function summerCommercial(w: World, c: ClubRecord, resultBonus: number, spent = payroll(w, c.id), floor = 0): void {
   const factor = clamp(0.92 + (c.prestige - 50) / 500 + resultBonus, 0.7, 1.25);
   // El valor de mercado se mueve con los resultados; si hay contrato, se cobra lo firmado
   c.sponsorValue = roundMoney((c.sponsorValue ?? c.sponsorIncome) * factor);
   syncSponsor(w, c);
   // La ambición (gasto que quiere el club) sube con los éxitos y el prestigio
-  c.ambition = roundMoney((c.ambition ?? payroll(w, c.id)) * clamp(1 + resultBonus * 0.6 + (c.prestige - 60) / 1500, 0.85, 1.12));
+  c.ambition = roundMoney((c.ambition ?? spent) * clamp(1 + resultBonus * 0.6 + (c.prestige - 60) / 1500, 0.85, 1.12));
   // Lo que el club gana por sí mismo de más (o de menos) respecto al año anterior se reparte: la mitad va a la plantilla
   const own = projection(w, c, true).income - (c.ownerSupport ?? 0);
   if (c.ownIncome != null) c.ambition = roundMoney(c.ambition + clamp((own - c.ownIncome) * 0.5, -c.ambition * 0.06, c.ambition * 0.1));
   c.ownIncome = Math.round(own);
   // La entidad no pone dinero que el equipo no llega a gastar
-  c.ambition = Math.min(c.ambition, roundMoney(payroll(w, c.id) * (c.id === w.userClubId ? 1.35 : 1.22)));
+  c.ambition = Math.max(roundMoney(floor), Math.min(c.ambition, roundMoney(spent * (c.id === w.userClubId ? 1.35 : 1.22))));
   c.ownerSupport = supportFor(w, c);
   if (resultBonus > 0.05) c.fanBase = Math.round(c.fanBase * (1 + resultBonus / 2));
 }

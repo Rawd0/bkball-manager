@@ -3,6 +3,7 @@
 // que se tomaron) y el partido se reconstruye jugando de nuevo desde el principio, que es determinista y muy rápido.
 import { HALF_TONES, halftimeTalk, type HalfTone } from './talks.js';
 import { createMatch, overall, pir, type Match, type Side } from '../engine/engine.js';
+import { readPlay, type BoardPlay, type OwnPlay } from '../engine/board.js';
 import { ENGINE_VERSION } from '../engine/params.js';
 import { ORDER_INFO, TIMEOUT_INFO } from '../engine/playbook.js';
 import type { FinalDefense, FinalKind, GameEvent, OrderKind, PlayerInstructions, Tactic, Team, TimeoutPlan } from '../engine/types.js';
@@ -11,6 +12,8 @@ import type { LiveAction, LiveState, World } from './model.js';
 import { compOf, fixtureTeams, nextDay, prepareDay } from './season.js';
 import { crowdEdge } from './economy.js';
 import { makeRng } from './world.js';
+import { notebookOf, playKnown } from './board.js';
+import { clubDorsals } from './dorsals.js';
 import { systemsOf } from './systems.js';
 
 export function rebuildLive(live: LiveState): Match {
@@ -30,14 +33,23 @@ export function rebuildLive(live: LiveState): Match {
   return m;
 }
 
+/** Dibujo de las jugadas de la pizarra que han podido salir en el partido (para enseñarlas en la pista) */
+export function drawnPlays(teams: Team[], actions: LiveAction[] = []): Record<string, BoardPlay> {
+  const out: Record<string, BoardPlay> = {};
+  const add = (list?: OwnPlay[]) => { for (const p of list ?? []) out[p.id] = { id: p.id, name: p.name, start: p.start, ball: p.ball, steps: p.steps }; };
+  for (const t of teams) { add(t.tactic.own); for (const r of t.plans ?? []) add(r.tactic.own); }
+  for (const a of actions) if (a.type === 'tactic') add(a.tactic.own); else if ((a.type === 'timeout' || a.type === 'final') && a.play) add([a.play]);
+  return out;
+}
+
 type Loose<T> = T extends unknown ? Omit<T, 'at' | 'side'> & { side: Side } : never;
 function applyAction(m: Match, a: Loose<LiveAction>): void {
   switch (a.type) {
     case 'sub': return m.substitute(a.side, a.outId, a.inId);
     case 'swap': return m.swapSlots(a.side, a.aId, a.bId);
-    case 'timeout': return m.timeout(a.side, a.plan, a.shooterId);
+    case 'timeout': return m.timeout(a.side, a.plan, a.shooterId, a.play);
     case 'order': return m.giveOrder(a.side, a.kind);
-    case 'final': return m.setFinalPlay(a.side, a.kind, a.shooterId);
+    case 'final': return m.setFinalPlay(a.side, a.kind, a.shooterId, a.play);
     case 'stand': return m.setFinalDefense(a.side, a.kind);
     case 'ins': return m.setInstructions(a.side, a.playerId, a.ins);
     case 'tactic': return m.setTactic(a.side, a.tactic, a.keepPlan);
@@ -97,8 +109,8 @@ export function liveStep(w: World, mode: number | 'period' | 'end'): Match {
 
 export type UserLiveAction =
   | { type: 'sub'; outId: string; inId: string } | { type: 'swap'; aId: string; bId: string }
-  | { type: 'timeout'; plan?: TimeoutPlan; shooterId?: string } | { type: 'order'; kind: OrderKind }
-  | { type: 'final'; kind: FinalKind; shooterId?: string } | { type: 'stand'; kind: FinalDefense }
+  | { type: 'timeout'; plan?: TimeoutPlan; shooterId?: string; play?: OwnPlay } | { type: 'order'; kind: OrderKind }
+  | { type: 'final'; kind: FinalKind; shooterId?: string; play?: OwnPlay } | { type: 'stand'; kind: FinalDefense }
   | { type: 'ins'; playerId: string; ins: PlayerInstructions }
   | { type: 'tactic'; tactic: Tactic; keepPlan?: boolean } | { type: 'auto'; on: boolean } | { type: 'plan'; on: boolean };
 
@@ -226,11 +238,7 @@ export function liveView(w: World, m?: Match) {
     const team = s === 0 ? live.home : live.away;
     const info = clubInfo(w, team.id);
     const byId = new Map(team.players.map(p => [p.id, p]));
-    // Los que no tienen dorsal en la base reciben uno libre, siempre el mismo durante el partido
-    const dorsal = new Map(team.players.map(p => [p.id, p.dorsal ?? w.players[p.id]?.dorsal ?? null]));
-    const used = new Set([...dorsal.values()].filter(x => x != null));
-    let free = 4;
-    for (const [id, n] of dorsal) if (n == null) { while (used.has(free)) free++; dorsal.set(id, free); used.add(free); }
+    const dorsal = clubDorsals(w, team.id);
     return {
       id: team.id, name: info.name, short: info.short, color: info.color, foreign: info.foreign,
       pts: m!.score()[s], quarters: m!.quarters(s), teamFouls: m!.teamFouls(s), timeoutsLeft: m!.timeoutsLeft(s),
@@ -238,7 +246,7 @@ export function liveView(w: World, m?: Match) {
       players: m!.players(s).map(p => {
         const pl = byId.get(p.id)!;
         return {
-          dorsal: dorsal.get(p.id) ?? null, hurt: p.hurt, target: Math.round(p.target),
+          dorsal: dorsal.get(p.id) ?? pl.dorsal ?? null, hurt: p.hurt, target: Math.round(p.target),
           id: p.id, name: pl.name, pos: POS[pl.position], position: pl.position, onCourt: p.onCourt, slot: p.slot, fit: p.fit,
           posFit: pl.posFit ?? null,
           energy: Math.round(p.energy * 100), fouls: p.fouls, starter: team.starters.includes(p.id),
@@ -296,6 +304,9 @@ export function liveView(w: World, m?: Match) {
       list: Object.entries(ORDER_INFO).map(([key, v]) => ({ key, ...v })),
     },
     timeoutPlans: Object.entries(TIMEOUT_INFO).map(([key, v]) => ({ key, ...v })),
+    /** Jugadas de la pizarra: las del cuaderno, para pedirlas, y el dibujo de las que se están jugando */
+    ownPlays: w.userClubId && w.notebook ? notebookOf(w).plays.filter(p => p.steps.length).map(p => ({ id: p.id, name: p.name, known: Math.round(playKnown(p)), finisher: readPlay(p).finisher })) : [],
+    drawn: drawnPlays([live.home, live.away], live.actions),
     instructions: m.instructions(live.userSide),
     /** Lo que está haciendo el banquillo rival */
     rivalBench: [BENCH_NOTE[rt.defense ?? ''] ?? null, BENCH_NOTE[rt.defFocus ?? ''] ?? null, rt.fullCourt ? 'Presionan a toda pista' : null,

@@ -1,8 +1,10 @@
 import { RolesPanel } from './Roles';
+import { BoardTab } from './board/Board';
+import { playShare, type BoardData } from './board/data';
 import './Team.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, LICENSE, type PlanRule, type PlayerInstructions, type PlayerRow, type Tactic, type TacticData } from '../api';
-import { useGame } from '../App';
+import { go, useGame } from '../App';
 import { Attr, Condition, Loading, PlayerAvatar, useLoad } from './shared';
 
 const SLIDERS: { key: 'pace' | 'shotBias' | 'offRebFocus'; label: string; low: string; high: string; min: number }[] = [
@@ -51,7 +53,7 @@ export function useTacticDraft() {
       const r = await api.put<{ familiarity: number; familiarityLoss: number }>(`/api/saves/${saveId}/tactic`,
         { tactic: t, systemId: selRef.current, starters, squad: squadSel, instructions: instr, gamePlan: plan });
       if (!quiet || r.familiarityLoss > 0) {
-        notify(r.familiarityLoss > 0 ? `Cambio aplicado. Los jugadores pierden unos ${r.familiarityLoss} puntos de dominio de este sistema.` : 'Táctica guardada.');
+        notify(r.familiarityLoss > 0 ? `Cambio aplicado: os costará unos ${r.familiarityLoss} puntos de dominio de este sistema. Si lo dejas como estaba antes de entrenar, no pierdes nada.` : 'Táctica guardada.');
       }
       // Si mientras tanto se ha cambiado algo más, se guarda en la siguiente pasada y no se pisa lo que hay en pantalla
       if (ver.current === v) { setDirty(false); reload(); }
@@ -227,7 +229,9 @@ export function SquadPanel({ d }: { d: TacticDraft }) {
 export function AttackEditor({ d }: { d: TacticDraft }) {
   const t = d.t!;
   const opts = d.data!.options.plays;
-  const total = opts.reduce((a, o) => a + (t.plays[o.key] ?? 0), 0) || 1;
+  const { saveId } = useGame();
+  const { data: board } = useLoad<BoardData>(`/api/saves/${saveId}/board`, []);
+  const own = (board?.plays ?? []).filter(p => p.steps.length), drawn = own.map(p => p.id);
   return (
     <section className="panel">
       <h2>Ataque</h2>
@@ -245,10 +249,23 @@ export function AttackEditor({ d }: { d: TacticDraft }) {
           <label key={o.key} className="play">
             <span><strong>{o.label}</strong><small>{o.text}</small></span>
             <input type="range" min={0} max={50} step={1} value={t.plays[o.key] ?? 0} onChange={e => d.setT({ ...t, plays: { ...t.plays, [o.key]: Number(e.target.value) } })} />
-            <b>{Math.round((100 * (t.plays[o.key] ?? 0)) / total)}%</b>
+            <b>{playShare(d, t.plays[o.key] ?? 0, drawn)}%</b>
           </label>
         ))}
       </div>
+      <h3 className="sub">Tus jugadas</h3>
+      {own.length > 0 ? (
+        <div className="plays">
+          {own.map(p => (
+            <label key={p.id} className="play">
+              <span><strong>{p.name}</strong><small>Dominio {p.known} de 100</small></span>
+              <input type="range" min={0} max={50} step={1} value={t.ownWeights?.[p.id] ?? 0} onChange={e => d.setT({ ...t, ownWeights: { ...t.ownWeights, [p.id]: Number(e.target.value) } })} />
+              <b>{playShare(d, t.ownWeights?.[p.id] ?? 0, drawn)}%</b>
+            </label>
+          ))}
+        </div>
+      ) : null}
+      <p className="muted small">{own.length ? 'Se dibujan y se cambian en la ' : 'Puedes dibujar las tuyas en la '}<a href="#/tactica/pizarra">pizarra</a>.</p>
     </section>
   );
 }
@@ -512,25 +529,27 @@ export function FamiliarityPanel({ d }: { d: TacticDraft }) {
   );
 }
 
-const TABS = [['equipo', 'Quinteto y convocatoria'], ['roles', 'Roles y minutos'], ['ataque', 'Ataque'], ['defensa', 'Defensa'], ['partido', 'Momento de partido'], ['plan', 'Plan de partido'], ['individual', 'Instrucciones individuales']] as const;
+const TABS = [['equipo', 'Quinteto y convocatoria'], ['pizarra', 'Pizarra'], ['roles', 'Roles y minutos'], ['ataque', 'Ataque'], ['defensa', 'Defensa'], ['partido', 'Momento de partido'], ['plan', 'Plan de partido'], ['individual', 'Instrucciones individuales']] as const;
 
-export function TacticPage() {
+/** `open`: la pestaña va en la dirección (#/tactica/pizarra), así «atrás» vuelve a la misma */
+export function TacticPage({ open }: { open?: string }) {
   const d = useTacticDraft();
-  const [tab, setTab] = useState<(typeof TABS)[number][0]>('equipo');
+  const tab = TABS.find(([k]) => k === open)?.[0] ?? 'equipo';
   if (!d.t || !d.players || !d.data) return <Loading />;
   return (
     <div className="playbook">
       <div className="page-head row-between">
         <div>
           <h1>Táctica</h1>
-          <p className="muted">Hasta {d.data.maxSystems} sistemas: uno de inicio y otros para cambiar en el directo o con el plan de partido. Dominio del sistema de inicio: <strong>{d.data.familiarity}/100</strong>; los cambios grandes en un sistema lo reducen.</p>
+          <p className="muted">Dominio del sistema de inicio: <strong>{d.data.familiarity} de 100</strong>. Los cambios grandes lo reducen.</p>
         </div>
         <span className="muted small autosave" role="status" aria-live="polite">{d.dirty || d.saving ? 'Guardando…' : 'Cambios guardados'}</span>
       </div>
       <div className="tabs page-tabs" role="tablist">
-        {TABS.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{label}</button>)}
+        {TABS.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => go(k === 'equipo' ? 'tactica' : `tactica/${k}`)}>{label}</button>)}
       </div>
-      {tab !== 'equipo' && tab !== 'roles' && tab !== 'individual' && tab !== 'plan' && <SystemBar d={d} />}
+      {(tab === 'ataque' || tab === 'defensa' || tab === 'partido') && <SystemBar d={d} />}
+      {tab === 'pizarra' && <BoardTab d={d} />}
       {tab === 'equipo' && <div className="tactic-grid"><LineupEditor d={d} /><SquadPanel d={d} /></div>}
       {tab === 'roles' && <RolesPanel />}
       {tab === 'ataque' && <div className="tactic-grid wide-left"><AttackEditor d={d} /><FamiliarityPanel d={d} /></div>}

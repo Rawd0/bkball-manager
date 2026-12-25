@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import type { BoardPlay } from '../../../src/engine/board';
 import { CourtScene, type CourtEvent, type CourtTeam, type Lineups } from './court/scene';
 
 export type { CourtEvent, CourtTeam, Lineups } from './court/scene';
@@ -17,7 +18,7 @@ const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-
 export const eventCaption = (e: CourtEvent | null | undefined) => e?.text ?? 'Los equipos están listos para el salto inicial.';
 
 /** Pista en 2D: los diez jugadores con su dorsal, el balón y la jugada */
-export const LiveCourt = forwardRef<CourtHandle, { home: CourtTeam; away: CourtTeam; lineups: Lineups; caption?: string }>(function LiveCourt({ home, away, lineups, caption }, ref) {
+export const LiveCourt = forwardRef<CourtHandle, { home: CourtTeam; away: CourtTeam; lineups: Lineups; caption?: string; drawn?: Record<string, BoardPlay> }>(function LiveCourt({ home, away, lineups, caption, drawn }, ref) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<CourtScene | null>(null);
   const raf = useRef(0);
@@ -28,6 +29,7 @@ export const LiveCourt = forwardRef<CourtHandle, { home: CourtTeam; away: CourtT
     scene.current.tipoff(0);
   }
   scene.current.setTeams(home, away);
+  scene.current.setDrawn(drawn ?? {});
 
   const loop = useRef(() => {});
   loop.current = () => {

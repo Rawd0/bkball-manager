@@ -8,10 +8,21 @@ import type { Position } from '../engine/types.js';
 import { ROSTER_MAX, type PlayerRecord, type World } from './model.js';
 import { staffQuality } from './club.js';
 import { logMove } from './moves.js';
-import { addNews, autoStarters, createPlayerRecord, makeRng, roster, youthSquad } from './world.js';
+import { addNews, autoStarters, createPlayerRecord, leagueMedian, makeRng, roster, youthSquad } from './world.js';
 
 export const YOUTH_MAX = 15;
 export const LOAN_MAX_AGE = 23;
+
+/**
+ * Hasta dónde puede llegar un juvenil. El canterano medio no da para la liga (el jugador típico ronda el 70): uno de cada cuatro
+ * o cinco llega a completar plantillas, uno de cada quince a ser titular y muy pocos a estrella. Las instalaciones y el director
+ * de cantera mueven esas probabilidades.
+ */
+export function youthPotential(rng: { normal(m?: number, s?: number): number; chance(p: number): boolean; range(a: number, b: number): number }, ovr: number, facilities: number, director: number): number {
+  const gifted = rng.chance(0.03 + facilities * 0.006) ? rng.range(8, 18) : 0;
+  const pot = 56 + (facilities - 3) * 1.8 + (director - 10) * 0.4 + rng.normal(0, 9) + gifted;
+  return Math.round(Math.min(90, Math.max(ovr + 4, pot)));
+}
 
 /** Juveniles nuevos de un club (verano) */
 export function youthIntake(w: World): void {
@@ -29,8 +40,7 @@ export function youthIntake(w: World): void {
       p.nationality = 'ESP';
       p.homegrown = true;
       setYouth(p, true);
-      const quality = 0.7 + fac * 0.06 + dir / 60;
-      p.potential = Math.min(92, Math.round(overall(p) + rng.range(10, 30) * quality));
+      p.potential = youthPotential(rng, overall(p), fac, dir);
       p.contract = { salary: 15_000, years: 3 };
       w.players[p.id] = p; rosterChanged();
       names.push(`${p.name} (${p.age} años)`);
@@ -41,14 +51,21 @@ export function youthIntake(w: World): void {
   }
 }
 
-/** Verano (IA): suben los juveniles que ya están para el primer equipo; los que no llegan, salen a los 21 */
+/** Jóvenes de 21 años o menos que un club suele tener en el primer equipo (en la Liga Endesa real, 34 entre 18 clubes) */
+export const YOUNG_IN_FIRST = 2;
+
+/**
+ * Verano (IA): suben los juveniles que ya están para jugar y, si no hay bastantes jóvenes en el primer equipo, los más prometedores
+ * para completar la convocatoria. Los que no llegan, salen a los 21.
+ */
 export function aiYouth(w: World): void {
+  const bar = leagueMedian(w) - 5;
   for (const c of Object.values(w.clubs)) {
     if (c.id === w.userClubId) continue;
-    const first = roster(w, c.id).sort((a, b) => overall(b) - overall(a));
-    const bar = overall(first[Math.min(9, first.length - 1)] ?? first[0]);
-    for (const p of youthSquad(w, c.id)) {
-      if (p.age >= 19 && (overall(p) >= bar - 2 || first.length < 12) && roster(w, c.id).length < ROSTER_MAX) setYouth(p, false);
+    let young = roster(w, c.id).filter(p => p.age <= 21).length;
+    for (const p of youthSquad(w, c.id).sort((a, b) => overall(b) - overall(a))) {
+      const ready = overall(p) >= bar;
+      if (p.age >= 18 && (ready || (p.age >= 19 && young < YOUNG_IN_FIRST)) && roster(w, c.id).length < ROSTER_MAX) { setYouth(p, false); young++; }
       else if (p.age >= 21) { setYouth(p, false); setTeam(p, null); p.contract = null; }
     }
   }

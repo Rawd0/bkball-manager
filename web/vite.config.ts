@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [react()],
-  server: { proxy: { '/api': 'http://localhost:8080' } },
+  // La pizarra comparte src/engine/board.ts con el motor: el servidor de desarrollo tiene que poder leerlo
+  server: { proxy: { '/api': 'http://localhost:8080' }, fs: { allow: ['..'] } },
   build: { outDir: 'dist', emptyOutDir: true },
 });

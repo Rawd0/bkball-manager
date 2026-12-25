@@ -90,6 +90,26 @@ describe('sistemas y dominio', { timeout: 120_000 }, () => {
     expect(c.gamePlan!.length).toBe(0);
     expect(() => deleteSystem(w, c, s2.id)).toThrow();
   });
+
+  it('probar un cambio y deshacerlo antes de entrenar no cuesta dominio', () => {
+    const w = createWorld(86, 'T', 't6', realDatabase());
+    chooseClub(w, 'uni');
+    const c = w.clubs.uni, s = systemsOf(c)[0], p = roster(w, 'uni')[0], orig = structuredClone(s.tactic), start = famOf(p, 'uni', s.id);
+    const lost = editSystem(w, c, s.id, { ...orig, defense: 'zona23' });
+    expect(lost).toBeGreaterThan(10);
+    // Pasar de una zona a otra cuesta lo mismo, no se suma
+    expect(editSystem(w, c, s.id, { ...orig, defense: 'zona32' })).toBe(0);
+    expect(famOf(p, 'uni', s.id)).toBe(start - lost);
+    expect(editSystem(w, c, s.id, orig)).toBe(-lost);
+    expect(famOf(p, 'uni', s.id)).toBe(start);
+    // Cuando ya se ha entrenado así, volver atrás sí cuesta
+    editSystem(w, c, s.id, { ...orig, defense: 'zona23' });
+    famTraining(w, 'uni', 1, 0.2);
+    const trained = famOf(p, 'uni', s.id);
+    expect(trained).toBeGreaterThan(start - lost);
+    expect(editSystem(w, c, s.id, orig)).toBeGreaterThan(10);
+    expect(famOf(p, 'uni', s.id)).toBeLessThan(trained);
+  });
 });
 
 describe('opciones de partido', { timeout: 120_000 }, () => {

@@ -148,6 +148,8 @@ export interface Tactic {
   defense?: 'individual' | 'zona23' | 'zona32' | 'zona131'; pnrCoverage?: 'drop' | 'hedge' | 'switch' | 'blitz'; fullCourt?: number;
   clock?: 'normal' | 'agotar' | 'rapido'; fouls?: 'normal' | 'evitar' | 'tactica';
   defFocus?: 'equilibrada' | 'cerrar_zona' | 'negar_triple'; rotation?: 'corta' | 'normal' | 'larga'; goTo?: string | null;
+  /** Peso de cada jugada de la pizarra (id → 0–50), en la misma escala que `plays` */
+  ownWeights?: Record<string, number>;
 }
 export type PlanWhen = 'perdiendo' | 'ganando' | 'final_igualado';
 export interface PlanRule { when: PlanWhen; margin: number; fromPeriod: number; systemId: string }

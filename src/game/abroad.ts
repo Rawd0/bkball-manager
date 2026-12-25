@@ -2,8 +2,11 @@
 // son jugadores completos del mundo. Evolucionan, se pueden ojear y fichar, y juegan contra ti en Europa.
 // Con la base de datos real, cada club recibe su plantilla real 2026-27 (europeReal.ts) y se completa
 // con jugadores generados hasta 13 si hace falta; con la ficticia, todos se generan.
-import { rosterChanged, setAbroad, setTeam } from './rosters.js';
+import { shortlistMoved } from './contracts.js';
+import { logMove } from './moves.js';
+import { freeAgents, rosterChanged, setAbroad, setTeam } from './rosters.js';
 import { overall } from '../engine/engine.js';
+import { LEVEL_TO_OVERALL } from '../engine/generator.js';
 import type { Position, Team } from '../engine/types.js';
 import { FOREIGN_CLUBS } from '../data/europe.js';
 import { type RealAbroadPlayer, realAbroadRosters } from '../data/europeReal.js';
@@ -29,15 +32,22 @@ export function abroadByClub(w: World): Map<string, PlayerRecord[]> {
 
 const levelOf = (w: World, id: string) => w.foreign?.clubs[id]?.level ?? FOREIGN_CLUBS.find(c => c.id === id)?.level ?? 55;
 
-/** Completa las plantillas de todos los clubes extranjeros hasta 13 jugadores, equilibradas por puestos */
-export function ensureAbroad(w: World): void {
+/**
+ * Completa las plantillas de todos los clubes extranjeros hasta 13 jugadores, equilibradas por puestos. En verano recibe en
+ * `pool` a los agentes libres dispuestos a salir: los clubes más fuertes eligen primero y solo se crean jugadores para lo que falte.
+ */
+export function ensureAbroad(w: World, pool: PlayerRecord[] = []): void {
   w.foreign ??= { clubs: {}, rosters: {} };
   const rng = makeRng(w);
   const byClub = abroadByClub(w);
+  const started = w.champions.length > 0;
+  // Las plantillas reales están unos dos puntos por encima de las generadas para el mismo nivel de club
+  const scale = LEVEL_TO_OVERALL + (w.database?.real ? 2 : 0);
   const target: Record<number, number> = { 1: 3, 2: 3, 3: 3, 4: 2, 5: 2 };
-  for (const def of FOREIGN_CLUBS) {
+  const order = pool.length ? [...FOREIGN_CLUBS].sort((a, b) => levelOf(w, b.id) - levelOf(w, a.id)) : FOREIGN_CLUBS;
+  for (const def of order) {
     w.foreign.clubs[def.id] ??= { ...def };
-    const level = levelOf(w, def.id);
+    const base = levelOf(w, def.id) + scale;
     const cur = byClub.get(def.id) ?? [];
     const fc = w.foreign.clubs[def.id];
     if (!fc.seeded) {
@@ -46,28 +56,62 @@ export function ensureAbroad(w: World): void {
         for (const r of realAbroadRosters().get(def.id) ?? []) cur.push(addReal(w, rng, r, def.country));
       }
     }
-    let i = cur.length;
-    for (const pos of [1, 2, 3, 4, 5] as Position[]) {
-      for (let k = cur.filter(p => p.position === pos).length; k < target[pos] && i < ABROAD_ROSTER + 2; k++, i++) {
-        // Los primeros de cada plantilla son mejores (titulares), el resto rotación y jóvenes
-        const tier = i < 5 ? 5 : i < 10 ? -1 : -7;
-        const young = i >= 10 && rng.chance(0.6);
-        const p = createPlayerRecord(w, rng, pos, level + tier + rng.normal(0, 3), null, young ? [19, 22] : [21, 33]);
-        const local = rng.chance(0.55);
-        p.country = local ? def.country : rng.chance(0.75) ? 'Estados Unidos' : rng.pick(['Serbia', 'Francia', 'Lituania', 'Grecia', 'Croacia', 'Canadá', 'Australia']);
-        p.nationality = p.country === 'España' ? 'ESP' : EU.has(p.country) ? 'UE' : 'EXT';
-        // Algunos extranjeros tienen pasaporte comunitario
-        if (p.nationality === 'EXT' && rng.chance(0.15)) p.passport = true;
-        p.homegrown = false;
-        setAbroad(p, { clubId: def.id });
-        p.contract = { salary: roundMoney(marketSalary(p) * (SALARY_FACTOR[def.country] ?? 0.8)), years: rng.int(1, 3) };
-        w.players[p.id] = p; rosterChanged();
-        // Ya los conocemos un poco por la tele y los informes generales
-        const k0 = Math.round(rng.range(8, 30));
-        (w.knowledge ??= {})[p.id] ??= k0;
+    // Huecos por puestos, de titular a fondo de banquillo, para que un equipo nuevo no salga con los mejores en un solo puesto
+    const levels = cur.map(p => overall(p));
+    const open: Position[] = [];
+    for (let k = 0; k < 3; k++) for (const pos of [1, 2, 3, 4, 5] as Position[]) if (k < target[pos] - cur.filter(p => p.position === pos).length) open.push(pos);
+    for (const pos of open.slice(0, Math.max(0, ABROAD_ROSTER + 2 - cur.length))) {
+      const goal = missingRung(levels, base);
+      // Antes de inventar a nadie, el agente libre que encaja en ese hueco
+      const at = pool.findIndex(p => p.position === pos && overall(p) >= goal - 4 && overall(p) <= Math.max(goal + 7, base + 12));
+      if (at >= 0) {
+        const p = pool.splice(at, 1)[0];
+        signFree(w, rng, p, def);
+        levels.push(overall(p));
+        continue;
       }
+      const young = goal < base && rng.chance(0.6);
+      // Con el mundo en marcha, los que aparecen son sobre todo jóvenes: los veteranos ya existen
+      const ages: [number, number] = young ? [19, 22] : started ? (rng.chance(0.65) ? [20, 24] : [24, 30]) : [21, 33];
+      const p = createPlayerRecord(w, rng, pos, Math.min(BEST_NEW, goal + rng.normal(0, 3)) - LEVEL_TO_OVERALL, null, ages);
+      const local = rng.chance(0.55);
+      p.country = local ? def.country : rng.chance(0.75) ? 'Estados Unidos' : rng.pick(['Serbia', 'Francia', 'Lituania', 'Grecia', 'Croacia', 'Canadá', 'Australia']);
+      p.nationality = p.country === 'España' ? 'ESP' : EU.has(p.country) ? 'UE' : 'EXT';
+      // Algunos extranjeros tienen pasaporte comunitario
+      if (p.nationality === 'EXT' && rng.chance(0.15)) p.passport = true;
+      p.homegrown = false;
+      setAbroad(p, { clubId: def.id });
+      p.contract = { salary: roundMoney(marketSalary(p) * (SALARY_FACTOR[def.country] ?? 0.8)), years: rng.int(1, 3) };
+      w.players[p.id] = p; rosterChanged();
+      levels.push(overall(p));
+      // Ya los conocemos un poco por la tele y los informes generales
+      const k0 = Math.round(rng.range(8, 30));
+      (w.knowledge ??= {})[p.id] ??= k0;
     }
   }
+}
+
+/** Nadie aparece de la nada por encima de los mejores de la base de datos real */
+const BEST_NEW = 87;
+/** Plantilla tipo respecto a la media del club: cinco titulares, cinco de rotación y el fondo de banquillo */
+const LADDER = [5, 5, 5, 5, 5, -1, -1, -1, -1, -1, -7, -7, -7, -7, -7];
+/** Nivel del peldaño más alto que le falta a una plantilla: si se va la estrella, se busca una estrella */
+function missingRung(levels: number[], base: number): number {
+  const have = [...levels].sort((a, b) => b - a);
+  const r = LADDER.findIndex((d, i) => have[i] === undefined || have[i] < base + d - 4);
+  return base + (r < 0 ? LADDER.at(-1)! : LADDER[r]);
+}
+
+/** Un club de fuera firma a un agente libre. Solo se apunta el movimiento de quien jugaba en la liga */
+function signFree(w: World, rng: ReturnType<typeof makeRng>, p: PlayerRecord, def: { id: string; name: string; country: string }): void {
+  const salary = roundMoney(marketSalary(p) * (SALARY_FACTOR[def.country] ?? 0.8)), years = p.age >= 33 ? 1 : rng.int(1, 3);
+  const last = p.history.at(-1);
+  if (last && last.season >= w.season - 1 && last.teamShort !== '-') logMove(w, p, { kind: 'fichaje', from: null, to: def.id, salary, years });
+  shortlistMoved(w, p, def.name);
+  setAbroad(p, { clubId: def.id });
+  setTeam(p, null);
+  p.contract = { salary, years };
+  p.morale = 75;
 }
 
 /** Crea el registro de un jugador real de un club extranjero */
@@ -108,7 +152,7 @@ export function abroadOffseason(w: World): void {
     if (!p.abroad || !p.contract) continue;
     p.contract.years--;
     if (p.contract.years > 0) continue;
-    if (rng.chance(0.72) && p.age <= 33) {
+    if (rng.chance(p.age <= 33 ? 0.72 : 0.42) && p.age <= 37) {
       p.contract = { salary: roundMoney(marketSalary(p) * 0.9), years: rng.int(1, 3) };
     } else {
       // Queda libre: pasa a la bolsa de agentes libres
@@ -117,5 +161,9 @@ export function abroadOffseason(w: World): void {
       p.contract = null;
     }
   }
-  ensureAbroad(w);
+  // Más de la mitad de los españoles prefiere seguir aquí; casi todos los demás escuchan ofertas de otras ligas, que buscan antes
+  // a los menores de 34 años. Los que acaban de dejar tu club esperan: aún puedes repescarlos
+  const mine = w.userClubId ? w.clubs[w.userClubId]?.short : undefined;
+  const open = freeAgents(w).filter(p => p.age <= 37 && p.history.at(-1)?.teamShort !== mine && rng.chance((p.nationality === 'ESP' ? 0.4 : 0.85) * (p.age >= 34 ? 0.35 : 1)));
+  ensureAbroad(w, open.sort((a, b) => overall(b) - overall(a)));
 }

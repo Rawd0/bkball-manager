@@ -48,6 +48,9 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
 - **Táctica**: hasta 5 sistemas de juego con nombre (ritmo, tiro, rebote, 9 jugadas, defensa base, bloqueo directo, presión,
   reloj, faltas, qué cerrar, rotación y a quién buscar), cambio rápido en el directo y plan de partido que cambia de sistema
   solo según el marcador.
+- **Pizarra**: dibuja hasta 10 jugadas propias (cinco jugadores, hasta seis pasos, botes, cortes, bloqueos y pases) o parte de las clásicas (bloqueo español,
+  Floppy, Hammer…). El motor las lee y las juega: quién termina, desde dónde y con cuánta ventaja. El equipo las aprende entrenando, el rival se acostumbra
+  si abusas de una, y puedes pedirlas en los tiempos muertos y en la última posesión. También enseña cómo defendéis al próximo rival y sus emparejamientos.
 - **Economía y directiva**: la junta fija la masa salarial y el presupuesto de fichajes con la previsión de ingresos
   (abonos, taquilla según precios y ánimo de la afición, patrocinio, televisión, merchandising, premios y aportación de la
   entidad) y los revisa en verano y en enero. Cuentas mes a mes con previsión de caja, salud económica, sueldos comprometidos,
@@ -61,7 +64,8 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
 - **Mercado**: negociación con el agente (sueldo, años, rol prometido, opción «2+1», prima, bonus y cláusula), traspasos
   entre clubes con cláusulas de rescisión, ofertas de otros clubes por tus jugadores, renovaciones, bajas y lista de seguimiento. La junta deja para fichajes la mitad de cada venta.
 - **Evolución mensual**: los jugadores crecen hacia su potencial mientras son jóvenes (más si juegan), se estabilizan
-  hacia los 26-29 años y luego declinan, primero en lo físico; lo mental madura más tarde.
+  hacia los 26-29 años y luego declinan, primero en lo físico; lo mental madura más tarde. Las partidas largas mantienen la edad, el nivel y el reparto de
+  victorias de la liga real.
 - **Ojeo**: de los jugadores ajenos solo ves lo que sabes (horquillas de valores o atributos desconocidos). Se aprende
   jugando contra ellos y con ojeadores (hasta 4, con distinto criterio y sueldo) que hacen informes de jugadores o de
   plantillas enteras; si están todos ocupados, los encargos esperan en cola. No afecta al rendimiento real.
@@ -124,7 +128,7 @@ npm run demo             # partida de ejemplo con 12 jornadas jugadas
 
 | Carpeta | Contenido |
 | --- | --- |
-| `src/engine` | Motor de partido (posesiones, tiro, rebote, cansancio, rotaciones, banquillos), jugadas (`playbook.ts`), perfiles de jugador (`shape.ts`) y parámetros de calibración |
+| `src/engine` | Motor de partido (posesiones, tiro, rebote, cansancio, rotaciones, banquillos), jugadas (`playbook.ts`), pizarra (`board.ts`, compartido con la interfaz), perfiles de jugador (`shape.ts`) y parámetros de calibración |
 | `src/game` | Mundo de juego: calendario, playoffs, mercado, finanzas, dinámicas (`dynamics.ts`), prensa (`press.ts`) y fin de temporada |
 | `src/data` | Bases de datos: real ACB 2026-27, ficticia, anónima y registro de bases personalizadas |
 | `docs` | API, guía visual |
@@ -137,5 +141,5 @@ npm run demo             # partida de ejemplo con 12 jornadas jugadas
 ## Pendiente (próximas versiones)
 
 - Primera FEB jugable (ahora se simula: puedes ver su clasificación, pero no entrenar allí).
-- Rediseño de la interfaz (encargo en docs/REDISENO.md).
+- Filial con partidos y más ligas europeas jugables.
 - Ajuste de atributos con prensa especializada (con poco peso) y editor de bases de datos.

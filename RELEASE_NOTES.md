@@ -1,3 +1,16 @@
+Pizarra táctica y partidas largas.
+
+- Pizarra, dentro de Táctica: dibuja tus jugadas paso a paso arrastrando a los cinco. Los botes, cortes, bloqueos y pases se reconocen solos. Puedes empezar en blanco o con una clásica: bloqueo español, cuernos, Floppy, Hammer, corte UCLA, mano a mano o penetrar y doblar.
+- Lo que dibujas se juega. El simulador lee quién termina, desde dónde, cuánta ventaja saca y qué riesgo tiene, y tu segundo te dice qué está bien y qué cambiaría.
+- Cada sistema decide cuánto busca cada jugada. El equipo las aprende entrenando y jugando: sin entrenar cuestan pérdidas y bien sabidas dan ventaja. Si cambias el dibujo solo se olvida lo que cambia, y si abusas de una, el rival se la aprende.
+- En los tiempos muertos y en la última posesión puedes pedir una jugada tuya. En la pista, los jugadores siguen el dibujo.
+- También están dibujadas las nueve jugadas del libro, con quién las termina en tu quinteto, y tu defensa contra el próximo rival: esquema, bloqueo directo y emparejamientos.
+- Tras cada partido, una tabla con lo que dio cada jugada, y en la pizarra, su uso en la temporada comparado con el resto del ataque. El buzón te avisa cuando el equipo domina una o cuando una muy usada no funciona, con enlace para verla.
+- Partidas largas: la liga se mantiene como la de verdad temporada tras temporada. Antes la edad media bajaba de 28 a 24 años, los últimos ganaban 2 o 3 partidos y los clubes europeos perdían nivel. Ahora los veteranos aguantan hasta su edad, los canteranos suben a su ritmo, los clubes reparten mejor el dinero y los extranjeros sustituyen a sus estrellas con jugadores de su nivel. Las partidas ya avanzadas se recuperan solas en unas temporadas.
+- El ánimo de los demás equipos cambia cada día y se calma en verano. Antes se quedaba arriba o abajo toda la temporada.
+- Probar un cambio de táctica y deshacerlo antes de entrenar ya no cuesta dominio.
+- En la pista nadie repite dorsal, al acabar un directo se pasa a la ficha sin parpadeos y «atrás» vuelve a la misma pestaña de Táctica.
+
 Retoques de pantalla.
 
 - En el ordenador y en la tableta, el menú se queda a la vista al bajar por las páginas largas.

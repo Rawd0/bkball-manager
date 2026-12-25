@@ -9,7 +9,11 @@ import { staffQuality } from './club.js';
 import type { ClubRecord, PlayerRecord, World } from './model.js';
 import { makeRng, roster } from './world.js';
 
-export interface TacticSystem { id: string; name: string; tactic: Tactic }
+export interface TacticSystem {
+  id: string; name: string; tactic: Tactic;
+  /** Cómo estaba y cuánto la dominaba cada uno la última vez que se entrenó o se jugó: los cambios se comparan con esto */
+  before?: { tactic: Tactic; fam: Record<string, number> };
+}
 export type PlanWhen = GamePlanRule['when'];
 export interface PlanRule { when: PlanWhen; margin: number; fromPeriod: number; systemId: string }
 
@@ -80,15 +84,18 @@ export function deleteSystem(w: World, c: ClubRecord, id: string): void {
 const cleanName = (s: string) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 32);
 
 /**
- * Cambia la táctica de un sistema. Cuanto más cambia, más dominio pierden los jugadores de ESE sistema.
- * Devuelve los puntos perdidos.
+ * Cambia la táctica de un sistema. Cuanto más cambia respecto a lo último que se entrenó, más dominio pierden los jugadores de
+ * ESE sistema: mover un control y dejarlo como estaba, o probar una defensa en la pizarra y quitarla, no cuesta nada.
+ * Devuelve los puntos que se pierden con este cambio (negativo si se recuperan).
  */
 export function editSystem(w: World, c: ClubRecord, id: string, next: Tactic): number {
   const s = systemsOf(c).find(x => x.id === id);
   if (!s) throw new Error('Ese sistema no existe.');
-  const loss = Math.round(Math.min(45, tacticDistance(s.tactic, next) * 80));
+  const ref = (s.before ??= { tactic: structuredClone(s.tactic), fam: Object.fromEntries(roster(w, c.id).map(p => [p.id, famOf(p, c.id, id)])) });
+  const cost = (t: Tactic) => Math.round(Math.min(45, tacticDistance(ref.tactic, t) * 80));
+  const total = cost(next), loss = total - cost(s.tactic);
   s.tactic = stripTactic(next);
-  if (loss > 0) for (const p of roster(w, c.id)) setFam(p, c.id, id, Math.max(0, famOf(p, c.id, id) - loss));
+  if (loss) for (const p of roster(w, c.id)) setFam(p, c.id, id, Math.max(0, (ref.fam[p.id] ?? famOf(p, c.id, id)) - total));
   if (c.activeSystem === id) c.tactic = engineTactic(s);
   refreshClubFamiliarity(w, c.id);
   return loss;
@@ -176,6 +183,7 @@ export function famTraining(w: World, clubId: string, active: number, others: nu
   const c = w.clubs[clubId];
   const list = systemsOf(c);
   const act = activeSystem(c).id;
+  for (const s of list) delete s.before;
   for (const p of roster(w, clubId)) {
     if (p.injury && p.injury.daysLeft > 0) continue;
     for (const s of list) {
@@ -192,6 +200,7 @@ export function famAfterGame(w: World, clubId: string, lines: { playerId: string
   const c = w.clubs[clubId];
   if (!c) return;
   const act = activeSystem(c).id;
+  for (const s of systemsOf(c)) delete s.before;
   for (const l of lines) {
     const p = w.players[l.playerId];
     if (!p || p.teamId !== clubId || l.seconds < 60) continue;
@@ -247,6 +256,9 @@ export function sanitizeTactic(input: Partial<Tactic> | undefined, cur: Tactic, 
   const pick = <T extends string>(v: unknown, opts: readonly T[], d: T): T => (opts as readonly unknown[]).includes(v) ? v as T : d;
   const goTo = t.goTo === null ? null
     : typeof t.goTo === 'string' && (!playerIds || playerIds.has(t.goTo)) ? t.goTo : cur.goTo ?? null;
+  const sent = t.ownWeights && typeof t.ownWeights === 'object' ? t.ownWeights : undefined;
+  const weights = sent || cur.ownWeights ? Object.fromEntries(Object.entries({ ...cur.ownWeights, ...sent })
+    .filter(([k, v]) => /^j\d+$/.test(k) && typeof v === 'number' && isFinite(v)).map(([k, v]) => [k, clamp(v, 0, 50)])) : undefined;
   return {
     ...(cur.id ? { id: cur.id } : {}), ...(cur.name ? { name: cur.name } : {}),
     pace: c01(t.pace, cur.pace),
@@ -265,5 +277,8 @@ export function sanitizeTactic(input: Partial<Tactic> | undefined, cur: Tactic, 
     defFocus: pick(t.defFocus, ['equilibrada', 'cerrar_zona', 'negar_triple'] as const, cur.defFocus ?? 'equilibrada'),
     rotation: pick(t.rotation, ['corta', 'normal', 'larga'] as const, cur.rotation ?? 'normal'),
     goTo,
+    // Jugadas de la pizarra: de fuera solo llega el peso de cada una; el dibujo lo pone el cuaderno
+    ...(weights ? { ownWeights: weights } : {}),
+    ...(cur.own ? { own: cur.own.map(p => ({ ...p, weight: weights?.[p.id] ?? p.weight })) } : {}),
   };
 }

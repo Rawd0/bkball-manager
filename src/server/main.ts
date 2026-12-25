@@ -26,6 +26,8 @@ import { setShortlist } from '../game/contracts.js';
 import { setSquadRole } from '../game/roles.js';
 import type { ContractRole } from '../game/model.js';
 import { activeSystem, createSystem, deleteSystem, editSystem, engineTactic, renameSystem, sanitizeTactic, setActiveSystem, setGamePlan, systemsOf, type PlanRule } from '../game/systems.js';
+import { createPlay, deletePlay, editPlay, playForEngine, playKnown, withPlays } from '../game/board.js';
+import { boardView } from './boardView.js';
 import { cleanWeek, deleteTemplate, saveTemplate, templateById, weekOf, type DayPlan } from '../game/training.js';
 import { setPrices } from '../game/economy.js';
 import { askBoard, repayLoan, runCampaign, shiftBudget, takeLoan, type AskKind, type CampaignKey } from '../game/finance.js';
@@ -210,7 +212,7 @@ export function buildServer(dataDir = DATA_DIR) {
       return liveView(w, m);
     }, true));
 
-  app.post<{ Params: { id: string }; Body: { type: 'sub' | 'swap' | 'timeout' | 'order' | 'final' | 'stand' | 'instructions' | 'tactic' | 'auto' | 'system' | 'plan' | 'talk'; tone?: string; kind?: string; plan?: string; shooterId?: string; playerId?: string; ins?: PlayerInstructions; outId?: string; inId?: string; aId?: string; bId?: string; tactic?: Tactic; systemId?: string; on?: boolean; keepPlan?: boolean } }>('/api/saves/:id/live/action', async (req, reply) =>
+  app.post<{ Params: { id: string }; Body: { type: 'sub' | 'swap' | 'timeout' | 'order' | 'final' | 'stand' | 'instructions' | 'tactic' | 'auto' | 'system' | 'plan' | 'talk'; tone?: string; kind?: string; plan?: string; shooterId?: string; playId?: string; playerId?: string; ins?: PlayerInstructions; outId?: string; inId?: string; aId?: string; bId?: string; tactic?: Tactic; systemId?: string; on?: boolean; keepPlan?: boolean } }>('/api/saves/:id/live/action', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
       const b = req.body ?? ({} as never);
       let m;
@@ -218,11 +220,11 @@ export function buildServer(dataDir = DATA_DIR) {
       else if (b.type === 'swap') m = liveAction(w, { type: 'swap', aId: String(b.aId), bId: String(b.bId) });
       else if (b.type === 'timeout') {
         if (b.plan && !(b.plan in TIMEOUT_INFO)) throw new Error('Ese tiempo muerto no existe.');
-        m = liveAction(w, { type: 'timeout', ...(b.plan ? { plan: b.plan as TimeoutPlan } : {}), ...(b.shooterId ? { shooterId: String(b.shooterId) } : {}) });
+        m = liveAction(w, { type: 'timeout', ...(b.plan ? { plan: b.plan as TimeoutPlan } : {}), ...(b.shooterId ? { shooterId: String(b.shooterId) } : {}), ...(b.playId ? { play: playForEngine(w, String(b.playId)) } : {}) });
       } else if (b.type === 'order') m = liveAction(w, { type: 'order', kind: String(b.kind) as OrderKind });
       else if (b.type === 'final') {
         if (!['ultimo', 'rapido', 'triple', 'dentro'].includes(String(b.kind))) throw new Error('Esa jugada no existe.');
-        m = liveAction(w, { type: 'final', kind: b.kind as FinalKind, ...(b.shooterId ? { shooterId: String(b.shooterId) } : {}) });
+        m = liveAction(w, { type: 'final', kind: b.kind as FinalKind, ...(b.shooterId ? { shooterId: String(b.shooterId) } : {}), ...(b.playId ? { play: playForEngine(w, String(b.playId)) } : {}) });
       } else if (b.type === 'stand') {
         if (!['falta', 'triple', 'aro'].includes(String(b.kind))) throw new Error('Esa defensa no existe.');
         m = liveAction(w, { type: 'stand', kind: b.kind as FinalDefense });
@@ -244,7 +246,7 @@ export function buildServer(dataDir = DATA_DIR) {
         const club = w.clubs[userClub(w)];
         const s = systemsOf(club).find(x => x.id === b.systemId);
         if (!s) throw new Error('Ese sistema no existe.');
-        m = liveAction(w, { type: 'tactic', tactic: engineTactic(s) });
+        m = liveAction(w, { type: 'tactic', tactic: withPlays(w, club.id, engineTactic(s)) });
       } else if (b.type === 'plan') {
         m = liveAction(w, { type: 'plan', on: !!b.on });
       } else if (b.type === 'talk') {
@@ -405,6 +407,20 @@ export function buildServer(dataDir = DATA_DIR) {
 
   app.delete<{ Params: { id: string; sid: string } }>('/api/saves/:id/tactic/systems/:sid', async (req, reply) =>
     withWorld(req.params.id, reply, w => { deleteSystem(w, w.clubs[userClub(w)], req.params.sid); return tacticView(w); }, true));
+
+  // ---------- Pizarra ----------
+  app.get<{ Params: { id: string }; Querystring: { system?: string; five?: string } }>('/api/saves/:id/board', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); return boardView(w, req.query.system, req.query.five?.split(',')); }));
+  app.post<{ Params: { id: string }; Body: { from?: string; system?: string } }>('/api/saves/:id/board', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      userClub(w);
+      const p = createPlay(w, req.body?.from ? String(req.body.from) : undefined, req.body?.system);
+      return { ...boardView(w, req.body?.system), created: p.id };
+    }, true));
+  app.put<{ Params: { id: string; pid: string }; Body: { play?: unknown } }>('/api/saves/:id/board/:pid', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); const p = editPlay(w, req.params.pid, req.body?.play); return { id: p.id, name: p.name, known: Math.round(playKnown(p)) }; }, true));
+  app.delete<{ Params: { id: string; pid: string } }>('/api/saves/:id/board/:pid', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); deletePlay(w, req.params.pid); return boardView(w); }, true));
 
   // ---------- Competición ----------
   app.get<{ Params: { id: string } }>('/api/saves/:id/standings', async (req, reply) =>

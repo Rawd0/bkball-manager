@@ -47,9 +47,15 @@ La pista (`court/scene.ts`) se dibuja en un `canvas`: colocación según la juga
 `LiveCourt` la envuelve: `play(evento)` anima una acción y dice cuándo se conoce el resultado; el marcador y el texto esperan a ese momento.
 Con `prefers-reduced-motion` las acciones aparecen ya resueltas.
 
+La pizarra (`pages/board/`) dibuja las jugadas en un SVG con la notación de siempre: línea ondulada para el bote, continua con flecha para el corte, acabada en
+barra para el bloqueo y de puntos naranja para el pase. `BoardCourt` es la pista (arrastrar, tocar y mover con el teclado: flechas para desplazar,
+`Intro` para elegir a uno y otra vez `Intro` para darle el balón), `PlayThumb` la miniatura, `usePlayback` pone en marcha la jugada (paso a paso con movimiento reducido), `shapes.ts` los trazos y las
+defensas, `model.ts` las operaciones de edición y `data.ts` el guardado automático. Cómo se lee una jugada (quién bloquea, corta o termina y cuánta ventaja
+saca) no se calcula en la interfaz: sale de `src/engine/board.ts`, el mismo código que usa el motor. La pista del directo sigue ese dibujo.
+
 ## Pantallas
 
-Partido en directo (`Live.tsx`: marcador, pista 2D animada con modo inmersivo (`LiveCourt.tsx`), jugada a jugada, quinteto y banquillo con cambios, tiempos muertos, táctica, velocidades y avisos del asistente), Buzón (próximo partido con los dos equipos, tu puesto jornada a jornada, mensajes por días con decisiones, prensa, semana, estado del equipo, Copa y Europa, junta), Previa del partido, avance de días (panel con calendario semanal), Copa y Europa (grupos, eliminatorias y palmarés), Plantilla (lista o por puestos), Vestuario, Jugador (con posiciones y partidos), Táctica (quinteto, convocatoria, estilo),
+Partido en directo (`Live.tsx`: marcador, pista 2D animada con modo inmersivo (`LiveCourt.tsx`), jugada a jugada, quinteto y banquillo con cambios, tiempos muertos, táctica, velocidades y avisos del asistente), Buzón (próximo partido con los dos equipos, tu puesto jornada a jornada, mensajes por días con decisiones, prensa, semana, estado del equipo, Copa y Europa, junta), Previa del partido, avance de días (panel con calendario semanal), Copa y Europa (grupos, eliminatorias y palmarés), Plantilla (lista o por puestos), Vestuario, Jugador (con posiciones y partidos), Táctica (quinteto, convocatoria, pizarra, estilo; la pestaña va en la dirección: `#/tactica/pizarra?jugada=j3`),
 Entrenamiento (plan del equipo y planes individuales),
 Calendario (mes, lista o toda la liga), Clasificación (tabla, evolución, playoffs, líderes), Partido (marcador, mejores del partido, estadísticas, jugada a jugada), Mercado,
 Finanzas, Club rival, Partidas guardadas y Elegir club. La navegación usa rutas con `#/` (por ejemplo `#/jugador/r12`).

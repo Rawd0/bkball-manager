@@ -2,6 +2,7 @@
 // El día que se juega no hay sesión. «Automático» decide según el calendario: recuperación tras un partido,
 // preparación la víspera, descanso el domingo libre y el enfoque general del club el resto.
 // Cada sesión cuenta para la progresión (mensual), la recuperación, el riesgo de lesión y el dominio de los sistemas.
+import { learnPlays } from './board.js';
 import { famTraining } from './systems.js';
 import type { ClubRecord, TrainingFocus, TrainingIntensity, World } from './model.js';
 import { addDays } from './dates.js';
@@ -92,6 +93,7 @@ export function trainingDay(w: World, date: string): void {
     log.dev += info.dev * int.dev;
     if (info.focus && info.dev > 0) log.focus[info.focus] = (log.focus[info.focus] ?? 0) + info.dev * int.dev;
     famTraining(w, c.id, info.fam * int.fam, info.famOthers * int.fam);
+    if (c.id === w.userClubId) learnPlays(w, info.fam * int.fam, info.famOthers * int.fam);
     if (s.session === 'partido') {
       const match = nextMatchWithin(w, c.id, date, 3);
       if (match) {

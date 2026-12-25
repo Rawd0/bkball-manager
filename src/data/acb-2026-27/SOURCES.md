@@ -74,6 +74,24 @@ Consultadas en diciembre de 2026: realmadrid.com (premios al mejor defensor de l
 euroleaguebasketball.net y eurohoops.net (mejor defensor de la Euroliga), unicajabaloncesto.com, valenciabasket.com,
 lapatilla.com (EFE), esdiario.com, es.soccerway.com, menorca.info, diretta.it y ui1.es.
 
+## Partidas largas (v0.29)
+
+Referencias para que la liga siga pareciéndose a la real con el paso de las temporadas:
+
+- Edad media de las 18 plantillas al empezar: 27,5 años (`rosters.csv`).
+- Los últimos ganan entre 6 y 11 partidos: Coruña 7-27, Granada 9-25 y Bilbao 11-23 en 2024-25 (Wikipedia, «2024–25 ACB season»); Granada 6-28, Andorra y
+  Gran Canaria 10-24 en 2025-26 (basketball-reference.com, «Spain Liga ACB»).
+- En `history.csv`, los jugadores que siguen en la liga mantienen su valoración por 30 minutos hasta los 35 años o más: lo que baja son los minutos.
+
+Diez temporadas simuladas sin intervenir:
+
+| | Antes (0.28) | Ahora |
+| --- | --- | --- |
+| Edad media | de 27,9 a 24,4 | entre 27,2 y 28,6 |
+| Victorias del último | de 8 a 2-4 | 7 de media (entre 4 y 10) |
+| Nivel medio de los clubes extranjeros | de 69 a 63 | alrededor de 70 |
+| Mejor valoración de la liga | hasta 29,5 | entre 18 y 21 casi siempre |
+
 ## Reparto por puestos (v0.28)
 
 El simulador se compara con `history.csv` también por puestos. Cifras por 30 minutos, simuladas (cinco vueltas completas) y reales

@@ -3,7 +3,7 @@ import { initialYears, MIN_SALARY, normalizeClubPayroll, salaryForLevel, targetP
 import { febOf } from './feb.js';
 import { positionFitAll } from './positions.js';
 import { overall } from '../engine/engine.js';
-import { defaultTactic, generatePlayer, resetNames } from '../engine/generator.js';
+import { defaultTactic, generatePlayer, LEVEL_TO_OVERALL, resetNames } from '../engine/generator.js';
 import type { DatabaseFile, DbPlayer } from '../data/schema.js';
 import { Rng } from '../engine/rng.js';
 import { initialKnowledge, initialScouts } from './scouting.js';
@@ -51,7 +51,9 @@ function nationalityFor(rng: Rng): Nationality {
 }
 
 function potentialFor(rng: Rng, ovr: number, age: number): number {
-  const extra = age <= 20 ? rng.range(6, 22) : age <= 23 ? rng.range(3, 14) : age <= 26 ? rng.range(0, 6) : rng.range(0, 2);
+  // La mayoría de los jóvenes mejora algo; solo unos pocos dan el gran salto
+  const jump = rng.chance(0.14);
+  const extra = age <= 20 ? (jump ? rng.range(12, 22) : rng.range(3, 12)) : age <= 23 ? (jump ? rng.range(7, 14) : rng.range(1, 7)) : age <= 26 ? rng.range(0, 4) : rng.range(0, 2);
   return Math.min(92, Math.round(ovr + extra));
 }
 
@@ -86,13 +88,26 @@ function objectiveFor(rank: number): Objective {
   return rank <= 2 ? 'title' : rank <= 8 ? 'playoffs' : rank <= 14 ? 'midtable' : 'avoidRelegation';
 }
 
-export function createClub(w: World, rng: Rng, def: { name: string; short: string; city: string; color: string; level: number }): ClubRecord {
+/** Media de los diez mejores de la plantilla */
+export function squadLevel(w: World, clubId: string): number {
+  const l = roster(w, clubId).map(p => overall(p)).sort((a, b) => b - a).slice(0, 10);
+  return l.length ? l.reduce((s, x) => s + x, 0) / l.length : 50;
+}
+
+/** Media del jugador típico de los primeros equipos de la liga (cada base de datos tiene su escala) */
+export function leagueMedian(w: World): number {
+  const l = Object.keys(w.clubs).flatMap(id => roster(w, id)).map(p => overall(p)).sort((a, b) => a - b);
+  return l[Math.floor(l.length / 2)] ?? 58;
+}
+
+/** Club nuevo con plantilla generada. `squad` fija la media de sus diez mejores si no debe salir del nivel del club */
+export function createClub(w: World, rng: Rng, def: { name: string; short: string; city: string; color: string; level: number }, squad = def.level + 2 + LEVEL_TO_OVERALL): ClubRecord {
   let id = def.short.toLowerCase();
   while (w.clubs[id]) id += 'x';
   const positions: Position[] = [1, 2, 3, 4, 5, 1, 2, 3, 4, 5, 3, 4, 1];
   const roster: PlayerRecord[] = positions.map((pos, i) => {
     const tier = i < 5 ? 5 : i < 10 ? -1 : -8;
-    const p = createPlayerRecord(w, rng, pos, def.level + tier + rng.normal(0, 3), id, i >= 11 ? [18, 21] : undefined);
+    const p = createPlayerRecord(w, rng, pos, squad - 2 - LEVEL_TO_OVERALL + tier + rng.normal(0, 3), id, i >= 11 ? [18, 21] : [22, 35]);
     w.players[p.id] = p; rosterChanged();
     return p;
   });

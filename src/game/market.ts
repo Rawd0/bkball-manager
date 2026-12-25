@@ -1,5 +1,5 @@
 // Mercado: agentes libres, ofertas, despidos e IA de fichajes.
-import { rosterChanged, setAbroad, setTeam } from './rosters.js';
+import { rosterChanged, setAbroad, setTeam, setYouth } from './rosters.js';
 import { signingsBlocked } from './finance.js';
 import { abroadRoster } from './abroad.js';
 import { shortlistMoved } from './contracts.js';
@@ -12,18 +12,21 @@ import { overall } from '../engine/engine.js';
 import type { Rng } from '../engine/rng.js';
 import type { Position } from '../engine/types.js';
 import { MAX_NON_EU, ROSTER_MAX, ROSTER_MIN, type PlayerRecord, type World } from './model.js';
-import { addFinance, addNews, autoStarters, fmtMoney, freeAgents, licenseOf, makeRng, marketSalary, nextId, nonEuCount, payroll, roster, roundMoney } from './world.js';
+import { addFinance, addNews, autoStarters, fmtMoney, freeAgents, licenseOf, makeRng, marketSalary, nextId, nonEuCount, payroll, roster, roundMoney, leagueMedian, youthSquad } from './world.js';
 
 export interface OfferResult {
   ok: boolean;
   message: string;
 }
 
-/** Un agente libre sin equipo con la liga empezada baja lo que pide mes a mes (hasta un 40 %) */
+/**
+ * Un agente libre que sigue sin equipo baja lo que pide: un 20 % en la pretemporada, según se acerca el primer partido, y luego
+ * mes a mes hasta la mitad
+ */
 export function waitingDiscount(w: World, p: PlayerRecord): number {
-  if (p.teamId || p.abroad || w.phase !== 'regular') return 1;
-  const months = Math.max(0, (Date.parse(w.date) - Date.parse(`${w.season}-10-01`)) / (30 * 864e5));
-  return Math.max(0.6, 1 - 0.06 * months);
+  if (p.teamId || p.abroad || (w.phase !== 'regular' && w.phase !== 'preseason')) return 1;
+  const days = (Date.parse(w.date) - Date.parse(`${w.season}-08-25`)) / 864e5;
+  return Math.max(0.5, 1 - 0.2 * Math.max(0, Math.min(1, days / 30)) - 0.05 * Math.max(0, (days - 30) / 30));
 }
 
 /** Lo que pide un agente libre a un club concreto: más si el club tiene poco prestigio */
@@ -129,9 +132,13 @@ export function releasePlayer(w: World, clubId: string, playerId: string): Offer
   return { ok: true, message: `${p.name} deja el club. Indemnización: ${fmtMoney(cost)}.` };
 }
 
+/** Lo que valora un club al fichar: el nivel, con algo menos de interés por los veteranos y algo más por los jóvenes */
+const appeal = (p: PlayerRecord) => overall(p) - Math.max(0, p.age - 31) * 1.1 + (p.age <= 23 ? 1.5 : 0);
+
 /**
  * Ficha agentes libres asequibles para los puestos más flojos hasta llegar a `target` jugadores. Devuelve los fichados.
- * Con `spread` reparte el dinero entre todos los huecos y busca antes jugadores de formación si hay menos de cuatro.
+ * Nadie gasta en uno solo lo que necesita para varios huecos. Con `spread` (el club del usuario) reparte aún más y busca antes
+ * jugadores de formación si hay menos de cuatro.
  */
 function fillSquad(w: World, clubId: string, target: number, rng: Rng, years: () => number, spread = false): PlayerRecord[] {
   const club = w.clubs[clubId], signed: PlayerRecord[] = [];
@@ -146,10 +153,17 @@ function fillSquad(w: World, clubId: string, target: number, rng: Rng, years: ()
       .filter(p => !(extFull && licenseOf(p) === 'EXT') && canInscribe(w, clubId, p.id))
       .filter(p => Math.abs(p.position - needPos) <= (rng.chance(0.7) ? 0 : 1))
       .map(p => ({ p, ask: askingSalary(w, p, clubId) }))
-      .filter(o => o.ask <= room * (spread ? Math.min(1, 1.6 / (target - players.length)) : 1))
-      .sort((a, b) => overall(b.p) - overall(a.p));
+      .filter(o => o.ask <= room * Math.min(1, (spread ? 1.6 : 2) / (target - players.length)))
+      .sort((a, b) => appeal(b.p) - appeal(a.p));
     const formed = spread && players.filter(p => p.homegrown).length < 4 ? options.find(o => o.p.homegrown) : undefined;
     let pick = formed ?? options[0];
+    // Sin dinero para nadie más y con la plantilla corta, los demás clubes completan con un canterano
+    const kid = !pick && !spread && players.length < 12 ? youthSquad(w, clubId).filter(p => p.age >= 17).sort((a, b) => overall(b) - overall(a))[0] : undefined;
+    if (kid) {
+      setYouth(kid, false);
+      kid.contract = { salary: Math.max(kid.contract?.salary ?? 0, 30_000), years: Math.max(1, kid.contract?.years ?? 1) };
+      continue;
+    }
     if (!pick && players.length < ROSTER_MIN) {
       // Por debajo del mínimo: el más barato disponible aunque se pase del presupuesto
       const cheap = freeAgents(w).filter(p => !(extFull && licenseOf(p) === 'EXT') && canInscribe(w, clubId, p.id))
@@ -192,7 +206,7 @@ export function aiMarket(w: World, intensity: 'light' | 'full'): void {
   const rng = makeRng(w);
   for (const club of Object.values(w.clubs)) {
     if (club.id === w.userClubId) continue;
-    fillSquad(w, club.id, intensity === 'full' ? 13 : 11, rng, () => rng.int(1, 3));
+    fillSquad(w, club.id, intensity === 'full' ? 13 : 12, rng, () => rng.int(1, 3));
     if (intensity === 'full') squadUpkeep(w, club.id);
     club.starters = autoStarters(w, club.id);
   }
@@ -214,7 +228,7 @@ function squadUpkeep(w: World, clubId: string): void {
       .filter(p => overall(p) > overall(eighth) + 2 && !(extFull && licenseOf(p) === 'EXT'))
       .map(p => ({ p, ask: askingSalary(w, p, clubId) }))
       .filter(o => o.ask <= room)
-      .sort((a, b) => overall(b.p) - overall(a.p))[0];
+      .sort((a, b) => appeal(b.p) - appeal(a.p))[0];
     if (!pick) break;
     sign(w, clubId, pick.p, pick.ask, 2);
   }
@@ -225,18 +239,21 @@ function squadUpkeep(w: World, clubId: string): void {
   while (list.length > 14) letGo(w, clubId, list.shift()!);
 }
 
-/** Repone la bolsa de agentes libres si queda corta */
-export function refillFreeAgents(w: World, createFn: (pos: Position, level: number) => PlayerRecord): void {
+/**
+ * Pone al día la bolsa de agentes libres: si sobran, lo dejan los mayores, y siempre quedan jugadores de equipo con un sueldo al
+ * alcance de los clubes modestos (sin ellos, sus plantillas acaban llenas de canteranos).
+ */
+export function refillFreeAgents(w: World, createFn: (pos: Position, ovr: number) => PlayerRecord): void {
   const rng = makeRng(w);
-  const fa = freeAgents(w);
-  // Si sobran, se retiran los peores (y más mayores) para que la bolsa no crezca sin límite
-  if (fa.length > 110) {
-    fa.sort((a, b) => (overall(a) - a.age * 0.5) - (overall(b) - b.age * 0.5))
-      .slice(0, fa.length - 110)
+  const fa = freeAgents(w), bar = leagueMedian(w);
+  if (fa.length > 120) {
+    fa.sort((a, b) => (overall(a) - a.age * 1.5) - (overall(b) - b.age * 1.5))
+      .splice(0, fa.length - 120)
       .forEach(p => { delete w.players[p.id]; rosterChanged(); });
   }
-  for (let i = fa.length; i < 60; i++) {
-    const p = createFn((1 + (i % 5)) as Position, rng.range(44, 58));
+  const modest = fa.filter(p => overall(p) <= bar - 3).length;
+  for (let i = modest; i < 55; i++) {
+    const p = createFn((1 + (i % 5)) as Position, bar + rng.range(-16, -3));
     w.players[p.id] = p; rosterChanged();
   }
 }

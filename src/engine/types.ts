@@ -1,5 +1,6 @@
 // Tipos básicos del motor de BKBALL MANAGER.
 // Los atributos se guardan en escala interna 1–100 (la interfaz los mostrará en 1–20).
+import type { OwnPlay } from './board.js';
 
 export type Position = 1 | 2 | 3 | 4 | 5; // base, escolta, alero, ala-pívot, pívot
 
@@ -119,6 +120,10 @@ export interface Tactic {
   rotation?: Rotation;
   /** Jugador al que buscar en ataque («balones a…») */
   goTo?: string | null;
+  /** Peso de cada jugada de la pizarra en este sistema (id → 0–50, en la misma escala que `plays`) */
+  ownWeights?: Record<string, number>;
+  /** Las mismas jugadas con su dibujo y su dominio: es lo que recibe el motor (ver board.ts) */
+  own?: OwnPlay[];
 }
 
 /** Cambio automático de sistema según el momento del partido (el primero que se cumpla manda) */
@@ -203,6 +208,8 @@ export interface TeamLine {
   quarters: number[];
   players: PlayerLine[];
   extra?: TeamExtra;
+  /** Jugadas de la pizarra: veces que se ha buscado cada una, las que han salido como estaban dibujadas y los puntos */
+  own?: Record<string, { name: string; n: number; clean: number; pts: number }>;
   /** Segundos jugados juntos por cada pareja ("idA|idB") */
   pairSeconds?: Record<string, number>;
 }
@@ -220,6 +227,8 @@ export interface EventDetail {
   /** Rival: defensor del tiro, el que recibe la falta; en un cambio, el que sale */
   o?: string;
   play?: PlayType | 'transition' | 'putback';
+  /** Jugada de la pizarra que se ha jugado (id), si ha salido como estaba dibujada */
+  own?: string;
   shot?: ShotType;
   /** Metros desde el centro (x, −7,5 a 7,5) y desde la línea de fondo (y, 0 a 14) del aro que se ataca */
   x?: number; y?: number;

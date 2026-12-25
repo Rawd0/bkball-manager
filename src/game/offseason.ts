@@ -7,9 +7,10 @@ import { applyMove, careerEndSeason, careerOf, firedInSummer, summerTournament }
 import { clubOptionDecisions, payTitleBonuses, resolveOption, shortlistMoved, tidyShortlist } from './contracts.js';
 import { abroadOffseason } from './abroad.js';
 import { overall } from '../engine/engine.js';
+import { LEVEL_TO_OVERALL } from '../engine/generator.js';
 import type { Position } from '../engine/types.js';
 import type { ClubRecord, Objective, World } from './model.js';
-import { ROSTER_MAX } from './model.js';
+import { ROSTER_MAX, type PlayerRecord } from './model.js';
 import { newSeasonReset } from './dynamics.js';
 import { aiMarket, aiTransfers, payScale, refillFreeAgents, settle } from './market.js';
 import { logMove } from './moves.js';
@@ -20,7 +21,7 @@ import { boardBudgets, summerCommercial } from './economy.js';
 import { aiYouth, returnLoans, youthIntake } from './youth.js';
 import { refreshStaffPool } from './club.js';
 import {
-  addFinance, addNews, autoStarters, createClub, createPlayerRecord, emptyStats, fmtMoney, makeRng, marketSalary, payroll, rankClubs, roster, roundMoney,
+  addFinance, addNews, autoStarters, createClub, createPlayerRecord, emptyStats, fmtMoney, makeRng, marketSalary, payroll, rankClubs, roster, roundMoney, leagueMedian, squadLevel,
 } from './world.js';
 
 const OBJECTIVE_TEXT: Record<Objective, string> = {
@@ -120,12 +121,21 @@ function archiveStats(w: World) {
   }
 }
 
+/**
+ * Probabilidad de retirarse este verano. Sube con la edad desde los 34; quien aún juega mucho aguanta más y quien no tiene
+ * equipo lo deja antes. Con esto la liga conserva cerca de un 10 % de jugadores de 34 años o más, como la real.
+ */
+export function retireChance(w: World, p: PlayerRecord, median = leagueMedian(w)): number {
+  if (p.age < 34) return p.teamId === null && !p.abroad && p.age >= 31 && overall(p) < median - 18 ? 0.4 : 0;
+  const base = p.age >= 41 ? 0.85 : [0.1, 0.18, 0.28, 0.42, 0.55, 0.68, 0.8][p.age - 34];
+  const last = p.history.at(-1), minutes = last?.season === w.season ? last.min ?? 0 : 0;
+  return Math.min(0.95, base * (minutes >= 18 ? 0.6 : 1) + (p.teamId === null && !p.abroad ? 0.25 : 0));
+}
+
 function retirements(w: World) {
-  const rng = makeRng(w);
+  const rng = makeRng(w), median = leagueMedian(w);
   for (const p of Object.values(w.players)) {
-    const ovr = overall(p);
-    const chance = p.age >= 37 ? 0.9 : p.age >= 34 ? 0.25 + (p.age - 34) * 0.2 : p.teamId === null && p.age >= 31 && ovr < 50 ? 0.4 : 0;
-    if (rng.chance(chance)) {
+    if (rng.chance(retireChance(w, p, median))) {
       if (p.teamId === w.userClubId) addNews(w, 'info', `${p.name} se retira`, `A los ${p.age} años, ${p.name} pone fin a su carrera.`);
       delete w.players[p.id]; rosterChanged();
     }
@@ -151,8 +161,8 @@ function contracts(w: World) {
       const fair = marketSalary(p) * payScale(w, club.id);
       const want = Math.max(fair, p.contract.salary * (rank < 5 ? 0.95 : 0.8));
       const fits = payroll(w, club.id) - p.contract.salary + want <= club.salaryBudget * 1.02;
-      if (fits && p.age <= (rank < 5 ? 36 : 33) && rng.chance(rank < 3 ? 0.88 : rank < 8 ? 0.72 : rank < 11 ? 0.45 : 0.15)) {
-        const years = p.age >= 33 ? 1 : rng.int(1, 3);
+      if (fits && p.age <= (rank < 5 ? 40 : rank < 8 ? 38 : 36) && rng.chance(rank < 3 ? 0.88 : rank < 8 ? 0.72 : rank < 11 ? 0.45 : 0.2)) {
+        const years = p.age >= 34 ? 1 : p.age >= 31 ? rng.int(1, 2) : rng.int(1, 3);
         p.contract = { salary: roundMoney(want), years };
         logMove(w, p, { kind: 'renovacion', from: club.id, to: club.id, salary: p.contract.salary, years });
         continue;
@@ -170,7 +180,7 @@ function contracts(w: World) {
   }
 }
 
-function promotionRelegation(w: World): string[] {
+function promotionRelegation(w: World, floor: number): string[] {
   const table = standings(w);
   const down = table.slice(-2).map(r => r.clubId);
   const rng = makeRng(w);
@@ -186,22 +196,27 @@ function promotionRelegation(w: World): string[] {
     toFeb.push({ name: c.name, short: c.short, city: c.city, color: c.color, level: Math.min(57, Math.round(c.level - 2)) });
     delete w.clubs[id];
   }
-  // Suben los dos de la Primera FEB (campeón y ganador de la Final Four), con un nivel algo por encima del que tenían
+  // Suben los dos de la Primera FEB (campeón y ganador de la Final Four). Su plantilla se monta para competir con los últimos
+  // de la liga (`floor`, su media antes de que terminen los contratos), como la de los ascendidos reales
   for (const def of febSummer(w, toFeb)) {
-    const club = createClub(w, rng, { ...def, level: Math.max(52, Math.min(56, def.level + 1)) });
+    const club = createClub(w, rng, { ...def, level: Math.max(52, Math.min(56, def.level + 1)) }, floor + rng.range(-2.5, 2.5));
     w.clubs[club.id] = club;
   }
   return down;
 }
 
 /** Verano: patrocinio y aportación según resultados, y presupuestos de la junta para la nueva temporada */
-function budgets(w: World) {
+function budgets(w: World, spent: Map<string, number>) {
+  // Ningún club baja de la mitad de lo que gasta el club mediano: es la distancia que hay en la liga real entre los más modestos
+  // y la mitad de la tabla
+  const all = [...spent.values()].sort((a, b) => a - b), floor = (all[Math.floor(all.length / 2)] ?? 0) * 0.5;
   for (const c of Object.values(w.clubs)) {
     // En los demás clubes, lo que sobra en caja vuelve a la entidad: no se acumula sin gastarse. Va antes de calcular su
     // aportación, para no descontarlo dos veces
-    const spare = c.balance - Math.max(1_500_000, payroll(w, c.id) * 0.4);
+    const pay = spent.get(c.id) ?? payroll(w, c.id);
+    const spare = c.balance - Math.max(1_500_000, pay * 0.4);
     if (c.id !== w.userClubId && spare > 0) addFinance(w, c.id, 'Aportación: devolución a la entidad', -Math.round(spare * 0.8));
-    summerCommercial(w, c, c.resultBonus ?? 0);
+    summerCommercial(w, c, c.resultBonus ?? 0, pay, floor);
     c.resultBonus = 0;
     c.fanMood = 0.5 + ((c.fanMood ?? 0.5) - 0.5) * 0.5;
     boardBudgets(w, c, 'summer');
@@ -231,20 +246,23 @@ export function startNewSeason(w: World): NewSeasonOutcome {
   retirements(w);
   tidyShortlist(w);
   returnLoans(w);
+  // Nivel de los cinco últimos, antes de que las plantillas se vacíen por los contratos que acaban
+  const bottom = Object.keys(w.clubs).map(id => squadLevel(w, id)).sort((a, b) => a - b).slice(0, 5);
+  const spent = new Map(Object.keys(w.clubs).map(id => [id, payroll(w, id)]));
   contracts(w);
   abroadOffseason(w);
-  const down = promotionRelegation(w);
+  const down = promotionRelegation(w, bottom.reduce((s, x) => s + x, 0) / bottom.length);
   const relegatedUser = down.includes(user);
   w.season++;
   w.date = `${w.season}-08-20`;
   youthIntake(w);
   aiYouth(w);
   refreshStaffPool(w);
-  refillFreeAgents(w, (pos, level) => createPlayerRecord(w, makeRng(w), pos, level, null));
+  refillFreeAgents(w, (pos, ovr) => createPlayerRecord(w, makeRng(w), pos, ovr - LEVEL_TO_OVERALL, null));
   sponsorSummer(w);
   partnersSummer(w);
   if (w.clubs[user]?.crisis?.until) delete w.clubs[user].crisis;
-  budgets(w);
+  budgets(w, spent);
   aiTransfers(w);
   aiMarket(w, 'full');
   setObjectives(w);

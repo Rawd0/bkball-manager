@@ -198,7 +198,7 @@ function Shell({ onExit }: { onExit: () => void }) {
   switch (page) {
     case 'plantilla': content = <Squad />; break;
     case 'jugador': content = <PlayerPage id={route[1]} />; break;
-    case 'tactica': content = <TacticPage />; break;
+    case 'tactica': content = <TacticPage open={route[1]} />; break;
     case 'calendario': content = <Calendar />; break;
     case 'clasificacion': content = <Standings />; break;
     case 'competiciones': content = <Competitions id={route[1]} />; break;

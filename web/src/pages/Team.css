@@ -41,6 +41,7 @@
 @media (max-width: 600px) {
   .tactic-grid, .training .tr-top, .player .player-grid { grid-template-columns: minmax(0, 1fr); }
   .tactic-grid > .panel, .training .panel { min-width: 0; padding: 12px; }
+  .playbook .page-head { position: relative; } .playbook .autosave { position: absolute; top: 24px; right: 16px; }
   .roster-links strong { margin: 0; }
 }
 .playbook .page-head { padding: 16px; border-left: 5px solid var(--club); background: white; border-radius: 8px; }

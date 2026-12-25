@@ -95,8 +95,8 @@ export function moodFactors(w: World, p: PlayerRecord, ctx: MoodContext): MoodFa
 export const moodTarget = (factors: MoodFactor[]): number => clamp(66 + factors.reduce((s, f) => s + f.value, 0), 2, 98);
 
 /** Cada día el ánimo se acerca a lo que piden sus circunstancias (los demás clubes, una vez por semana) */
-export function moodDaily(w: World, locker: (clubId: string) => number): void {
-  const monday = new Date(w.date + 'T12:00:00Z').getUTCDay() === 1;
+export function moodDaily(w: World, locker: (clubId: string) => number, date = w.date): void {
+  const monday = new Date(date + 'T12:00:00Z').getUTCDay() === 1;
   for (const id of Object.keys(w.clubs)) {
     const user = id === w.userClubId;
     if (!user && !monday) continue;

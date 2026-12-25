@@ -14,7 +14,8 @@ import { moodDaily } from './mood.js';
 import { pressAfterDay, pressCompetition } from './press.js';
 import { COMP_INFO, clubInfo, compGameMoney, competitionsAfterDay, copaThursday, isForeign, quickResult } from './competitions.js';
 import { addFinance, addNews, makeRng, nextId, roster } from './world.js';
-import { rebuildLive } from './live.js';
+import type { BoardPlay } from '../engine/board.js';
+import { drawnPlays, rebuildLive } from './live.js';
 import { developAll, monthsBetween } from './development.js';
 import { boardBudgets, crowdEdge, fanMoodAfterGame, homeGate, monthlyEconomy, seasonTicketCampaign } from './economy.js';
 import { marketDaily } from './marketlife.js';
@@ -181,7 +182,8 @@ function prepare(w: World, day: string, weeklyHook: (w: World) => void): void {
   // El mercado se mueve día a día, también si se avanza de golpe
   for (let i = 1; i <= days; i++) { w.date = addDays(before, i); marketDaily(w); }
   w.date = day;
-  if (w.phase === 'regular' || w.phase === 'playoffs') for (let i = 0; i < Math.min(days, 6); i++) moodDaily(w, id => lockerRoom(w, id));
+  // Cada día con su fecha: los demás clubes se ponen al día los lunes, también si se avanza de partido en partido
+  if (w.phase === 'regular' || w.phase === 'playoffs') for (let i = 1; i <= days; i++) moodDaily(w, id => lockerRoom(w, id), addDays(before, i));
   inboxDaily(w);
   developAll(w, months);
   if (months > 0) resetTrainLogs(w);
@@ -208,10 +210,11 @@ export function playFixture(w: World, f: Fixture): GameResult | null {
     f.result = { home: r.home, away: r.away, gameId: '', ot: r.ot };
     return null;
   }
-  let game: GameResult;
+  let game: GameResult, drawn: Record<string, BoardPlay> = {};
   if (w.live && w.live.fixtureId === f.id) {
     // Partido jugado en directo: se reconstruye con sus decisiones y se termina si quedaba algo
     game = rebuildLive(w.live).runToEnd();
+    drawn = drawnPlays([w.live.home, w.live.away], w.live.actions);
     delete w.live;
   } else {
     const { home, away } = fixtureTeams(w, f);
@@ -220,6 +223,7 @@ export function playFixture(w: World, f: Fixture): GameResult | null {
     // En los partidos simulados del usuario, el asistente lleva los tiempos muertos y los finales; el resto los dirige la máquina
     const coach = [f.homeId, f.awayId].map(id => (id === w.userClubId ? 'asistente' : 'ia')) as ['ia' | 'asistente', 'ia' | 'asistente'];
     game = simulateGame(home, away, seed, { events: isUser, coach, homeEdge: crowdEdge(w, f) });
+    if (isUser) drawn = drawnPlays([home, away]);
   }
   const gameId = nextId(w, 'g');
   f.result = { home: game.home.pts, away: game.away.pts, gameId, ot: game.periods > 4 };
@@ -229,10 +233,14 @@ export function playFixture(w: World, f: Fixture): GameResult | null {
   const { pairSeconds: _h, ...homeLine } = rest.home;
   const { pairSeconds: _a, ...awayLine } = rest.away;
   const box = { ...rest, home: homeLine, away: awayLine };
-  w.games[gameId] = { id: gameId, date: f.date, homeId: f.homeId, awayId: f.awayId, box, events: isUser ? events : undefined };
+  const shown = new Set(events.flatMap(e => e.d?.own ?? []));
+  w.games[gameId] = {
+    id: gameId, date: f.date, homeId: f.homeId, awayId: f.awayId, box, events: isUser ? events : undefined,
+    ...(shown.size ? { drawn: Object.fromEntries(Object.entries(drawn).filter(([id]) => shown.has(id))) } : {}),
+  };
   if (isUser) {
     const withEvents = Object.values(w.games).filter(g => g.events).sort((a, b) => b.date.localeCompare(a.date));
-    for (const g of withEvents.slice(20)) delete g.events;
+    for (const g of withEvents.slice(20)) { delete g.events; delete g.drawn; }
   }
   if (comp === 'liga') {
     accumulateStats(w, game.home.players);

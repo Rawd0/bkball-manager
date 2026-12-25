@@ -1,5 +1,6 @@
 // Libro de jugadas del motor: qué tiros genera cada sistema, quién lo ejecuta y qué cambia cada defensa.
-import type { DefenseScheme, OrderKind, Player, PlayType, Position, ShotType, Tendencies, TimeoutPlan } from './types.js';
+import { PARAMS } from './params.js';
+import type { DefenseScheme, OrderKind, Player, PlayerInstructions, PlayType, Position, ShotType, Tactic, Tendencies, TimeoutPlan } from './types.js';
 
 /** Ajuste de la calidad defensiva según lo que se decide cerrar */
 export const DEF_FOCUS: Record<'equilibrada' | 'cerrar_zona' | 'negar_triple', Record<ShotType, number>> = {
@@ -90,6 +91,35 @@ export function autoTendencies(p: Player): Tendencies {
   };
 }
 export const tendenciesOf = (p: Player): Tendencies => p.tend ?? autoTendencies(p);
+
+/**
+ * Quién termina una jugada del libro y con qué tiro, con ese quinteto y sin rival delante: la misma cuenta que hace el motor
+ * en cada ataque, para enseñarla en la pizarra. `five` va ordenado por puesto en pista.
+ */
+export function playProfile(five: Player[], play: PlayType, tac: Tactic, ins: Record<string, PlayerInstructions> = {}): { finish: number[]; shots: Record<ShotType, number> } {
+  const odds = (x: number) => Math.log(x / (1 - x)), dist = { ...PLAY_SHOTS[play] };
+  dist.three *= PARAMS.threeShare * (1 + 0.5 * tac.shotBias);
+  dist.rim *= 1 - 0.25 * tac.shotBias; dist.post *= 1 - 0.25 * tac.shotBias;
+  const total = dist.rim + dist.post + dist.mid + dist.three;
+  const w = five.map((p, i) => {
+    const slot = (i + 1) as Position, o = ins[p.id] ?? {}, t = tendenciesOf(p), fit = (p.posFit?.[slot] ?? 100 - 15 * Math.abs(p.position - slot)) / 100;
+    const creates = o.creator && (play === 'pickAndRoll' || play === 'isolation' || play === 'handoff' || play === 'horns') ? 1.3 : 1;
+    return (PLAY_ROLE[play][slot] / SLOT_NEUTRAL[slot]) * (o.shots === 1 ? 1.6 : o.shots === -1 ? 0.55 : 1) * creates * (tac.goTo === p.id ? 1.8 : 1)
+      * Math.pow(t.use, PARAMS.usageShape) * Math.pow(Math.max(8, aptitude(p, play, slot) - (1 - fit) * 18) / 55, PARAMS.aptitudeShape);
+  });
+  const sum = w.reduce((a, b) => a + b, 0) || 1, shots: Record<ShotType, number> = { rim: 0, post: 0, mid: 0, three: 0 };
+  five.forEach((p, i) => {
+    const a = p.attrs, big = i >= 3, zone = ins[p.id]?.zone, share = w[i] / sum;
+    const l3 = odds(clamp(tendenciesOf(p).three, 0.008, 0.95)) + (odds(clamp(dist.three / total, 0.02, 0.95)) - odds(NEUTRAL_THREE)) * 0.9 + PARAMS.threeShift
+      + (zone === 'triple' ? 0.7 : zone === 'dentro' ? -0.9 : 0);
+    const three = 1 / (1 + Math.exp(-l3));
+    const rim = dist.rim * Math.pow(Math.max(15, a.finishing) / 55, 1.2) * (big ? 1.15 : 1);
+    const post = (dist.post + 0.02) * Math.exp((a.post - 50) / 18) * (big ? 1.35 : 0.6);
+    const mid = dist.mid * Math.exp((a.midRange - 50) / 24) * (big ? 0.75 : 1) * (zone === 'dentro' ? 0.4 : 1), two = rim + post + mid;
+    shots.three += share * three; shots.rim += share * (1 - three) * rim / two; shots.post += share * (1 - three) * post / two; shots.mid += share * (1 - three) * mid / two;
+  });
+  return { finish: w.map(x => x / sum), shots };
+}
 
 // ---------- Órdenes desde el banquillo ----------
 export const ORDER_INFO: Record<OrderKind, { label: string; text: string }> = {

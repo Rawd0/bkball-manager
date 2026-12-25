@@ -18,6 +18,7 @@ import type { ClubRecord, PlayerRecord, World } from './model.js';
 import { matchTeam, roster } from './world.js';
 import { loadOf, recoveryContext } from './club.js';
 import { clubLevel } from './competitions.js';
+import { playsAfterGame, summerPlays, withPlays } from './board.js';
 import { activeSystem, enginePlans, engineTactic, famAfterGame, famMaps, seasonFamDecay } from './systems.js';
 import { dayEffects } from './training.js';
 import { injuryRisk } from './injuries.js';
@@ -91,8 +92,8 @@ export function matchTeamWithState(w: World, clubId: string, quotas = false): Te
   return {
     ...base,
     players,
-    tactic: engineTactic(activeSystem(club)),
-    plans: enginePlans(club),
+    tactic: withPlays(w, clubId, engineTactic(activeSystem(club))),
+    plans: enginePlans(club)?.map(r => ({ ...r, tactic: withPlays(w, clubId, r.tactic) })),
     mods: {
       familiarity: club.familiarity / 100, lockerRoom: lockerRoom(w, clubId) / 100, pairChem, energy,
       playerFam: famMaps(w, clubId, players.map(p => p.id)), prep,
@@ -133,6 +134,7 @@ export function afterGame(w: World, game: GameResult, homeId: string, awayId: st
     benchMinutes(w, clubId, new Set(line.players.map(l => l.playerId)));
     // Dominio del sistema: cada jugador aprende según los minutos que juega con él
     famAfterGame(w, clubId, line.players);
+    if (clubId === w.userClubId) playsAfterGame(w, line);
     const margin = (homeWon === (clubId === homeId) ? 1 : -1) * Math.abs(game.home.pts - game.away.pts);
     const favour = clubId === homeId ? edge : -edge, chance = 1 / (1 + Math.exp(-0.15 * favour));
     const surprise = 0.5 + (won ? 1 - chance : chance);
@@ -206,11 +208,15 @@ export function newSeasonReset(w: World): void {
     for (const k of Object.keys(c.pairMinutes)) c.pairMinutes[k] *= 0.5;
   }
   seasonFamDecay(w);
+  summerPlays(w);
   for (const p of Object.values(w.players)) {
     p.condition = 100;
     p.fatigue = 0;
     p.form = 0;
     p.recentPir = [];
+    // Año nuevo, vida nueva: las vacaciones calman los disgustos y las euforias
+    p.morale = Math.round(p.morale + (66 - p.morale) * 0.7);
+    p.rapport = Math.round(p.rapport + (60 - p.rapport) * 0.3);
   }
 }
 

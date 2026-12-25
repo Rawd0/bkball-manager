@@ -1,9 +1,13 @@
 // Escena 2D del partido: coloca a los diez jugadores y el balón, anima cada jugada y la pinta en un canvas.
 // Las medidas van en metros (pista FIBA de 28 × 15). Es una representación: el resultado lo decide el simulador.
 
+import { framesOf, stepSeconds, type BoardPlay } from '../../../../src/engine/board';
+
 export type DefenseScheme = 'individual' | 'zona23' | 'zona32' | 'zona131';
 export interface EventDetail {
   k: 'shot' | 'ft' | 'reb' | 'to' | 'foul' | 'sub' | 'timeout' | 'injury' | 'swap' | 'bench';
+  /** Jugada de la pizarra que ha salido como estaba dibujada */
+  own?: string;
   p?: string; a?: string; o?: string; play?: string; shot?: 'rim' | 'post' | 'mid' | 'three';
   x?: number; y?: number; made?: boolean; pts?: number; dunk?: boolean; blocked?: boolean; and1?: boolean; n?: [number, number]; s?: string; off?: boolean;
 }
@@ -98,6 +102,9 @@ export class CourtScene {
     for (const t of this.teams) for (const p of t.people) this.people.set(p.id, p);
   }
   setFont(f: string) { this.font = f; }
+  /** Dibujo de las jugadas de la pizarra: cuando sale una, los cinco se mueven como en ella */
+  setDrawn(d: Record<string, BoardPlay>) { this.drawn = d; }
+  private drawn: Record<string, BoardPlay> = {};
   private clash() { return colorsClash(this.teams[0].color, this.teams[1].color); }
 
   /** ¿Ataca hacia la derecha? El local, en la primera parte; después se cambia de campo */
@@ -177,11 +184,12 @@ export class CourtScene {
         const shooter = this.slot(d.p), passer = this.slot(d.a);
         const quick = d.play === 'putback' || (!newPossession && d.play !== 'transition');
         const set = SETS[d.play ?? ''] ?? SETS.pickAndRoll;
+        const drawn = d.own ? this.drawn[d.own] : undefined;
         const t1 = d.play === 'putback' ? 0 : quick ? 550 : d.play === 'transition' ? 650 : 1150;
-        const t2 = d.play === 'putback' ? 260 : t1 + (d.play === 'transition' ? 800 : 1450);
+        const t2 = drawn ? this.runDrawn(drawn, shooter, spot, T, quick) : d.play === 'putback' ? 260 : t1 + (d.play === 'transition' ? 800 : 1450);
         const fly = d.dunk ? 200 : { rim: 340, post: 460, mid: 640, three: 820 }[d.shot ?? 'rim'];
         const target = this.world(this.offense, spot);
-        ours.forEach((id, i) => {
+        if (!drawn) ours.forEach((id, i) => {
           if (d.play === 'putback') { if (i === shooter) this.go(id, T(t2), target); return; }
           this.go(id, T(t1), w(set.a[i]));
           let end = w(set.b[i]);
@@ -194,7 +202,8 @@ export class CourtScene {
           this.go(id, T(i === shooter && d.dunk ? t2 + 120 : t2), end);
         });
         // Balón: sube el base, pasa por el asistente y llega al que tira
-        if (d.play !== 'putback') {
+        if (drawn) { /* el recorrido del balón ya lo pone el dibujo */ }
+        else if (d.play !== 'putback') {
           const first = 0;
           const chain = [first, ...(passer >= 0 && passer !== first ? [passer] : []), shooter].filter((x, i, l) => x >= 0 && x !== l[i - 1]);
           this.route = chain.map((s, i) => ({ id: ours[s], t: i === 0 ? T(Math.min(t1 * 0.35, 350)) : i === chain.length - 1 ? T(chain.length === 1 ? t1 : t2 - 330) : T(t1 + (t2 - t1) * 0.38) }));
@@ -309,6 +318,24 @@ export class CourtScene {
     }
     if (d.k !== 'shot') this.until = T(total);
     return total * scale;
+  }
+
+  /** Los cinco siguen el dibujo paso a paso. Devuelve cuándo se tira (ms sin escalar) */
+  private runDrawn(p: BoardPlay, shooter: number, spot: P, T: (ms: number) => number, quick: boolean): number {
+    this.flip = 1;
+    const ours = this.lineups[this.offense], fr = framesOf(p), last = fr.length - 1, w = (q: P) => this.world(this.offense, q);
+    let t = quick ? 650 : 1100;
+    ours.forEach((id, i) => this.go(id, T(t), w(fr[0].at[i])));
+    this.route = [{ id: ours[fr[0].ball], t: T(Math.min(350, t * 0.35)) }];
+    for (let k = 1; k <= last; k++) {
+      t += clamp(stepSeconds(fr[k - 1], fr[k]) * 520, 420, 950);
+      const end = k === last && shooter === fr[last].ball;
+      ours.forEach((id, i) => this.go(id, T(t), w(end && i === shooter ? spot : fr[k].at[i])));
+      if (fr[k].ball !== fr[k - 1].ball) this.route.push({ id: ours[fr[k].ball], t: T(t) });
+    }
+    // Han tapado al primero: el balón sigue hasta el que se ha quedado solo
+    if (shooter >= 0 && shooter !== fr[last].ball) { t += 520; this.go(ours[shooter], T(t), w(spot)); this.route.push({ id: ours[shooter], t: T(t) }); }
+    return t + 90;
   }
 
   /** Salto inicial: los pívots en el círculo y el resto alrededor */
@@ -634,10 +661,10 @@ const BUILD: Record<string, string> = {
   drive: 'ataca el aro', transition: 'sale al contraataque', putback: 'pelea bajo el aro',
 };
 /** Lo que se va contando mientras la jugada se monta, antes de saber cómo acaba */
-export function buildUp(e: CourtEvent, home: CourtTeam, away: CourtTeam): string {
+export function buildUp(e: CourtEvent, home: CourtTeam, away: CourtTeam, drawn: Record<string, BoardPlay> = {}): string {
   const side = offenseOf(e, home.id);
   const t = side === 1 ? away : home, d = e.d;
-  if (d?.k === 'shot') return `${t.short} ${BUILD[d.play ?? ''] ?? 'ataca'}…`;
+  if (d?.k === 'shot') return d.own && drawn[d.own] ? `${t.short} juega «${drawn[d.own].name}»…` : `${t.short} ${BUILD[d.play ?? ''] ?? 'ataca'}…`;
   if (d?.k === 'ft') return `${lastName(t.people.find(p => p.id === d.p)?.name ?? '')} va a la línea de tiros libres…`;
   return `${t.short} ataca…`;
 }
