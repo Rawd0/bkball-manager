@@ -117,3 +117,4 @@
 .ib-link:hover, .ib-link:focus-visible { border-color: var(--board); background: #f3f5f8; }
 @media (max-width: 760px) { .inbox-count .link-btn { margin: 6px 0 0; } }
 @media (min-width: 801px) and (max-width: 1080px) { .week .wk-ev { font-size: 11.5px; overflow-wrap: normal; } .week .today .wk-ev:not(.k-match) { display: none; } }
+.ib-more { margin-top: 14px; }

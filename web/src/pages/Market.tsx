@@ -15,7 +15,7 @@ const POS = ['Todos', 'B', 'E', 'A', 'AP', 'P'];
 type Row = PlayerRow & { transfer?: { clause: number; value: number | null; onLoan: boolean; abroad?: boolean } | null; free?: boolean; years?: number | null; negotiating?: boolean };
 
 export function Market() {
-  const { saveId, state, notify, refresh } = useGame();
+  const { saveId, state, notify } = useGame();
   const ext = state.status?.quotas?.maxNonEu ?? 2;
   type Tab = 'news' | 'free' | 'contract' | 'watch' | 'deals';
   const tabFromHash = (): Tab | null => {

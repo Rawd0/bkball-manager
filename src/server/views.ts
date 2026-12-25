@@ -8,11 +8,12 @@ import { traitView } from '../game/personality.js';
 import { PRE_TONES, contextLabel, strengthGap, type PreTone } from '../game/talks.js';
 import { awardsOf } from '../game/awards.js';
 import { interestIn, interestLevel } from '../game/transfers.js';
-import { juniorDate, juniorTeam } from '../game/junior.js';
 import { febOf, febTable } from '../game/feb.js';
 import { natOptions, seasonsInSpain } from '../game/naturalization.js';
-import { activeLeagues, defOf, divisionName, expectedPlace, fixtureLeague, goalText, hasLeague, leagueClubs, type LeagueId, leagueIdOf, LEAGUES, levelIn, mainLeague, seriesLeague, stageOf, userLeague, zoneOf } from '../game/leagues.js';
-import { canChoose, careerOf, nationalPools, nationalRanking, nationalReach, nationalSquad, reachOf, repLabel } from '../game/career.js';
+import { activeLeagues, defOf, divisionName, fixtureLeague, goalText, hasLeague, leagueClubs, type LeagueId, leagueIdOf, LEAGUES, levelIn, mainLeague, seriesLeague, stageOf, userLeague, zoneOf } from '../game/leagues.js';
+import { careerOf } from '../game/career.js';
+import { benchOf } from '../game/jobs.js';
+import { foreignPrestige } from '../game/otherLeagues.js';
 import { portraitUrl } from '../game/portraits.js';
 import { mpgOf, recentMpg, roleMinutes, roleOf, roleStatus } from '../game/roles.js';
 import { gameFlow, shotList } from '../game/live.js';
@@ -34,8 +35,6 @@ import { available, freeAgents, licenseOf, marketSalary, matchTeam, payroll, ros
 import { ROLES, LOAD_LABEL, focusAttrs, staffQuality as sq, ARENA_MAX_EXTRA, FACILITY_NAME, FOCUS_LABEL, INTENSITY_LABEL, ROLE_NAME, facilityOptions, staffQuality, trainingOf } from '../game/club.js';
 import { positionFit } from '../game/positions.js';
 import { abroadByClub, abroadRoster } from '../game/abroad.js';
-import { LOAN_MAX_AGE, YOUTH_MAX, loanedOut } from '../game/youth.js';
-import { CAT_LABEL, estimateSeasonTickets, ledgerTotals, projection, refPrice, type FinCat } from '../game/economy.js';
 import { releaseClause, releaseCost, transferValue } from '../game/market.js';
 import { canSign, inscriptions, MAX_INSCRIPTIONS, signingDeadline, windowClosed } from '../game/moves.js';
 import { loanQuote } from '../game/loans.js';
@@ -61,7 +60,7 @@ export function fixtureView(w: World, f: Fixture) {
 
 export const POS = ['', 'B', 'E', 'A', 'AP', 'P'];
 export const POS_LONG = ['', 'Base', 'Escolta', 'Alero', 'Ala-pívot', 'Pívot'];
-const to20 = (v: number) => Math.max(1, Math.min(20, Math.round(v / 5)));
+export const to20 = (v: number) => Math.max(1, Math.min(20, Math.round(v / 5)));
 
 export const ATTR_GROUPS: { group: string; attrs: { key: keyof Attributes; label: string }[] }[] = [
   { group: 'Tiro', attrs: [
@@ -125,50 +124,6 @@ export function playerRow(w: World, p: PlayerRecord) {
     shortlisted: !!w.shortlist?.includes(p.id),
     gp: s.gp, min: per(s.min), pts: per(s.pts), reb: per(s.reb), ast: per(s.ast), pir: per(s.pir),
     attrs: known.attrs,
-  };
-}
-
-/** Mi carrera: reputación, club actual y junta, selección, ofertas e historial */
-export function careerView(w: World) {
-  const c = careerOf(w);
-  const user = w.userClubId ? w.clubs[w.userClubId] : null;
-  const table = standings(w);
-  const place = user && table.find(r => r.clubId === user.id)?.gp ? table.findIndex(r => r.clubId === user.id) + 1 : 0;
-  const ranking = nationalRanking(w);
-  const nat = c.national;
-  const pool = nat ? nationalPools(w).get(nat.country) ?? [] : [];
-  const squad = new Set(nationalSquad(w).map(p => p.id));
-  const natRow = (p: PlayerRecord) => ({
-    id: p.id, name: p.name, pos: POS[p.position], age: p.age,
-    club: p.teamId ? w.clubs[p.teamId]?.short ?? '' : p.abroad ? clubInfo(w, p.abroad.clubId).short : '',
-    rating: to20(overall(p)), injury: !!p.injury, chosen: c.national!.squad.includes(p.id), inSquad: squad.has(p.id),
-  });
-  const offers = w.news.filter(n => (n.decision?.type === 'job' || n.decision?.type === 'national') && !n.decision.resolved)
-    .map(n => ({ newsId: n.id, title: n.title, type: n.decision!.type, clubId: n.decision!.payload?.clubId ?? null, country: n.decision!.payload?.country ?? null }));
-  const moveTo = c.moveTo ? w.clubs[c.moveTo] : null;
-  const myTitles = c.history.flatMap(h => h.titles.map(t => ({ season: h.season, title: t, club: h.clubName })));
-  return {
-    manager: w.managerName,
-    reputation: Math.round(c.reputation), label: repLabel(c.reputation),
-    reach: Math.round(reachOf(c.reputation)),
-    club: user ? {
-      id: user.id, name: user.name, short: user.short, color: user.color, prestige: user.prestige,
-      confidence: user.boardConfidence, objective: goalText(user), place, expected: expectedPlace(user), league: defOf(user).name,
-      since: c.stints.at(-1)?.from ?? null,
-    } : null,
-    moveTo: moveTo ? { id: moveTo.id, name: moveTo.name } : null,
-    offers,
-    national: nat ? {
-      country: nat.country, since: nat.since, rank: ranking.findIndex(r => r.country === nat.country) + 1, teams: ranking.length,
-      squad: pool.filter(p => squad.has(p.id)).map(natRow),
-      pool: pool.slice(0, 40).map(natRow),
-      log: c.nationalLog.slice(0, 12), titles: c.nationalTitles,
-    } : null,
-    nationalTeams: ranking.map((r, i) => ({ country: r.country, need: nationalReach(i, ranking.length) })),
-    stints: c.stints.map(s => ({ ...s, short: w.clubs[s.clubId]?.short ?? s.clubName.slice(0, 3).toUpperCase(), color: w.clubs[s.clubId]?.color ?? '#555' })),
-    history: [...c.history].reverse().map(h => ({ ...h, leagueName: LEAGUES[h.league ?? 'acb'].name, tier: LEAGUES[h.league ?? 'acb'].tier })),
-    titles: myTitles,
-    awards: (w.awards ?? []).filter(a => a.key === 'entrenador' && c.stints.some(s => s.clubId === a.clubId) && c.history.some(h => h.season === a.season && h.clubId === a.clubId)).map(a => ({ season: a.season, label: a.label })),
   };
 }
 
@@ -340,11 +295,11 @@ export function clubPageView(w: World, id: string) {
   const mine = w.fixtures.filter(f => f.homeId === id || f.awayId === id).sort((a, b) => a.date.localeCompare(b.date));
   const played = mine.filter(f => f.result), next = mine.filter(f => !f.result);
   const user = w.userClubId;
-  const people = c ? roster(w, id) : abroadRoster(w, id);
+  const people = c ? roster(w, id) : abroadRoster(w, id), bench = benchOf(w, id);
   const rows = people.map(p => playerRow(w, p)).sort((a, b) => a.position - b.position || b.ratingRaw - a.ratingRaw);
   const table = c ? standings(w, leagueIdOf(w, id)) : [], row = table.find(r => r.clubId === id);
   const titles = [
-    ...w.champions.filter(t => t.clubId === id).map(t => ({ season: t.season, name: LEAGUES[t.league ?? 'acb'].name })),
+    ...[...w.champions.map(t => ({ ...t, league: t.league ?? 'acb' as LeagueId })), ...(w.abroadChampions ?? [])].filter((t, i, l) => t.clubId === id && l.findIndex(x => x.season === t.season && x.league === t.league) === i).map(t => ({ season: t.season, name: LEAGUES[t.league].name })),
     ...(w.promotions ?? []).flatMap(p => p.up.filter(x => x.clubId === id && LEAGUES[x.to as LeagueId]?.tier === 1).map(x => ({ season: p.season, name: `Ascenso a ${LEAGUES[x.to as LeagueId].the}` }))),
     ...(w.titles ?? []).filter(t => t.clubId === id).map(t => ({ season: t.season, name: titleName(t) })),
   ].sort((a, b) => b.season - a.season);
@@ -352,11 +307,14 @@ export function clubPageView(w: World, id: string) {
     id, name: info.name, short: info.short, color: info.color, foreign: info.foreign, own: id === user,
     place: c ? c.city : x!.league ? `${x!.city ?? ''}, ${divisionName(x!.league)}` : x!.city ? `${x!.city}, ${x!.country}` : x!.country,
     /** Solo el nombre: juega en una división de la que no hay jugadores */
-    bare: !c && !!x!.bare,
-    league: c ? { id: leagueIdOf(w, id), name: defOf(c).name } : null,
-    arena: c ? { name: c.arenaName ?? null, capacity: c.arenaCapacity } : null,
+    bare: !c && !!x!.bare, local: !!c || x!.country === countryOfGame(w).name,
+    /** Cómo quedó la temporada pasada en su liga, si es de otro país, y si busca entrenador este verano */
+    lastSeason: bench?.foreign && bench.place ? { place: bench.place, teams: bench.teams, league: LEAGUES[bench.league].name } : null,
+    opening: w.phase === 'offseason' && !careerOf(w).moveTo && !!careerOf(w).openings?.some(o => o.clubId === id),
+    league: c ? { id: leagueIdOf(w, id), name: defOf(c).name } : x!.top ? { id: x!.top, name: LEAGUES[x!.top].name } : null,
+    arena: (c ?? x)!.arenaCapacity ? { name: (c ?? x)!.arenaName ?? null, capacity: (c ?? x)!.arenaCapacity! } : null,
     position: row ? table.indexOf(row) + 1 : null, record: row ? `${row.w}-${row.l}` : null,
-    prestige: c ? c.prestige : Math.round(Math.max(10, Math.min(95, (x!.level - 45) * 3.8))),
+    prestige: c ? c.prestige : foreignPrestige(x!),
     payroll: c ? payroll(w, id) : people.reduce((s, p) => s + (p.contract?.salary ?? 0), 0),
     objective: c ? goalText(c) : null,
     comps: clubComps(w, id).map(k => ({ id: k.id, name: k.name, eliminated: k.eliminated[id] ?? null })),
@@ -394,7 +352,7 @@ export function countryView(w: World) {
   return { id: c.id, name: c.name, license: c.license, formed: c.formed, quota: c.quota, cup: c.cup, superCup: { name: c.superCup.name, the: c.superCup.the, short: c.superCup.short, played: !!c.superCup.kind }, junior: c.junior, reserve: reserveLeague(w), pool: poolOf(w) };
 }
 /** La división que hay por debajo, si sus clubes tienen jugadores (la Segunda FEB) */
-const poolOf = (w: World) => (Object.values(w.foreign?.clubs ?? {}).some(c => c.league === 'feb2') ? { id: 'feb2', name: divisionName('feb2') } : null);
+const poolOf = (w: World) => (inSpain(w) && Object.values(w.foreign?.clubs ?? {}).some(c => c.league === 'feb2') ? { id: 'feb2', name: divisionName('feb2') } : null);
 
 export function stateView(w: World) {
   const user = w.userClubId ? w.clubs[w.userClubId] : null;
@@ -433,16 +391,6 @@ export function stateView(w: World) {
     rehire: (w.career?.stints.length ?? 0) > 0,
   };
 }
-
-export function clubsForChoice(w: World) {
-  return Object.values(w.clubs).filter(c => canChoose(w, c.id))
-    .map(c => ({ ...clubSummary(w, c), strength: Math.round(overall0(w, c.id)) }))
-    .sort((a, b) => a.league.tier - b.league.tier || b.prestige - a.prestige);
-}
-const overall0 = (w: World, clubId: string) => {
-  const o = roster(w, clubId).map(p => overall(p)).sort((a, b) => b - a).slice(0, 8);
-  return o.length ? to20(o.reduce((a, b) => a + b, 0) / o.length) : 0;
-};
 
 export function fixturesView(w: World, clubId?: string, comp?: string, league?: LeagueId) {
   return w.fixtures
@@ -768,7 +716,7 @@ export function marketLiveView(w: World) {
   return {
     window: { phase: w.phase, domestic: canSign(w, user, other), all: canSign(w, user), why: windowClosed(w, user), allCloses: def.deadline === 'todo', league: def.name, until: w.phase === 'regular' && days >= 0 ? last : null, daysLeft: w.phase === 'regular' && days >= 0 ? days : null, closed: !canSign(w, user) },
     inscriptions: { used: w.phase === 'regular' || w.phase === 'playoffs' ? inscriptions(w, user).length : 0, max: MAX_INSCRIPTIONS },
-    rumours: w.press.filter(p => p.trust && p.playerId && w.players[p.playerId]).slice(0, 14).map(p => {
+    rumours: w.press.filter(p => p.trust && p.playerId && w.players[p.playerId] && Date.parse(w.date) - Date.parse(p.date) <= 60 * 864e5).slice(0, 14).map(p => {
       const pl = w.players[p.playerId!];
       const at = pl.teamId ?? pl.abroad?.clubId ?? null;
       return { id: p.id, date: p.date, headline: p.headline, body: p.body, outlet: p.outlet ?? '', trust: p.trust!, club: p.clubId ? clubInfo(w, p.clubId) : null,
@@ -1264,10 +1212,11 @@ export function weekView(w: World) {
 export function abroadCountries(w: World): { country: string; clubs: number; players: number }[] {
   const m = new Map<string, { clubs: Set<string>; players: number }>();
   for (const p of Object.values(w.players)) {
-    if (!p.abroad || w.foreign.clubs[p.abroad.clubId]?.league) continue; // la Segunda FEB va aparte
-    const c = clubInfo(w, p.abroad.clubId).country ?? 'Otros';
+    const f = p.abroad && w.foreign.clubs[p.abroad.clubId];
+    if (!f || (f.league && f.country === countryOfGame(w).name)) continue; // la segunda división de aquí va aparte
+    const c = f.country;
     const e = m.get(c) ?? { clubs: new Set<string>(), players: 0 };
-    e.clubs.add(p.abroad.clubId); e.players++;
+    e.clubs.add(f.id); e.players++;
     m.set(c, e);
   }
   return [...m].map(([country, e]) => ({ country, clubs: e.clubs.size, players: e.players })).sort((a, b) => b.players - a.players);

@@ -6,7 +6,7 @@ import { Attr, Crest, Loading, PlayerAvatar, PlayerTable, useLoad, useSort } fro
 import { MoveList, type Move } from './MarketNews';
 
 interface ClubPage {
-  id: string; name: string; short: string; color: string; foreign: boolean; own: boolean; place: string; bare: boolean; league: { id: string; name: string } | null;
+  id: string; name: string; short: string; color: string; foreign: boolean; own: boolean; place: string; bare: boolean; local: boolean; opening: boolean; lastSeason: { place: number; teams: number; league: string } | null; league: { id: string; name: string } | null;
   arena: { name: string | null; capacity: number } | null; position: number | null; record: string | null; prestige: number; payroll: number; objective: string | null;
   comps: { id: string; name: string; eliminated: string | null }[]; last: FixtureView[]; next: FixtureView[]; versus: FixtureView[];
   titles: { season: number; name: string }[]; starters: string[]; players: PlayerRow[]; moves: Move[];
@@ -64,6 +64,7 @@ export function ClubView({ id }: { id: string }) {
   const facts: [string, string][] = [
     ...(c.league ? [['Liga', c.league.name] as [string, string]] : []),
     ...(c.position ? [['Puesto', `${c.position}.º${c.record ? ` (${c.record})` : ''}`] as [string, string]] : []),
+    ...(c.lastSeason ? [['Último curso', `${c.lastSeason.place}.º de ${c.lastSeason.teams}`] as [string, string]] : []),
     ['Prestigio', `${c.prestige}/100`],
     ...(c.bare ? [] : [[c.foreign ? 'Sueldos (estimado)' : 'Masa salarial', money(c.payroll)] as [string, string]]),
     ...(c.arena ? [['Pabellón', `${c.arena.name ? c.arena.name + ', ' : ''}${c.arena.capacity.toLocaleString('es-ES')} asientos`] as [string, string]] : []),
@@ -79,7 +80,8 @@ export function ClubView({ id }: { id: string }) {
         </div>
       </div>
       <ClubSummaryBar items={facts} />
-      {c.bare && <p className="panel muted">Esa división no se juega en la partida, así que no hay plantilla ni resultados. Cada verano suben los mejores a {state.leagues[0].the}: si asciende, llegará con sus jugadores.</p>}
+      {c.opening && <p className="panel">Busca entrenador para la próxima temporada. <a href="#/carrera">Ver los banquillos libres</a></p>}
+      {c.bare && <p className="panel muted">Esa división no se juega en la partida, así que no hay plantilla ni resultados.{c.local && ` Cada verano suben los mejores a ${state.leagues[0].the}: si asciende, llegará con sus jugadores.`}</p>}
       {!c.bare && <div className="club-cols">
         <section className="panel"><h2>Últimos partidos</h2><Games list={c.last} clubId={c.id} empty="Todavía no ha jugado." /></section>
         <section className="panel"><h2>Próximos partidos</h2><Games list={c.next} clubId={c.id} empty="Sin partidos pendientes." /></section>

@@ -6,7 +6,7 @@ import { fictionalDatabase } from '../src/data/fictional.js';
 import { acceptNational, boardReview, careerOf, nationalPools, nationalRanking, nationalSquad, repLabel, setNationalSquad, summerTournament, userWindow } from '../src/game/career.js';
 import { standings } from '../src/game/season.js';
 import { decide } from '../src/game/inbox.js';
-import { careerView } from '../src/server/views.js';
+import { careerView } from '../src/server/careerView.js';
 
 describe('modo carrera', { timeout: 120_000 }, () => {
   it('la primera vez eliges cualquier club; la junta te destituye y solo puedes ir a quien te llama', () => {

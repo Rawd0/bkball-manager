@@ -13,7 +13,7 @@ export function useLoad<T>(url: string | null, deps: unknown[] = []) {
   }, [url]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { reload(); }, [reload, ...deps]);
-  return { data, error, reload };
+  return { data, error, reload, set: setData };
 }
 
 /** Atributo 1–20: exacto, horquilla (jugadores poco ojeados) o desconocido */

@@ -2,6 +2,7 @@ import './Competition.css';
 import { useGame } from '../App';
 import { useEffect, useState } from 'react';
 import { useWidth } from './MatchCharts';
+import { OtherLeagues } from './OtherLeagues';
 import { Crest, Loading, useLoad, useSort } from './shared';
 
 type Zone = 'ascenso' | 'playoff' | 'playin' | 'playout' | 'descenso' | null;
@@ -122,16 +123,20 @@ function QuickFeb() {
   );
 }
 
+/** Ligas que se pueden abrir desde un enlace aunque no se jueguen en la partida */
+const ABROAD = ['acb', 'ita', 'ger', 'fra', 'gre', 'tur'];
+
 export function Standings() {
   const { state } = useGame();
   const mine = state.club!.league.id;
   // En las partidas de España de antes, la Primera FEB aún no es una liga entera
   const quick = state.country.id === 'esp' && !state.leagues.some(l => l.id === 'feb') && mine === 'acb';
-  const tabs = [...state.leagues.map(l => ({ id: l.id, name: l.name })), ...(quick ? [{ id: 'feb', name: 'Primera FEB' }] : [])];
-  const wanted = () => { const l = new URLSearchParams(location.hash.split('?')[1] ?? '').get('liga'); return l && tabs.some(t => t.id === l) ? l : mine; };
-  const [league, setLeague] = useState(wanted);
+  const tabs = [...state.leagues.map(l => ({ id: l.id, name: l.name })), ...(quick ? [{ id: 'feb', name: 'Primera FEB' }] : []), { id: 'europa', name: 'Resto de Europa' }];
+  const asked = () => new URLSearchParams(location.hash.split('?')[1] ?? '').get('liga') ?? '';
+  const wanted = () => { const l = asked(); return tabs.some(t => t.id === l) ? l : ABROAD.includes(l) ? 'europa' : mine; };
+  const [league, setLeague] = useState(wanted), [abroad, setAbroad] = useState(asked);
   useEffect(() => {
-    const on = () => { if (location.hash.startsWith('#/clasificacion')) setLeague(wanted()); };
+    const on = () => { if (location.hash.startsWith('#/clasificacion')) { setLeague(wanted()); setAbroad(asked()); } };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
@@ -139,13 +144,11 @@ export function Standings() {
     <div>
       <div className="page-head row-between">
         <h1>Clasificación</h1>
-        {tabs.length > 1 && (
-          <div className="tabs" role="tablist" aria-label="Liga">
-            {tabs.map(t => <button key={t.id} role="tab" aria-selected={league === t.id} className={league === t.id ? 'on' : ''} onClick={() => setLeague(t.id)}>{t.name}</button>)}
-          </div>
-        )}
+        <div className="tabs" role="tablist" aria-label="Liga">
+          {tabs.map(t => <button key={t.id} role="tab" aria-selected={league === t.id} className={league === t.id ? 'on' : ''} onClick={() => setLeague(t.id)}>{t.name}</button>)}
+        </div>
       </div>
-      {quick && league === 'feb' ? <QuickFeb /> : <League key={league} id={league} />}
+      {league === 'europa' ? <OtherLeagues key={abroad} first={abroad} /> : quick && league === 'feb' ? <QuickFeb /> : <League key={league} id={league} />}
     </div>
   );
 }

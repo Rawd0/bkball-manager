@@ -2,7 +2,7 @@ import './pages/Navigation.css';
 import { Crest } from './pages/Crest';
 import { Icon } from './pages/icons';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { api, clubVars, longDate, money, PHASE, type ClubSummary, type DatabaseInfo, type State } from './api';
+import { api, clubVars, longDate, money, PHASE, type ClubSummary, type State } from './api';
 import { Calendar } from './pages/Calendar';
 import { Competitions } from './pages/Competitions';
 import { Live } from './pages/Live';
@@ -301,9 +301,9 @@ function Shell({ onExit }: { onExit: () => void }) {
 
 // ---------- Elegir club ----------
 function ChooseClub({ saveId, state, onDone, onExit }: { saveId: string; state: State; onDone: () => void; onExit: () => void }) {
-  const [clubs, setClubs] = useState<ClubSummary[]>([]);
+  const [clubs, setClubs] = useState<(ClubSummary & { foreign?: boolean })[]>([]);
   const [err, setErr] = useState('');
-  useEffect(() => { api.get<ClubSummary[]>(`/api/saves/${saveId}/clubs`).then(setClubs); }, [saveId]);
+  useEffect(() => { api.get<(ClubSummary & { foreign?: boolean })[]>(`/api/saves/${saveId}/clubs`).then(setClubs); }, [saveId]);
   const pick = async (id: string) => {
     try { await api.post(`/api/saves/${saveId}/club`, { clubId: id }); onDone(); }
     catch (e) { setErr((e as Error).message); }
@@ -318,7 +318,7 @@ function ChooseClub({ saveId, state, onDone, onExit }: { saveId: string; state: 
     <div className="intro wide">
       <div className="intro-head">
         <h1>{fired ? 'Busca un nuevo banquillo' : 'Elige tu club'}</h1>
-        <p>{fired ? 'Tu etapa anterior ha terminado. Estos clubes te ofrecen su banquillo: elige dónde sigues tu carrera.'
+        <p>{fired ? `Tu etapa anterior ha terminado. Estos clubes te ofrecen su banquillo: elige dónde sigues tu carrera.${clubs.some(c => c.foreign) ? ' Si te vas a otro país, la partida se muda contigo.' : ''}`
           : `Temporada ${state.season}-${(state.season + 1) % 100}. Los grandes tienen más presupuesto y más presión; los modestos, más margen.`}</p>
       </div>
       {err && <p className="error">{err}</p>}
@@ -337,7 +337,7 @@ function ChooseClub({ saveId, state, onDone, onExit }: { saveId: string; state: 
           <button key={c.id} className="club-card" style={clubVars(c.color)} onClick={() => pick(c.id)}>
             <Crest club={c} size="lg" />
             <strong>{c.name}</strong>
-            <span>{c.city}{fired && leagues.length > 1 ? `, ${c.league.name}` : ''}</span>
+            <span>{c.city}{fired && leagues.length > 1 ? `, ${c.league.name}` : ''}{c.foreign ? ` (${c.league.country})` : ''}</span>
             <dl>
               <div><dt>Plantilla</dt><dd>{c.strength}/20</dd></div>
               <div><dt>Presupuesto</dt><dd>{money(c.salaryBudget)}</dd></div>

@@ -1,6 +1,7 @@
 // Vistas de la cantera: el filial y la Liga U, los jóvenes del primer equipo, los cedidos y el equipo júnior.
 import { overall } from '../engine/engine.js';
 import { staffQuality } from '../game/club.js';
+import { countryIdOf } from '../game/countries.js';
 import { FILIAL_SIZE, filialName, groupTable, inLigaU, linkedPlayers, LINKED_MAX, playsWithFilial, stageName, U22_MAX, type URow } from '../game/filial.js';
 import { juniorDate, juniorTeam } from '../game/junior.js';
 import { defOf } from '../game/leagues.js';
@@ -63,7 +64,7 @@ export function ligaUView(w: World) {
     knockouts: ([2, 4, 5, 6, 7] as LigaUStage[]).map(s => ({ stage: s, label: stageName(s), games: u.fixtures.filter(f => f.stage === s).map(f => uGame(w, u, f)) })).filter(k => k.games.length),
     games: u.fixtures.map(f => uGame(w, u, f)).sort((a, b) => a.date.localeCompare(b.date)),
     leaders: { pts: top('pts'), reb: top('reb'), ast: top('ast'), pir: top('pir') },
-    champion: u.champion ? club(w, u, u.champion) : null, past: w.ligaUPast ?? [],
+    champion: u.champion ? club(w, u, u.champion) : null, past: (w.ligaUPast ?? []).filter(e => (e.country ?? 'esp') === countryIdOf(w)),
   };
 }
 
@@ -80,7 +81,7 @@ export function youthView(w: World) {
     junior: {
       date: juniorDate(w.season), played: (w.junior ?? []).some(e => e.season === w.season),
       team: juniorTeam(w, id).map(p => ({ id: p.id, name: p.name, pos: POS[p.position], age: p.age, youth: !!p.youth })),
-      editions: w.junior ?? [],
+      editions: (w.junior ?? []).filter(e => (e.country ?? 'esp') === countryIdOf(w)),
     },
   };
 }

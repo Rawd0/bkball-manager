@@ -14,7 +14,7 @@ import { shortlistMoved } from './contracts.js';
 import { addDays } from './dates.js';
 import { askingSalary, executeTransfer, homePrestige, letGo, payScale, releaseClause, sellerAsk, settle, sign, transferValue } from './market.js';
 import { type ClauseRaid, type ClubRecord, type PlayerRecord, type Pursuit, type World } from './model.js';
-import { countryOfGame, inSpain } from './countries.js';
+import { countryOfGame } from './countries.js';
 import { canInscribe, canSign, divisionBar, inscriptions, localsTight, logMove, maxNonEu, rosterMax, shortOfLocals, signingDeadline } from './moves.js';
 import { defOf, expectedPlace, leagueIdOf, leagueOf, levelIn, stageOfClub, userLeague } from './leagues.js';
 import { activeNegotiation, type Negotiation } from './negotiation.js';
@@ -107,7 +107,7 @@ function targets(w: World, c: ClubRecord, need: Need): Target[] {
   // Para cubrir una lesión la junta deja pasarse un poco; para mejorar, sale el último de la rotación
   const room = c.salaryBudget - payroll(w, c.id) + (need.why === 'lesion' ? c.salaryBudget * 0.05 : c.salaryBudget * 0.02 + spare(w, c, byLevel(mine)));
   const busy = new Set((w.pursuits ?? []).map(x => x.playerId));
-  const inSeason = live(w, c.id), top = divisionBar(w, c.id), locals = !inSpain(w) && shortOfLocals(w, c.id);
+  const inSeason = live(w, c.id), top = divisionBar(w, c.id), locals = shortOfLocals(w, c.id);
   const ranks = new Map<string, string[]>();
   const rankOf = (p: PlayerRecord) => {
     const at = whereIs(p)!;

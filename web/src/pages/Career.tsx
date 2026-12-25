@@ -1,7 +1,9 @@
 import './Management.css';
-import { useState } from 'react';
+import './career/Career.css';
+import { useRef, useState } from 'react';
 import { api, clubVars } from '../api';
 import { useGame } from '../App';
+import { type CountryRow, Listen, type OfferRow, Offers, type Opening, Openings } from './career/Benches';
 import { Attr, Loading, useLoad } from './shared';
 
 type Shown = number | [number, number] | null;
@@ -9,8 +11,8 @@ interface NatPlayer { id: string; name: string; pos: string; age: number; club: 
 interface CareerV {
   manager: string; reputation: number; label: string; reach: number;
   club: { id: string; name: string; short: string; color: string; prestige: number; confidence: number; objective: string; place: number; expected: number; league: string; since: string | null } | null;
-  moveTo: { id: string; name: string } | null;
-  offers: { newsId: string; title: string; type: 'job' | 'national'; clubId: string | null; country: string | null }[];
+  moveTo: { id: string; name: string; foreign: boolean; country: string } | null;
+  offers: OfferRow[]; openings: Opening[]; asksLeft: number; countries: CountryRow[];
   national: {
     country: string; since: number; rank: number; teams: number;
     squad: NatPlayer[]; pool: NatPlayer[];
@@ -18,7 +20,7 @@ interface CareerV {
     titles: { season: number; event: string; result: string }[];
   } | null;
   nationalTeams: { country: string; need: number }[];
-  stints: { clubId: string; clubName: string; short: string; color: string; from: string; to?: string; reason?: string }[];
+  stints: { clubId: string; clubName: string; short: string; color: string; country: string | null; from: string; to?: string; reason?: string }[];
   history: { season: number; clubName: string; league?: string; leagueName?: string; tier?: number; moved?: 'ascenso' | 'descenso'; place: number; won: number; lost: number; playoff: string; titles: string[]; objective: string; met: boolean; repDelta: number }[];
   titles: { season: number; title: string; club: string }[];
   awards: { season: number; label: string }[];
@@ -32,9 +34,11 @@ const OBJ_FEB: Record<string, string> = { ...OBJ, title: 'Ascenso', playoffs: 'P
 /** Mi carrera: reputación, junta, ofertas, selección e historial del entrenador */
 export function Career() {
   const { saveId, state, notify, refresh } = useGame();
-  const { data, error, reload } = useLoad<CareerV>(`/api/saves/${saveId}/career`, [state.date]);
+  const { data, error, reload, set } = useLoad<CareerV>(`/api/saves/${saveId}/career`, [state.date]);
   const [picked, setPicked] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
+  // La convocatoria se guarda sola: cada cambio espera a que acabe de guardarse el anterior
+  const queue = useRef<{ next: string[] | null; on: boolean }>({ next: null, on: false });
   if (!data) return <Loading error={error} />;
   const nat = data.national;
   const chosen = picked ?? nat?.pool.filter(p => p.chosen).map(p => p.id) ?? [];
@@ -47,18 +51,36 @@ export function Career() {
     } catch (e) { notify((e as Error).message); }
     finally { setBusy(false); }
   };
-  const saveSquad = async () => {
-    setBusy(true);
-    try { await api.put(`/api/saves/${saveId}/career/national`, { squad: chosen }); setPicked(null); reload(); notify('Convocatoria guardada.'); }
+  const saveSquad = async (ids: string[]) => {
+    const q = queue.current;
+    setPicked(ids); q.next = ids;
+    if (q.on) return;
+    q.on = true;
+    try { while (q.next) { const squad = q.next; q.next = null; set(await api.put<CareerV>(`/api/saves/${saveId}/career/national`, { squad })); } }
     catch (e) { notify((e as Error).message); }
+    finally { q.on = false; q.next = null; setPicked(null); }
+  };
+  const apply = async (clubId: string) => {
+    setBusy(true);
+    try {
+      const r = await api.post<{ message: string; career: CareerV }>(`/api/saves/${saveId}/career/apply`, { clubId });
+      set(r.career); notify(r.message); refresh();
+    } catch (e) { notify((e as Error).message); }
     finally { setBusy(false); }
+  };
+  const listen = async (countries: string[]) => {
+    set({ ...data, countries: data.countries.map(c => ({ ...c, on: c.here || countries.includes(c.id) })) });
+    try { set(await api.put<CareerV>(`/api/saves/${saveId}/career/countries`, { countries })); }
+    catch (e) { notify((e as Error).message); reload(); }
   };
   const resign = async () => {
     if (!confirm(`¿Dejar la selección de ${nat!.country}?`)) return;
     try { await api.post(`/api/saves/${saveId}/career/national/resign`); reload(); }
     catch (e) { notify((e as Error).message); }
   };
-  const toggle = (id: string) => setPicked(chosen.includes(id) ? chosen.filter(x => x !== id) : chosen.length >= 12 ? chosen : [...chosen, id]);
+  const toggle = (id: string) => { if (chosen.includes(id)) void saveSquad(chosen.filter(x => x !== id)); else if (chosen.length < 12) void saveSquad([...chosen, id]); };
+  const free = data.openings.filter(o => !o.offered);
+  const abroad = data.stints.some(x => x.country && x.country !== state.country.name);
 
   return (
     <div className="career">
@@ -82,26 +104,14 @@ export function Career() {
             <p className="small">Confianza de la junta: <strong>{data.club.confidence}/100</strong></p>
             <div className="meter"><div className={tone(data.club.confidence)} style={{ width: data.club.confidence + '%' }} /></div>
             <p className="muted small">La junta revisa la marcha del equipo cada mes. Por debajo de 30 avisa; por debajo de 12 te destituye.</p>
-            {data.moveTo && <p className="career-move">Has firmado con <strong>{data.moveTo.name}</strong>: empiezas allí la temporada que viene.</p>}
+            {data.moveTo && <p className="career-move">Has firmado con <strong>{data.moveTo.name}</strong>{data.moveTo.foreign ? ` (${data.moveTo.country})` : ''}: empiezas allí la temporada que viene.{data.moveTo.foreign ? ' La partida se muda contigo.' : ''}</p>}
           </section>
         )}
       </div>
 
-      {data.offers.length > 0 && (
-        <section className="panel">
-          <h2>Ofertas</h2>
-          <ul className="career-offers">
-            {data.offers.map(o => (
-              <li key={o.newsId}>
-                <span>{o.title}</span>
-                <button className="btn primary" disabled={busy} onClick={() => answer(o.newsId, 'accept')}>Aceptar</button>
-                <button className="btn" disabled={busy} onClick={() => answer(o.newsId, 'reject')}>Rechazar</button>
-              </li>
-            ))}
-          </ul>
-          <p className="muted small">Las ofertas de clubes llegan al acabar la temporada; si aceptas una, cambias de banquillo al pasar a la temporada nueva.</p>
-        </section>
-      )}
+      <Offers offers={data.offers} busy={busy} answer={answer} />
+      {free.length > 0 && <Openings list={free} left={data.asksLeft} busy={busy} apply={apply} />}
+      <Listen countries={data.countries} change={listen} />
 
       <section className="panel">
         <h2>{nat ? `Selección de ${nat.country}` : 'Selecciones'}</h2>
@@ -119,8 +129,8 @@ export function Career() {
             {nat.titles.length > 0 && <p className="small">Torneos: {nat.titles.map(t => `${t.event}, ${t.result.toLowerCase()}`).join('; ')}.</p>}
             <div className="row-between">
               <h3 className="sub">Convocatoria ({chosen.length} elegidos de 12)</h3>
-              <span>
-                <button className="btn primary" disabled={busy || picked === null} onClick={saveSquad}>Guardar convocatoria</button>{' '}
+              <span className="row-end">
+                <span className="muted small" role="status" aria-live="polite">{picked ? 'Guardando…' : 'Cambios guardados'}</span>
                 <button className="btn link-btn" onClick={resign}>Dejar la selección</button>
               </span>
             </div>
@@ -169,7 +179,7 @@ export function Career() {
         <h3 className="sub">Etapas</h3>
         <ul className="plain">
           {data.stints.map((s, i) => (
-            <li key={i}><strong>{s.clubName}</strong>: desde {new Date(s.from).toLocaleDateString('es-ES', { month: 'short', year: 'numeric' })}
+            <li key={i}><strong>{s.clubName}</strong>{abroad && s.country ? ` (${s.country})` : ''}: desde {new Date(s.from).toLocaleDateString('es-ES', { month: 'short', year: 'numeric' })}
               {s.to ? ` hasta ${new Date(s.to).toLocaleDateString('es-ES', { month: 'short', year: 'numeric' })} (${s.reason})` : ', actual'}</li>
           ))}
         </ul>

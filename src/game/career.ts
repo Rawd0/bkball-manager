@@ -5,8 +5,12 @@ import { sponsorBonuses } from './sponsors.js';
 import { leaveClub, payTeamBonus } from './finance.js';
 import { overall } from '../engine/engine.js';
 import { compInfo } from './competitions.js';
-import { activeLeagues, defOf, expectedPlace, goalText, leagueIdOf, LEAGUES, type LeagueId, stageOfClub, userLeague } from './leagues.js';
+import type { CountryId } from './countries.js';
+import { abroadForUnemployed, clubNameOf, type Opening, seasonJobOffers } from './jobs.js';
+import { activeLeagues, expectedPlace, goalText, leagueIdOf, LEAGUES, type LeagueId } from './leagues.js';
 import type { ClubRecord, Objective, PlayerRecord, World } from './model.js';
+import { pressArrival } from './press.js';
+import { knowOwn } from './scouting.js';
 import { compOf, standings } from './season.js';
 import { dec, addNews, autoStarters, makeRng } from './world.js';
 
@@ -31,6 +35,8 @@ export interface Career {
   jobOffers: string[];
   /** Club con el que ya has firmado para la temporada que viene */
   moveTo?: string;
+  /** Clubes que buscan entrenador este verano, a cuántos te has ofrecido y de qué países escuchas ofertas (sin valor: de todos) */
+  openings?: Opening[]; asks?: number; countries?: CountryId[];
   /** Temporada en la que la junta ya dio el ultimátum */
   warned?: number;
   /** Último mes revisado por la junta (AAAA-MM) */
@@ -99,6 +105,7 @@ export function unemployedOffers(w: World, exclude: string[]): string[] {
 function becomeUnemployed(w: World, why: string): void {
   const old = w.userClubId!;
   closeStint(w, 'destituido');
+  clearDesk(w);
   leaveClub(w, old);
   adjustRep(w, -6);
   w.clubs[old].boardConfidence = 70;
@@ -109,7 +116,7 @@ function becomeUnemployed(w: World, why: string): void {
   w.negotiations = []; w.offers = []; w.promises = []; w.raids = [];
   const c = careerOf(w);
   c.jobOffers = unemployedOffers(w, [old]);
-  addNews(w, 'board', 'Has sido destituido', `${why} Te llaman ${c.jobOffers.map(id => w.clubs[id].name).join(', ')}: elige tu nuevo banquillo.`, { important: true });
+  addNews(w, 'board', 'Has sido destituido', `${why} Te llaman ${c.jobOffers.map(id => clubNameOf(w, id)).join(', ')}: elige tu nuevo banquillo.`, { important: true });
 }
 
 // ---------- La junta durante la temporada ----------
@@ -185,25 +192,6 @@ export function careerEndSeason(w: World, o: { place: number; champ: boolean; re
   nationalOffer(w);
 }
 
-/** Ofertas de verano: clubes con más (o parecido) prestigio que el tuyo que buscan entrenador */
-function seasonJobOffers(w: World): void {
-  const c = careerOf(w);
-  const user = w.userClubId!;
-  const rng = makeRng(w);
-  const mine = w.clubs[user].prestige;
-  const cands = Object.values(w.clubs).filter(x => x.id !== user && x.prestige <= reachOf(c.reputation) && x.prestige >= mine - 8);
-  const lastPos = placesOf(w);
-  // Cambian de entrenador sobre todo los que han decepcionado
-  const offers = cands.filter(x => rng.chance(Math.min(0.6, 0.12 + Math.max(0, (lastPos.get(x.id) ?? 9) - expectedPlace(x)) * 0.05)))
-    .sort((a, b) => b.prestige - a.prestige).slice(0, 2);
-  for (const x of offers) {
-    addNews(w, 'board', `${x.name} quiere ficharte`,
-      `${x.name} (${defOf(x).name}, prestigio ${x.prestige}) te ofrece su banquillo para la temporada que viene. Masa salarial: ${dec(x.salaryBudget / 1e6)} M€. ` +
-      'Si aceptas, al pasar a la nueva temporada dejarás tu club actual.',
-      { important: true, from: x.name, decision: { type: 'job', options: [{ key: 'accept', label: 'Aceptar' }, { key: 'reject', label: 'Rechazar' }], payload: { clubId: x.id } } });
-  }
-}
-
 // ---------- Selecciones ----------
 
 const NO_NATIONAL = new Set(['Estados Unidos', 'EE.UU.']);
@@ -252,8 +240,8 @@ function nationalOffer(w: World): void {
   if (!ok.length || !makeRng(w).chance(0.6)) return;
   const pick = ok[Math.min(ok.length - 1, makeRng(w).int(0, 2))];
   addNews(w, 'board', `La federación de ${pick.country} te quiere de seleccionador`,
-    `${pick.country} te ofrece su banquillo, compatible con tu club: dirigirás las ventanas FIBA de noviembre y febrero y el torneo de verano.`,
-    { important: true, decision: { type: 'national', options: [{ key: 'accept', label: 'Aceptar' }, { key: 'reject', label: 'Rechazar' }], payload: { country: pick.country } } });
+    `${pick.country} te ofrece su banquillo, compatible con tu club: dirigirás las ventanas FIBA de noviembre y febrero y el torneo de verano. Esperan tu respuesta hasta octubre.`,
+    { important: true, decision: { type: 'national', options: [{ key: 'accept', label: 'Aceptar' }, { key: 'reject', label: 'Rechazar' }], payload: { country: pick.country }, expires: `${w.season + 1}-10-31` } });
 }
 
 export function acceptNational(w: World, country: string): string {
@@ -381,12 +369,17 @@ export function summerTournament(w: World): void {
 
 // ---------- Cambio de club en verano ----------
 
-/** Al empezar la temporada nueva: si firmaste con otro club, cambias de banquillo */
 /** Las ofertas de otros banquillos valen hasta que empieza la temporada siguiente o firmas por alguien */
 export function expireJobOffers(w: World): void {
   for (const n of w.news) if (n.decision?.type === 'job' && !n.decision.resolved) n.decision.resolved = 'expired';
 }
 
+/** Al dejar un club, lo que quedaba por decidir allí ya no es cosa tuya (la selección, sí) */
+function clearDesk(w: World): void {
+  for (const n of w.news) if (n.decision && !n.decision.resolved && n.decision.type !== 'national') n.decision.resolved = 'expired';
+}
+
+/** Al empezar la temporada nueva: si firmaste con otro club, cambias de banquillo */
 export function applyMove(w: World): boolean {
   const c = careerOf(w);
   const to = c.moveTo;
@@ -396,6 +389,7 @@ export function applyMove(w: World): boolean {
   if (!to || !w.clubs[to] || to === w.userClubId) return false;
   const from = w.userClubId!;
   closeStint(w, 'fichado por otro club');
+  clearDesk(w);
   if (w.clubs[from]) {   // si descendió, ya no está en la liga
     leaveClub(w, from);
     w.clubs[from].boardConfidence = 70;
@@ -406,14 +400,17 @@ export function applyMove(w: World): boolean {
   repriceStaff(w);
   w.clubs[to].boardConfidence = 60;
   w.clubs[to].starters = autoStarters(w, to);
+  knowOwn(w);
   openStint(w, to);
   addNews(w, 'board', `Bienvenido a ${w.clubs[to].name}`, `Empieza tu etapa en ${w.clubs[to].name}. Objetivo de la junta: ${goalText(w.clubs[to])}.`);
+  pressArrival(w);
   return true;
 }
 
 /** Destitución o descenso en verano: ofertas para elegir nuevo club */
 export function firedInSummer(w: World, old: string): void {
   closeStint(w, 'destituido');
+  clearDesk(w);
   adjustRep(w, -6);
-  careerOf(w).jobOffers = unemployedOffers(w, [old]);
+  careerOf(w).jobOffers = [...unemployedOffers(w, [old]), ...abroadForUnemployed(w)];
 }

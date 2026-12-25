@@ -4,7 +4,7 @@
 // Los que juegan con tu club ganan algo de progresión y moral; el campeón, más.
 import { overall } from '../engine/engine.js';
 import type { Attributes } from '../engine/types.js';
-import { countryOfGame } from './countries.js';
+import { countryOfGame, type CountryId } from './countries.js';
 import type { PlayerRecord, World } from './model.js';
 import { addNews, makeRng } from './world.js';
 
@@ -15,6 +15,8 @@ export interface JuniorEdition {
   mvp: { id: string; name: string; club: string } | null;
   /** Lo que hizo el equipo del usuario */
   user?: { club: string; result: string; games: JuniorGame[]; players: string[] };
+  /** De qué país es, si no es España */
+  country?: CountryId;
 }
 
 export const juniorDate = (season: number) => `${season + 1}-05-09`;
@@ -116,5 +118,6 @@ function playJunior(w: World): void {
       addNews(w, 'info', def.junior, `Tu club no tiene jugadores júnior (18 años o menos) y no participa. Campeón: ${champ.name}.`);
     }
   }
+  if (w.country) ed.country = w.country;
   w.junior = [ed, ...(w.junior ?? [])].slice(0, 10);
 }

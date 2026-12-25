@@ -10,11 +10,12 @@ import { positionFitAll } from './positions.js';
 import { overall } from '../engine/engine.js';
 import { defaultTactic, generatePlayer, LEVEL_TO_OVERALL, resetNames } from '../engine/generator.js';
 import { realNames } from '../data/europeReal.js';
+import { nameKey } from '../data/realDatabase.js';
 import type { DatabaseFile, DbClub, DbPlayer } from '../data/schema.js';
 import { Rng } from '../engine/rng.js';
 import { initialKnowledge, initialScouts } from './scouting.js';
 import { initEconomy, ledgerAdd } from './economy.js';
-import { freeAgents, roster, rosterChanged, youthSquad } from './rosters.js';
+import { roster, rosterChanged, youthSquad } from './rosters.js';
 import { initialStaff } from './club.js';
 import { initFamiliarity } from './systems.js';
 import { assignPortraits } from './portraits.js';
@@ -24,7 +25,7 @@ import {
   MATCHDAY_SQUAD, type ClubRecord, type Decision, type NewsLink, type Nationality, type NewsItem, type PlayerRecord, type SeasonStats, type World,
 } from './model.js';
 
-export const SCHEMA = 19;
+export const SCHEMA = 20;
 
 export function emptyStats(): SeasonStats {
   return { gp: 0, min: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, fg2m: 0, fg2a: 0, fg3m: 0, fg3a: 0, ftm: 0, fta: 0, pir: 0 };
@@ -68,7 +69,10 @@ function potentialFor(rng: Rng, ovr: number, age: number): number {
 }
 
 /** ¿Lo lleva ya alguien en la partida? Los inventados no repiten el nombre de un jugador real */
-export const nameTaken = (w: World, name: string): boolean => Object.values(w.players).some(p => p.name === name) || (!!w.database?.real && realNames().has(name));
+export function nameTaken(w: World, name: string): boolean {
+  const k = nameKey(name);
+  return Object.values(w.players).some(p => nameKey(p.name) === k) || (!!w.database?.real && realNames().has(k));
+}
 
 export function createPlayerRecord(w: World, rng: Rng, position: Position, level: number, teamId: string | null, ageRange?: [number, number]): PlayerRecord {
   const base = generatePlayer(rng, position, level, name => nameTaken(w, name));

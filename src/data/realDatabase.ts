@@ -61,7 +61,17 @@ export function acbHistory(): AcbHistory {
   }
   return history;
 }
-export const nameKey = (name: string) => name.toLowerCase().normalize('NFD').replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
+const keys = new Map<string, string>();
+/** Un nombre sin acentos, mayúsculas ni orden, para saber si es el mismo. Se recuerdan: al crear jugadores se comparan con los miles que hay */
+export function nameKey(name: string): string {
+  let k = keys.get(name);
+  if (k === undefined) {
+    k = name.toLowerCase().normalize('NFD').replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
+    if (keys.size > 60_000) keys.clear();
+    keys.set(name, k);
+  }
+  return k;
+}
 
 export function potentialFor(rng: Rng, ovr: number, age: number): number {
   const extra = age <= 20 ? rng.range(8, 22) : age <= 23 ? rng.range(3, 14) : age <= 26 ? rng.range(0, 6) : rng.range(0, 2);

@@ -13,13 +13,12 @@
 //   Copa España FEB: los 18 de la Primera FEB y 14 de Segunda, a partido único en casa del de menor categoría, y Final Four.
 import { payTitleBonuses } from './contracts.js';
 import { ensureAbroad } from './abroad.js';
-import { generatePlayer } from '../engine/generator.js';
 import { Rng } from '../engine/rng.js';
-import type { Player, Position } from '../engine/types.js';
 import { EUROPE_2026 } from '../data/europe.js';
 import { worldClub } from '../data/worldClubs.js';
 import { countryOfGame } from './countries.js';
-import { fixtureLeague, hasLeague, leagueIdOf, leagueIds, LEAGUES, mainLeague, POOLS, stageOf } from './leagues.js';
+import { divisionName, fixtureLeague, hasLeague, leagueIdOf, leagueIds, mainLeague, stageOf } from './leagues.js';
+import { otherCountries } from './otherLeagues.js';
 import { poolClubs } from './divisions.js';
 import type { CompGroup, CompId, CompSeries, Competition, Fixture, World } from './model.js';
 import { finalFourDay, postponeLeague } from './calendar.js';
@@ -69,14 +68,16 @@ const purse = (w: World, amount: number) => (w.country ? Math.round((amount * 0.
 // ---------- Utilidades de clubes ----------
 /** Club que no juega una liga de esta partida (los de otros países y los del país por debajo de las divisiones que se juegan) */
 export const isForeign = (w: World, id: string) => !w.clubs[id];
-/** ¿Es del país de la partida? Se usa con los grupos reales de Europa: los ids sin «x-» son los clubes de la Liga Endesa */
-const native = (w: World, id: string) => (id.startsWith('x-') ? worldClub(id)?.country : 'España') === countryOfGame(w).name;
+/** País de un club de los grupos reales de Europa: los ids sin «x-» son los de la Liga Endesa */
+const nationOf = (id: string) => (id.startsWith('x-') ? worldClub(id)?.country : 'España');
+/** ¿Es del país de la partida? */
+const native = (w: World, id: string) => nationOf(id) === countryOfGame(w).name;
 
 export function clubInfo(w: World, id: string): { id: string; name: string; short: string; color: string; foreign: boolean; country?: string } {
   const c = w.clubs[id];
   if (c) return { id, name: c.name, short: c.short, color: c.color, foreign: false };
   const f = w.foreign?.clubs[id];
-  if (f) return { id, name: f.name, short: f.short, color: f.color, foreign: true, country: f.league ? POOLS[f.league].name : f.country };
+  if (f) return { id, name: f.name, short: f.short, color: f.color, foreign: true, country: f.league ? divisionName(f.league) : f.country };
   // Cambió de división desde entonces: mismo club, otro identificador
   const other = id.startsWith('x-es-') ? w.clubs[id.slice(5)] : w.foreign?.clubs['x-es-' + id];
   if (other) return { id: other.id, name: other.name, short: other.short, color: other.color, foreign: !w.clubs[other.id], ...(w.clubs[other.id] ? {} : { country: 'Segunda FEB' }) };
@@ -137,12 +138,12 @@ function prepareForeign(w: World, ids: string[]): void {
   // También los de las otras grandes ligas que este año no juegan en Europa
   for (const id of new Set([...ids, ...Object.values(w.foreign.clubs).filter(c => c.top).map(c => c.id)])) {
     if (native(w, id) || w.clubs[id]) continue;
-    const def = worldClub(id);
+    // Los que ascendieron mientras se dirigía en su país no están en la base de 2026
+    const now = w.foreign.clubs[id], def = worldClub(id) ?? now;
     if (!def) continue;
     // Pequeña variación de nivel de una temporada a otra
-    const prev = w.foreign.clubs[id]?.level ?? def.level;
-    const level = Math.round((prev * 0.7 + def.level * 0.3 + rng.normal(0, 1.2)) * 10) / 10;
-    w.foreign.clubs[id] = { ...def, level, seeded: w.foreign.clubs[id]?.seeded };
+    const level = Math.round(((now?.level ?? def.level) * 0.7 + (now?.norm ?? def.level) * 0.3 + rng.normal(0, 1.2)) * 10) / 10;
+    w.foreign.clubs[id] = { ...def, ...now, level };
   }
   // Las plantillas son jugadores del mundo (ver abroad.ts); se completan si a algún club le faltan
   ensureAbroad(w);
@@ -186,13 +187,35 @@ function homeParticipants(w: World): Record<EuroId, string[]> {
   return { EL: el, EC: rest.slice(0, ec), BCL: rest.slice(ec, ec + slots(w, 'BCL')) };
 }
 
-/** Grupos de una competición: los reales en 2026-27 con la base real; si no, sorteo con los extranjeros reales */
-function drawGroups(w: World, comp: EuroId, mine: string[]): CompGroup[] {
+/** Clubes de un país que juegan cada competición europea de verdad en 2026-27: marcan cuántas plazas tiene */
+const realSlots = (name: string, comp: EuroId) => EUROPE_2026[comp].flatMap(g => g.clubs).filter(id => nationOf(id) === name);
+
+/**
+ * Participantes de los demás países. Los de Italia, Alemania, Francia, Grecia, Turquía y España (si se dirige fuera) salen de cómo quedó su
+ * liga: a la Euroliga van los que tienen licencia y a las otras dos, los siguientes clasificados. Los del resto de Europa son siempre los mismos.
+ */
+function foreignParticipants(w: World): Record<EuroId, string[]> {
+  const out: Record<EuroId, string[]> = { EL: [], EC: [], BCL: [] }, others = otherCountries(w), ids = ['EL', 'EC', 'BCL'] as const;
+  const playable = new Set(others.map(c => c.name));
+  for (const k of ids) out[k].push(...EUROPE_2026[k].flatMap(g => g.clubs).filter(id => !native(w, id) && !playable.has(nationOf(id) ?? '')));
+  for (const c of others) {
+    const n = Object.fromEntries(ids.map(k => [k, realSlots(c.name, k)])) as Record<EuroId, string[]>;
+    const table = (w.foreignTables?.[c.league] ?? []).filter(id => w.foreign.clubs[id]?.top === c.league);
+    if (w.season === 2026 || table.length < 8) { for (const k of ids) out[k].push(...n[k]); continue; }
+    const el = (w.licenses?.[c.id] ?? n.EL).filter(id => table.includes(id)).slice(0, n.EL.length);
+    for (const id of table) { if (el.length >= n.EL.length) break; if (!el.includes(id)) el.push(id); }
+    const rest = table.filter(id => !el.includes(id));
+    out.EL.push(...el); out.EC.push(...rest.slice(0, n.EC.length)); out.BCL.push(...rest.slice(n.EC.length, n.EC.length + n.BCL.length));
+  }
+  return out;
+}
+
+/** Grupos de una competición: los reales en 2026-27 con la base real; si no, sorteo con los de fuera */
+function drawGroups(w: World, comp: EuroId, mine: string[], foreign: string[]): CompGroup[] {
   const real = EUROPE_2026[comp];
   const realMine = real.flatMap(g => g.clubs).filter(id => native(w, id));
   const same = realMine.length === mine.length && realMine.every(id => mine.includes(id));
   if (w.season === 2026 && same) return real.map(g => ({ name: g.name, clubIds: [...g.clubs] }));
-  const foreign = real.flatMap(g => g.clubs).filter(id => !native(w, id));
   const groups = real.map(g => ({ name: g.name, clubIds: [] as string[] }));
   const size = real[0].clubs.length;
   const total = groups.length * size;
@@ -401,10 +424,10 @@ function newComp(w: World, id: Exclude<CompId, 'liga'>): Competition {
 export function setupCompetitions(w: World): void {
   w.comps = [];
   w.titles ??= [];
-  const mine = homeParticipants(w);
+  const mine = homeParticipants(w), away = foreignParticipants(w);
   const y = w.season;
   setupSupercopa(w);
-  const all = (['EL', 'EC', 'BCL'] as const).map(id => ({ id, groups: drawGroups(w, id, mine[id]) }));
+  const all = (['EL', 'EC', 'BCL'] as const).map(id => ({ id, groups: drawGroups(w, id, mine[id], away[id]) }));
   prepareForeign(w, all.flatMap(c => c.groups.flatMap(g => g.clubIds)));
   for (const { id, groups } of all) {
     const comp = newComp(w, id);

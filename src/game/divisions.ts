@@ -77,10 +77,9 @@ function recruit(rng: Rng, d: DbPlayer, years: number): PlayerRecord | null {
  * Partidas empezadas antes de la versión 0.30: al llegar el verano entra la Primera FEB completa (con los clubes que tuviera la de
  * resultados rápidos) y la bolsa de Segunda.
  */
-export function installDivisions(w: World): void {
+export function installDivisions(w: World, years = Math.max(0, w.season + 1 - 2026)): void {
   if (hasLeague(w, 'feb') || !hasLeague(w, 'acb')) return;
   const src = w.database?.real ? febDatabase(new Rng(20262028)) : fictionalLower();
-  const years = Math.max(0, w.season + 1 - 2026);
   const rng = makeRng(w);
   const taken = new Set(Object.values(w.players).map(p => nameKey(p.name)));
   // Los que tenía la liga rápida; si faltan, los de la base que no estén ya en la primera división

@@ -7,7 +7,7 @@
 import { cleanPlay, readPlay, similarity, templateById, type BoardPlay, type OwnPlay } from '../engine/board.js';
 import type { Tactic, TeamLine } from '../engine/types.js';
 import { staffQuality } from './club.js';
-import type { ClubRecord, World } from './model.js';
+import type { World } from './model.js';
 import { activeSystem, engineTactic, systemsOf } from './systems.js';
 import { addNews, dec } from './world.js';
 

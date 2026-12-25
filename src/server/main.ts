@@ -1,7 +1,6 @@
 // Servidor de BKBALL MANAGER: API REST + interfaz web estática.
 import { linkPlayer, setFilialRole, setWithFilial } from '../game/filial.js';
 import { ligaUView, youthView } from './filialView.js';
-import { tableEvolution } from './seasonViews.js';
 import { withRosters } from '../game/rosters.js';
 import { decidePress, deleteDatabase, duplicateDatabase, importDatabase, pressProposals, readDatabase, saveDatabase, validateDatabase, type PressDecision } from './dbEditor.js';
 import type { DatabaseFile } from '../data/schema.js';
@@ -17,6 +16,9 @@ import { advance, advanceDay, chooseClub, confirmPrematch, finishLive, renewCont
 import { decide } from '../game/inbox.js';
 import { liveAction, liveStep, liveTalk, liveView } from '../game/live.js';
 import { resignNational, setNationalSquad } from '../game/career.js';
+import { applyForJob, setListen } from '../game/jobs.js';
+import { careerView, clubsForChoice } from './careerView.js';
+import { otherLeaguesView } from './otherLeaguesView.js';
 import { signSponsor } from '../game/sponsors.js';
 import { counterBid, setTransferListed } from '../game/transfers.js';
 import { loanIn } from '../game/loans.js';
@@ -43,21 +45,21 @@ import { makeOffer, releasePlayer } from '../game/market.js';
 import { MATCHDAY_SQUAD, type FilialRole, type World } from '../game/model.js';
 import { countryOfGame, reserveLeague } from '../game/countries.js';
 import { hasLeague, LEAGUES, type LeagueId, userLeague } from '../game/leagues.js';
-import { available, createWorld, matchTeam, roster } from '../game/world.js';
+import { available, createWorld, matchTeam } from '../game/world.js';
 import { DEFAULT_DATABASE, listDatabases, loadDatabase } from '../data/registry.js';
 import { search } from './search.js';
 import { Storage } from './storage.js';
 import { fetchPortraits, fetchStatus, loadPortraitIndex, portraitDirs, readSources } from './portraits.js';
 import { portraitIndex } from '../game/portraits.js';
 import {
-  clubPageView, clubSummary, clubsForChoice, fixturesView, teamStatus, freeAgentsView, gameView, leadersView, leagueView, playerDetail, playerRow, stateView,
+  clubPageView, clubSummary, fixturesView, teamStatus, freeAgentsView, gameView, leadersView, leagueView, playerDetail, playerRow, stateView,
   competitionView, competitionsView,
   scoutingView,
   squadNeeds,
   type LicenseFilter, type ListWhere,
   lockerView, marketLiveView, offersView, rolesView, transferListView,
   facilitiesView, staffView,
-  PLAY_KEYS, abroadCountries, cleanInstructions, cleanOne, inboxView, prematchView, tacticView, trainingView, validateSquad, weekView, awardsView, careerView, febView } from './views.js';
+  abroadCountries, cleanInstructions, cleanOne, inboxView, prematchView, tacticView, trainingView, validateSquad, weekView, awardsView, febView } from './views.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -432,6 +434,8 @@ export function buildServer(dataDir = DATA_DIR) {
     if (!(raw in LEAGUES) || !hasLeague(w, raw as LeagueId)) throw new Error('Esa liga no se juega en esta partida.');
     return raw as LeagueId;
   };
+  app.get<{ Params: { id: string } }>('/api/saves/:id/leagues/others', async (req, reply) =>
+    withWorld(req.params.id, reply, w => otherLeaguesView(w)));
   app.get<{ Params: { id: string }; Querystring: { league?: string } }>('/api/saves/:id/standings', async (req, reply) =>
     withWorld(req.params.id, reply, w => leagueView(w, leagueParam(w, req.query.league))));
 
@@ -445,6 +449,11 @@ export function buildServer(dataDir = DATA_DIR) {
     withWorld(req.params.id, reply, w => { setNationalSquad(w, (req.body?.squad ?? []).map(String)); return careerView(w); }, true));
   app.post<{ Params: { id: string } }>('/api/saves/:id/career/national/resign', async (req, reply) =>
     withWorld(req.params.id, reply, w => { resignNational(w); return careerView(w); }, true));
+  // Ofrecerse a un club que busca entrenador, y de qué países se escuchan ofertas
+  app.post<{ Params: { id: string }; Body: { clubId?: string } }>('/api/saves/:id/career/apply', async (req, reply) =>
+    withWorld(req.params.id, reply, w => ({ ...applyForJob(w, String(req.body?.clubId ?? '')), career: careerView(w) }), true));
+  app.put<{ Params: { id: string }; Body: { countries?: string[] } }>('/api/saves/:id/career/countries', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { setListen(w, req.body?.countries); return careerView(w); }, true));
   app.post<{ Params: { id: string }; Body: { index?: number } }>('/api/saves/:id/sponsor', async (req, reply) =>
     withWorld(req.params.id, reply, w => { userClub(w); return signSponsor(w, Number(req.body?.index)); }, true));
   app.get<{ Params: { id: string } }>('/api/saves/:id/feb', async (req, reply) =>

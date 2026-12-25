@@ -266,6 +266,6 @@ export function realAbroadPlayers(): RealAbroadPlayer[] {
 }
 
 let names: Set<string> | null = null;
-/** Nombres de todos los jugadores reales: los inventados no los llevan, tampoco si el real aún no ha llegado a la partida */
+/** Nombres (sin acentos, `nameKey`) de todos los jugadores reales: los inventados no los llevan, tampoco si el real aún no ha llegado a la partida */
 export const realNames = (): Set<string> =>
-  (names ??= new Set([...realDatabase().players, ...realAbroadPlayers(), ...[...realAbroadRosters().values()].flat()].map(p => p.name)));
+  (names ??= new Set([...realDatabase().players, ...realAbroadPlayers(), ...[...realAbroadRosters().values()].flat()].map(p => key(p.name))));

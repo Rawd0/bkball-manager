@@ -174,6 +174,8 @@ export interface LigaU {
 export interface LigaUEdition {
   season: number; champion: { id: string; name: string }; runnerUp: { id: string; name: string };
   user?: { clubId: string; name: string; place: number; won: number; lost: number };
+  /** De qué país es, si no es España */
+  country?: CountryId;
 }
 
 export interface ClubRecord {
@@ -330,12 +332,14 @@ export interface ForeignClub {
   level: number;              // nivel deportivo (misma escala que los clubes de la liga)
   /** Ya recibió su plantilla real (solo una vez: luego evoluciona como el resto del mundo) */
   seeded?: boolean;
-  /** Clubes por debajo de las divisiones que se juegan: su división y sus datos para cuando asciendan */
-  league?: PoolId;
+  /** Clubes por debajo de la primera división de su país: en cuál juegan. Con sus datos para cuando asciendan */
+  league?: PoolId | LeagueId;
   /** Solo el nombre: no tiene jugadores (los de las segundas divisiones que no son la Segunda FEB) */
   bare?: boolean;
   /** Primera división en la que juega, si es una de las que se pueden jugar */
   top?: LeagueId;
+  /** Nivel al que tiende con los años, si no es el de 2026: el de los clubes que han estado en el país donde se dirigía */
+  norm?: number;
   size?: number;
   city?: string;
   arenaCapacity?: number;
@@ -556,6 +560,11 @@ export interface World {
   /** Clasificación final de la liga regular de la temporada anterior (ids), para repartir plazas europeas, y la de las demás ligas */
   lastTable?: string[];
   lastTables?: Partial<Record<LeagueId, string[]>>;
+  /** Cómo quedaron la temporada pasada las ligas de los demás países, y sus campeones (otherLeagues.ts) */
+  foreignTables?: Partial<Record<LeagueId, string[]>>;
+  abroadChampions?: { season: number; league: LeagueId; clubId: string; name: string }[];
+  /** Clubes con licencia de Euroliga de los países en los que ya se ha dirigido */
+  licenses?: Partial<Record<CountryId, string[]>>;
   /** Copa del Rey y competiciones europeas de la temporada en curso */
   comps: Competition[];
   /** Clubes extranjeros y sus plantillas de esta temporada */

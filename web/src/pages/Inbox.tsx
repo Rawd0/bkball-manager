@@ -19,6 +19,9 @@ const FILTERS = [
 ] as const;
 type Filter = (typeof FILTERS)[number][0];
 
+/** Cuántos mensajes se enseñan de entrada, y cuántos más cada vez que se piden */
+const PAGE = 40;
+
 const match = (f: Filter, n: InboxItem) =>
   f === 'todo' ? !n.minor
   : f === 'pendiente' ? !!n.decision && !n.decision.resolved
@@ -51,6 +54,8 @@ export function Inbox() {
     return () => window.removeEventListener('hashchange', show);
   }, [data]);
   const [busy, setBusy] = useState(false);
+  const [limit, setLimit] = useState(PAGE);
+  useEffect(() => setLimit(PAGE), [filter, pressMine]);
 
   // Un mensaje queda como no leído (resaltado) hasta que se abre
   const [readNow, setReadNow] = useState<Record<string, boolean>>({});
@@ -81,8 +86,17 @@ export function Inbox() {
   // Todo por fecha, lo más reciente arriba (el servidor ya lo da así)
   const items = (data?.items ?? []).filter(n => match(filter, n) && (!pressMine || n.source !== 'prensa' || n.mine))
     .map(n => (readNow[n.id] ? { ...n, read: true } : n));
+  // Se enseñan los más recientes por días enteros, siempre hasta el mensaje al que apunta un enlace; los demás, al pedirlos
+  const wanted = wantedMsg(), least = Math.max(limit, wanted ? items.findIndex(n => n.id === wanted) + 1 : 0);
   const days: [string, InboxItem[]][] = [];
-  for (const n of items) { const last = days.at(-1); if (last && last[0] === n.date) last[1].push(n); else days.push([n.date, [n]]); }
+  let shown = 0;
+  for (const n of items) {
+    const last = days.at(-1);
+    if (last && last[0] === n.date) last[1].push(n);
+    else if (shown >= least) break;
+    else days.push([n.date, [n]]);
+    shown++;
+  }
   const unread = items.filter(n => !n.read).length;
   const pending = data?.pending ?? 0;
 
@@ -160,6 +174,7 @@ export function Inbox() {
       </ul>
       </section>
       ))}
+      {shown < items.length && <button className="btn link-btn ib-more" onClick={() => setLimit(shown + PAGE)}>Ver mensajes anteriores</button>}
     </section>
   );
 }

@@ -9,8 +9,10 @@ import { endSeason, startNewSeason } from './offseason.js';
 import { activeLeagues, defOf, goalText, leagueClubs, leagueOf, stageOf, userLeague } from './leagues.js';
 import { addDays, buildSchedule, compOf, fullRound, nextDay, playNextDay, prepareDay, seasonOver } from './season.js';
 import { setupCompetitions } from './competitions.js';
+import { arrivalGuide, destinationOf, relocate } from './relocate.js';
 import { liveStep, startLiveIfNeeded } from './live.js';
-import { initialScouts, payScouts } from './scouting.js';
+import { pressArrival } from './press.js';
+import { initialScouts, knowOwn, payScouts } from './scouting.js';
 import { census } from './talent.js';
 import { roundPayments } from './economy.js';
 import { seasonTicketTalk } from './finance.js';
@@ -19,6 +21,9 @@ import { addFinance, addNews, autoStarters, fmtMoney, marketSalary, payroll, ros
 
 export function chooseClub(w: World, clubId: string): void {
   if (w.phase !== 'chooseClub') throw new Error('Ya tienes club.');
+  // Sin equipo en verano también llaman de otros países: la partida se muda antes de firmar
+  const abroad = w.career?.jobOffers.includes(clubId) && !w.clubs[clubId] ? destinationOf(w, clubId) : null;
+  if (abroad) withRosters(w, () => relocate(w, abroad));
   const club = w.clubs[clubId];
   if (!club) throw new Error('Club no encontrado.');
   if (!canChoose(w, clubId)) throw new Error('Ese club no te ha ofrecido su banquillo.');
@@ -43,6 +48,9 @@ export function chooseClub(w: World, clubId: string): void {
     `Juega en ${defOf(club).the}. La junta espera ${goalText(club)}. Masa salarial permitida: ${fmtMoney(club.salaryBudget)} (ahora ${fmtMoney(payroll(w, clubId))}). Presupuesto de fichajes: ${fmtMoney(club.transferBudget)}. ` +
     'El mercado de agentes libres está abierto: revisa la plantilla y la táctica antes de empezar.');
   club.starters = autoStarters(w, clubId);
+  knowOwn(w);
+  pressArrival(w);
+  if (abroad) arrivalGuide(w);
 }
 
 /** Pagos y cobros de cada jornada de liga regular para los clubes de esa liga */

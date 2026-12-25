@@ -63,14 +63,18 @@ export function initialYears(rng: Rng, p: PlayerRecord): number {
   return pick([0.15, 0.35, 0.3, 0.2]);
 }
 
+/** Reparte la masa salarial de un club de la partida entre su plantilla */
+export function normalizeClubPayroll(w: World, clubId: string, target = targetPayroll(w.clubs[clubId].prestige, leagueIdOf(w, clubId)), min = LEAGUES[leagueIdOf(w, clubId)].minSalary): void {
+  spreadWages(roster(w, clubId), target, leagueIdOf(w, clubId), min);
+}
+
 /**
- * Reparte la masa salarial del club entre su plantilla: proporcional al sueldo de mercado de cada uno,
+ * Reparte una masa salarial entre los que tienen contrato: proporcional al sueldo de mercado de cada uno,
  * con un mínimo por jugador y sin que nadie se lleve más del 22 % del total.
  */
-export function normalizeClubPayroll(w: World, clubId: string, target = targetPayroll(w.clubs[clubId].prestige, leagueIdOf(w, clubId)), min = LEAGUES[leagueIdOf(w, clubId)].minSalary): void {
-  const ps = roster(w, clubId).filter(p => p.contract);
+export function spreadWages(list: PlayerRecord[], target: number, league: LeagueId, min = LEAGUES[league].minSalary): void {
+  const ps = list.filter(p => p.contract);
   if (!ps.length) return;
-  const league = leagueIdOf(w, clubId);
   const raw = new Map(ps.map(p => [p.id, salaryForLevel(overall(p)) * wageScale(league, overall(p)) * (p.age <= 21 ? 0.7 : p.age >= 33 ? 0.85 : 1)]));
   // Nadie se lleva una parte desmesurada: en los grandes, como mucho el 16 %; en los modestos, el 22 %
   const cap = target * (target > 15_000_000 ? 0.16 : 0.22);

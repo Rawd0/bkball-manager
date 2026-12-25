@@ -6,14 +6,14 @@ import { rebaseBudgets } from './economy.js';
 import { febOf } from './feb.js';
 import { makeSponsorOffers } from './sponsors.js';
 import { initFamiliarity } from './systems.js';
-import { ensureAbroad } from './abroad.js';
+import { ensureAbroad, payForeign } from './abroad.js';
 import { worldClub } from '../data/worldClubs.js';
 import type { World } from './model.js';
 import { SCHEMA, addNews, capNonEu, facilityLevel, marketSalary, roundMoney } from './world.js';
 import { ST_SHARE, categoryOf, estimateSeasonTickets, initEconomy, projection, refPrice, syncSponsor } from './economy.js';
 import { initialPartners, sponsorValue } from './sponsors.js';
 import { initialStaff } from './club.js';
-import { initialKnowledge, initialScouts } from './scouting.js';
+import { initialKnowledge, initialScouts, knowOwn } from './scouting.js';
 import { overall } from '../engine/engine.js';
 import { ENGINE_VERSION } from '../engine/params.js';
 import { reviseWorld } from './revision.js';
@@ -142,6 +142,12 @@ export function migrate(w: World): World {
       const d = worldClub(c.id);
       if (d?.top && d.country !== 'España') Object.assign(c, { top: d.top, size: d.size, city: d.city, arenaCapacity: d.arenaCapacity, arenaName: d.arenaName });
     }
+  }
+  // v20: las ediciones del filial y del júnior dicen de qué país son, a los tuyos los conoces del todo y en las demás ligas se cobra lo de allí
+  if ((w.schema ?? 1) < 20) {
+    if (w.foreign) payForeign(w);
+    if (w.country) for (const e of [...(w.ligaUPast ?? []), ...(w.junior ?? [])]) e.country = w.country;
+    knowOwn(w);
   }
   w.schema = SCHEMA;
   return w;

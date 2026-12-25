@@ -55,6 +55,7 @@ const SECTIONS: { title: string; sub: string; to: string; words: string }[] = [
   { title: 'Pedir dinero a la junta', sub: 'Más masa salarial, más para fichar o mover presupuesto', to: 'finanzas?ver=banco', words: 'junta presupuesto pedir ampliar entidad propietario mover traspasos' },
   { title: 'El dinero en la liga', sub: 'Presupuestos, sueldos y asistencia de todos los clubes', to: 'finanzas?ver=liga', words: 'presupuestos clubes ricos comparar asistencia abonados' },
   { title: 'Mi carrera', sub: 'Reputación, junta, selección e historial', to: 'carrera', words: 'entrenador reputacion seleccion nacional trabajo ofertas historial junta confianza' },
+  { title: 'Banquillos libres', sub: 'Clubes que buscan entrenador en verano y de qué países escuchas ofertas', to: 'carrera', words: 'cambiar de club equipo pais liga extranjero mudarse ofrecerse candidatura oferta trabajo entrenador' },
 ];
 
 const GLOSSARY: [string, string, string][] = [
@@ -69,6 +70,7 @@ const GLOSSARY: [string, string, string][] = [
   ['Química', 'Minutos que dos jugadores han compartido en pista: mejora las asistencias y la selección de tiro.', 'quimica'],
   ['Cansancio acumulado', 'Sube si juegas mucho y seguido; limita el estado físico y aumenta el riesgo de lesión. Se quita descansando.', 'fatiga'],
   ['Tendencias', 'Cómo juega cada uno: cuánto tira, cuántos triples y cuántas faltas saca. No es calidad, es estilo.', 'estilo'],
+  ['Cambiar de país', 'En verano puedes firmar por un club de otra de las seis ligas, y la partida se muda contigo: cambian la liga, la copa y el cupo, y los clubes que dejas siguen en Europa y en el mercado.', 'mudarse extranjero liga ofertas banquillo'],
   ['Opción de contrato', 'Un año más al terminar, a elección del club o del jugador (2+1).', 'opcion 2+1'],
 ];
 

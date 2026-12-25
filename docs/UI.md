@@ -57,13 +57,13 @@ saca) no se calcula en la interfaz: sale de `src/engine/board.ts`, el mismo cód
 
 Partido en directo (`Live.tsx`: marcador, pista 2D animada con modo inmersivo (`LiveCourt.tsx`), jugada a jugada, quinteto y banquillo con cambios, tiempos muertos, táctica, velocidades y avisos del asistente), Buzón (próximo partido con los dos equipos, tu puesto jornada a jornada, mensajes por días con decisiones, prensa, semana, estado del equipo, Copa y Europa, junta), Previa del partido, avance de días (panel con calendario semanal), Cantera (`Youth.tsx`: plantilla del filial, Liga U en `LigaU.tsx` y júnior y cedidos; la pestaña va en la dirección, `#/cantera?tab=liga`), Copa y Europa (grupos, eliminatorias y palmarés), Plantilla (lista o por puestos), Vestuario, Jugador (con posiciones y partidos), Táctica (quinteto, convocatoria, pizarra, estilo; la pestaña va en la dirección: `#/tactica/pizarra?jugada=j3`),
 Entrenamiento (plan del equipo y planes individuales),
-Calendario (mes, lista o toda la liga), Clasificación (una pestaña por liga de la partida: tabla con sus zonas, evolución, playoffs, líderes), Partido (marcador, mejores del partido, estadísticas, jugada a jugada), Mercado,
-Finanzas, Club rival, Partidas guardadas y Elegir club. La navegación usa rutas con `#/` (por ejemplo `#/jugador/r12`).
+Calendario (mes, lista o toda la liga), Clasificación (una pestaña por liga de la partida: tabla con sus zonas, evolución, playoffs, líderes; y «Resto de Europa», `OtherLeagues.tsx`, con las de los demás países), Partido (marcador, mejores del partido, estadísticas, jugada a jugada), Mercado,
+Finanzas, Club rival, Mi carrera (reputación, junta, ofertas, banquillos libres, países y selección; las piezas, en `pages/career/`), Partidas guardadas y Elegir club. La navegación usa rutas con `#/` (por ejemplo `#/jugador/r12`).
 
 ## Reglas
 
 - Texto en español, frases cortas, en el idioma del baloncesto (valoración, rebote ofensivo, pick and roll).
-- Botones con el verbo de lo que hacen: «Enviar oferta», «Guardar táctica», «Dar de baja».
+- Botones con el verbo de lo que hacen: «Enviar oferta», «Ofrecerme», «Dar de baja». Lo que se ajusta (táctica, convocatorias, preferencias) se guarda solo: sin botón de guardar.
 - Errores: explican qué pasó y qué hacer, sin disculpas.
 - Sin etiquetas en mayúsculas, sin separadores «·» decorativos, sin animaciones de entrada en cada bloque.
 - Una sola cosa llamativa por pantalla; el resto, tranquilo.

@@ -6,7 +6,7 @@ import { expectedMinutes, lockerRoom } from './dynamics.js';
 import { type LeagueId, LEAGUES, levelIn, userLeague } from './leagues.js';
 import type { Fixture, PressItem, World } from './model.js';
 import { clubInfo, clubLevel, compInfo } from './competitions.js';
-import { inSpain } from './countries.js';
+import { countryOfGame, inSpain } from './countries.js';
 import { standings } from './season.js';
 import { dec, makeRng, nextId, roster } from './world.js';
 
@@ -164,4 +164,22 @@ export function pressCompetition(w: World, games: { f: Fixture; game: GameResult
       });
     }
   }
+}
+
+/** Cambias de banquillo: así lo cuenta la prensa del sitio al que llegas */
+export function pressArrival(w: World): void {
+  const c = w.career, club = w.userClubId ? w.clubs[w.userClubId] : undefined, prev = c?.stints.at(-2);
+  if (!c || !club || !prev) return;
+  const here = countryOfGame(w).name, from = (id: string) => (w.clubs[id] ? here : w.foreign?.clubs[id]?.country ?? here), old = from(prev.clubId), me = w.managerName;
+  const fired = prev.reason === 'destituido', back = old !== here && c.stints.slice(0, -1).some(s => from(s.clubId) === here), last = c.history.at(-1);
+  const past = last?.clubId === prev.clubId
+    ? `Viene de acabar ${last.place}.º en ${LEAGUES[last.league ?? 'acb'].the} con ${prev.clubName}${last.titles.length ? ` y ${last.titles.length === 1 ? 'un título' : `${last.titles.length} títulos`}` : ''}${fired ? ', que prescindió de él' : ''}. `
+    : `Llega tras su paso por ${prev.clubName}${fired ? ', que prescindió de él' : ''}. `;
+  const talk = c.reputation >= 75 ? 'En la ciudad se habla de un fichaje de primera para el banquillo.' : c.reputation >= 45 ? 'La afición lo recibe con curiosidad.' : 'Parte de la afición esperaba un nombre más conocido.';
+  addPress(w, {
+    tag: 'equipo', clubId: club.id,
+    headline: pick(w, old === here ? [`${club.name} ya tiene entrenador: ${me}`, `${me} toma el mando en ${club.name}`]
+      : back ? [`${me} vuelve a ${here}`, `${club.name} trae de vuelta a ${me}`] : [`${me} hace las maletas: de ${old} a ${here}`, `${club.name} ficha fuera: llega ${me}`]),
+    body: `${club.name} presenta a su nuevo entrenador${old === here ? '' : back ? `, que deja ${old} y vuelve a dirigir en ${here}` : `, que deja ${old} para dirigir por primera vez en ${here}`}. ${past}${talk}`,
+  });
 }

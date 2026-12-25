@@ -33,6 +33,8 @@ Grecia o Turquía como entrenador y director deportivo a la vez. Se juega en el 
 - **Modo carrera**: reputación del entrenador, la junta revisa cada mes la marcha del equipo (aviso y destitución a mitad
   de temporada), ofertas de otros clubes en verano, solo te contratan los clubes que te llaman, selecciones nacionales
   (convocatoria, ventanas FIBA y Mundial, Juegos o EuroBasket en verano) e historial de tu carrera.
+- **Carrera por Europa**: en verano también te llaman de las otras cinco grandes ligas, y puedes ofrecerte tú a los clubes que buscan entrenador.
+  Si firmas fuera, la partida se muda contigo: cambian la liga, la copa y el cupo, los clubes que dejas siguen en Europa y en el mercado, y puedes volver.
 - **Charlas, informe del rival y premios**: charla antes del partido y en el descanso (cada jugador reacciona según su carácter),
   informe del rival con su sistema, jugadores clave y recomendaciones del asistente, y premios de la temporada (MVP, quinteto
   ideal, mejor joven, sexto hombre, defensor, entrenador del año y MVP de la final).
@@ -137,7 +139,7 @@ npm run demo             # partida de ejemplo con 12 jornadas jugadas
 | Carpeta | Contenido |
 | --- | --- |
 | `src/engine` | Motor de partido (posesiones, tiro, rebote, cansancio, rotaciones, banquillos), jugadas (`playbook.ts`), pizarra (`board.ts`, compartido con la interfaz), perfiles de jugador (`shape.ts`) y parámetros de calibración |
-| `src/game` | Mundo de juego: ligas y sus normas (`leagues.ts`), lo propio de cada país (`countries.ts`), ascensos y descensos (`divisions.ts`), el filial y la Liga U (`filial.ts`), calendario, playoffs, mercado, finanzas, dinámicas (`dynamics.ts`), prensa (`press.ts`) y fin de temporada |
+| `src/game` | Mundo de juego: ligas y sus normas (`leagues.ts`), lo propio de cada país (`countries.ts`), ascensos y descensos (`divisions.ts`), las ligas de los demás países (`otherLeagues.ts`), los banquillos (`jobs.ts`) y el cambio de país (`relocate.ts`), el filial y la Liga U (`filial.ts`), calendario, playoffs, mercado, finanzas, dinámicas (`dynamics.ts`), prensa (`press.ts`) y fin de temporada |
 | `src/data` | Bases de datos: Liga Endesa, Primera FEB, Segunda FEB, filiales de la Liga U, ligas de Italia, Alemania, Francia, Grecia y Turquía y clubes europeos de 2026-27 (cada carpeta con sus fuentes en `SOURCES.md`), ficticia, anónima y registro de bases personalizadas |
 | `docs` | API, guía visual |
 | `src/server` | API REST (Fastify) y partidas guardadas (SQLite) |
@@ -148,4 +150,6 @@ npm run demo             # partida de ejemplo con 12 jornadas jugadas
 
 ## Pendiente (próximas versiones)
 
-- Carrera por Europa: ofertas de banquillos de otros países y cambio de liga en verano sin empezar otra partida.
+- Euroliga de 24 equipos a partir de 2027-28, con el formato que se apruebe.
+- Segundas divisiones de Italia, Alemania, Francia, Grecia y Turquía jugables, como la Primera FEB.
+- Tema oscuro y equipaciones de cada club.

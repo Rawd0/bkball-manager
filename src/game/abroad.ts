@@ -16,7 +16,9 @@ import { countryIdOf, countryOfGame, inSpain, isLocal } from './countries.js';
 import type { ForeignClub, PlayerRecord, World } from './model.js';
 import { passYears } from './development.js';
 import { importCountry, setOrigin } from './origin.js';
+import { foreignPrestige } from './otherLeagues.js';
 import { positionFitAll } from './positions.js';
+import { spreadWages, targetPayroll } from './salaries.js';
 import { census, newcomerCap, widen } from './talent.js';
 import { addNews, createPlayerRecord, emptyStats, makeRng, marketSalary, nextId, roundMoney } from './world.js';
 
@@ -24,9 +26,22 @@ export const ABROAD_ROSTER = 13;
 const SALARY_FACTOR: Record<string, number> = { España: 0.6, Turquía: 1.15, Grecia: 1.05, Israel: 1, 'Emiratos Árabes': 1.2, Italia: 0.9, Francia: 0.85, Alemania: 0.85, Serbia: 0.85, Lituania: 0.75 };
 
 /** Lo que paga un club de fuera respecto a la Liga Endesa por el mismo jugador (los españoles de fuera de ella, los de Segunda FEB) */
-const payFactor = (c: { id: string; country: string }) => (c.country === 'España' && !c.id.startsWith('x-') ? 1 : SALARY_FACTOR[c.country] ?? 0.8);
+const payFactor = (c: { id: string; country: string; league?: string }) => (c.country === 'España' && !c.id.startsWith('x-') && !c.league ? 1 : SALARY_FACTOR[c.country] ?? 0.8);
 
 export { abroadRoster };
+
+/**
+ * Los clubes de las grandes ligas pagan fuera lo mismo que pagarían si se dirigieran: los de Euroliga, treinta millones largos, y un modesto
+ * griego, menos de uno. Así, ni las figuras de Olympiacos salen baratas ni los sueldos cambian de golpe al mudarse allí.
+ */
+export function payForeign(w: World): void {
+  for (const c of Object.values(w.foreign.clubs)) {
+    const league = c.top ?? (c.league === 'feb' ? 'feb' : null);
+    if (!league || c.bare) continue;
+    const list = abroadRoster(w, c.id);
+    if (list.length >= 8) spreadWages(list, targetPayroll(foreignPrestige(c), league), league);
+  }
+}
 
 /**
  * Los clubes de los demás países, al empezar una partida: con la base real, los de las otras cinco grandes ligas y los que juegan en
@@ -104,7 +119,7 @@ export function ensureAbroad(w: World, pool: PlayerRecord[] = []): void {
     w.foreign.clubs[def.id] ??= { ...def };
     const base = levelOf(w, def.id) + scale;
     const cur = byClub.get(def.id) ?? [];
-    const fc = w.foreign.clubs[def.id], home = fc.league === 'feb2';
+    const fc = w.foreign.clubs[def.id], home = fc.league === 'feb2' || fc.league === 'feb';
     if (!fc.seeded) {
       fc.seeded = true;
       if (w.database?.real && cur.length === 0) {
@@ -139,6 +154,7 @@ export function ensureAbroad(w: World, pool: PlayerRecord[] = []): void {
       (w.knowledge ??= {})[p.id] ??= k0;
     }
   }
+  payForeign(w);
 }
 
 /** Plantilla tipo respecto a la media del club: cinco titulares, cinco de rotación y el fondo de banquillo */

@@ -44,6 +44,9 @@ cd web && npm run build                # interfaz (incluye comprobación de tipo
   copa, supercopa, júnior, medios) y en `LEAGUES` (formato, fechas, cupos, dinero, sueldos, estilo). No escribas «Liga Endesa», «Copa del Rey», «jugador de
   formación» ni «España» en un texto o una condición: usa `countryOfGame(w)`, `mainLeague(w)`, `inSpain(w)` e `isLocal(w, p)`. En España hay dos divisiones; en los
   demás, una, y los clubes de la segunda son solo un nombre (`bare`). Los clubes que existen salen de `worldClubs()`.
+- **Cambio de país:** el país de una partida puede cambiar en verano (`relocate.ts`): los clubes de aquí pasan a `w.foreign.clubs` y los de allí, a `w.clubs`.
+  No guardes nada que dé por hecho que un club está siempre en `w.clubs`: `clubInfo` sirve para los dos. Lo que se archiva por temporada (campeones, títulos,
+  ediciones) lleva su liga o su país. Un club de fuera con `top` es de una de las grandes ligas y se puede dirigir; su tamaño es `size` (`foreignPrestige`).
 - **Ligas:** en España conviven dos divisiones en `w.clubs` (`club.league`; sin valor, la Liga Endesa). No trates `w.clubs` como una sola liga: usa
   `leagueClubs`, `leagueIdOf`, `userLeague`, `stageOf` y las normas de `LEAGUES` (`src/game/leagues.ts`). Los niveles fijos se escriben en la escala de la
   Liga Endesa y se convierten con `levelIn`; los sueldos de mercado, con `marketSalary(p, w)` (con la partida, a precios de su liga). Los clubes de Segunda FEB son clubes de fuera (`x-es-…`) que suben y bajan en `divisions.ts`.

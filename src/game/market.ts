@@ -5,10 +5,9 @@ import { abroadRoster } from './abroad.js';
 import { shortlistMoved } from './contracts.js';
 import { sellAbroad } from './transfers.js';
 import { addDays } from './dates.js';
-import { promote } from './youth.js';
-import { inSpain } from './countries.js';
+import { newYouth, promote } from './youth.js';
 import { canInscribe, divisionBar, inscriptions, localsTight, logMove, MAX_INSCRIPTIONS, maxNonEu, refusesDivision, rosterMax, shortOfLocals, windowClosed } from './moves.js';
-import { activeLeagues, defOf, leagueClubs, leagueOf, stageOfClub } from './leagues.js';
+import { activeLeagues, defOf, stageOfClub } from './leagues.js';
 import { clubInfo } from './competitions.js';
 import { overall } from '../engine/engine.js';
 import type { Rng } from '../engine/rng.js';
@@ -106,7 +105,6 @@ export function settle(w: World, p: PlayerRecord): void {
 
 const fullList = () => `Has llegado al máximo de ${MAX_INSCRIPTIONS} jugadores inscritos esta temporada: no puedes fichar a nadie más hasta el verano.`;
 
-/** Despedir: se paga la mitad de lo que queda de contrato */
 /** Lo que cuesta rescindir: la mitad de lo que queda de contrato (de un temporal, lo que falte) */
 export function releaseCost(w: World, p: PlayerRecord): number {
   const c = p.contract;
@@ -115,6 +113,7 @@ export function releaseCost(w: World, p: PlayerRecord): number {
   return roundMoney(c.salary * c.years * 0.5);
 }
 
+/** Despedir: se paga la mitad de lo que queda de contrato */
 export function releasePlayer(w: World, clubId: string, playerId: string): OfferResult {
   const p = w.players[playerId];
   if (!p || p.teamId !== clubId) return { ok: false, message: 'El jugador no pertenece a tu plantilla.' };
@@ -142,7 +141,7 @@ const appeal = (p: PlayerRecord) => overall(p) - Math.max(0, p.age - 31) * 1.1 +
 /**
  * Ficha agentes libres asequibles para los puestos más flojos hasta llegar a `target` jugadores. Devuelve los fichados.
  * Nadie gasta en uno solo lo que necesita para varios huecos. Con `spread` (el club del usuario) reparte aún más. Si no llegan al cupo de
- * formación (o de nacionales, fuera de España), se buscan antes: en España solo para el usuario, porque los demás suelen cumplir de sobra.
+ * formación (o de nacionales, fuera de España), se buscan antes.
  */
 function fillSquad(w: World, clubId: string, target: number, rng: Rng, years: () => number, spread = false): PlayerRecord[] {
   const club = w.clubs[clubId], signed: PlayerRecord[] = [], bar = divisionBar(w, clubId);
@@ -159,7 +158,7 @@ function fillSquad(w: World, clubId: string, target: number, rng: Rng, years: ()
       .map(p => ({ p, ask: askingSalary(w, p, clubId) }))
       .filter(o => o.ask <= room * Math.min(1, (spread ? 1.6 : 2) / (target - players.length)))
       .sort((a, b) => appeal(b.p) - appeal(a.p));
-    const formed = (spread || !inSpain(w)) && shortOfLocals(w, clubId) ? options.find(o => o.p.homegrown) : undefined;
+    const formed = shortOfLocals(w, clubId) ? options.find(o => o.p.homegrown) : undefined;
     let pick = formed ?? options[0];
     // Sin dinero para nadie más y con la plantilla corta, los demás clubes completan con un canterano
     const kid = !pick && !spread && players.length < 12 ? youthSquad(w, clubId).filter(p => p.age >= 17).sort((a, b) => overall(b) - overall(a))[0] : undefined;
@@ -211,8 +210,25 @@ export function aiMarket(w: World, intensity: 'light' | 'full'): void {
   for (const club of Object.values(w.clubs)) {
     if (club.id === w.userClubId || windowClosed(w, club.id)) continue;
     fillSquad(w, club.id, intensity === 'full' ? 13 : 12, rng, () => rng.int(1, 3));
-    if (intensity === 'full') squadUpkeep(w, club.id);
+    if (intensity === 'full') { squadUpkeep(w, club.id); meetQuota(w, club.id); }
     club.starters = autoStarters(w, club.id);
+  }
+}
+
+/**
+ * El cupo se cumple siempre: si faltan jugadores de formación (o nacionales, fuera de España), el último de la rotación que no cuenta deja su
+ * sitio a un agente libre del país o a un canterano. La primera temporada se respetan las plantillas reales
+ */
+function meetQuota(w: World, clubId: string): void {
+  const c = w.clubs[clubId];
+  for (let k = 0; w.champions.length && k < 8 && shortOfLocals(w, clubId); k++) {
+    const mine = roster(w, clubId).sort((a, b) => overall(a) - overall(b)), out = mine.length >= 13 ? mine.find(p => !p.homegrown && !p.loan && overall(p) <= overall(mine[4])) : undefined;
+    const room = c.salaryBudget - payroll(w, clubId) + (out?.contract?.salary ?? 0);
+    const pick = freeAgents(w).filter(p => p.homegrown).map(p => ({ p, ask: askingSalary(w, p, clubId) })).filter(o => o.ask <= room).sort((a, b) => overall(b.p) - overall(a.p))[0];
+    const kid = youthSquad(w, clubId).filter(p => p.age >= 18).sort((a, b) => overall(b) - overall(a))[0] ?? (pick ? undefined : newYouth(w, clubId, true, makeRng(w), [18, 20]));
+    if (out) letGo(w, clubId, out);
+    if (pick && (!kid || overall(pick.p) >= overall(kid))) sign(w, clubId, pick.p, pick.ask, 2, 0);
+    else if (kid) { setYouth(kid, false); kid.contract = { salary: Math.max(defOf(c).minSalary, 20_000), years: 2 }; }
   }
 }
 
@@ -425,7 +441,7 @@ export function aiTransfers(w: World): void {
       const need = ([1, 2, 3, 4, 5] as Position[]).sort((a, b) => bestAt(mine, a) - bestAt(mine, b) + (count(a) - count(b)) * 2);
       const bar = overall(mine[Math.min(6, mine.length - 1)]) + 1;
       const extFull = nonEuCount(w, c.id) >= maxNonEu(w, c.id);
-      const tight = localsTight(w, c.id), locals = !inSpain(w) && shortOfLocals(w, c.id);
+      const tight = localsTight(w, c.id), locals = shortOfLocals(w, c.id);
       const best = all
         .filter(p => !locals || p.homegrown)
         .filter(p => p.teamId !== c.id && !moved.has(p.id) && overall(p) > bar && overall(p) <= tops.get(c.id)!)

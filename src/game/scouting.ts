@@ -75,6 +75,13 @@ export function initialKnowledge(w: World): void {
   for (const p of Object.values(w.players)) w.knowledge[p.id] = p.teamId ? 20 : 8;
 }
 
+/** A quien entrenas lo conoces del todo, y se nota cuando se va él o te vas tú: después se olvida como los demás */
+export function knowOwn(w: World): void {
+  if (!w.userClubId) return;
+  const k = (w.knowledge ??= {});
+  for (const p of Object.values(w.players)) if (p.teamId === w.userClubId) k[p.id] = 100;
+}
+
 /** Tras un partido: el cuerpo técnico aprende algo de los rivales que han jugado */
 export function knowledgeFromGame(w: World, game: GameResult, homeId: string, awayId: string): void {
   if (!w.userClubId || (homeId !== w.userClubId && awayId !== w.userClubId)) return;
@@ -174,14 +181,16 @@ function whereOf(raw: string | undefined): SearchWhere {
 }
 /** En qué grupo de búsqueda está un jugador */
 export function whereIs(w: World, p: PlayerRecord): Exclude<SearchWhere, 'todo'> {
-  if (p.abroad) return w.foreign?.clubs[p.abroad.clubId]?.league ?? 'europa';
+  // Los de la segunda división de aquí van aparte; dirigiendo fuera, los clubes de la Primera y la Segunda FEB son unos más de Europa
+  if (p.abroad) { const f = w.foreign?.clubs[p.abroad.clubId]; return f?.league && f.country === countryOfGame(w).name ? f.league : 'europa'; }
   return p.teamId && w.clubs[p.teamId] ? leagueIdOf(w, p.teamId) : 'libres';
 }
 
 /** ¿Está en ese grupo? Las primeras divisiones de otros países también se pueden mirar de una en una */
 export function inWhere(w: World, p: PlayerRecord, where: string): boolean {
   if (whereIs(w, p) === where) return true;
-  return !!p.abroad && where in LEAGUES && !hasLeague(w, where as LeagueId) && w.foreign?.clubs[p.abroad.clubId]?.top === where;
+  const f = p.abroad && w.foreign?.clubs[p.abroad.clubId];
+  return !!f && ((f.top === where && !hasLeague(w, where as LeagueId)) || f.league === where);
 }
 
 /** Jugadores que encajan en el perfil (sin contar los propios ni los de cantera) */

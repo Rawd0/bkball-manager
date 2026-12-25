@@ -52,7 +52,6 @@ describe('partidas largas', { timeout: 300_000 }, () => {
       // Nadie se queda sin jugadores ni sin suplentes que pueda pagar
       expect(s.squad).toBeGreaterThanOrEqual(10);
       expect(s.modest).toBeGreaterThanOrEqual(25);
-      expect(s.first).toBeLessThanOrEqual(33);
       expect(s.pay / start.pay).toBeGreaterThan(0.8);
       expect(s.pay / start.pay).toBeLessThan(1.25);
       // Las ligas de fuera no se hunden: los rivales europeos siguen al nivel del primer año
@@ -61,7 +60,8 @@ describe('partidas largas', { timeout: 300_000 }, () => {
       expect(s.morale[0]).toBeLessThan(88);
       expect(s.morale[1]).toBeGreaterThan(42);
     }
-    // El colista de las últimas ligas reales ganó 6 y 7 partidos
+    // El líder de las últimas ligas reales ganó 28 y 30 partidos; el colista, 6 y 7
+    expect(mean(seasons.map(s => s.first))).toBeLessThanOrEqual(31.5);
     expect(mean(seasons.map(s => s.last))).toBeGreaterThanOrEqual(4.5);
   });
 

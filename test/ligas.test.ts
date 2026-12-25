@@ -290,8 +290,8 @@ describe('una temporada entera fuera de España', { timeout: 240_000 }, () => {
       expect(mine.length, id).toBeGreaterThanOrEqual(real);
       expect(mine.every(x => leagueIds(w, 'ger').includes(x))).toBe(true);
     }
-    // Los clubes de la máquina conservan alemanes para el cupo
-    for (const id of now) if (id !== w.userClubId) expect(roster(w, id).filter(p => p.homegrown).length, id).toBeGreaterThanOrEqual(LEAGUES.ger.minHomegrown - 1);
+    // Los clubes de la máquina tienen los alemanes que pide el cupo
+    for (const id of now) if (id !== w.userClubId) expect(roster(w, id).filter(p => p.homegrown).length, id).toBeGreaterThanOrEqual(LEAGUES.ger.minHomegrown);
     expect(clashes(w)).toEqual([]);
   });
 

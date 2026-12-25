@@ -1,3 +1,18 @@
+Carrera por Europa.
+
+- Al acabar la temporada también te llaman clubes de otros países. Si firmas en Italia, Alemania, Francia, Grecia o Turquía, la partida se muda contigo: cambian la liga, la copa, el cupo y la cantera, y tu carrera, tu reputación y tu cuerpo técnico siguen.
+- Lo que dejas atrás no desaparece. La liga de la que te vas sigue por su cuenta, con sus plantillas y sus campeones: te cruzas con tu antiguo equipo en Europa, puedes fichar a sus jugadores y volver cuando te llamen.
+- Banquillos libres, en Mi carrera: qué clubes buscan entrenador cada verano, en tu país y fuera, con su prestigio, su plantilla y el dinero que tendrías. Puedes ofrecerte a tres; contestan en el momento, según tu reputación y cómo te ha ido.
+- Tú decides de qué países escuchas ofertas. Si te quedas sin equipo en verano, también puede haber una salida fuera.
+- Clasificación tiene una pestaña con el resto de Europa: cómo acabó cada liga, sus campeones y qué clubes tiene.
+- Las plazas de Eurocup y Champions de los demás países salen de cómo acaba allí cada temporada, no siempre para los mismos.
+- En las otras ligas se cobra lo que se cobra de verdad: las figuras de Olympiacos o Fenerbahçe ya no salen a precio de saldo, y los jugadores de un modesto griego ganan lo de un modesto griego.
+- A los jugadores que has entrenado los sigues conociendo cuando se van ellos o te vas tú.
+- El club que dejas en verano renueva, ficha y completa su plantilla como los demás, y lo que quedaba pendiente allí ya no te llega al buzón.
+- En España, los demás clubes también cuidan el cupo de jugadores de formación al fichar y al renovar.
+- El buzón carga los mensajes por tandas, la convocatoria de la selección se guarda sola y los rumores de hace meses ya no salen en el mercado.
+- Partidas ya empezadas: todo esto llega en el próximo verano, sin hacer nada.
+
 Cinco ligas más: Italia, Alemania, Francia, Grecia y Turquía.
 
 - Al crear una partida eliges país. Además de en España, puedes dirigir en la Serie A, la Bundesliga, la Betclic Élite, la liga griega o la turca: 80 clubes con sus plantillas y estadísticas reales de 2026-27.

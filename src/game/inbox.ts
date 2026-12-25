@@ -15,6 +15,7 @@ import { contractsDaily } from './contracts.js';
 import { moodEvent } from './mood.js';
 import { answerPress, peopleDaily, resolveIncident } from './people.js';
 import { acceptNational, boardReview, careerOf } from './career.js';
+import { clubNameOf } from './jobs.js';
 import { answerBonus, answerCrisis, financeDaily } from './finance.js';
 import { answerPartner, partnersDaily } from './sponsors.js';
 import { setPrices } from './economy.js';
@@ -210,7 +211,7 @@ export function decide(w: World, newsId: string, option: string): { ok: boolean;
         // Solo una: aceptar otra anula la anterior
         for (const x of w.news) if (x.decision?.type === 'job' && x !== n && !x.decision.resolved) x.decision.resolved = 'reject';
         careerOf(w).moveTo = to;
-        message = `Has firmado con ${w.clubs[to].name}: empiezas allí la temporada que viene.`;
+        message = `Has firmado con ${clubNameOf(w, to)}: empiezas allí la temporada que viene.`;
       } else message = 'Has rechazado la oferta.';
       break;
     }

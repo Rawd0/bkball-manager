@@ -1,5 +1,4 @@
 import './Team.css';
-import { useState } from 'react';
 import { api, LEAGUE_NAME, licenseName, longDate, money, NAT, type PlayerDetail, metres } from '../api';
 import { useGame } from '../App';
 import { Attr, Condition, Knowledge, Loading, Trend, useLoad, useSort } from './shared';

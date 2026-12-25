@@ -162,6 +162,9 @@ function fillFilials(w: World, ids: string[]): void {
   }
 }
 
+/** Los clubes que tendrán filial, con la plantilla hecha: al llegar a otro país, de ahí sale quien falte en el primer equipo */
+export const stockFilials = (w: World): void => fillFilials(w, entrants(w));
+
 // ---------- Plantilla de cada partido ----------
 const healthy = (p: PlayerRecord) => !(p.injury && p.injury.daysLeft > 0) && !p.callUp && !p.loan;
 
@@ -382,6 +385,7 @@ function advance(w: World, u: LigaU, quiet = false): void {
     (w.ligaUPast ??= []).unshift({
       season: u.season, champion: { id: u.champion, name: u.names[u.champion] }, runnerUp: { id: u.runnerUp, name: u.names[u.runnerUp] },
       ...(place > 0 ? { user: { clubId: user!, name: u.names[user!], place, won: rec.filter(f => winner(f) === user).length, lost: rec.filter(f => winner(f) !== user).length } } : {}),
+      ...(w.country ? { country: w.country } : {}),
     });
     w.ligaUPast.length = Math.min(w.ligaUPast.length, 20);
     if (mine && u.champion === user) {
