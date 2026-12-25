@@ -145,7 +145,7 @@ export function PlayerPage({ id }: { id: string }) {
           <div className="scroll">
             <SeasonTable rows={[
               { season: state.season, current: true, team: p.teamShort ?? '—', gp: p.gp, min: p.min, pts: p.pts, reb: p.reb, ast: p.ast, pir: p.pir, fg2: p.shooting.fg2, fg3: p.shooting.fg3, ft: p.shooting.ft },
-              ...p.history.slice().reverse().map(h => ({ season: h.season, current: false, team: h.teamShort === 'ACB' ? 'Liga Endesa' : h.teamShort, gp: h.gp, min: h.min ?? null, pts: h.pts, reb: h.reb, ast: h.ast, pir: h.pir, fg2: h.fg2 ?? null, fg3: h.fg3 ?? null, ft: h.ft ?? null })),
+              ...p.history.slice().reverse().map(h => ({ season: h.season, current: false, team: h.teamShort === 'ACB' ? 'Liga Endesa' : h.teamShort + (h.league === 'feb' ? ' (Primera FEB)' : ''), gp: h.gp, min: h.min ?? null, pts: h.pts, reb: h.reb, ast: h.ast, pir: h.pir, fg2: h.fg2 ?? null, fg3: h.fg3 ?? null, ft: h.ft ?? null })),
             ]} />
           </div>
         </section>

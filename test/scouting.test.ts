@@ -73,6 +73,7 @@ describe('ojeo', { timeout: 120_000 }, () => {
     const w = createWorld(8, 'T', 'k4', realDatabase());
     chooseClub(w, 'uni');
     const targets = roster(w, 'rma').slice(0, 5);
+    w.scouts!.forEach((s, i) => { s.judging = 14 - i * 4; }); // el primero acaba antes que el segundo
     const all = targets.map(t => assignScout(w, undefined, 'player', t.id));
     const scouts = w.scouts!.length;
     expect(all.filter(a => a.scoutId).length).toBe(scouts);

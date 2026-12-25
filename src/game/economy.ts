@@ -7,6 +7,8 @@
 // Cifras de referencia (temporada 2025-26): 107.460 abonados entre los 18 clubes (5.970 de media) y 6.936 espectadores por
 // partido. Reparto de los ingresos propios según el informe del CSD: taquilla y abonos una cuarta parte, publicidad y
 // patrocinio alrededor del 40 %. Los tres grandes pierden dinero y lo cubre su entidad.
+import { normalizeClubPayroll } from './salaries.js';
+import { defOf, homeGames } from './leagues.js';
 import type { ClubRecord, Fixture, World } from './model.js';
 import { addFinance, addNews, fmtMoney, makeRng, payroll, roundMoney } from './world.js';
 
@@ -71,11 +73,9 @@ export const ST_SHARE = 0.55;
 const DEMAND_K = 0.406;
 export const priceFactor = (price: number, ref: number) => (1 + DEMAND_K) / (1 + DEMAND_K * Math.pow(Math.max(1, price) / Math.max(1, ref), 3));
 
-const HOME_GAMES = 17;
-
-/** Vuelve a fijar el apoyo de la entidad y los presupuestos tras cambiar la masa salarial (migraciones) */
-export function rebaseBudgets(w: World, c: ClubRecord): void {
-  c.ambition = roundMoney(payroll(w, c.id) * 1.08);
+/** Vuelve a fijar el apoyo de la entidad y los presupuestos tras cambiar la masa salarial (migraciones) o de liga */
+export function rebaseBudgets(w: World, c: ClubRecord, ambition = roundMoney(payroll(w, c.id) * 1.08)): void {
+  c.ambition = ambition;
   c.ownerSupport = 0;
   c.ownerSupport = supportFor(w, c);
   boardBudgets(w, c, 'init');
@@ -87,25 +87,36 @@ export const sponsorWorth = (prestige: number) => roundMoney(300_000 + prestige 
 /** Primera puesta a punto de la economía de un club (partidas nuevas y antiguas) */
 export function initEconomy(w: World, c: ClubRecord): void {
   c.fanMood ??= 0.5;
-  c.fanBase = Math.round(c.arenaCapacity * (0.55 + c.prestige / 220));
+  c.fanBase = fansFor(c);
   c.ticketPrice = refPrice(c);
-  c.seasonTicketPrice ??= roundMoney5(c.ticketPrice * HOME_GAMES * ST_SHARE);
+  c.seasonTicketPrice ??= roundMoney5(c.ticketPrice * homeGames(c) * ST_SHARE);
   c.seasonTickets ??= 0;
   c.sponsorIncome = sponsorWorth(c.prestige);
-  c.tvIncome = 1_200_000;
+  c.tvIncome = defOf(c).tv;
   c.transferBudget ??= 0;
   // La entidad (club polideportivo, propietario, instituciones) cubre lo que no llegan a cubrir los ingresos
   c.ambition = roundMoney(payroll(w, c.id) * 1.08);
   c.ownerSupport = 0;
   c.ownerSupport = supportFor(w, c);
   boardBudgets(w, c, 'init');
+  // En la segunda división, quien ingresa más de lo que marca su tamaño (un pabellón grande, mucha afición) también paga más
+  if (defOf(c).tier > 1 && c.salaryBudget > payroll(w, c.id) * 1.16) {
+    normalizeClubPayroll(w, c.id, roundMoney(c.salaryBudget / 1.13));
+    rebaseBudgets(w, c);
+  }
 }
+
+/** Aficionados de un club: en la segunda división no llenan un pabellón enorme por tenerlo */
+const fansFor = (c: ClubRecord) => {
+  const d = defOf(c), n = c.arenaCapacity * (0.55 + c.prestige / 220) * d.crowd;
+  return Math.round(d.tier > 1 ? Math.min(n, 1000 + c.prestige * 110) : n);
+};
 
 const roundMoney5 = (v: number) => Math.round(v / 5) * 5;
 
 /** Abonados que se venderían con ese precio (el actual, si no se indica). Parte de los de la temporada anterior repite siempre */
-export function estimateSeasonTickets(c: ClubRecord, price = c.seasonTicketPrice ?? c.ticketPrice * HOME_GAMES * ST_SHARE): number {
-  const d = priceFactor(price / HOME_GAMES, refPrice(c) * ST_SHARE);
+export function estimateSeasonTickets(c: ClubRecord, price = c.seasonTicketPrice ?? c.ticketPrice * homeGames(c) * ST_SHARE): number {
+  const d = priceFactor(price / homeGames(c), refPrice(c) * ST_SHARE);
   const model = c.fanBase * 0.79 * d * (0.75 + (c.fanMood ?? 0.5) * 0.5);
   const prev = c.seasonTickets ?? 0;
   return Math.round(Math.min(c.arenaCapacity * 0.88, prev > 0 ? model * 0.65 + prev * Math.min(1.08, d) * 0.35 : model));
@@ -121,7 +132,8 @@ const REGION: [RegExp, string][] = [
   [/bilbao|vitoria|san sebasti|donostia|guipuz/i, 'vasco'], [/barcelona|badalona|manresa|girona|lleida|tarragona|sant cugat/i, 'catalan'],
   [/lugo|coru|santiago|ourense|vigo/i, 'gallego'], [/m[áa]laga|granada|sevilla|c[óo]rdoba|algeciras|cartaya|huelva|m[ée]lilla/i, 'andaluz'],
   [/tenerife|laguna|palmas|canaria/i, 'canario'], [/madrid|estudiantes|fuenlabrada/i, 'madrileño'], [/murcia|cartagena|alicante|valencia|castell/i, 'levantino'],
-  [/burgos|palencia|valladolid|zamora|le[óo]n/i, 'castellano'], [/zaragoza|huesca|pamplona|navarra|logro/i, 'del Ebro'],
+  [/burgos|palencia|valladolid|zamora|le[óo]n|ponferrada/i, 'castellano'], [/zaragoza|huesca|pamplona|navarra|logro/i, 'del Ebro'],
+  [/oviedo|gij[óo]n|cantabria|torrelavega|santander/i, 'cantábrico'], [/palma|menorca|mah[óo]n|ibiza|sant antoni/i, 'balear'],
 ];
 const regionOf = (c?: ClubRecord) => (c ? REGION.find(([r]) => r.test(c.city) || r.test(c.name))?.[1] : undefined);
 export const isDerby = (w: World, a: string, b: string) => { const x = regionOf(w.clubs[a]); return !!x && x === regionOf(w.clubs[b]); };
@@ -129,6 +141,7 @@ export const isDerby = (w: World, a: string, b: string) => { const x = regionOf(
 export function gateKind(w: World, f: Fixture): GateKind {
   const comp = f.comp ?? 'liga';
   if (comp === 'EL' || comp === 'EC' || comp === 'BCL') return 'europa';
+  if (comp === 'cfeb') return 'normal';
   if (f.phase !== 'regular') return 'playoff';
   return (w.clubs[f.awayId]?.prestige ?? 0) >= 84 || isDerby(w, f.homeId, f.awayId) ? 'grande' : 'normal';
 }
@@ -151,7 +164,7 @@ function matchInterest(w: World, f: Fixture): number {
   const opp = w.clubs[f.awayId]?.prestige ?? w.foreign?.clubs[f.awayId]?.level ?? 50;
   let interest = 0.16 + (c.fanMood ?? 0.5) * 0.3 + (opp / 100) ** 2 * 0.3;
   if (isDerby(w, f.homeId, f.awayId)) interest += 0.12;
-  if (f.phase === 'playoff' || f.phase === 'ko') interest += 0.2;
+  if (f.phase === 'playoff' || (f.phase === 'ko' && f.comp !== 'cfeb')) interest += 0.2;
   if (f.comp === 'EL') interest += 0.05;
   const boost = c.id === w.userClubId ? (c.campaigns ?? []).find(x => x.key === 'redes' && x.until >= f.date) : undefined;
   return interest + (boost ? 0.06 : 0);
@@ -274,7 +287,7 @@ export function monthlyEconomy(w: World, months: number): void {
       // Números rojos: el banco cobra el descubierto
       if (c.balance < 0) addFinance(w, c.id, 'Banco: intereses del descubierto', Math.round(c.balance * 0.08 / 12));
       // La afición crece o se reduce despacio según el ánimo y el prestigio
-      const growth = ((c.fanMood ?? 0.5) - 0.5) * 0.008 + (c.prestige - 60) / 40000;
+      const growth = ((c.fanMood ?? 0.5) - 0.5) * 0.008 + (c.prestige - defOf(c).typical - 4) / 40000;
       c.fanBase = Math.round(clamp(c.fanBase * (1 + growth), c.arenaCapacity * 0.35, c.arenaCapacity * 1.5));
     }
   }
@@ -300,14 +313,14 @@ export function projection(w: World, c: ClubRecord, fresh = false): Projection {
   const euroPrice = comp ? priceFor(c, 'europa', comp) : 0;
   const euroAtt = e ? Math.min(c.arenaCapacity, c.fanBase * 1.24 * (e.interest + mood) * priceFactor(euroPrice, refFor(c, 'europa', comp!))) : 0;
   const items: Partial<Record<FinCat, number>> = {
-    abonos: tickets * (c.seasonTicketPrice ?? 0), taquilla: HOME_GAMES * walk * c.ticketPrice * 1.06 + (e ? e.games * euroAtt * euroPrice * PER_HEAD.europa : 0),
+    abonos: tickets * (c.seasonTicketPrice ?? 0), taquilla: homeGames(c) * walk * c.ticketPrice * 1.06 + (e ? e.games * euroAtt * euroPrice * PER_HEAD.europa : 0),
     patrocinio: c.sponsorIncome + partnerIncome(c), television: c.tvIncome, merchandising: 12 * merchMonth(c),
     competiciones: comp === 'EL' ? -1_500_000 + 1_000_000 + 2_000_000 * (c.prestige / 100) : 0, entidad: c.ownerSupport ?? 0,
   };
-  const staff = c.id === w.userClubId ? (w.scouts ?? []).reduce((s, x) => s + x.salary, 0) + (w.staff ?? []).reduce((s, x) => s + x.salary, 0) : 350_000;
+  const staff = c.id === w.userClubId ? (w.scouts ?? []).reduce((s, x) => s + x.salary, 0) + (w.staff ?? []).reduce((s, x) => s + x.salary, 0) : 350_000 * defOf(c).costs;
   const lv = c.facilities ?? { training: 2, youth: 2, commercial: 2 };
-  const games = HOME_GAMES * (3000 + (tickets * 0.86 + walk) * 1.6) + (e ? e.games * (3000 + euroAtt * 1.6) : 0);
-  const fixed = staff + (e?.travel ?? 0) + games + 12 * arenaMonth(c) + 12 * (lv.training + lv.youth + lv.commercial) * 8000 + 12 * loanMonth(c);
+  const games = homeGames(c) * (3000 + (tickets * 0.86 + walk) * 1.6) + (e ? e.games * (3000 + euroAtt * 1.6) : 0);
+  const fixed = staff + (e?.travel ?? 0) + games + 12 * arenaMonth(c) + 12 * (lv.training + lv.youth + lv.commercial) * 8000 * defOf(c).costs + 12 * loanMonth(c);
   return { income: Object.values(items).reduce((a, b) => a + (b ?? 0), 0), fixed, items };
 }
 
@@ -347,7 +360,7 @@ export function boardBudgets(w: World, c: ClubRecord, mode: 'init' | 'summer' | 
   const plan = c.budgetPlan;
   if (!plan || plan.season !== w.season) return;
   const played = w.fixtures.filter(f => (f.comp ?? 'liga') === 'liga' && f.phase === 'regular' && f.result && (f.homeId === c.id || f.awayId === c.id)).length;
-  const share = played / 34;
+  const share = played / (homeGames(c) * 2);
   const real = ledgerTotals(w, c);
   // La aportación de la entidad no cuenta: aquí se mira lo que el club genera por sí mismo
   const income = INCOME_CATS.filter(k => k !== 'traspasos' && k !== 'entidad').reduce((s, k) => s + Math.max(0, real.items[k] ?? 0), 0);
@@ -370,14 +383,15 @@ export function boardBudgets(w: World, c: ClubRecord, mode: 'init' | 'summer' | 
 
 /**
  * Aportación de la entidad: completa lo que falte para el gasto que quiere el club (su ambición).
- * Si los ingresos propios crecen, la entidad pone menos; si la caja acumula mucho, recupera una parte.
+ * Si los ingresos propios crecen, la entidad pone menos; si la caja acumula mucho, recupera una parte (al usuario, menos: ahorrar
+ * no puede salirle caro). `spent`: lo que se ha gastado en la plantilla (en verano hay contratos que ya han terminado).
  */
-function supportFor(w: World, c: ClubRecord): number {
+function supportFor(w: World, c: ClubRecord, spent = payroll(w, c.id)): number {
   const p = projection(w, c, true);
   const own = p.income - (c.ownerSupport ?? 0);
   let support = Math.max(0, (c.ambition ?? 0) / 0.92 + p.fixed - own);
-  const cap = payroll(w, c.id) * 0.4;
-  if (c.balance > cap) support -= (c.balance - cap) * 0.5;
+  const mine = c.id === w.userClubId, cap = Math.max(spent, payroll(w, c.id)) * (mine ? 0.8 : 0.4);
+  if (c.balance > cap) support -= (c.balance - cap) * (mine ? 0.3 : 0.5);
   if (c.balance < 0) support += -c.balance * 0.5;
   return roundMoney(Math.max(0, support));
 }
@@ -399,29 +413,29 @@ export function syncSponsor(w: World, c: ClubRecord): void {
  * acaba y `floor`, lo mínimo para competir en la liga: si el club no llega, lo cubre la entidad.
  */
 export function summerCommercial(w: World, c: ClubRecord, resultBonus: number, spent = payroll(w, c.id), floor = 0): void {
-  const factor = clamp(0.92 + (c.prestige - 50) / 500 + resultBonus, 0.7, 1.25);
-  // El valor de mercado se mueve con los resultados; si hay contrato, se cobra lo firmado
-  c.sponsorValue = roundMoney((c.sponsorValue ?? c.sponsorIncome) * factor);
+  // El valor de mercado se acerca al que toca por prestigio y nota la última temporada; si hay contrato, se cobra lo firmado
+  c.sponsorValue = roundMoney(((c.sponsorValue ?? c.sponsorIncome) * 0.7 + sponsorWorth(c.prestige) * 0.3) * clamp(1 + resultBonus, 0.88, 1.2));
   syncSponsor(w, c);
   // La ambición (gasto que quiere el club) sube con los éxitos y el prestigio
-  c.ambition = roundMoney((c.ambition ?? spent) * clamp(1 + resultBonus * 0.6 + (c.prestige - 60) / 1500, 0.85, 1.12));
+  c.ambition = roundMoney((c.ambition ?? spent) * clamp(1 + resultBonus * 0.6 + (c.prestige - defOf(c).typical) / 1500, 0.85, 1.12));
   // Lo que el club gana por sí mismo de más (o de menos) respecto al año anterior se reparte: la mitad va a la plantilla
   const own = projection(w, c, true).income - (c.ownerSupport ?? 0);
   if (c.ownIncome != null) c.ambition = roundMoney(c.ambition + clamp((own - c.ownIncome) * 0.5, -c.ambition * 0.06, c.ambition * 0.1));
   c.ownIncome = Math.round(own);
   // La entidad no pone dinero que el equipo no llega a gastar
   c.ambition = Math.max(roundMoney(floor), Math.min(c.ambition, roundMoney(spent * (c.id === w.userClubId ? 1.35 : 1.22))));
-  c.ownerSupport = supportFor(w, c);
+  c.ownerSupport = supportFor(w, c, spent);
   if (resultBonus > 0.05) c.fanBase = Math.round(c.fanBase * (1 + resultBonus / 2));
 }
 
 /** Pagos de cada jornada de liga: sueldos, patrocinio, televisión y aportación de la entidad */
 export function roundPayments(w: World, c: ClubRecord): void {
-  addFinance(w, c.id, 'Salarios de la plantilla (jornada)', -payroll(w, c.id) / 34);
-  addFinance(w, c.id, 'Patrocinadores (jornada)', c.sponsorIncome / 34);
-  if (c.partners?.length) addFinance(w, c.id, 'Patrocinadores secundarios (jornada)', partnerIncome(c) / 34);
-  addFinance(w, c.id, 'Derechos de televisión (jornada)', c.tvIncome / 34);
-  if (c.ownerSupport) addFinance(w, c.id, 'Aportación de la entidad (jornada)', c.ownerSupport / 34);
+  const n = homeGames(c) * 2;
+  addFinance(w, c.id, 'Salarios de la plantilla (jornada)', -payroll(w, c.id) / n);
+  addFinance(w, c.id, 'Patrocinadores (jornada)', c.sponsorIncome / n);
+  if (c.partners?.length) addFinance(w, c.id, 'Patrocinadores secundarios (jornada)', partnerIncome(c) / n);
+  if (c.tvIncome) addFinance(w, c.id, 'Derechos de televisión (jornada)', c.tvIncome / n);
+  if (c.ownerSupport) addFinance(w, c.id, 'Aportación de la entidad (jornada)', c.ownerSupport / n);
 }
 
 /** Cambio de precios por el usuario. El abono solo se puede cambiar antes de la campaña de abonos. */

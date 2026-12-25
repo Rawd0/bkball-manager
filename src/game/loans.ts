@@ -5,8 +5,8 @@ import { overall } from '../engine/engine.js';
 import { abroadRoster } from './abroad.js';
 import { clubInfo } from './competitions.js';
 import { settle } from './market.js';
-import { MAX_NON_EU, ROSTER_MAX, type PlayerRecord, type World } from './model.js';
-import { canInscribe, domesticOpen, inscriptions, logMove, MAX_INSCRIPTIONS } from './moves.js';
+import type { PlayerRecord, World } from './model.js';
+import { canInscribe, inscriptions, logMove, MAX_INSCRIPTIONS, maxNonEu, refusesDivision, rosterMax, windowClosed } from './moves.js';
 import { addFinance, addNews, autoStarters, fmtMoney, licenseOf, nonEuCount, payroll, roster, roundMoney } from './world.js';
 
 /** ¿Se puede pedir cedido? Condiciones y precio, o el motivo por el que no */
@@ -16,7 +16,11 @@ export function loanQuote(w: World, p: PlayerRecord): { ok: boolean; why?: strin
   const no = (why: string) => ({ ok: false, why, fee, salary });
   if ((!p.teamId && !p.abroad) || p.teamId === user || p.youth || p.loan || p.contract?.until) return no('No se puede pedir cedido.');
   if (w.phase === 'playoffs' || w.phase === 'offseason') return no('Las cesiones se piden con la temporada en marcha o en pretemporada.');
-  if (p.teamId && !domesticOpen(w)) return no('Desde el 28 de febrero no se admiten cambios entre clubes de la liga.');
+  const shut = windowClosed(w, user, p);
+  if (shut) return no(shut);
+  // Los jóvenes sí bajan de categoría para jugar
+  const proud = p.age > 23 ? refusesDivision(w, p, user) : null;
+  if (proud) return no(proud);
   const club = clubInfo(w, p.teamId ?? p.abroad!.clubId).name;
   const mates = (p.teamId ? roster(w, p.teamId) : abroadRoster(w, p.abroad!.clubId)).sort((a, b) => overall(b) - overall(a));
   const rank = mates.findIndex(x => x.id === p.id);
@@ -35,9 +39,10 @@ export function loanIn(w: World, playerId: string): { ok: boolean; message: stri
   if (!q.ok) return { ok: false, message: q.why! };
   const blocked = signingsBlocked(w, user);
   if (blocked) return { ok: false, message: blocked };
-  if (roster(w, user).length >= ROSTER_MAX) return { ok: false, message: `La plantilla ya tiene ${ROSTER_MAX} jugadores.` };
+  const max = rosterMax(w, user), ext = maxNonEu(w, user);
+  if (roster(w, user).length >= max) return { ok: false, message: `La plantilla ya tiene ${max} jugadores.` };
   if (!canInscribe(w, user, p.id)) return { ok: false, message: `Has llegado al máximo de ${MAX_INSCRIPTIONS} jugadores inscritos esta temporada.` };
-  if (licenseOf(p) === 'EXT' && nonEuCount(w, user) >= MAX_NON_EU) return { ok: false, message: `Ya tienes ${MAX_NON_EU} extracomunitarios.` };
+  if (licenseOf(p) === 'EXT' && nonEuCount(w, user) >= ext) return { ok: false, message: `Ya tienes ${ext} extracomunitarios.` };
   if (payroll(w, user) + q.salary > c.salaryBudget) return { ok: false, message: `Su sueldo (${fmtMoney(q.salary)}) no cabe en la masa salarial que permite la junta.` };
   if (q.fee > c.transferBudget) return { ok: false, message: `El precio de la cesión (${fmtMoney(q.fee)}) supera tu presupuesto de fichajes (${fmtMoney(c.transferBudget)}).` };
   const from = p.teamId ?? p.abroad!.clubId;

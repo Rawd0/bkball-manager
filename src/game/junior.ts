@@ -1,5 +1,6 @@
-// Campeonato de España Júnior (U18): en mayo juegan los equipos júnior de los clubes de la liga
-// (jugadores de 18 años o menos de la cantera y del primer equipo). Cuatro grupos, cuartos, semifinales y final.
+// Campeonato de España Júnior (U18): en mayo juegan los equipos júnior de los clubes de las dos primeras divisiones
+// (jugadores de 18 años o menos de la cantera y del primer equipo). Los 32 mejores, en ocho grupos de cuatro, y desde ahí
+// eliminatorias a un partido hasta la final (en las partidas con una sola división, cuatro grupos y cuartos).
 // Los que juegan con tu club ganan algo de progresión y moral; el campeón, más.
 import { overall } from '../engine/engine.js';
 import type { Attributes } from '../engine/types.js';
@@ -45,10 +46,14 @@ export function juniorBetween(w: World, from: string, to: string): void {
 function playJunior(w: World): void {
   if ((w.junior ?? []).some(e => e.season === w.season)) return;
   const rng = makeRng(w);
-  const clubs = Object.values(w.clubs).map(c => ({ id: c.id, name: c.name, players: juniorTeam(w, c.id) }))
-    .map(t => ({ ...t, level: juniorLevel(t.players, juniorFiller(w, t.id)) }));
-  if (clubs.length < 8) return;
   const user = w.userClubId;
+  const all = Object.values(w.clubs).map(c => ({ id: c.id, name: c.name, players: juniorTeam(w, c.id) }))
+    .map(t => ({ ...t, level: juniorLevel(t.players, juniorFiller(w, t.id)) }));
+  // Fase final de 32: los mejores y, si tiene jugadores, el tuyo
+  const field = all.length >= 32 ? 32 : all.length;
+  const clubs = [...all].sort((a, b) => Number(b.id === user && b.players.length > 0) - Number(a.id === user && a.players.length > 0) || b.level - a.level).slice(0, field);
+  if (clubs.length < 8) return;
+  const G = field === 32 ? 8 : 4;
   const log: JuniorGame[] = [];
   const play = (a: typeof clubs[0], b: typeof clubs[0], stage: string) => {
     const margin = (a.level - b.level) * 1.5 + rng.normal(0, 12);
@@ -61,21 +66,22 @@ function playJunior(w: World): void {
   };
   // Grupos sorteados por nivel (bombos), todos contra todos; pasan los dos primeros
   const pots = [...clubs].sort((a, b) => b.level - a.level);
-  const groups: typeof clubs[] = [[], [], [], []];
-  pots.forEach((t, i) => groups[Math.floor(i / 4) % 2 ? 3 - (i % 4) : i % 4].push(t));
+  const groups: typeof clubs[] = Array.from({ length: G }, () => []);
+  pots.forEach((t, i) => groups[Math.floor(i / G) % 2 ? G - 1 - (i % G) : i % G].push(t));
   const qualified: typeof clubs[] = [];
   for (const [gi, g] of groups.entries()) {
     const wins = new Map(g.map(t => [t.id, 0]));
     for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) {
-      const win = play(g[i], g[j], `Grupo ${'ABCD'[gi]}`);
+      const win = play(g[i], g[j], `Grupo ${'ABCDEFGH'[gi]}`);
       wins.set(win.id, wins.get(win.id)! + 1);
     }
     qualified.push([...g].sort((a, b) => wins.get(b.id)! - wins.get(a.id)! || b.level - a.level).slice(0, 2));
   }
-  // Cuartos cruzados: 1.º A – 2.º B, 1.º B – 2.º A, 1.º C – 2.º D, 1.º D – 2.º C
-  const [A, B, C, D] = qualified;
-  const qf = [[A[0], B[1]], [C[0], D[1]], [B[0], A[1]], [D[0], C[1]]].filter(p => p[0] && p[1]);
-  const sf = qf.map(([a, b]) => play(a, b, 'Cuartos'));
+  // Cruces: 1.º A – 2.º B, 1.º C – 2.º D… y, por el otro lado del cuadro, 1.º B – 2.º A, 1.º D – 2.º C…
+  const cross = [0, 1].flatMap(k => Array.from({ length: G / 2 }, (_, i) => [qualified[i * 2 + k][0], qualified[i * 2 + 1 - k][1]]));
+  let left = cross.map(([a, b]) => play(a, b, G === 8 ? 'Octavos' : 'Cuartos'));
+  if (G === 8) left = [0, 2, 4, 6].map(i => play(left[i], left[i + 1], 'Cuartos'));
+  const sf = left;
   const fin = [play(sf[0], sf[1], 'Semifinales'), play(sf[2], sf[3], 'Semifinales')];
   const champ = play(fin[0], fin[1], 'Final');
   const runner = fin[0] === champ ? fin[1] : fin[0];
@@ -88,7 +94,7 @@ function playJunior(w: World): void {
   const mine = clubs.find(t => t.id === user);
   if (mine) {
     const result = champ === mine ? 'Campeón' : runner === mine ? 'Subcampeón' : log.some(g => g.stage === 'Semifinales') ? 'Semifinales'
-      : log.some(g => g.stage === 'Cuartos') ? 'Cuartos' : 'Fase de grupos';
+      : log.some(g => g.stage === 'Cuartos') ? 'Cuartos' : log.some(g => g.stage === 'Octavos') ? 'Octavos' : 'Fase de grupos';
     ed.user = { club: mine.name, result, games: log, players: mine.players.map(p => p.name) };
     const keys = Object.keys(mine.players[0]?.attrs ?? {}) as (keyof Attributes)[];
     for (const p of mine.players) {

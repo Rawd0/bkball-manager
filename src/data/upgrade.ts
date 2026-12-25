@@ -6,6 +6,9 @@ import type { Attributes, Position, Tendencies } from '../engine/types.js';
 import { realAbroadPlayers } from './europeReal.js';
 import { convertLegacy, legacyOverall } from './legacyAttributes.js';
 import { legacyAcbAttributes, nameKey, realDatabase } from './realDatabase.js';
+import { fictionalLower } from './fictional.js';
+import { febDatabase } from './febReal.js';
+import { Rng } from '../engine/rng.js';
 import type { DatabaseFile, PastSeason } from './schema.js';
 
 type AttrKey = keyof Attributes;
@@ -22,7 +25,8 @@ export function realChanges(people: Person[]): Map<string, Change> {
   const abroad = new Map(realAbroadPlayers().map(p => [`${nameKey(p.name)}|${p.heightCm}`, p]));
   for (const p of people) {
     const r = acb.get(p.id);
-    if (r && nameKey(r.name) === nameKey(p.name)) { out.set(p.id, { from: old.get(p.id)!, to: r.attrs, tend: r.tend!, past: r.past ?? [] }); continue; }
+    // Los de la Primera y la Segunda FEB llegaron con los atributos nuevos: no tienen perfil antiguo
+    if (r && old.has(p.id) && nameKey(r.name) === nameKey(p.name)) { out.set(p.id, { from: old.get(p.id)!, to: r.attrs, tend: r.tend!, past: r.past ?? [] }); continue; }
     const e = abroad.get(`${nameKey(p.name)}|${p.heightCm}`);
     if (e && !p.youth) out.set(p.id, { from: e.legacy, to: e.attrs, tend: e.tend, past: e.past });
   }
@@ -37,6 +41,22 @@ export const upgraded = (position: Position, attrs: Attributes, c: Change | unde
 
 /** Pone al día una base de datos personalizada hecha con una versión anterior (conserva lo editado a mano) */
 export function reviseDatabase(db: DatabaseFile): DatabaseFile {
+  return withDivisions(reviseAttributes(db));
+}
+
+/** Las bases hechas antes de la versión 0.30 solo traían la primera división: se les añaden las de debajo */
+export function withDivisions(db: DatabaseFile): DatabaseFile {
+  if (db.clubs.some(c => c.league)) return db;
+  const add = db.real ? febDatabase(new Rng(20262028)) : fictionalLower();
+  // Un club que ya está en la base (por identificador o abreviatura) no se repite
+  const ids = new Set(db.clubs.map(c => c.id)), shorts = new Set(db.clubs.map(c => c.short));
+  const clubs = add.clubs.filter(c => !ids.has(c.id) && !shorts.has(c.short));
+  if (clubs.filter(c => c.league === 'feb').length % 2) clubs.splice(clubs.findIndex(c => c.league === 'feb'), 1);
+  const ok = new Set(clubs.map(c => c.id)), names = new Set(db.players.map(p => nameKey(p.name)));
+  return { ...db, clubs: [...db.clubs, ...clubs], players: [...db.players, ...add.players.filter(p => ok.has(p.clubId!) && !names.has(nameKey(p.name)))], secondDivision: [] };
+}
+
+function reviseAttributes(db: DatabaseFile): DatabaseFile {
   if ((db.attrsVersion ?? 1) >= 2) return db;
   const list = realChanges(db.players);
   return {

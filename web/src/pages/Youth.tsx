@@ -40,7 +40,7 @@ export function Youth() {
   const { saveId, state, notify, refresh } = useGame();
   const { data, error, reload } = useLoad<YouthView>(`/api/saves/${saveId}/youth`, [state.date]);
   const [loanFor, setLoanFor] = useState<Row | null>(null);
-  const [targets, setTargets] = useState<{ id: string; name: string; accepts: boolean }[]>([]);
+  const [targets, setTargets] = useState<{ id: string; name: string; league: string; accepts: boolean; minutes: number }[]>([]);
   if (!data) return <Loading error={error} />;
   const act = async (action: string, p: Row, clubId?: string, ask?: string) => {
     if (ask && !confirm(ask)) return;
@@ -65,10 +65,13 @@ export function Youth() {
       {loanFor && (
         <section className="panel loan-box">
           <div className="row-between"><h2>Ceder a {loanFor.name}</h2><button className="link" onClick={() => setLoanFor(null)}>Cerrar</button></div>
-          <p className="muted">Se va hasta final de temporada y su sueldo lo paga el otro club. Solo aceptan los clubes que le ven sitio en su rotación.</p>
-          <div className="loan-list">
-            {targets.map(t => <button key={t.id} className="btn" disabled={!t.accepts} title={t.accepts ? '' : 'No le ve sitio'} onClick={() => act('loan', loanFor, t.id)}>{t.name}</button>)}
-          </div>
+          <p className="muted">Se va hasta final de temporada y su sueldo lo paga el otro club. Solo aceptan los clubes que le ven sitio en su rotación; cuantos más minutos juegue, más crecerá.</p>
+          {targets.some(t => t.accepts) ? (
+            <div className="loan-list">
+              {targets.filter(t => t.accepts).map(t => <button key={t.id} className="btn" onClick={() => act('loan', loanFor, t.id)}><strong>{t.name}</strong><small>{t.league}, unos {t.minutes} minutos</small></button>)}
+            </div>
+          ) : targets.length > 0 && <p>Ahora mismo ningún club le ve sitio.</p>}
+          {targets.some(t => t.accepts) && targets.some(t => !t.accepts) && <p className="muted small">No le ven sitio: {targets.filter(t => !t.accepts).map(t => t.name).join(', ')}.</p>}
         </section>
       )}
       <section className="panel">
@@ -92,7 +95,7 @@ export function Youth() {
       </section>
       <section className="panel">
         <h2>Campeonato de España Júnior</h2>
-        <p className="muted">En mayo ({new Date(data.junior.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}) juegan los equipos júnior de los clubes de la liga: jugadores de 18 años o menos, de la cantera y del primer equipo. Grupos, cuartos, semifinales y final. Los que juegan vuelven con algo más de nivel y de moral.</p>
+        <p className="muted">En mayo ({new Date(data.junior.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}) juegan los {state.leagues.length > 1 ? '32 mejores equipos júnior de las dos primeras divisiones' : 'equipos júnior de los clubes de la liga'}: jugadores de 18 años o menos, de la cantera y del primer equipo. Fase de grupos y eliminatorias a un partido. Los que juegan vuelven con algo más de nivel y de moral.</p>
         {data.junior.team.length ? (
           <p className="small">{data.junior.played ? 'Jugaron' : 'Tu equipo júnior'} ({data.junior.team.length}): {data.junior.team.map(p => `${p.name} (${p.pos}, ${p.age})`).join(', ')}.{data.junior.team.length < 8 && ' Con menos de 8, el equipo completa la lista con juveniles de nivel bajo y compite peor.'}</p>
         ) : <p className="small">No tienes jugadores de 18 años o menos: tu club no participaría.</p>}

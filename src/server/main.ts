@@ -39,7 +39,7 @@ import { completeSquad, answerBid, makeTransferOffer } from '../game/market.js';
 import { assignScout, cancelAssignment, criteriaLabel, hireScout, normalizeCriteria, queuedAssignments, releaseScout, searchPool, type SearchCriteria } from '../game/scouting.js';
 import { makeOffer, releasePlayer } from '../game/market.js';
 import { MATCHDAY_SQUAD, type World } from '../game/model.js';
-import { standings } from '../game/season.js';
+import { hasLeague, LEAGUES, type LeagueId, userLeague } from '../game/leagues.js';
 import { createWorld, matchTeam, roster } from '../game/world.js';
 import { DEFAULT_DATABASE, listDatabases, loadDatabase } from '../data/registry.js';
 import { search } from './search.js';
@@ -47,11 +47,11 @@ import { Storage } from './storage.js';
 import { fetchPortraits, fetchStatus, loadPortraitIndex, portraitDirs, readSources } from './portraits.js';
 import { portraitIndex } from '../game/portraits.js';
 import {
-  clubPageView, clubSummary, clubsForChoice, fixturesView, teamStatus, freeAgentsView, gameView, leadersView, playerDetail, playerRow, seriesView, stateView,
+  clubPageView, clubSummary, clubsForChoice, fixturesView, teamStatus, freeAgentsView, gameView, leadersView, leagueView, playerDetail, playerRow, stateView,
   competitionView, competitionsView,
   scoutingView,
   squadNeeds,
-  type LicenseFilter,
+  type LicenseFilter, type ListWhere,
   lockerView, marketLiveView, offersView, rolesView, transferListView,
   facilitiesView, staffView, youthView,
   PLAY_KEYS, abroadCountries, cleanInstructions, cleanOne, inboxView, prematchView, tacticView, trainingView, validateSquad, weekView, awardsView, careerView, febView } from './views.js';
@@ -423,11 +423,17 @@ export function buildServer(dataDir = DATA_DIR) {
     withWorld(req.params.id, reply, w => { userClub(w); deletePlay(w, req.params.pid); return boardView(w); }, true));
 
   // ---------- Competición ----------
-  app.get<{ Params: { id: string } }>('/api/saves/:id/standings', async (req, reply) =>
-    withWorld(req.params.id, reply, w => ({ table: standings(w), evolution: tableEvolution(w), series: seriesView(w), userClubId: w.userClubId, champions: w.champions })));
+  /** Liga pedida (por defecto, la del club del usuario) */
+  const leagueParam = (w: World, raw?: string): LeagueId => {
+    if (!raw) return userLeague(w);
+    if (!(raw in LEAGUES) || !hasLeague(w, raw as LeagueId)) throw new Error('Esa liga no se juega en esta partida.');
+    return raw as LeagueId;
+  };
+  app.get<{ Params: { id: string }; Querystring: { league?: string } }>('/api/saves/:id/standings', async (req, reply) =>
+    withWorld(req.params.id, reply, w => leagueView(w, leagueParam(w, req.query.league))));
 
-  app.get<{ Params: { id: string }; Querystring: { club?: string; all?: string; comp?: string } }>('/api/saves/:id/fixtures', async (req, reply) =>
-    withWorld(req.params.id, reply, w => fixturesView(w, req.query.all ? undefined : req.query.club ?? w.userClubId ?? undefined, req.query.comp)));
+  app.get<{ Params: { id: string }; Querystring: { club?: string; all?: string; comp?: string; league?: string } }>('/api/saves/:id/fixtures', async (req, reply) =>
+    withWorld(req.params.id, reply, w => fixturesView(w, req.query.all ? undefined : req.query.club ?? w.userClubId ?? undefined, req.query.comp, req.query.all ? leagueParam(w, req.query.league) : undefined)));
 
   // ---------- Mi carrera ----------
   app.get<{ Params: { id: string } }>('/api/saves/:id/career', async (req, reply) =>
@@ -459,8 +465,8 @@ export function buildServer(dataDir = DATA_DIR) {
       return g;
     }));
 
-  app.get<{ Params: { id: string } }>('/api/saves/:id/leaders', async (req, reply) =>
-    withWorld(req.params.id, reply, w => leadersView(w)));
+  app.get<{ Params: { id: string }; Querystring: { league?: string } }>('/api/saves/:id/leaders', async (req, reply) =>
+    withWorld(req.params.id, reply, w => leadersView(w, leagueParam(w, req.query.league))));
 
   // ---------- Mercado ----------
   app.get<{ Params: { id: string } }>('/api/saves/:id/free-agents', async (req, reply) =>
@@ -656,7 +662,7 @@ export function buildServer(dataDir = DATA_DIR) {
       return { ok: true, shortlist: w.shortlist ?? [], message: req.body?.on ? 'Añadido a tu lista de seguimiento.' : 'Quitado de tu lista de seguimiento.' };
     }, true));
 
-  app.get<{ Params: { id: string }; Querystring: { pos?: string; where?: 'liga' | 'europa' | 'todos' | 'seguimiento'; country?: string; maxAge?: string; license?: LicenseFilter } }>('/api/saves/:id/transfer-list', async (req, reply) =>
+  app.get<{ Params: { id: string }; Querystring: { pos?: string; where?: ListWhere; country?: string; maxAge?: string; license?: LicenseFilter } }>('/api/saves/:id/transfer-list', async (req, reply) =>
     withWorld(req.params.id, reply, w => transferListView(w, req.query.pos ? Number(req.query.pos) : undefined, req.query.where ?? 'liga', req.query.country || undefined,
       { maxAge: req.query.maxAge ? Number(req.query.maxAge) : undefined, license: req.query.license })));
   app.get<{ Params: { id: string } }>('/api/saves/:id/abroad-countries', async (req, reply) =>

@@ -1,3 +1,4 @@
+import { singleLeagueDb } from './helpers.js';
 import { describe, expect, it } from 'vitest';
 import { createMatch, overall, simulateGame } from '../src/engine/engine.js';
 import { generateLeague, generatePlayer } from '../src/engine/generator.js';
@@ -199,7 +200,7 @@ describe('atributos realistas', () => {
   });
 
   it('una partida antigua pasa a los atributos nuevos sin perder su progreso', () => {
-    const w = createWorld(5, 'T', 'rev', realDatabase());
+    const w = createWorld(5, 'T', 'rev', singleLeagueDb());
     chooseClub(w, 'uni');
     // Como estaba en las versiones anteriores: atributos de entonces, y Tavares con 6 puntos ganados en defensa interior
     const old = legacyAcbAttributes();

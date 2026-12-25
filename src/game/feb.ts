@@ -1,5 +1,6 @@
-// Primera FEB simulada: 18 clubes, liga a doble vuelta al ritmo de la Liga Endesa (una jornada por jornada ACB),
-// ascenso directo del primero y Final Four (2.º a 5.º) por la segunda plaza. Los resultados son rápidos, sin motor.
+// Primera FEB de las partidas anteriores a la versión 0.30: 18 clubes, liga a doble vuelta al ritmo de la Liga Endesa (una jornada por
+// jornada ACB), ascenso directo del primero y Final Four (2.º a 5.º) por la segunda plaza. Los resultados son rápidos, sin motor.
+// Dura hasta que acaba la temporada en la que se abre la partida; el verano siguiente la sustituye la liga completa (divisions.ts).
 import type { World } from './model.js';
 import { addNews, makeRng } from './world.js';
 
@@ -103,21 +104,10 @@ function finishFeb(w: World) {
     `${name(f.champion)} gana la liga regular y sube directamente. ${name(f.promoted[1])} gana la Final Four (${fin[2]}-${fin[3]} en la final). Jugarán la Liga Endesa la temporada que viene.`);
 }
 
-/** Verano: los dos ascendidos salen de la FEB y entran los descendidos de la ACB; nueva temporada */
-export function febSummer(w: World, relegated: FebClub[]): FebClub[] {
+/** Verano: termina la temporada si quedaba algo y devuelve la clasificación (abreviaturas), con los dos ascendidos delante */
+export function closeQuickFeb(w: World): string[] {
   const f = febOf(w);
-  // Por si la liga no llegó a completarse (partidas antiguas): se termina ahora
-  const rounds = totalRounds(f);
-  for (let r = 1; r <= rounds; r++) febRound(w, r);
-  const up = (f.promoted ?? []).map(s => f.clubs.find(c => c.short === s)!).filter(Boolean);
-  f.past.unshift({ season: f.season, champion: f.champion ?? '', promoted: up.map(c => c.name) });
-  f.past = f.past.slice(0, 10);
-  f.clubs = [...f.clubs.filter(c => !up.includes(c)), ...relegated];
-  // El nivel se mueve un poco cada verano (proyectos que crecen o se desinflan)
-  const rng = makeRng(w);
-  for (const c of f.clubs) c.level = Math.max(44, Math.min(57, Math.round(c.level + rng.normal(0, 1.2))));
-  f.season = w.season + 1;
-  resetTable(f);
-  w.secondDivision = f.clubs.map(c => ({ ...c }));
-  return up;
+  for (let r = 1; r <= totalRounds(f); r++) febRound(w, r);
+  const up = f.promoted ?? [], table = febTable(f).map(c => c.short);
+  return [...up, ...table.filter(s => !up.includes(s))];
 }

@@ -3,14 +3,15 @@
 //   Un veterano caro o un jugador que no mejora a nadie puede no despertar interés: entonces solo queda rescindir.
 // - Poner a un jugador como transferible abarata las ofertas y las hace más frecuentes.
 // - Un talento que no está en venta también recibe ofertas (más altas) de clubes de aquí o de la Euroliga.
+import { levelIn } from './leagues.js';
 import { setAbroad, setTeam } from './rosters.js';
 import { overall } from '../engine/engine.js';
 import { abroadRoster } from './abroad.js';
 import { clubInfo } from './competitions.js';
 import { has } from './personality.js';
 import { settle, transferValue } from './market.js';
-import { domesticOpen, logMove } from './moves.js';
-import { MAX_NON_EU, ROSTER_MAX, type PlayerRecord, type World } from './model.js';
+import { canSign, logMove, maxNonEu, rosterMax } from './moves.js';
+import type { PlayerRecord, World } from './model.js';
 import { addFinance, addNews, autoStarters, fmtMoney, licenseOf, makeRng, marketSalary, nextId, payroll, roster, roundMoney } from './world.js';
 
 export interface Interest { clubId: string; name: string; foreign: boolean; score: number }
@@ -28,13 +29,12 @@ export function interestIn(w: World, p: PlayerRecord): Interest[] {
   const potF = p.age <= 23 && p.potential >= q + 6 ? 1.25 : 1;
   const out: Interest[] = [];
   const score = (gain: number) => Math.max(0, Math.min(1, (gain + 4) / 10)) * ageF * payF * potF;
-  const home = domesticOpen(w);
   for (const c of Object.values(w.clubs)) {
-    if (c.id === p.teamId || !home) continue;
+    if (c.id === p.teamId || !canSign(w, c.id, p)) continue;
     const r = roster(w, c.id);
-    if (r.length >= ROSTER_MAX) continue;
+    if (r.length >= rosterMax(w, c.id)) continue;
     if (c.salaryBudget - payroll(w, c.id) < Math.min(p.contract.salary, market) * 0.8) continue;
-    if (licenseOf(p) === 'EXT' && r.filter(x => licenseOf(x) === 'EXT').length >= MAX_NON_EU) continue;
+    if (licenseOf(p) === 'EXT' && r.filter(x => licenseOf(x) === 'EXT').length >= maxNonEu(w, c.id)) continue;
     const s = score(q - fifthBest(r.map(x => overall(x))));
     if (s >= 0.25) out.push({ clubId: c.id, name: c.name, foreign: false, score: s });
   }
@@ -56,7 +56,7 @@ export function interestLevel(list: Interest[]): 'ninguno' | 'bajo' | 'medio' | 
 }
 
 /** Talento que despierta interés aunque no esté en venta */
-const isTalent = (p: PlayerRecord) => overall(p) >= 78 || (p.age <= 23 && p.potential >= 80);
+const isTalent = (w: World, p: PlayerRecord) => overall(p) >= levelIn(w, p.teamId, 78) || (p.age <= 23 && p.potential >= levelIn(w, p.teamId, 80));
 
 export function setTransferListed(w: World, playerId: string, on: boolean): string {
   const p = w.players[playerId];
@@ -110,7 +110,7 @@ export function marketInterest(w: World, share: number): void {
         bid(w, p, pickBuyer(rng, list), transferValue(p) * rng.range(0.55, 0.95) * (0.8 + list[0].score * 0.3), true);
       } else if (list.length && list[0].score >= 0.55) {
         // Los talentos, más; al resto de los que rinden, de vez en cuando
-        if (!rng.chance((isTalent(p) ? 0.13 : 0.05) * list[0].score * (p.wantsOut ? 2 : 1) * share)) continue;
+        if (!rng.chance((isTalent(w, p) ? 0.13 : 0.05) * list[0].score * (p.wantsOut ? 2 : 1) * share)) continue;
         bid(w, p, pickBuyer(rng, list), transferValue(p) * rng.range(1.1, 1.6), false);
       }
     }

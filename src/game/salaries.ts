@@ -13,19 +13,26 @@
 // tamaño y se reparte entre su plantilla según el nivel de cada uno.
 import { overall } from '../engine/engine.js';
 import type { Rng } from '../engine/rng.js';
+import type { LeagueId } from './leagues.js';
+import { leagueIdOf, LEAGUES } from './leagues.js';
 import type { PlayerRecord, World } from './model.js';
 import { roster, roundMoney } from './world.js';
 
-export const MIN_SALARY = 40_000;
+/** Lo menos que cobra un profesional; cada liga tiene su mínimo (`minSalary` en leagues.ts) */
+export const FLOOR_SALARY = 20_000;
 export const MAX_SALARY = 5_500_000;
 
 /** Sueldo de mercado por nivel: ~110.000 € con media 60, ~450.000 € con 72, ~2 M€ con 84 y ~4 M€ con 90 */
 export function salaryForLevel(ovr: number): number {
-  return Math.min(MAX_SALARY, Math.max(MIN_SALARY, 60_000 * Math.exp((ovr - 55) * 0.12)));
+  return Math.min(MAX_SALARY, Math.max(FLOOR_SALARY, 60_000 * Math.exp((ovr - 55) * 0.12)));
 }
 
-/** Masa salarial de jugadores según el prestigio: unos 38 M€ el Madrid, unos 15 M€ un equipo de BCL, unos 3 M€ los modestos */
-export function targetPayroll(prestige: number): number {
+/**
+ * Masa salarial de jugadores según el prestigio: en la Liga Endesa, unos 38 M€ el Madrid, unos 15 M€ un equipo de BCL y unos 3 M€ los
+ * modestos; en la Primera FEB, de 400.000 € a millón y medio (los presupuestos completos van de 1,1 a 3,3 M€ según Solobasket)
+ */
+export function targetPayroll(prestige: number, league: LeagueId = 'acb'): number {
+  if (LEAGUES[league].tier === 2) return roundMoney(380_000 + 1_050_000 * Math.pow(Math.max(0, Math.min(1.25, (prestige - 10) / 32)), 1.3));
   const x = Math.max(0, (prestige - 40) / 55);
   return roundMoney(2_500_000 + 36_000_000 * Math.pow(x, 2.5));
 }
@@ -52,7 +59,7 @@ export function initialYears(rng: Rng, p: PlayerRecord): number {
  * Reparte la masa salarial del club entre su plantilla: proporcional al sueldo de mercado de cada uno,
  * con un mínimo por jugador y sin que nadie se lleve más del 22 % del total.
  */
-export function normalizeClubPayroll(w: World, clubId: string, target = targetPayroll(w.clubs[clubId].prestige)): void {
+export function normalizeClubPayroll(w: World, clubId: string, target = targetPayroll(w.clubs[clubId].prestige, leagueIdOf(w, clubId)), min = LEAGUES[leagueIdOf(w, clubId)].minSalary): void {
   const ps = roster(w, clubId).filter(p => p.contract);
   if (!ps.length) return;
   const raw = new Map(ps.map(p => [p.id, salaryForLevel(overall(p)) * (p.age <= 21 ? 0.7 : p.age >= 33 ? 0.85 : 1)]));
@@ -68,7 +75,7 @@ export function normalizeClubPayroll(w: World, clubId: string, target = targetPa
     let changed = false;
     for (const p of free) {
       const v = raw.get(p.id)! * k;
-      if (v < MIN_SALARY) { fixed.set(p.id, MIN_SALARY); changed = true; }
+      if (v < min) { fixed.set(p.id, min); changed = true; }
       else if (v > cap) { fixed.set(p.id, cap); changed = true; }
     }
     if (!changed) {
@@ -77,5 +84,5 @@ export function normalizeClubPayroll(w: World, clubId: string, target = targetPa
     }
   }
   if (fixed.size < ps.length) { const k = target / ps.reduce((s, p) => s + raw.get(p.id)!, 0); for (const p of ps) if (!fixed.has(p.id)) fixed.set(p.id, raw.get(p.id)! * k); }
-  for (const p of ps) p.contract!.salary = Math.max(MIN_SALARY, roundMoney(fixed.get(p.id)!));
+  for (const p of ps) p.contract!.salary = Math.max(min, roundMoney(fixed.get(p.id)!));
 }

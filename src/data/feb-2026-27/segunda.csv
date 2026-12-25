@@ -1,0 +1,322 @@
+club;name;position;nationality;height;birth;formed;dorsal
+mel;Josep Fermí Cera;Base;España;186;2003-01-15;1;16
+mel;Ismael Corraliza;Base;España;192;2000-02-28;1;6
+mel;Héctor Figueroa;Escolta;España;197;2001-06-19;1;5
+mel;Jacco Fritz;Ala-pívot;Países Bajos;208;2000-09-10;0;10
+mel;Pedro García Carrero;Alero;España;202;1998-06-05;1;13
+mel;Víctor Muñoz;Ala-pívot;España;201;2003-05-01;1;7
+mel;Pa Mor Diene;Pívot;Senegal;208;1998-08-19;0;44
+mel;Jahvaughn Powell;Base;Jamaica;183;1996-03-13;0;2
+mel;Laron Smith;Pívot;San Cristóbal y Nieves;205;1993-12-20;0;11
+mel;Matteo Strikker;Alero;Bélgica;203;2001-09-25;1;8
+mel;Ferran Torreblanca;Escolta;España;192;2005-04-11;1;24
+mel;Guillem Vázquez;Alero;España;198;2003-01-16;1;
+vld;Farouk Adebayo;Ala-pívot;Nigeria;203;2001-03-04;0;
+vld;Wayne Dinkins;Escolta;EE.UU.;183;2003-07-01;0;11
+vld;Juan García-Abril;Alero;España;200;2003-01-04;1;5
+vld;Jacob Hanna;Escolta;Bahamas;190;2002-12-08;0;2
+vld;Jaime Llamas;Alero;España;197;1999-11-28;1;32
+vld;Omar Kabir Lo;Pívot;Senegal;206;1997-07-01;0;
+vld;Pablo Marín;Base;España;190;2002-01-20;1;6
+vld;Pablo Martín;Alero;España;202;2001-08-31;1;12
+vld;Jorge Martínez;Base;España;187;1996-09-26;1;
+vld;Mohamed Niang;Pívot;España;205;2000-05-08;1;1
+vld;Alejandro Rivas;Ala-pívot;España;203;1998-11-04;1;8
+vld;Íñigo Royo;Ala-pívot;España;200;2000-05-03;1;22
+vld;Kevin Schutte;Pívot;Países Bajos;208;1998-03-18;0;15
+cac;Antonio Burgos;Ala-pívot;España;202;2000-11-27;1;27
+cac;Pol Campeny;Escolta;España;197;2005-08-18;1;11
+cac;Erikas Kalinicenko;Alero;Lituania;196;1997-06-02;1;44
+cac;Albert Lafuente;Escolta;España;184;1999-05-24;1;88
+cac;Kobe Newton;Escolta;EE.UU.;188;2000-09-08;0;4
+cac;José Antonio Nve;Pívot;Guinea Ecuatorial;200;2005-10-22;0;15
+cac;Volodymyr Orlov;Pívot;España;208;1995-06-17;1;45
+cac;James Potier;Escolta;Bélgica;185;1998-12-31;0;7
+cac;Thierry Sagna;Pívot;Senegal;208;1998-12-05;0;14
+cac;Juan Santos;Escolta;España;196;2002-06-09;1;13
+cac;Hugo Vázquez;Base;España;186;2006-05-01;1;9
+sat;Dani de la Rúa;Base;España;181;1997-01-30;1;10
+sat;Lamin Dibba;Pívot;Gambia;208;1997-07-17;0;17
+sat;Pablo Fernández;Alero;España;190;2004-12-11;1;11
+sat;Greg Gantt;Escolta;EE.UU.;188;1991-11-12;0;2
+sat;Jeffrey Isima;Ala-pívot;España;200;2002-07-12;1;
+sat;Rodrigo Gómez;Ala-pívot;España;205;1996-09-05;1;14
+sat;Aleix Haro;Base;España;189;2001-02-12;1;4
+sat;Kai Johnson;Escolta;EE.UU.;193;2002-04-01;0;5
+sat;Anton Lindqvist;Alero;Suecia;195;2002-04-05;0;20
+sat;Michael Okafor;Pívot;España;204;2002-07-18;1;12
+sat;Iker Ruiz;Ala-pívot;España;204;2003-02-18;1;
+sat;Morgan Stilma;Ala-pívot;Países Bajos;203;2000-06-19;1;33
+cas;Ken Issanza;Ala-pívot;RD del Congo;202;2003-04-27;0;27
+cas;Hugo Arbosa;Alero;España;198;2003-03-09;1;9
+cas;Oliver Bieshaar;Ala-pívot;Países Bajos;205;2001-11-29;1;
+cas;Dídac Cebolla;Base;España;188;2007-04-09;1;11
+cas;Rodrigo Díaz;Base;España;192;2005-04-04;1;14
+cas;Joan Faner;Base;España;176;1990-11-17;1;8
+cas;Gonzalo Iglesias;Ala-pívot;España;202;1993-08-04;0;10
+cas;Guille Mulero;Escolta;España;191;1997-05-08;1;20
+cas;Tavin Pierre-Philippe;Escolta;Jamaica;190;2001-04-12;0;3
+cas;Frederic Stutz;Pívot;EE.UU.;213;1992-09-09;0;42
+cas;Ricardo Wright;Escolta;Jamaica;191;2002-01-22;0;
+car;Iñaki Álvarez;Base;España;188;2001-01-06;0;3
+car;Vítor Faverani;Pívot;España;212;1988-05-05;1;13
+car;Marcos García;Alero;España;196;2005-07-05;1;
+car;Javier García;Base;España;191;2001-04-06;1;44
+car;Gabriel Gil;Ala-pívot;España;200;2001-07-31;1;10
+car;Germán Kasanzi;Escolta;España;192;1999-06-26;1;
+car;José Tomás Martínez;Alero;España;204;2005-03-17;1;17
+car;Jalen Miller;Escolta;EE.UU.;188;2003-03-09;0;1
+car;Alan Moreno;Escolta;Argentina;185;1997-07-04;0;28
+car;Diego Rivas;Alero;España;198;2003-10-08;1;5
+car;Khadim Sow;Pívot;Senegal;210;1999-09-13;1;4
+car;Carlos Toledo;Ala-pívot;España;200;1994-12-11;1;
+tol;Berthold Eluku;Pívot;Congo;204;2004-07-29;1;22
+tol;Daniel Abreu;Ala-pívot;EE.UU.;198;2002-05-16;0;35
+tol;Gerard Blat;Base;España;185;1997-04-14;1;14
+tol;Luis García;Base;España;190;1999-02-05;1;4
+tol;Albert Garrido;Base;España;188;2005-02-22;1;
+tol;Alejandro Harguindey;Alero;España;200;2002-09-09;1;17
+tol;Riley Hayes;Pívot;EE.UU.;203;1998-02-13;0;24
+tol;Víctor Moreno;Escolta;España;192;1998-01-26;1;
+tol;Nahuel Peña;Pívot;España;206;2002-10-01;1;5
+tol;Hannibal Salomon;Alero;Dinamarca;195;2000-01-19;0;19
+tol;Miguel Serrano;Ala-pívot;España;205;2001-01-16;1;1
+tol;Fernando Sierra;Alero;España;195;1995-05-06;1;9
+pon;Jordi Boix;Base;España;189;2003-08-31;1;2
+pon;Juan José Bravo;Base;España;202;2006-03-01;1;1
+pon;Rodrigo Choithramani;Ala-pívot;España;204;2007-12-28;1;34
+pon;Bruno Fonseca;Alero;Portugal;201;2000-12-23;0;
+pon;Carlos Hurtado;Base;España;182;2003-06-26;1;6
+pon;Joshua Ijeh;Pívot;Irlanda;205;2003-02-11;0;11
+pon;Chandler Jacobs;Escolta;EE.UU.;191;1999-04-12;0;55
+pon;Antonio Morales;Ala-pívot;España;208;1995-10-26;1;33
+pon;Nndami Okeke;Alero;Nigeria;198;2000-05-25;0;9
+pon;Cristian Palomares;Alero;España;196;2005-08-29;1;15
+pon;Kyrylo Skutyelnik;Escolta;Ucrania;192;2004-09-05;0;88
+pon;Gedeão Yimbu;Pívot;Angola;205;1999-03-14;0;77
+mor;Miguel Ayesa;Escolta;España;193;2000-08-31;0;15
+mor;Soulemane Chabi Yo;Pívot;Benín;198;1996-01-03;0;23
+mor;Ababacar Dieye;Ala-pívot;Senegal;206;1997-03-12;0;3
+mor;Rick Issanza;Pívot;RD del Congo;216;2000-03-08;0;22
+mor;José Alberto Jiménez;Alero;España;198;1996-06-18;1;7
+mor;Juan Pedro Jiménez;Alero;España;202;1997-05-21;1;11
+mor;Alejandro Orozco;Escolta;España;189;2004-07-08;1;
+mor;Joe Pleasant;Ala-pívot;EE.UU.;201;2000-06-26;0;32
+mor;Pablo Sánchez;Base;España;192;2002-10-18;1;16
+mor;Manuel Varela;Escolta;España;182;2001-12-07;1;10
+mor;Gastón Zalazar;Base;España;190;1996-03-01;0;1
+leo;Aitor Anabitarte;Pívot;España;203;2002-03-12;1;21
+leo;Raymond Baka;Ala-pívot;Ghana;201;2002-05-02;0;1
+leo;Diego Bultó;Escolta;España;188;2002-08-20;1;10
+leo;Wilmer Burgos;Alero;República Dominicana;192;2004-01-07;0;5
+leo;Álvaro González;Escolta;España;193;2006-05-17;1;8
+leo;Alonso Grela;Base;España;187;2006-01-24;1;24
+leo;Rodrigo Llamas;Alero;España;191;2001-03-16;1;33
+leo;Alonso Reyes;Alero;España;198;2004-06-05;1;9
+leo;Casey Simmons;Alero;EE.UU.;198;2002-09-10;0;14
+leo;Óscar Siquier;Base;España;188;2006-02-01;1;15
+leo;Souleymane Traoré;Pívot;Mali;210;2002-06-16;1;
+leo;Vytautas Zygas;Ala-pívot;Lituania;196;2005-05-02;0;3
+jae;Ademide Badmus;Ala-pívot;Nigeria;201;2002-07-26;0;5
+jae;Joaquín Cebolla;Escolta;España;190;2002-11-14;1;17
+jae;Álvaro Herrera;Base;España;183;2003-04-11;1;10
+jae;Sergio Melero;Alero;España;190;1995-02-19;1;13
+jae;David Melero;Alero;España;190;1995-02-19;1;14
+jae;Javier Rodríguez;Escolta;España;190;2002-01-01;1;9
+jae;Rubén Salas;Pívot;España;210;2003-07-15;1;11
+jae;Alessandro Scariolo;Escolta;España;190;2001-10-21;1;
+jae;Lucas Sigismonti;Ala-pívot;España;201;2003-08-28;0;23
+jae;Javier Valeiras;Ala-pívot;España;203;1998-04-30;1;44
+alg;Alberto Artiles;Alero;España;192;1997-02-24;1;7
+alg;Andrés Díaz;Ala-pívot;España;205;1996-06-17;1;9
+alg;Bernard Edokpayi;Base;España;195;2003-08-10;1;10
+alg;Eugenio Egea;Escolta;España;185;2003-01-30;1;21
+alg;Berni García;Base;España;183;1992-07-22;1;22
+alg;Dejan Ilincic;Pívot;Serbia;211;1999-05-16;0;14
+alg;Alejandro Marín;Escolta;España;193;1988-10-11;1;13
+alg;Luis Paños;Alero;España;193;1993-11-10;1;
+alg;Alexy Quincy-Jones;Alero;Francia;198;2001-02-26;0;
+alg;David Ramírez;Alero;España;196;2003-07-21;1;
+alg;Romar Reid;Escolta;Jamaica;187;2000-08-16;0;11
+alg;Roesley Mendes;Pívot;Cabo Verde;204;2002-03-11;0;3
+sba;Nathan Bilamu;Escolta;RD del Congo;196;1999-11-26;0;9
+sba;Kaosi Ezeagu;Pívot;Nigeria;207;1999-11-26;0;7
+sba;Brayan González;Base;España;176;2005-08-12;0;21
+sba;Darío López;Alero;España;195;2003-01-14;1;8
+sba;Gerardo Pérez;Alero;España;199;2002-01-14;1;33
+sba;Nathan Petrone;Escolta;Canadá;188;2001-07-27;0;99
+sba;Harold Santa Cruz;Pívot;España;204;2004-05-20;1;77
+sba;Jesús Santano;Escolta;España;195;2006-01-14;1;15
+sba;Álex Tamayo;Escolta;España;194;2000-03-12;1;6
+sba;Wilfried Tsafack;Ala-pívot;Camerún;200;2007-01-14;0;10
+esb;David Damian;Alero;Rumanía;197;2005-05-26;1;
+esb;Felipe Díaz;Alero;España;202;2006-02-28;1;86
+esb;Francisco Espinosa;Ala-pívot;Italia;208;2004-01-21;0;21
+esb;Simon Gradin;Ala-pívot;Francia;208;2008-03-31;0;14
+esb;Alberto Redondo;Pívot;España;214;2002-05-10;1;16
+esb;Pedro Robles;Escolta;España;192;2006-05-23;1;6
+esb;Jadin Schilb;Alero;EE.UU.;195;2008-02-02;0;11
+esb;Miguel Sola;Base;España;193;2006-10-30;1;2
+esb;Amadou Traoré;Pívot;Mali;205;2007-05-25;1;5
+esb;Amadeo Vera;Base;España;187;2006-01-25;1;8
+get;Golden Dike;Pívot;España;208;2001-05-15;1;9
+get;Marc Estapé;Escolta;España;190;2006-04-12;1;13
+get;Luis García Larrache;Escolta;España;196;2002-10-10;1;4
+get;Gloire Goma;Alero;RD del Congo;196;2003-11-27;0;77
+get;Pablo González Longarela;Escolta;España;188;2001-08-09;1;44
+get;Christopher Murray;Ala-pívot;EE.UU.;198;2000-05-09;0;2
+get;Vicent Negre;Escolta;España;184;2006-06-26;1;20
+get;Marc-Eddy Norelia;Ala-pívot;Haití;201;1993-02-05;0;
+get;Jorge Parra;Escolta;España;191;1998-03-20;1;25
+get;Jaime Pérez;Ala-pívot;España;200;2000-07-15;1;15
+get;Pablo Rodrigo;Base;España;192;2002-05-07;1;7
+get;Bruno Vidarte;Alero;España;200;2005-03-02;1;10
+tri;Ángel Aparicio;Ala-pívot;España;204;2003-09-27;1;44
+tri;Jaime Atienza;Base;España;184;1999-08-13;1;11
+tri;Jamine Charles;Pívot;Antigua y Barbuda;211;2002-09-27;0;20
+tri;Gonzalo Díaz;Base;España;186;2004-08-19;1;14
+tri;Daniel González Longarela;Alero;España;198;2000-05-27;1;32
+tri;Charles Knowles;Alero;EE.UU.;196;1993-03-25;0;3
+tri;Diosdado Krohnert;Ala-pívot;España;199;2005-01-22;1;8
+tri;Álex Sancho;Alero;España;198;2000-04-05;1;15
+tri;Álvaro Simón;Alero;España;198;2002-12-27;1;7
+tri;Pablo Suárez;Escolta;España;188;1999-10-04;1;12
+tri;Dayshaun Walton;Escolta;EE.UU.;193;2004-03-30;0;1
+bad;Lloyd Bryan Jr.;Pívot;EE.UU.;206;1999-07-08;0;28
+bad;Adrián del Cerro;Escolta;España;198;2002-05-07;1;15
+bad;Alberto Díaz Ferreira;Pívot;España;209;1998-05-08;1;68
+bad;Sharif Idris;Ala-pívot;España;204;1999-03-24;1;99
+bad;Jordan Kellier;Alero;Jamaica;197;1998-11-20;0;4
+bad;Álvaro Merlo;Base;Italia;182;1995-10-01;0;10
+bad;Pol Monés;Escolta;España;193;2002-10-06;1;13
+bad;Joshua Nwankwo;Alero;Nigeria;198;2002-10-16;0;2
+bad;Pablo Osés;Base;España;179;2007-04-19;1;11
+bad;Joseba Querejeta;Base;España;186;2003-01-01;1;
+bad;Nikola Rakocevic;Escolta;Montenegro;191;1991-01-22;1;22
+bad;Uwais Razaque;Ala-pívot;Mozambique;202;2004-03-19;0;1
+ira;Andoni Acha;Ala-pívot;España;195;1999-09-01;1;42
+ira;Lamine Badji;Pívot;Senegal;207;1996-11-22;0;
+ira;Seydina Faye;Pívot;Senegal;208;2005-12-30;1;10
+ira;Gonzalo Fernández;Escolta;España;194;2006-05-24;1;6
+ira;Mark Hetor;Ala-pívot;España;197;2001-06-21;1;
+ira;Oier Inda;Base;España;184;2008-05-17;1;50
+ira;Jordan Jermain;Escolta;EE.UU.;190;2002-01-27;0;25
+ira;Bradley Lightbourne;Base;Bahamas;193;2001-11-14;0;5
+ira;Eneko Martínez;Base;España;190;2006-06-08;1;8
+ira;Íñigo Miranda;Escolta;España;192;2002-09-29;1;30
+ira;Mikel Olaizola;Alero;España;184;2003-07-13;1;13
+pra;Adrià Amabilino;Ala-pívot;España;203;1999-01-17;1;10
+pra;Solomon Campbell;Pívot;EE.UU.;208;2001-03-26;0;11
+pra;Raimon Carrasco;Base;España;189;1999-09-04;1;
+pra;Pau Carreño;Escolta;España;192;2001-11-07;1;8
+pra;Adrià Codinachs;Alero;España;198;2001-03-23;1;23
+pra;Robert Cosialls;Ala-pívot;España;204;1996-12-20;1;
+pra;Sergi Costa;Base;España;190;1996-09-04;1;5
+pra;Guillem García;Alero;España;196;2004-03-02;1;6
+pra;José Nogués;Ala-pívot;España;205;1995-07-24;1;13
+pra;Quim Salvans;Escolta;España;187;1998-05-19;1;7
+pra;Thomas Smallwood;Pívot;Francia;213;1995-03-30;0;33
+hue;Álex Almenta;Ala-pívot;España;207;2004-06-02;1;17
+hue;Óscar Alvarado;Base;España;184;1991-06-06;1;4
+hue;Godwin Boahen;Base;Ghana;180;1997-07-05;0;9
+hue;Pol Cánovas;Ala-pívot;España;203;1999-05-19;1;14
+hue;Imru Duke;Ala-pívot;Trinidad y Tobago;201;1999-07-20;0;
+hue;Daniel Fernández;Alero;España;195;1999-06-09;1;7
+hue;Samuel Franco;Escolta;España;195;2004-01-02;1;13
+hue;Salvador Gallego;Alero;España;196;2006-10-28;1;30
+hue;Álex Rubín de Celis;Base;España;188;2003-03-26;1;
+hue;Adrián Sánchez;Ala-pívot;España;204;2001-08-02;1;32
+hue;Jacques-Mélaine Guemeta;Ala-pívot;Camerún;203;2001-01-16;0;
+hue;Zion Williams;Escolta;EE.UU.;193;1998-10-15;0;
+lli;Luis García Pérez;Ala-pívot;España;204;2004-03-22;1;1
+lli;Ezequiel Herrera;Escolta;España;187;1996-12-27;1;
+lli;Ezichi Kalu;Pívot;Nigeria;211;2000-12-09;0;10
+lli;Gonzalo Luque;Ala-pívot;España;206;2003-09-08;1;23
+lli;Alejandro Montero;Base;España;185;2003-04-27;1;55
+lli;Jaime Palamos;Base;España;185;2002-05-01;1;7
+lli;Víctor Pérez Tomás;Escolta;España;196;1990-11-08;1;13
+lli;Josep Pérez Tomás;Base;España;189;1994-05-11;1;9
+lli;Jordan Rogers;Alero;España;201;1996-05-17;1;8
+lli;Javier Soler;Escolta;España;199;2000-02-23;1;16
+lli;Carlos Taboada;Pívot;España;214;2003-09-26;1;6
+lli;Rafael Vila;Alero;España;198;2001-06-12;1;4
+log;Borja Arévalo;Base;España;195;1991-01-08;1;
+log;Kennedy Clement;Alero;España;198;2002-08-28;1;
+log;David Efambe;Pívot;Congo;202;2001-05-05;1;1
+log;Alejandro Mazaira;Ala-pívot;España;207;1997-04-23;1;14
+log;Lawrence Obajo;Ala-pívot;España;203;2000-07-12;1;5
+log;Mohamed Ochi;Pívot;Túnez;210;1999-02-08;0;99
+log;Alec Plitzuweit;Escolta;EE.UU.;188;1999-09-12;0;23
+log;Joseph Reilly;Escolta;Portugal;183;2000-10-08;0;3
+log;Zachary Rollins;Alero;Haití;198;1995-07-01;0;2
+log;Rafael Santos;Base;España;188;2003-12-11;1;9
+log;Sergi Serrato;Base;España;185;2002-06-09;1;19
+cbz;Daniel Arjol;Base;España;194;2003-07-06;1;5
+cbz;Pablo Aso;Alero;España;200;2003-02-07;1;13
+cbz;Nolan Bertain;Alero;EE.UU.;192;1998-09-07;0;
+cbz;Federico Copes;Alero;Italia;197;2002-06-18;0;22
+cbz;Aitor Etxeguren;Pívot;España;206;2002-11-26;1;16
+cbz;Eduard Gatell;Pívot;España;206;1989-03-17;1;12
+cbz;Japhet Medor;Base;Haití;183;1999-08-17;0;
+cbz;Daniel Muñoz;Ala-pívot;España;205;2003-10-05;1;
+cbz;Gonzalo Rodríguez;Base;España;192;2004-02-27;1;10
+cbz;Alejandro Sistac;Escolta;España;189;2006-06-10;1;23
+cbz;Andrew Young;Ala-pívot;EE.UU.;206;2004-07-05;0;34
+bis;Bernat Álvarez;Base;España;176;1995-12-05;1;21
+bis;Adrià Domínguez;Base;España;185;2006-06-21;1;13
+bis;Octavi Fuentes;Alero;España;196;2004-07-10;1;10
+bis;Mansour Jeng;Pívot;Gambia;208;2003-12-05;0;
+bis;Jorge Lafuente;Ala-pívot;España;197;1991-07-26;1;7
+bis;Joseph Osagie;Pívot;Irlanda;211;2002-01-18;0;12
+bis;Matt Ragsdale;Escolta;EE.UU.;193;2001-03-03;0;24
+bis;Blaize Sagna;Escolta;Francia;190;2001-07-11;0;55
+bis;Shad Thomas;Ala-pívot;San Vicente y las Granadinas;201;2001-12-22;0;2
+bis;Xavier Torrent;Escolta;España;178;1990-06-18;1;96
+bis;Isaac Valera;Ala-pívot;España;191;1992-01-17;1;11
+ben;Toluwa Fagbenle;Ala-pívot;Nigeria;205;2001-05-27;0;11
+ben;Rokas Gadiliauskas;Pívot;Lituania;205;1998-07-13;1;31
+ben;Josep Gascón;Alero;España;200;2001-10-16;1;
+ben;Mateo Laguna;Alero;España;202;2002-12-26;1;8
+ben;Jon Larrea;Escolta;España;192;2005-01-30;1;
+ben;Anthony Libroia;Base;Italia;180;1994-02-02;0;13
+ben;Mouhamadou Ndiaye;Pívot;España;202;2003-07-06;0;7
+ben;David Orrit;Base;España;189;2000-10-01;1;1
+ben;Álvaro Palazuelos;Escolta;España;190;1999-04-13;1;10
+ben;Marc Peñarroya;Escolta;España;190;2002-04-17;1;
+ben;Patrick Spencer;Ala-pívot;Cabo Verde;203;2002-01-24;0;34
+ben;Adrià Trouvé;Alero;España;195;2000-08-26;1;22
+mol;Aboubacar Keita;Ala-pívot;Mali;197;2003-09-09;0;34
+mol;Johan Bitjaa;Pívot;Camerún;207;1993-04-03;1;35
+mol;Kwabena Bramble;Pívot;San Vicente y las Granadinas;201;1997-03-11;0;11
+mol;Gregory Cadme;Alero;España;194;1999-12-04;1;8
+mol;Kwabena Delgado;Alero;Cabo Verde;198;1999-04-13;0;
+mol;Francisco Hernández;Pívot;España;212;2004-08-12;1;25
+mol;Marcell McCreary;Escolta;EE.UU.;191;2003-08-16;0;
+mol;Adrián Méndez;Escolta;España;195;1993-11-24;1;40
+mol;Sergio Romero;Alero;España;196;2000-06-26;1;7
+mol;Jeffrey Solarin;Alero;Nigeria;193;1992-11-16;0;32
+mol;Juan Tavelli;Base;Italia;188;2001-08-23;1;88
+mol;Sergio Val;Base;España;193;2005-05-10;1;1
+cla;Kamdyn Curfman;Escolta;EE.UU.;182;2000-11-22;0;1
+cla;Miguel de Pablo;Base;España;186;2000-08-01;1;5
+cla;Pablo Harguindey;Alero;España;198;2005-09-07;1;9
+cla;Pedro Ianguas;Pívot;Lituania;210;1996-03-13;0;18
+cla;Robinson Idehen;Pívot;España;208;1997-11-17;0;17
+cla;Ángel Mejía;Base;España;179;2000-04-08;1;
+cla;Joan Pardina;Alero;España;201;1993-11-18;1;11
+cla;Pol Ríos;Base;España;190;2004-07-30;1;
+cla;Carlos Sáenz-Díaz;Pívot;España;205;2003-04-02;1;42
+cla;Iker Sama;Escolta;España;198;2004-08-20;1;7
+cla;Omar Thiam;Ala-pívot;España;198;2004-10-14;1;14
+cla;Brehima Traoré;Ala-pívot;Mali;208;2003-09-28;0;4
+gan;Max Amadasun;Pívot;Irlanda;208;2000-09-26;0;17
+gan;Pol Antich;Escolta;España;193;2006-07-05;1;50
+gan;Adrià Aragonés;Alero;España;193;2001-11-21;1;55
+gan;Matija Bilalovic;Alero;Croacia;199;1997-03-25;0;77
+gan;Luis Ferrando;Base;España;185;1996-04-23;1;13
+gan;Pedro López-Sanvicente;Ala-pívot;España;203;2002-01-26;1;15
+gan;Sergio Mendiola;Pívot;España;212;1996-10-06;1;9
+gan;Juanmi Molina;Escolta;España;195;2000-08-25;1;
+gan;Juanjo Santana;Ala-pívot;España;205;2001-04-08;1;22
+gan;Fabio Santana;Base;España;188;1992-06-09;1;7
+gan;Jaden Wells;Escolta;EE.UU.;185;2002-02-27;0;2

@@ -4,7 +4,7 @@
 // con jugadores generados hasta 13 si hace falta; con la ficticia, todos se generan.
 import { shortlistMoved } from './contracts.js';
 import { logMove } from './moves.js';
-import { freeAgents, rosterChanged, setAbroad, setTeam } from './rosters.js';
+import { abroadRoster, freeAgents, rosterChanged, setAbroad, setTeam } from './rosters.js';
 import { overall } from '../engine/engine.js';
 import { LEVEL_TO_OVERALL } from '../engine/generator.js';
 import type { Position, Team } from '../engine/types.js';
@@ -12,16 +12,16 @@ import { FOREIGN_CLUBS } from '../data/europe.js';
 import { type RealAbroadPlayer, realAbroadRosters } from '../data/europeReal.js';
 import type { PlayerRecord, World } from './model.js';
 import { positionFitAll } from './positions.js';
+import { newcomerCap } from './talent.js';
 import { createPlayerRecord, emptyStats, makeRng, marketSalary, nextId, roundMoney } from './world.js';
 
 export const ABROAD_ROSTER = 13;
 /** Países de la Unión Europea (sus jugadores son comunitarios en la liga) */
 const EU = new Set(['Grecia', 'Italia', 'Francia', 'Alemania', 'Lituania', 'Letonia', 'Eslovenia', 'Croacia', 'Polonia', 'Chequia',
   'Hungría', 'Bélgica', 'Finlandia', 'Rumanía', 'Bulgaria', 'Mónaco', 'Estonia', 'Países Bajos', 'Portugal', 'Austria', 'Suecia', 'Dinamarca']);
-const SALARY_FACTOR: Record<string, number> = { Turquía: 1.15, Grecia: 1.05, Israel: 1, 'Emiratos Árabes': 1.2, Italia: 0.9, Francia: 0.85, Alemania: 0.85, Serbia: 0.85, Lituania: 0.75 };
+const SALARY_FACTOR: Record<string, number> = { España: 0.6, Turquía: 1.15, Grecia: 1.05, Israel: 1, 'Emiratos Árabes': 1.2, Italia: 0.9, Francia: 0.85, Alemania: 0.85, Serbia: 0.85, Lituania: 0.75 };
 
-export const abroadRoster = (w: World, clubId: string): PlayerRecord[] =>
-  Object.values(w.players).filter(p => p.abroad?.clubId === clubId);
+export { abroadRoster };
 
 /** Todos los jugadores de clubes extranjeros, agrupados por club (una sola pasada) */
 export function abroadByClub(w: World): Map<string, PlayerRecord[]> {
@@ -41,15 +41,19 @@ export function ensureAbroad(w: World, pool: PlayerRecord[] = []): void {
   const rng = makeRng(w);
   const byClub = abroadByClub(w);
   const started = w.champions.length > 0;
+  // Nadie aparece de la nada por encima de los mejores de la base de datos real, ni si ya sobran figuras
+  const best = started ? newcomerCap(w) : 87;
   // Las plantillas reales están unos dos puntos por encima de las generadas para el mismo nivel de club
   const scale = LEVEL_TO_OVERALL + (w.database?.real ? 2 : 0);
   const target: Record<number, number> = { 1: 3, 2: 3, 3: 3, 4: 2, 5: 2 };
-  const order = pool.length ? [...FOREIGN_CLUBS].sort((a, b) => levelOf(w, b.id) - levelOf(w, a.id)) : FOREIGN_CLUBS;
+  // Los de fuera y, detrás, los españoles que juegan por debajo de la Primera FEB (plantillas algo más cortas)
+  const all: { id: string; name: string; short: string; country: string; color: string; level: number }[] = [...FOREIGN_CLUBS, ...Object.values(w.foreign.clubs).filter(c => c.league === 'feb2')];
+  const order = pool.length ? all.sort((a, b) => levelOf(w, b.id) - levelOf(w, a.id)) : all;
   for (const def of order) {
     w.foreign.clubs[def.id] ??= { ...def };
     const base = levelOf(w, def.id) + scale;
     const cur = byClub.get(def.id) ?? [];
-    const fc = w.foreign.clubs[def.id];
+    const fc = w.foreign.clubs[def.id], home = fc.league === 'feb2';
     if (!fc.seeded) {
       fc.seeded = true;
       if (w.database?.real && cur.length === 0) {
@@ -59,8 +63,8 @@ export function ensureAbroad(w: World, pool: PlayerRecord[] = []): void {
     // Huecos por puestos, de titular a fondo de banquillo, para que un equipo nuevo no salga con los mejores en un solo puesto
     const levels = cur.map(p => overall(p));
     const open: Position[] = [];
-    for (let k = 0; k < 3; k++) for (const pos of [1, 2, 3, 4, 5] as Position[]) if (k < target[pos] - cur.filter(p => p.position === pos).length) open.push(pos);
-    for (const pos of open.slice(0, Math.max(0, ABROAD_ROSTER + 2 - cur.length))) {
+    for (let k = 0; k < 3; k++) for (const pos of [1, 2, 3, 4, 5] as Position[]) if (k < target[pos] - (home && pos <= 2 ? 1 : 0) - cur.filter(p => p.position === pos).length) open.push(pos);
+    for (const pos of open.slice(0, Math.max(0, ABROAD_ROSTER + (home ? -2 : 2) - cur.length))) {
       const goal = missingRung(levels, base);
       // Antes de inventar a nadie, el agente libre que encaja en ese hueco
       const at = pool.findIndex(p => p.position === pos && overall(p) >= goal - 4 && overall(p) <= Math.max(goal + 7, base + 12));
@@ -73,13 +77,13 @@ export function ensureAbroad(w: World, pool: PlayerRecord[] = []): void {
       const young = goal < base && rng.chance(0.6);
       // Con el mundo en marcha, los que aparecen son sobre todo jóvenes: los veteranos ya existen
       const ages: [number, number] = young ? [19, 22] : started ? (rng.chance(0.65) ? [20, 24] : [24, 30]) : [21, 33];
-      const p = createPlayerRecord(w, rng, pos, Math.min(BEST_NEW, goal + rng.normal(0, 3)) - LEVEL_TO_OVERALL, null, ages);
-      const local = rng.chance(0.55);
+      const p = createPlayerRecord(w, rng, pos, Math.min(best, goal + rng.normal(0, 3)) - LEVEL_TO_OVERALL, null, ages);
+      const local = rng.chance(home ? 0.72 : 0.55);
       p.country = local ? def.country : rng.chance(0.75) ? 'Estados Unidos' : rng.pick(['Serbia', 'Francia', 'Lituania', 'Grecia', 'Croacia', 'Canadá', 'Australia']);
       p.nationality = p.country === 'España' ? 'ESP' : EU.has(p.country) ? 'UE' : 'EXT';
       // Algunos extranjeros tienen pasaporte comunitario
       if (p.nationality === 'EXT' && rng.chance(0.15)) p.passport = true;
-      p.homegrown = false;
+      p.homegrown = p.nationality === 'ESP' && (home || p.homegrown);
       setAbroad(p, { clubId: def.id });
       p.contract = { salary: roundMoney(marketSalary(p) * (SALARY_FACTOR[def.country] ?? 0.8)), years: rng.int(1, 3) };
       w.players[p.id] = p; rosterChanged();
@@ -91,8 +95,6 @@ export function ensureAbroad(w: World, pool: PlayerRecord[] = []): void {
   }
 }
 
-/** Nadie aparece de la nada por encima de los mejores de la base de datos real */
-const BEST_NEW = 87;
 /** Plantilla tipo respecto a la media del club: cinco titulares, cinco de rotación y el fondo de banquillo */
 const LADDER = [5, 5, 5, 5, 5, -1, -1, -1, -1, -1, -7, -7, -7, -7, -7];
 /** Nivel del peldaño más alto que le falta a una plantilla: si se va la estrella, se busca una estrella */

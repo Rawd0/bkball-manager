@@ -2,6 +2,7 @@
 import { pir } from '../engine/engine.js';
 import type { GameResult, PlayerLine } from '../engine/types.js';
 import { clubInfo } from '../game/competitions.js';
+import { fixtureLeague, leagueIdOf, leagueIds, type LeagueId, userLeague } from '../game/leagues.js';
 import type { PlayerRecord, World } from '../game/model.js';
 import { compOf, standings } from '../game/season.js';
 
@@ -32,10 +33,10 @@ export function gameLog(w: World, playerId: string) {
 export const ratingTrack = (p: PlayerRecord) => (p.track ?? []).map(([ym, v]) => ({ ym, v: Math.round(v * 2) / 10 }));
 
 /** Puesto de cada club tras cada jornada de la liga regular */
-export function tableEvolution(w: World) {
-  const games = w.fixtures.filter(f => compOf(f) === 'liga' && f.phase === 'regular' && f.result);
+export function tableEvolution(w: World, league: LeagueId = userLeague(w)) {
+  const games = w.fixtures.filter(f => compOf(f) === 'liga' && fixtureLeague(f) === league && f.phase === 'regular' && f.result);
   const rounds = [...new Set(games.map(f => f.round))].sort((a, b) => a - b);
-  const acc = new Map(Object.keys(w.clubs).map(id => [id, { w: 0, diff: 0, pf: 0, places: [] as number[] }]));
+  const acc = new Map(leagueIds(w, league).map(id => [id, { w: 0, diff: 0, pf: 0, places: [] as number[] }]));
   for (const r of rounds) {
     for (const f of games) if (f.round === r) {
       const h = acc.get(f.homeId), a = acc.get(f.awayId), d = f.result!.home - f.result!.away;
@@ -45,14 +46,15 @@ export function tableEvolution(w: World) {
     [...acc.entries()].sort(([ia, a], [ib, b]) => b.w - a.w || b.diff - a.diff || b.pf - a.pf || w.clubs[ia].name.localeCompare(w.clubs[ib].name)).forEach(([, x], i) => x.places.push(i + 1));
   }
   // El último puesto es el de la tabla que se ve, que desempata con más detalle
-  const now = standings(w).map(r => r.clubId);
+  const now = standings(w, league).map(r => r.clubId);
   return { rounds, clubs: [...acc.entries()].map(([id, x]) => ({ ...side(w, id), places: x.places.map((p, i) => (i === rounds.length - 1 ? now.indexOf(id) + 1 : p)) })) };
 }
 
 /** Los dos equipos del próximo partido: puesto, balance y racha */
 export function matchup(w: World, homeId: string, awayId: string) {
-  const table = standings(w);
   const info = (id: string) => {
+    // Cada uno, en su liga (en copa pueden ser de distinta división)
+    const table = w.clubs[id] ? standings(w, leagueIdOf(w, id)) : [];
     const i = table.findIndex(r => r.clubId === id), r = table[i];
     return r && r.gp > 0 ? { place: i + 1, w: r.w, l: r.l, last5: r.last5 } : null;
   };

@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { chooseClub } from '../src/game/game.js';
 import { createWorld, licenseOf, roster } from '../src/game/world.js';
 import { realDatabase } from '../src/data/realDatabase.js';
-import { febOf, febPairs, febRound, febSummer, febTable } from '../src/game/feb.js';
+import { closeQuickFeb, febOf, febPairs, febRound, febTable } from '../src/game/feb.js';
+import { singleLeagueDb } from './helpers.js';
 import { signSponsor, sponsorAutoSign, sponsorBonuses, sponsorSummer } from '../src/game/sponsors.js';
 import { natOptions, naturalizationDaily, startNaturalization } from '../src/game/naturalization.js';
 import { juniorBetween, juniorDate } from '../src/game/junior.js';
 import { capNaturalized } from '../src/game/career.js';
 
-describe('Primera FEB', () => {
+describe('Primera FEB de resultados rápidos (partidas anteriores a la 0.30)', () => {
   it('calendario a doble vuelta: todos contra todos dos veces, una en casa y otra fuera', () => {
     const seen = new Map<string, number>();
     for (let r = 1; r <= 34; r++) {
@@ -22,7 +23,7 @@ describe('Primera FEB', () => {
   });
 
   it('temporada completa, Final Four y ascensos reales', () => {
-    const w = createWorld(501, 'T', 'f1', realDatabase());
+    const w = createWorld(501, 'T', 'f1', singleLeagueDb());
     const f = febOf(w);
     expect(f.clubs).toHaveLength(18);
     expect(f.clubs.some(c => c.name === 'Movistar Estudiantes')).toBe(true);
@@ -31,12 +32,10 @@ describe('Primera FEB', () => {
     expect(f.champion).toBe(febTable(f)[0].short);
     expect(f.promoted).toHaveLength(2);
     expect(new Set(f.promoted).size).toBe(2);
-    const up = febSummer(w, [{ name: 'Bajado A', short: 'BJA', city: 'X', color: '#000', level: 56 }, { name: 'Bajado B', short: 'BJB', city: 'Y', color: '#111', level: 55 }]);
-    expect(up).toHaveLength(2);
-    expect(f.clubs).toHaveLength(18);
-    expect(f.clubs.some(c => c.short === 'BJA')).toBe(true);
-    expect(f.table.every(r => r.gp === 0)).toBe(true);
-    expect(f.past[0].promoted).toEqual(up.map(c => c.name));
+    // Al cerrarla, los dos ascendidos van delante y no falta ninguno
+    const order = closeQuickFeb(w);
+    expect(order.slice(0, 2)).toEqual(f.promoted);
+    expect(new Set(order).size).toBe(18);
   });
 });
 

@@ -1,5 +1,6 @@
 // Gestión del grupo: charlas a solas, reuniones de equipo, actividades, capitán, disciplina, mentores y ruedas de prensa.
 // Todo deja huella en el ánimo de los jugadores (mood.ts) durante unos días, y cada uno reacciona según su carácter.
+import { leagueIdOf } from './leagues.js';
 import { overall } from '../engine/engine.js';
 import { pairKey } from '../engine/types.js';
 import { clubInfo } from './competitions.js';
@@ -340,7 +341,7 @@ function pressDaily(w: World): void {
   const ctx = moodContext(w, user), rivalId = f.homeId === user ? f.awayId : f.homeId;
   const list = [...roster(w, user)].sort((a, b) => overall(b) - overall(a));
   const upset = list.slice(0, 9).find(p => p.wantsOut || p.morale < 38);
-  const rivalPlace = standings(w).findIndex(r => r.clubId === rivalId) + 1;
+  const rivalPlace = w.clubs[rivalId] && leagueIdOf(w, rivalId) === leagueIdOf(w, user) ? standings(w).findIndex(r => r.clubId === rivalId) + 1 : 0;
   const topic = w.clubs[user].boardConfidence < 30 ? 'presion' : ctx.n5 >= 5 && ctx.won5 <= 1 ? 'racha' : upset ? 'jugador'
     : f.phase === 'playoff' || f.phase === 'ko' || (ctx.gp >= 4 && rivalPlace >= 1 && rivalPlace <= 3) ? 'grande' : ctx.n5 >= 5 && ctx.won5 >= 5 ? 'buena' : null;
   if (!topic || !makeRng(w).chance(0.6)) return;

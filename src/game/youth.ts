@@ -5,9 +5,10 @@
 import { rosterChanged, setAbroad, setTeam, setYouth } from './rosters.js';
 import { overall } from '../engine/engine.js';
 import type { Position } from '../engine/types.js';
-import { ROSTER_MAX, type PlayerRecord, type World } from './model.js';
+import type { PlayerRecord, World } from './model.js';
+import { activeLeagues, defOf, leagueOf, type LeagueId } from './leagues.js';
 import { staffQuality } from './club.js';
-import { logMove } from './moves.js';
+import { canSign, logMove, rosterMax } from './moves.js';
 import { addNews, autoStarters, createPlayerRecord, leagueMedian, makeRng, roster, youthSquad } from './world.js';
 
 export const YOUTH_MAX = 15;
@@ -36,11 +37,11 @@ export function youthIntake(w: World): void {
     for (let i = 0; i < n; i++) {
       if (youthSquad(w, c.id).length >= YOUTH_MAX) break;
       const pos = rng.int(1, 5) as Position;
-      const p = createPlayerRecord(w, rng, pos, rng.range(34, 44) + fac, c.id, [16, 18]);
+      const p = createPlayerRecord(w, rng, pos, (defOf(c).tier > 1 ? rng.range(28, 38) : rng.range(34, 44)) + fac, c.id, [16, 18]);
       p.nationality = 'ESP';
       p.homegrown = true;
       setYouth(p, true);
-      p.potential = youthPotential(rng, overall(p), fac, dir);
+      p.potential = Math.max(overall(p) + 3, youthPotential(rng, overall(p), fac, dir) - (defOf(c).tier > 1 ? 6 : 0));
       p.contract = { salary: 15_000, years: 3 };
       w.players[p.id] = p; rosterChanged();
       names.push(`${p.name} (${p.age} años)`);
@@ -59,13 +60,14 @@ export const YOUNG_IN_FIRST = 2;
  * para completar la convocatoria. Los que no llegan, salen a los 21.
  */
 export function aiYouth(w: World): void {
-  const bar = leagueMedian(w) - 5;
+  const bars = Object.fromEntries(activeLeagues(w).map(id => [id, leagueMedian(w, id) - 5])) as Record<LeagueId, number>;
   for (const c of Object.values(w.clubs)) {
     if (c.id === w.userClubId) continue;
+    const bar = bars[leagueOf(c)];
     let young = roster(w, c.id).filter(p => p.age <= 21).length;
     for (const p of youthSquad(w, c.id).sort((a, b) => overall(b) - overall(a))) {
       const ready = overall(p) >= bar;
-      if (p.age >= 18 && (ready || (p.age >= 19 && young < YOUNG_IN_FIRST)) && roster(w, c.id).length < ROSTER_MAX) { setYouth(p, false); young++; }
+      if (p.age >= 18 && (ready || (p.age >= 19 && young < YOUNG_IN_FIRST)) && roster(w, c.id).length < rosterMax(w, c.id)) { setYouth(p, false); young++; }
       else if (p.age >= 21) { setYouth(p, false); setTeam(p, null); p.contract = null; }
     }
   }
@@ -80,12 +82,13 @@ function own(w: World, playerId: string): PlayerRecord {
 export function promote(w: World, playerId: string): string {
   const p = own(w, playerId);
   if (!p.youth) throw new Error(`${p.name} ya está en el primer equipo.`);
-  if (roster(w, p.teamId!).length >= ROSTER_MAX) throw new Error(`El primer equipo ya tiene ${ROSTER_MAX} jugadores.`);
+  const max = rosterMax(w, p.teamId!), pay = Math.min(30_000, defOf(w.clubs[p.teamId!]).minSalary);
+  if (roster(w, p.teamId!).length >= max) throw new Error(`El primer equipo ya tiene ${max} jugadores.`);
   setYouth(p, false);
   p.academy = p.teamId!;
-  p.contract = { salary: Math.max(p.contract?.salary ?? 0, 30_000), years: Math.max(2, p.contract?.years ?? 2) };
+  p.contract = { salary: Math.max(p.contract?.salary ?? 0, pay), years: Math.max(2, p.contract?.years ?? 2) };
   p.morale = Math.min(100, p.morale + 10);
-  return `${p.name} sube al primer equipo con contrato de 30 mil € al año.`;
+  return `${p.name} sube al primer equipo con contrato de ${Math.round(p.contract.salary / 1000)} mil € al año.`;
 }
 
 export function demote(w: World, playerId: string): string {
@@ -112,13 +115,15 @@ export function releaseYouth(w: World, playerId: string): string {
 }
 
 /** Clubes que aceptarían una cesión: necesitan sitio y que el jugador pueda jugar algo */
-export function loanTargets(w: World, p: PlayerRecord): { id: string; name: string; accepts: boolean }[] {
+export function loanTargets(w: World, p: PlayerRecord): { id: string; name: string; league: string; accepts: boolean; minutes: number }[] {
   return Object.values(w.clubs).filter(c => c.id !== w.userClubId).map(c => {
     const list = roster(w, c.id).sort((a, b) => overall(b) - overall(a));
     const twelfth = list[Math.min(11, list.length - 1)];
-    const accepts = list.length < 16 && (!twelfth || overall(p) >= overall(twelfth) - 4);
-    return { id: c.id, name: c.name, accepts };
-  }).sort((a, b) => Number(b.accepts) - Number(a.accepts) || a.name.localeCompare(b.name));
+    const accepts = list.length < Math.min(16, rosterMax(w, c.id)) && canSign(w, c.id, p) && (!twelfth || overall(p) >= overall(twelfth) - 4);
+    // Minutos que se le ven: los que tienen por delante en su puesto
+    const ahead = list.filter(x => overall(x) > overall(p)).length;
+    return { id: c.id, name: c.name, league: defOf(c).name, accepts, minutes: Math.max(4, Math.round(30 - ahead * 2.4)) };
+  }).sort((a, b) => Number(b.accepts) - Number(a.accepts) || b.minutes - a.minutes || a.name.localeCompare(b.name));
 }
 
 export function loanOut(w: World, playerId: string, clubId: string): string {

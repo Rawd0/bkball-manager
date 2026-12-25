@@ -32,7 +32,9 @@ describe('buscador global', () => {
   it('encuentra clubes, competiciones, partidos, secciones y conceptos', () => {
     expect(first('real madrid')).toMatchObject({ key: 'clubes' });
     expect(group('olympiacos', 'clubes')!.items[0].to).toBe('club/x-oly');
-    expect(group('estudiantes', 'clubes')!.items[0].to).toContain('feb');
+    expect(group('estudiantes', 'clubes')!.items[0]).toMatchObject({ to: 'club/est', sub: 'Madrid, Primera FEB' });
+    expect(group('melilla', 'clubes')!.items[0].sub).toBe('Melilla, Segunda FEB');
+    expect(group('primera feb', 'competiciones')!.items[0].to).toBe('clasificacion?liga=feb');
     expect(group('euroliga', 'competiciones')!.items[0].to).toBe('competiciones/EL');
     expect(group('jornada 5', 'partidos')!.total).toBe(9);
     expect(group('unicaja joventut', 'partidos')!.total).toBe(2);

@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { customDatabaseDir, listDatabases, loadDatabase } from '../data/registry.js';
 import type { DatabaseFile, DbClub, DbPlayer } from '../data/schema.js';
+import type { LeagueId, PoolId } from '../game/leagues.js';
 import { reviseDatabase } from '../data/upgrade.js';
 import { ATTR_KEYS } from '../engine/types.js';
 import { PRESS_ADJUSTMENTS, pressRuleError } from '../data/acb-2026-27/press.js';
@@ -12,6 +13,10 @@ import { PRESS_ADJUSTMENTS, pressRuleError } from '../data/acb-2026-27/press.js'
 export const MIN_CLUBS = 10;
 export const MAX_CLUBS = 24;
 export const MIN_PLAYERS_PER_CLUB = 10;
+/** Clubes de Segunda FEB: solo juegan la Copa España y suben tres cada verano */
+export const MIN_POOL = 6;
+export const MAX_POOL = 60;
+const DIVISIONS: { id: LeagueId | PoolId; name: string }[] = [{ id: 'acb', name: 'La Liga Endesa' }, { id: 'feb', name: 'La Primera FEB' }, { id: 'feb2', name: 'La Segunda FEB' }];
 
 const slug = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'base';
 
@@ -22,8 +27,16 @@ export function validateDatabase(db: DatabaseFile): string[] {
   if (!db.name?.trim()) errors.push('La base necesita un nombre.');
   if (!Number.isInteger(db.season) || db.season < 2000 || db.season > 2100) errors.push('La temporada debe ser un año (por ejemplo, 2026 para la 2026-27).');
   const clubs = db.clubs ?? [], players = db.players ?? [];
-  if (clubs.length < MIN_CLUBS || clubs.length > MAX_CLUBS) errors.push(`La liga necesita entre ${MIN_CLUBS} y ${MAX_CLUBS} clubes (tiene ${clubs.length}).`);
-  if (clubs.length % 2) errors.push(`El número de clubes debe ser par para el calendario (tiene ${clubs.length}).`);
+  for (const c of clubs) if (c.league && !DIVISIONS.some(d => d.id === c.league)) errors.push(`${c.name || c.id}: división no válida.`);
+  // Sin divisiones por debajo (bases hechas antes de la 0.30) se añaden solas al crear la partida
+  const lower = clubs.some(c => c.league === 'feb' || c.league === 'feb2');
+  for (const d of DIVISIONS) {
+    const n = clubs.filter(c => (c.league ?? 'acb') === d.id).length;
+    if (d.id !== 'acb' && !lower) continue;
+    const [min, max] = d.id === 'feb2' ? [MIN_POOL, MAX_POOL] : [MIN_CLUBS, MAX_CLUBS];
+    if (n < min || n > max) errors.push(`${d.name} necesita entre ${min} y ${max} clubes (tiene ${n}).`);
+    if (d.id !== 'feb2' && n % 2) errors.push(`${d.name}: el número de clubes debe ser par para el calendario (tiene ${n}).`);
+  }
   const ids = new Set<string>(), shorts = new Set<string>();
   for (const c of clubs) {
     const who = c.name || c.id || 'un club';
@@ -36,9 +49,9 @@ export function validateDatabase(db: DatabaseFile): string[] {
     shorts.add(c.short);
     if (!/^#[0-9a-fA-F]{6}$/.test(c.color ?? '')) errors.push(`${who}: el color debe ser hexadecimal (#rrggbb).`);
     if (!(c.level >= 40 && c.level <= 75)) errors.push(`${who}: el nivel debe estar entre 40 y 75.`);
-    if (!(c.arenaCapacity >= 1000 && c.arenaCapacity <= 25000)) errors.push(`${who}: el aforo debe estar entre 1.000 y 25.000.`);
-    const n = players.filter(p => p.clubId === c.id).length;
-    if (n < MIN_PLAYERS_PER_CLUB) errors.push(`${who}: necesita al menos ${MIN_PLAYERS_PER_CLUB} jugadores (tiene ${n}).`);
+    if (!(c.arenaCapacity >= 500 && c.arenaCapacity <= 25000)) errors.push(`${who}: el aforo debe estar entre 500 y 25.000.`);
+    const n = players.filter(p => p.clubId === c.id).length, need = c.league === 'feb2' ? 0 : MIN_PLAYERS_PER_CLUB;
+    if (n < need) errors.push(`${who}: necesita al menos ${need} jugadores (tiene ${n}).`);
   }
   const pids = new Set<string>();
   for (const p of players) {

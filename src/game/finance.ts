@@ -9,7 +9,7 @@ import {
 } from './economy.js';
 import type { ClubRecord, Objective, World } from './model.js';
 import { moodEvent } from './mood.js';
-import { EXPECTED_PLACE } from './career.js';
+import { activeLeagues, defOf, expectedPlace, fixtureLeague, homeGames, leagueClubs, type LeagueId, leagueIdOf, userLeague } from './leagues.js';
 import { compOf, standings } from './season.js';
 import { leaveSponsors } from './sponsors.js';
 import { addFinance, addNews, fmtMoney, makeRng, nextId, payroll, roster, roundMoney } from './world.js';
@@ -30,7 +30,7 @@ export interface SeasonBook {
 
 /** Al acabar la temporada se guardan las cuentas de todos los clubes (antes de cambiar de año) */
 export function closeSeason(w: World): void {
-  const place = new Map(standings(w).map((r, i) => [r.clubId, i + 1]));
+  const place = new Map(activeLeagues(w).flatMap(id => standings(w, id).map((r, i) => [r.clubId, i + 1] as [string, number])));
   for (const c of Object.values(w.clubs)) {
     const t = ledgerTotals(w, c);
     const items: Partial<Record<FinCat, number>> = {};
@@ -56,11 +56,12 @@ export function cashForecast(w: World, c: ClubRecord): { points: CashPoint[]; en
   const add = (date: string, v: number) => { const p = acc.get(date.slice(0, 7)); if (p) { if (v >= 0) p.income += v; else p.expense += v; } };
   const mine = (id: string) => id === c.id;
   // Jornadas de liga que faltan: sueldos, patrocinadores, televisión y entidad se pagan por jornada
-  const rounds = new Set(w.fixtures.filter(f => compOf(f) === 'liga' && f.phase === 'regular' && !f.result && !(f.date === w.date && w.preparedDay === w.date)).map(f => f.date));
+  const league = leagueIdOf(w, c.id), n = homeGames(c) * 2;
+  const rounds = new Set(w.fixtures.filter(f => compOf(f) === 'liga' && fixtureLeague(f) === league && f.phase === 'regular' && !f.result && !(f.date === w.date && w.preparedDay === w.date)).map(f => f.date));
   const staff = (w.scouts ?? []).reduce((s, x) => s + x.salary, 0) + (w.staff ?? []).reduce((s, x) => s + x.salary, 0);
   for (const d of rounds) {
-    add(d, (c.sponsorIncome + partnerIncome(c) + c.tvIncome + (c.ownerSupport ?? 0)) / 34);
-    add(d, -(payroll(w, c.id) + staff) / 34);
+    add(d, (c.sponsorIncome + partnerIncome(c) + c.tvIncome + (c.ownerSupport ?? 0)) / n);
+    add(d, -(payroll(w, c.id) + staff) / n);
   }
   // Partidos en casa y viajes europeos
   for (const f of w.fixtures) {
@@ -257,9 +258,9 @@ export function askMood(w: World, c: ClubRecord) {
   else if ((c.boardConfidence ?? 60) < 45) reasons.push({ good: false, text: 'No están convencidos con tu trabajo.' });
   if (f.end > pay * 0.12) { v += 0.2; reasons.push({ good: true, text: `La temporada acabará con dinero en caja (${fmtMoney(f.end)}).` }); }
   else if (f.end < pay * 0.02) { v -= 0.3; reasons.push({ good: false, text: `La previsión de caja es mala (${fmtMoney(f.end)} en junio).` }); }
-  const row = standings(w).findIndex(r => r.clubId === c.id), gp = standings(w)[row]?.gp ?? 0;
+  const table = standings(w, leagueIdOf(w, c.id)), row = table.findIndex(r => r.clubId === c.id), gp = table[row]?.gp ?? 0;
   if (gp >= 6) {
-    const gap = EXPECTED_PLACE[c.objective] - (row + 1);
+    const gap = expectedPlace(c) - (row + 1);
     v += clamp(gap * 0.035, -0.2, 0.2);
     if (gap >= 2) reasons.push({ good: true, text: 'El equipo va mejor de lo esperado.' });
     else if (gap <= -2) reasons.push({ good: false, text: 'El equipo va peor de lo esperado.' });
@@ -295,7 +296,7 @@ export function askBoard(w: World, kind: AskKind): string {
 /** Parte de la temporada que queda por pagar (1 antes de empezar la liga) */
 export function seasonLeft(w: World): number {
   if (w.phase === 'offseason' || w.phase === 'playoffs') return 0;
-  const l = w.fixtures.filter(f => compOf(f) === 'liga' && f.phase === 'regular');
+  const league = userLeague(w), l = w.fixtures.filter(f => compOf(f) === 'liga' && fixtureLeague(f) === league && f.phase === 'regular');
   return l.length ? new Set(l.filter(f => !f.result).map(f => f.date)).size / Math.max(1, new Set(l.map(f => f.date)).size) : 1;
 }
 
@@ -363,9 +364,9 @@ export function runCampaign(w: World, key: CampaignKey): string {
 }
 
 // ---------- Primas de la plantilla ----------
-export type BonusGoal = 'salvacion' | 'zona' | 'playoffs' | 'final' | 'titulo';
+export type BonusGoal = 'salvacion' | 'zona' | 'playoffs' | 'final' | 'titulo' | 'ascenso';
 export const GOAL_TEXT: Record<BonusGoal, string> = {
-  salvacion: 'si el equipo se salva', zona: 'si acaba entre los once primeros', playoffs: 'si entra en los playoffs', final: 'si juega la final', titulo: 'si gana la liga',
+  salvacion: 'si el equipo se salva', zona: 'si acaba entre los once primeros', playoffs: 'si entra en los playoffs', final: 'si juega la final', titulo: 'si gana la liga', ascenso: 'si el equipo asciende',
 };
 const GOALS: Record<Objective, BonusGoal> = { avoidRelegation: 'salvacion', midtable: 'zona', playoffs: 'playoffs', title: 'final' };
 
@@ -374,7 +375,7 @@ export function bonusTalk(w: World): void {
   const c = userClub(w);
   if (!c || !(w.date >= `${w.season}-09-20` && w.date <= `${w.season}-10-20`) || c.bonusAsked === w.season) return;
   c.bonusAsked = w.season;
-  const goal = GOALS[c.objective], pay = payroll(w, c.id), hi = roundMoney(pay * 0.03), lo = roundMoney(pay * 0.012);
+  const goal = c.objective === 'title' && defOf(c).up ? 'ascenso' : GOALS[c.objective], pay = payroll(w, c.id), hi = roundMoney(pay * 0.03), lo = roundMoney(pay * 0.012);
   addNews(w, 'player', 'El vestuario pregunta por las primas', `Los capitanes quieren saber si este año habrá primas de equipo. Lo habitual es pagarlas ${GOAL_TEXT[goal]}. Solo se pagan si se cumple.`,
     { from: 'Los capitanes', important: false, links: [{ label: 'Ver las cuentas', to: 'finanzas?ver=banco' }], decision: { type: 'primas', payload: { goal, hi: String(hi), lo: String(lo) }, expires: addDays(w.date, 21), options: [
       { key: 'alta', label: `Prima fuerte: ${fmtMoney(hi)}`, hint: `Se paga ${GOAL_TEXT[goal]}. Motiva a todos durante la temporada.` },
@@ -392,10 +393,10 @@ export function answerBonus(w: World, option: string, payload: Record<string, st
 }
 
 /** Final de temporada: se pagan si se cumplió */
-export function payTeamBonus(w: World, r: { place: number; playoffs: boolean; final: boolean; champ: boolean; relegated: boolean }): void {
+export function payTeamBonus(w: World, r: { place: number; playoffs: boolean; final: boolean; champ: boolean; relegated: boolean; promoted?: boolean }): void {
   const c = userClub(w), b = c?.teamBonus;
   if (!c || !b || b.season !== w.season || !b.amount) return;
-  const ok = b.goal === 'salvacion' ? !r.relegated : b.goal === 'zona' ? r.place <= 11 : b.goal === 'playoffs' ? r.playoffs : b.goal === 'final' ? r.final : r.champ;
+  const ok = b.goal === 'ascenso' ? !!r.promoted : b.goal === 'salvacion' ? !r.relegated : b.goal === 'zona' ? r.place <= 11 : b.goal === 'playoffs' ? r.playoffs : b.goal === 'final' ? r.final : r.champ;
   if (!ok) return;
   addFinance(w, c.id, 'Primas de la plantilla por el objetivo cumplido', -b.amount);
   for (const p of roster(w, c.id)) p.morale = clamp(p.morale + 3, 0, 100);
@@ -434,9 +435,9 @@ export function leaveClub(w: World, clubId: string): void {
   c.ticketPrice = refPrice(c);
 }
 
-/** Resumen público de las cuentas de cada club de la liga */
-export function leagueFinance(w: World) {
-  return Object.values(w.clubs).map(c => {
+/** Resumen público de las cuentas de cada club de una liga */
+export function leagueFinance(w: World, league: LeagueId = userLeague(w)) {
+  return leagueClubs(w, league).map(c => {
     const p = projection(w, c), pay = payroll(w, c.id), own = p.income - (c.ownerSupport ?? 0);
     return {
       id: c.id, name: c.name, short: c.short, color: c.color, own: Math.round(own), support: Math.round(c.ownerSupport ?? 0), payroll: pay, ratio: Math.round((pay / Math.max(1, p.income)) * 100),
@@ -456,7 +457,7 @@ export function gateCurve(w: World, c: ClubRecord, kind: GateKind): { points: Pr
   if (!list.length) list = all;
   if (!list.length && kind === 'playoff') {
     // Todavía no hay playoffs: se calcula con un rival de vuestro nivel
-    const rival = Object.values(w.clubs).filter(x => x.id !== c.id).sort((a, b) => Math.abs(a.prestige - c.prestige) - Math.abs(b.prestige - c.prestige))[0];
+    const rival = leagueClubs(w, leagueIdOf(w, c.id)).filter(x => x.id !== c.id).sort((a, b) => Math.abs(a.prestige - c.prestige) - Math.abs(b.prestige - c.prestige))[0];
     list = [{ id: 'x', comp: 'liga', phase: 'playoff', round: 1, date: w.date, homeId: c.id, awayId: rival.id }];
   }
   if (!list.length) return null;
@@ -480,7 +481,7 @@ export function seasonCurve(c: ClubRecord): PricePoint[] {
   }
   return out;
 }
-export const seasonRef = (c: ClubRecord) => Math.round(refPrice(c) * 17 * ST_SHARE / 5) * 5;
+export const seasonRef = (c: ClubRecord) => Math.round(refPrice(c) * homeGames(c) * ST_SHARE / 5) * 5;
 
 export interface Upcoming { date: string; text: string; amount: number; home?: { opp: string; kind: GateKind; price: number; people: number; capacity: number } }
 /** Lo que entra y sale en las próximas semanas: partidos en casa, viajes, plazos y cuotas */
@@ -495,10 +496,11 @@ export function upcoming(w: World, c: ClubRecord): Upcoming[] {
     }
     if (f.awayId === c.id && (comp === 'EL' || comp === 'EC' || comp === 'BCL')) out.push({ date: f.date, text: `Viaje a ${clubInfo(w, f.homeId).name}`, amount: -MONEY[comp].travel });
   }
-  const rounds = [...new Set(w.fixtures.filter(f => compOf(f) === 'liga' && f.phase === 'regular' && !f.result && f.date >= w.date && f.date <= until).map(f => f.date))];
+  const league = leagueIdOf(w, c.id);
+  const rounds = [...new Set(w.fixtures.filter(f => compOf(f) === 'liga' && fixtureLeague(f) === league && f.phase === 'regular' && !f.result && f.date >= w.date && f.date <= until).map(f => f.date))];
   if (rounds.length) {
     const staff = (w.scouts ?? []).reduce((s, x) => s + x.salary, 0) + (w.staff ?? []).reduce((s, x) => s + x.salary, 0);
-    out.push({ date: rounds.sort()[0], text: rounds.length === 1 ? 'Nóminas de la jornada' : `Nóminas de cada jornada (${rounds.length} hasta el ${until.slice(8, 10)}/${until.slice(5, 7)})`, amount: -Math.round((payroll(w, c.id) + staff) / 34) });
+    out.push({ date: rounds.sort()[0], text: rounds.length === 1 ? 'Nóminas de la jornada' : `Nóminas de cada jornada (${rounds.length} hasta el ${until.slice(8, 10)}/${until.slice(5, 7)})`, amount: -Math.round((payroll(w, c.id) + staff) / (homeGames(c) * 2)) });
   }
   for (const x of w.payables ?? []) if (x.clubId === c.id && x.due <= until) out.push({ date: x.due, text: x.concept, amount: -x.amount });
   const first = nextMonth(w.date.slice(0, 7)) + '-01';

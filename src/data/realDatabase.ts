@@ -1,4 +1,4 @@
-// Base de datos real de la Liga Endesa 2026-27 (uso privado).
+// Base de datos real de España 2026-27 (uso privado): la Liga Endesa y, en febReal.ts, la Primera y la Segunda FEB.
 // Plantillas y estadísticas de acb.com (ver acb-2026-27/SOURCES.md). Los atributos salen de las estadísticas de cada jugador
 // en las últimas temporadas (attributes.ts); los que no tienen, de su posición, altura, edad y nivel del club.
 import { readFileSync } from 'node:fs';
@@ -7,6 +7,7 @@ import { Rng } from '../engine/rng.js';
 import type { Attributes, Position } from '../engine/types.js';
 import type { Nationality } from '../game/model.js';
 import { deriveFromStats, pastSeasons, type Totals } from './attributes.js';
+import { febDatabase } from './febReal.js';
 import { legacyDerive } from './legacyAttributes.js';
 import type { DatabaseFile, DbClub, DbPlayer } from './schema.js';
 
@@ -66,28 +67,6 @@ export function potentialFor(rng: Rng, ovr: number, age: number): number {
   return Math.min(92, Math.round(ovr + extra));
 }
 
-/** Primera FEB 2026-27: los 18 inscritos (fuente en src/data/acb-2026-27/SOURCES.md). `level`: nivel estimado (la ACB va de 57 a 70) */
-export const SECOND_DIVISION_REAL = [
-  { name: 'Dreamland Gran Canaria', short: 'GCA', city: 'Las Palmas de Gran Canaria', color: '#f5c400', level: 56 },
-  { name: 'Covirán Granada', short: 'GRA', city: 'Granada', color: '#8e1b3b', level: 55 },
-  { name: 'Movistar Estudiantes', short: 'EST', city: 'Madrid', color: '#1b4f9c', level: 55 },
-  { name: 'Súper Agropal Palencia', short: 'PAL', city: 'Palencia', color: '#6a1b9a', level: 54 },
-  { name: 'Alimerka Oviedo', short: 'OVI', city: 'Oviedo', color: '#0057a8', level: 53 },
-  { name: 'Flexicar Fuenlabrada', short: 'FUE', city: 'Fuenlabrada', color: '#ff6f00', level: 53 },
-  { name: 'Hestia Menorca', short: 'MEN', city: 'Mahón', color: '#d71920', level: 52 },
-  { name: 'Inveready Gipuzkoa', short: 'GBC', city: 'San Sebastián', color: '#1565c0', level: 52 },
-  { name: 'HLA Alicante', short: 'ALI', city: 'Alicante', color: '#00838f', level: 52 },
-  { name: 'Cloud.gal Ourense', short: 'OUR', city: 'Ourense', color: '#c62828', level: 51 },
-  { name: 'Grupo Alega Cantabria', short: 'CAN', city: 'Torrelavega', color: '#0d47a1', level: 51 },
-  { name: 'Grupo Ureta Tizona Burgos', short: 'TIZ', city: 'Burgos', color: '#37474f', level: 51 },
-  { name: 'Fibwi Mallorca Palma', short: 'FMA', city: 'Palma', color: '#e65100', level: 50 },
-  { name: 'Palmer Mallorca Palma', short: 'PMA', city: 'Palma', color: '#1e88e5', level: 50 },
-  { name: 'Caja Rural Zamora', short: 'ZAM', city: 'Zamora', color: '#2e7d32', level: 50 },
-  { name: 'Coto Córdoba', short: 'CCO', city: 'Córdoba', color: '#5d4037', level: 49 },
-  { name: 'Insolac Caja 87', short: 'C87', city: 'Sevilla', color: '#ad1457', level: 49 },
-  { name: 'Bueno Arenas Albacete Básket', short: 'ALB', city: 'Albacete', color: '#7b1fa2', level: 48 },
-];
-
 let cached: DatabaseFile | null = null;
 
 export function realDatabase(): DatabaseFile {
@@ -116,11 +95,15 @@ export function realDatabase(): DatabaseFile {
     p.potential = potentialFor(rng, overall({ ...p, id: p.id, attrs }), age);
     return p;
   });
+  // Con su propio generador: los números al azar de la Liga Endesa no cambian al añadir clubes por debajo
+  const feb = febDatabase(new Rng(20262028));
+  clubs.push(...feb.clubs);
+  players.push(...feb.players);
   cached = {
     format: 'bkball-db', version: 1, id: 'acb-2026-27',
-    name: 'Liga Endesa 2026-27 (real)',
-    description: 'Los 18 clubes y plantillas reales de la temporada 2026-27, con atributos calculados a partir de sus estadísticas de las últimas cinco temporadas. Solo para uso privado.',
-    season: 2026, real: true, attrsVersion: 2, clubs, players, secondDivision: SECOND_DIVISION_REAL,
+    name: 'España 2026-27 (real)',
+    description: 'La Liga Endesa y la Primera FEB con sus clubes y plantillas reales de la temporada 2026-27, y los clubes de Segunda FEB. Los atributos salen de las estadísticas de cada jugador. Solo para uso privado.',
+    season: 2026, real: true, attrsVersion: 2, clubs, players, secondDivision: [],
   };
   return structuredClone(cached);
 }

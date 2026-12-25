@@ -1,10 +1,11 @@
 // Creación de una partida nueva y utilidades comunes.
-import { initialYears, MIN_SALARY, normalizeClubPayroll, salaryForLevel, targetPayroll } from './salaries.js';
-import { febOf } from './feb.js';
+import { FLOOR_SALARY, initialYears, normalizeClubPayroll, salaryForLevel, targetPayroll } from './salaries.js';
+import { activeLeagues, defOf, goalFor, leagueClubs, leagueOf, LEAGUES, type LeagueId } from './leagues.js';
+import { seedPool } from './divisions.js';
 import { positionFitAll } from './positions.js';
 import { overall } from '../engine/engine.js';
 import { defaultTactic, generatePlayer, LEVEL_TO_OVERALL, resetNames } from '../engine/generator.js';
-import type { DatabaseFile, DbPlayer } from '../data/schema.js';
+import type { DatabaseFile, DbClub, DbPlayer } from '../data/schema.js';
 import { Rng } from '../engine/rng.js';
 import { initialKnowledge, initialScouts } from './scouting.js';
 import { initEconomy, ledgerAdd } from './economy.js';
@@ -15,10 +16,10 @@ import { assignPortraits } from './portraits.js';
 import { youthIntake } from './youth.js';
 import type { Position, Team } from '../engine/types.js';
 import {
-  MATCHDAY_SQUAD, MAX_NON_EU, MIN_HOMEGROWN, type ClubRecord, type Decision, type NewsLink, type Nationality, type NewsItem, type Objective, type PlayerRecord, type SeasonStats, type World,
+  MATCHDAY_SQUAD, type ClubRecord, type Decision, type NewsLink, type Nationality, type NewsItem, type PlayerRecord, type SeasonStats, type World,
 } from './model.js';
 
-export const SCHEMA = 16;
+export const SCHEMA = 17;
 
 export function emptyStats(): SeasonStats {
   return { gp: 0, min: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, fg2m: 0, fg2a: 0, fg3m: 0, fg3a: 0, ftm: 0, fta: 0, pir: 0 };
@@ -30,7 +31,7 @@ export function marketSalary(p: PlayerRecord): number {
   let s = salaryForLevel(overall(p));
   if (p.age <= 21) s *= 0.7;
   if (p.age >= 33) s *= 0.85;
-  return roundMoney(Math.max(MIN_SALARY, s));
+  return roundMoney(Math.max(FLOOR_SALARY, s));
 }
 
 export const roundMoney = (v: number) => Math.round(v / 5000) * 5000;
@@ -84,24 +85,20 @@ export function createPlayerRecord(w: World, rng: Rng, position: Position, level
   return rec;
 }
 
-function objectiveFor(rank: number): Objective {
-  return rank <= 2 ? 'title' : rank <= 8 ? 'playoffs' : rank <= 14 ? 'midtable' : 'avoidRelegation';
-}
-
 /** Media de los diez mejores de la plantilla */
 export function squadLevel(w: World, clubId: string): number {
   const l = roster(w, clubId).map(p => overall(p)).sort((a, b) => b - a).slice(0, 10);
   return l.length ? l.reduce((s, x) => s + x, 0) / l.length : 50;
 }
 
-/** Media del jugador típico de los primeros equipos de la liga (cada base de datos tiene su escala) */
-export function leagueMedian(w: World): number {
-  const l = Object.keys(w.clubs).flatMap(id => roster(w, id)).map(p => overall(p)).sort((a, b) => a - b);
+/** Media del jugador típico de los primeros equipos de una liga (cada base de datos tiene su escala) */
+export function leagueMedian(w: World, league: LeagueId): number {
+  const l = leagueClubs(w, league).flatMap(c => roster(w, c.id)).map(p => overall(p)).sort((a, b) => a - b);
   return l[Math.floor(l.length / 2)] ?? 58;
 }
 
 /** Club nuevo con plantilla generada. `squad` fija la media de sus diez mejores si no debe salir del nivel del club */
-export function createClub(w: World, rng: Rng, def: { name: string; short: string; city: string; color: string; level: number }, squad = def.level + 2 + LEVEL_TO_OVERALL): ClubRecord {
+export function createClub(w: World, rng: Rng, def: { name: string; short: string; city: string; color: string; level: number; league?: LeagueId }, squad = def.level + 2 + LEVEL_TO_OVERALL): ClubRecord {
   let id = def.short.toLowerCase();
   while (w.clubs[id]) id += 'x';
   const positions: Position[] = [1, 2, 3, 4, 5, 1, 2, 3, 4, 5, 3, 4, 1];
@@ -128,18 +125,19 @@ export const facilityLevel = (level: number) => Math.max(1, Math.min(5, Math.rou
  */
 export function capNonEu(w: World, clubId: string): void {
   const ext = roster(w, clubId).filter(p => licenseOf(p) === 'EXT').sort((a, b) => overall(b) - overall(a));
-  for (const p of ext.slice(MAX_NON_EU)) p.passport = true;
+  for (const p of ext.slice(defOf(w.clubs[clubId]).maxNonEu)) p.passport = true;
 }
 
 /** Registro de club a partir de su definición y su plantilla (fija presupuesto, prestigio y finanzas) */
-function clubRecord(w: World, def: { id: string; name: string; short: string; city: string; color: string; level: number; arenaCapacity: number; arenaName?: string }, roster: PlayerRecord[]): ClubRecord {
-  const id = def.id;
+export function clubRecord(w: World, def: { id: string; league?: LeagueId; name: string; short: string; city: string; color: string; level: number; arenaCapacity: number; arenaName?: string }, roster: PlayerRecord[]): ClubRecord {
+  const id = def.id, league = leagueOf(def);
   const prestige = Math.round(Math.max(10, Math.min(95, (def.level - 45) * 3.8)));
-  // La masa salarial depende del tamaño del club; se reparte según el nivel de cada jugador
-  normalizeClubPayroll(w, id, targetPayroll(prestige));
+  // La masa salarial depende del tamaño del club y de su liga; se reparte según el nivel de cada jugador
+  normalizeClubPayroll(w, id, targetPayroll(prestige, league), LEAGUES[league].minSalary);
   const payroll = roster.reduce((s, p) => s + (p.contract?.salary ?? 0), 0);
   const club: ClubRecord = {
     id,
+    ...(league !== 'acb' ? { league } : {}),
     name: def.name,
     short: def.short,
     city: def.city,
@@ -149,11 +147,11 @@ function clubRecord(w: World, def: { id: string; name: string; short: string; ci
     salaryBudget: roundMoney(payroll * 1.12),
     balance: roundMoney(payroll * 0.25),
     sponsorIncome: roundMoney(payroll * 0.55),
-    tvIncome: 1_200_000,
+    tvIncome: LEAGUES[league].tv,
     arenaCapacity: def.arenaCapacity,
     arenaName: def.arenaName,
-    ticketPrice: Math.round(14 + (def.level - 50) * 0.9),
-    fanBase: Math.round(3000 + (def.level - 50) * 420),
+    ticketPrice: Math.round(Math.max(8, 14 + (def.level - 50) * 0.9)),
+    fanBase: Math.round(Math.max(800, 3000 + (def.level - 50) * 420)),
     tactic: defaultTactic(),
     starters: [],
     boardConfidence: 70,
@@ -167,7 +165,7 @@ function clubRecord(w: World, def: { id: string; name: string; short: string; ci
   return club;
 }
 
-function playerFromDb(w: World, rng: Rng, d: DbPlayer): PlayerRecord {
+export function playerFromDb(rng: Rng, d: DbPlayer): PlayerRecord {
   const rec: PlayerRecord = {
     id: d.id, name: d.name, position: d.position, heightCm: d.heightCm, age: d.age, attrs: { ...d.attrs }, ...(d.tend ? { tend: { ...d.tend } } : {}),
     potential: d.potential, nationality: d.nationality, homegrown: d.homegrown, country: d.country, dorsal: d.dorsal,
@@ -209,15 +207,18 @@ export function createWorld(seed: number, managerName: string, id: string, db: D
   };
   resetNames();
   const rng = makeRng(w);
-  for (const d of db.players) w.players[d.id] = playerFromDb(w, rng, d);
-  for (const c of db.clubs) {
+  // Los clubes de Segunda FEB no juegan liga: van con los de fuera (con sus jugadores)
+  const pool = new Set(db.clubs.filter(c => c.league === 'feb2').map(c => c.id));
+  // De la primera división a la última, para que los números al azar de la primera no dependan de lo que haya debajo
+  const tier = (c: DbClub) => (c.league === 'feb2' ? 3 : LEAGUES[leagueOf(c as { league?: LeagueId })].tier);
+  const clubs = [...db.clubs].sort((a, b) => tier(a) - tier(b));
+  const tierOf = new Map(clubs.map(c => [c.id, tier(c)]));
+  for (const d of [...db.players].sort((a, b) => (tierOf.get(a.clubId ?? '') ?? 0) - (tierOf.get(b.clubId ?? '') ?? 0))) if (!d.clubId || !pool.has(d.clubId)) w.players[d.id] = playerFromDb(rng, d);
+  for (const c of clubs.filter(x => !pool.has(x.id))) {
     const players = Object.values(w.players).filter(p => p.teamId === c.id);
-    w.clubs[c.id] = clubRecord(w, c, players);
+    w.clubs[c.id] = clubRecord(w, c as DbClub & { league?: LeagueId }, players);
     capNonEu(w, c.id);
   }
-  // Objetivos según la calidad de plantilla
-  rankClubs(w).forEach((c, i) => { c.objective = objectiveFor(i + 1); });
-  for (const p of Object.values(w.players)) { p.ovrSeasonStart = overall(p); p.attrsSeasonStart = { ...p.attrs }; }
   // Agentes libres generados (sin nombres reales)
   const free = db.players.filter(p => !p.clubId).length;
   for (let i = free; i < 70; i++) {
@@ -225,6 +226,10 @@ export function createWorld(seed: number, managerName: string, id: string, db: D
     const p = createPlayerRecord(w, rng, pos, rng.range(44, 60), null);
     w.players[p.id] = p; rosterChanged();
   }
+  seedPool(w, db);
+  // Objetivos según la calidad de plantilla, en cada liga
+  setObjectives(w);
+  for (const p of Object.values(w.players)) { p.ovrSeasonStart = overall(p); p.attrsSeasonStart = { ...p.attrs }; }
   initialKnowledge(w);
   initialScouts(w);
   initialStaff(w);
@@ -232,8 +237,12 @@ export function createWorld(seed: number, managerName: string, id: string, db: D
   youthIntake(w);
   initFamiliarity(w);
   assignPortraits(w);
-  febOf(w);
   return w;
+}
+
+/** Objetivo de cada club según el puesto de su plantilla en su liga */
+export function setObjectives(w: World): void {
+  for (const id of activeLeagues(w)) rankClubs(w, id).forEach((c, i) => { c.objective = goalFor(i + 1, id); });
 }
 
 /** Primer equipo (sin la cantera ni el filial) */
@@ -253,8 +262,8 @@ export function squadStrength(w: World, clubId: string): number {
   return s / t;
 }
 
-export function rankClubs(w: World): ClubRecord[] {
-  return Object.values(w.clubs).sort((a, b) => squadStrength(w, b.id) - squadStrength(w, a.id));
+export function rankClubs(w: World, league: LeagueId): ClubRecord[] {
+  return leagueClubs(w, league).sort((a, b) => squadStrength(w, b.id) - squadStrength(w, a.id));
 }
 
 /** Quinteto automático: el mejor jugador disponible por posición, sin repetir */
@@ -282,8 +291,8 @@ const fitRating = (p: PlayerRecord) => overall(p) - Math.max(0, 75 - p.condition
 
 /**
  * Equipo listo para el motor: titulares + los mejores hasta completar 12.
- * Con `quotas` (liga y Copa) la convocatoria lleva al menos 4 jugadores de formación (si los hay)
- * y como mucho 2 extracomunitarios.
+ * Con `quotas` (liga y copas) la convocatoria cumple los cupos de su liga: jugadores de formación (si los hay)
+ * y extracomunitarios.
  */
 export function matchTeam(w: World, clubId: string, quotas = false): Team {
   const club = w.clubs[clubId];
@@ -328,9 +337,10 @@ export function matchTeam(w: World, clubId: string, quotas = false): Team {
   const bench = pool.filter(p => !starters.includes(p.id)).sort((a, b) => fitRating(b) - fitRating(a));
   let squad = [...starters.map(id => pool.find(p => p.id === id)!), ...bench].slice(0, MATCHDAY_SQUAD);
   if (quotas) {
+    const rules = defOf(club);
     const out = () => players.filter(p => !squad.includes(p)).sort((a, b) => fitRating(b) - fitRating(a));
     // Máximo de extracomunitarios: fuera los suplentes extracomunitarios que sobren
-    while (squad.filter(p => licenseOf(p) === 'EXT').length > MAX_NON_EU) {
+    while (squad.filter(p => licenseOf(p) === 'EXT').length > rules.maxNonEu) {
       const drop = [...squad].reverse().find(p => licenseOf(p) === 'EXT' && !starters.includes(p.id));
       if (!drop) break;
       squad = squad.filter(p => p !== drop);
@@ -338,7 +348,7 @@ export function matchTeam(w: World, clubId: string, quotas = false): Team {
       if (add) squad.push(add);
     }
     // Mínimo de jugadores de formación
-    const need = Math.min(MIN_HOMEGROWN, players.filter(p => licenseOf(p) === 'JFL').length);
+    const need = Math.min(rules.minHomegrown, players.filter(p => licenseOf(p) === 'JFL').length);
     while (squad.filter(p => licenseOf(p) === 'JFL').length < need) {
       const add = out().find(p => licenseOf(p) === 'JFL');
       if (!add) break;

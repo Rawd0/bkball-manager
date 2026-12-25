@@ -4,7 +4,14 @@ import { api, type DatabaseInfo } from '../api';
 
 // ---------- Formato (igual que src/data/schema.ts) ----------
 type Nat = 'ESP' | 'UE' | 'EXT';
-interface DbClub { id: string; name: string; short: string; city: string; color: string; level: number; arenaCapacity: number; arenaName?: string }
+type League = 'acb' | 'feb' | 'feb2';
+const LEAGUES: [League, string, string][] = [
+  ['acb', 'Liga Endesa', 'La primera división necesita un número par de clubes, entre 10 y 24, con al menos 10 jugadores cada uno.'],
+  ['feb', 'Primera FEB', 'La segunda división se juega entera, igual que la primera: número par de clubes, entre 10 y 24, con al menos 10 jugadores cada uno.'],
+  ['feb2', 'Segunda FEB', 'No juegan su liga en la partida: disputan la Copa España, se les puede fichar y suben tres cada verano. Hacen falta al menos 6 clubes; si les faltan jugadores, se completan solos.'],
+];
+const leagueOf = (c: DbClub): League => c.league ?? 'acb';
+interface DbClub { league?: League; id: string; name: string; short: string; city: string; color: string; level: number; arenaCapacity: number; arenaName?: string }
 interface DbPlayer {
   id: string; clubId: string | null; name: string; position: 1 | 2 | 3 | 4 | 5; heightCm: number; age: number;
   nationality: Nat; country?: string; homegrown: boolean; passport?: boolean; dorsal?: number;
@@ -12,7 +19,7 @@ interface DbPlayer {
 }
 interface Db {
   format: 'bkball-db'; version: 1; id: string; name: string; description: string; season: number; real: boolean;
-  clubs: DbClub[]; players: DbPlayer[]; secondDivision: { name: string; short: string; city: string; color: string; level?: number }[];
+  clubs: DbClub[]; players: DbPlayer[]; secondDivision: unknown[];
   editable?: boolean; errors?: string[];
 }
 
@@ -64,7 +71,7 @@ export function DbEditor({ onBack }: { onBack: () => void }) {
       <header className="dbe-head">
         <button className="dbe-back" onClick={onBack}>Volver al inicio</button>
         <h1>Bases de datos</h1>
-        <p>Una base es la liga de partida: clubes, jugadores y la segunda división. Las incluidas no se modifican: haz una copia y edítala. Cada partida copia la base al crearse, así que editarla no cambia las partidas que ya tienes.</p>
+        <p>Una base es el baloncesto de partida: los clubes y jugadores de la Liga Endesa, la Primera FEB y la Segunda FEB. Las incluidas no se modifican: haz una copia y edítala. Cada partida copia la base al crearse, así que editarla no cambia las partidas que ya tienes.</p>
       </header>
       {msg && <p className="dbe-msg" role="status">{msg}</p>}
       <ul className="dbe-list">
@@ -92,7 +99,7 @@ export function DbEditor({ onBack }: { onBack: () => void }) {
   );
 }
 
-type Tab = 'general' | 'clubes' | 'jugadores' | 'segunda' | 'prensa';
+type Tab = 'general' | 'clubes' | 'jugadores' | 'prensa';
 
 function Editor({ id, onBack }: { id: string; onBack: () => void }) {
   const [db, setDb] = useState<Db | null>(null);
@@ -134,7 +141,7 @@ function Editor({ id, onBack }: { id: string; onBack: () => void }) {
         <h1>{db.name}</h1>
         <p className="dbe-status" role="status">
           {status === 'guardando' || status === 'pendiente' ? 'Guardando…' : status === 'error' ? `No se ha podido guardar: ${err}` : 'Cambios guardados'}
-          {' · '}{db.clubs.length} clubes, {db.players.length} jugadores
+          . {db.clubs.length} clubes, {db.players.length} jugadores
         </p>
       </header>
       {errors.length > 0 ? (
@@ -144,14 +151,13 @@ function Editor({ id, onBack }: { id: string; onBack: () => void }) {
         </details>
       ) : <p className="dbe-ok">Lista para jugar: aparece al crear una partida nueva.</p>}
       <div className="dbe-tabbar"><div className="tabs" role="tablist">
-        {([['general', 'General'], ['clubes', 'Clubes'], ['jugadores', 'Jugadores'], ['segunda', 'Segunda división'], ['prensa', 'Revisión de prensa']] as [Tab, string][]).map(([k, l]) => (
+        {([['general', 'General'], ['clubes', 'Clubes'], ['jugadores', 'Jugadores'], ['prensa', 'Revisión de prensa']] as [Tab, string][]).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div></div>
       {tab === 'general' && <General db={db} change={change} />}
       {tab === 'clubes' && <Clubs db={db} change={change} />}
       {tab === 'jugadores' && <Players db={db} change={change} />}
-      {tab === 'segunda' && <Second db={db} change={change} />}
       {tab === 'prensa' && <Press id={id} db={db} saved={status === 'guardado'}
         onApplied={() => api.get<Db>(`/api/databases/${id}`).then(d => { setDb(d); setErrors(d.errors ?? []); })} />}
     </div>
@@ -226,11 +232,12 @@ function General({ db, change }: { db: Db; change: Change }) {
 }
 
 function Clubs({ db, change }: { db: Db; change: Change }) {
+  const [league, setLeague] = useState<League>('acb');
   const set = (id: string, patch: Partial<DbClub>) => change(d => ({ ...d, clubs: d.clubs.map(c => (c.id === id ? { ...c, ...patch } : c)) }));
   const add = () => change(d => {
     let cid = 'nue', i = 2;
     while (d.clubs.some(c => c.id === cid)) cid = `nue${i++}`;
-    return { ...d, clubs: [...d.clubs, { id: cid, name: 'Club nuevo', short: 'NU' + String.fromCharCode(64 + Math.min(26, i)), city: '', color: '#2a8c4a', level: 55, arenaCapacity: 6000 }] };
+    return { ...d, clubs: [...d.clubs, { id: cid, ...(league === 'acb' ? {} : { league }), name: 'Club nuevo', short: 'NU' + String.fromCharCode(64 + Math.min(26, i)), city: '', color: '#2a8c4a', level: { acb: 55, feb: 51, feb2: 45 }[league], arenaCapacity: { acb: 6000, feb: 4000, feb2: 2500 }[league] }] };
   });
   const del = (c: DbClub) => {
     const n = db.players.filter(p => p.clubId === c.id).length;
@@ -239,19 +246,23 @@ function Clubs({ db, change }: { db: Db; change: Change }) {
   };
   return (
     <section className="dbe-panel">
-      <p className="dbe-hint">La liga necesita un número par de clubes, entre 10 y 24, con al menos 10 jugadores cada uno. El nivel (40–75) marca la fuerza, el presupuesto y el prestigio de partida.</p>
+      <div className="tabs dbe-leagues" role="group" aria-label="División">
+        {LEAGUES.map(([k, l]) => <button key={k} aria-pressed={league === k} className={league === k ? 'on' : ''} onClick={() => setLeague(k)}>{l} ({db.clubs.filter(c => leagueOf(c) === k).length})</button>)}
+      </div>
+      <p className="dbe-hint">{LEAGUES.find(l => l[0] === league)![2]} El nivel (40–75) marca el tamaño del club: presupuesto, afición y prestigio de partida.</p>
       <div className="scroll"><table className="grid dbe-table">
-        <thead><tr><th className="l">Nombre</th><th className="l">Abrev.</th><th className="l">Ciudad</th><th>Color</th><th className="r">Nivel</th><th className="r">Aforo</th><th className="r">Jugadores</th><th /></tr></thead>
+        <thead><tr><th className="l">Nombre</th><th className="l">Abrev.</th><th className="l">Ciudad</th><th>Color</th><th className="r">Nivel</th><th className="r">Aforo</th><th className="r">Jugadores</th><th className="l">División</th><th /></tr></thead>
         <tbody>
-          {db.clubs.map(c => (
+          {db.clubs.filter(c => leagueOf(c) === league).map(c => (
             <tr key={c.id}>
               <td className="l"><input value={c.name} onChange={e => set(c.id, { name: e.target.value })} aria-label="Nombre del club" /></td>
               <td className="l"><input className="w4" value={c.short} maxLength={4} onChange={e => set(c.id, { short: e.target.value.toUpperCase() })} aria-label={`Abreviatura de ${c.name}`} /></td>
               <td className="l"><input value={c.city} onChange={e => set(c.id, { city: e.target.value })} aria-label={`Ciudad de ${c.name}`} /></td>
               <td><input type="color" value={c.color} onChange={e => set(c.id, { color: e.target.value })} aria-label={`Color de ${c.name}`} /></td>
               <td className="r"><input className="w5" type="number" min={40} max={75} value={c.level} onChange={e => set(c.id, { level: Number(e.target.value) })} aria-label={`Nivel de ${c.name}`} /></td>
-              <td className="r"><input className="w7" type="number" min={1000} max={25000} step={100} value={c.arenaCapacity} onChange={e => set(c.id, { arenaCapacity: Number(e.target.value) })} aria-label={`Aforo de ${c.name}`} /></td>
+              <td className="r"><input className="w7" type="number" min={500} max={25000} step={100} value={c.arenaCapacity} onChange={e => set(c.id, { arenaCapacity: Number(e.target.value) })} aria-label={`Aforo de ${c.name}`} /></td>
               <td className="r">{db.players.filter(p => p.clubId === c.id).length}</td>
+              <td className="l"><select value={leagueOf(c)} onChange={e => set(c.id, { league: e.target.value === 'acb' ? undefined : (e.target.value as League) })} aria-label={`División de ${c.name}`}>{LEAGUES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></td>
               <td className="r"><button className="btn danger" onClick={() => del(c)}>Quitar</button></td>
             </tr>
           ))}
@@ -285,7 +296,7 @@ function Players({ db, change }: { db: Db; change: Change }) {
         <label><span>Club</span>
           <select value={club} onChange={e => setClub(e.target.value)}>
             <option value="*">Todos</option>
-            {db.clubs.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            {LEAGUES.map(([k, l]) => <optgroup key={k} label={l}>{db.clubs.filter(c => leagueOf(c) === k).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>)}
             <option value="">Agentes libres</option>
           </select>
         </label>
@@ -355,30 +366,5 @@ function PlayerRow({ p, db, open, toggle, set, del }: { p: DbPlayer; db: Db; ope
         </tr>
       )}
     </>
-  );
-}
-
-function Second({ db, change }: { db: Db; change: Change }) {
-  const set = (i: number, patch: Partial<Db['secondDivision'][number]>) => change(d => ({ ...d, secondDivision: d.secondDivision.map((c, j) => (j === i ? { ...c, ...patch } : c)) }));
-  return (
-    <section className="dbe-panel">
-      <p className="dbe-hint">Los clubes de la segunda división (Primera FEB) juegan su liga simulada y suben a la primera. Si no pones nivel, se le da uno medio.</p>
-      <div className="scroll"><table className="grid dbe-table">
-        <thead><tr><th className="l">Nombre</th><th className="l">Abrev.</th><th className="l">Ciudad</th><th>Color</th><th className="r">Nivel</th><th /></tr></thead>
-        <tbody>
-          {db.secondDivision.map((c, i) => (
-            <tr key={i}>
-              <td className="l"><input value={c.name} onChange={e => set(i, { name: e.target.value })} aria-label="Nombre" /></td>
-              <td className="l"><input className="w4" value={c.short} maxLength={4} onChange={e => set(i, { short: e.target.value.toUpperCase() })} aria-label="Abreviatura" /></td>
-              <td className="l"><input value={c.city} onChange={e => set(i, { city: e.target.value })} aria-label="Ciudad" /></td>
-              <td><input type="color" value={c.color} onChange={e => set(i, { color: e.target.value })} aria-label="Color" /></td>
-              <td className="r"><input className="w5" type="number" min={40} max={60} value={c.level ?? ''} onChange={e => set(i, { level: e.target.value ? Number(e.target.value) : undefined })} aria-label="Nivel" /></td>
-              <td className="r"><button className="btn danger" onClick={() => change(d => ({ ...d, secondDivision: d.secondDivision.filter((_, j) => j !== i) }))}>Quitar</button></td>
-            </tr>
-          ))}
-        </tbody>
-      </table></div>
-      <button className="btn" onClick={() => change(d => ({ ...d, secondDivision: [...d.secondDivision, { name: 'Club nuevo', short: 'NUE', city: '', color: '#555555', level: 50 }] }))}>Añadir club</button>
-    </section>
   );
 }

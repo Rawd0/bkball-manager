@@ -1,12 +1,12 @@
 import { ClubSummaryBar } from './ClubSummary';
 import './Competition.css';
-import { clubVars, fixtureLabel, money, shortDate, type FixtureView, type PlayerRow } from '../api';
+import { clubVars, fixtureLabel, inStage, money, shortDate, type FixtureView, type PlayerRow } from '../api';
 import { useGame } from '../App';
 import { Crest, Loading, PlayerTable, useLoad } from './shared';
 import { MoveList, type Move } from './MarketNews';
 
 interface ClubPage {
-  id: string; name: string; short: string; color: string; foreign: boolean; own: boolean; place: string;
+  id: string; name: string; short: string; color: string; foreign: boolean; own: boolean; place: string; league: { id: string; name: string } | null;
   arena: { name: string | null; capacity: number } | null; position: number | null; record: string | null; prestige: number; payroll: number; objective: string | null;
   comps: { id: string; name: string; eliminated: string | null }[]; last: FixtureView[]; next: FixtureView[]; versus: FixtureView[];
   titles: { season: number; name: string }[]; starters: string[]; players: PlayerRow[]; moves: Move[];
@@ -41,6 +41,7 @@ export function ClubView({ id }: { id: string }) {
   if (!c || c.id !== id) return <Loading error={error} />;
   const seasons = (s: number) => `${s}-${String((s + 1) % 100).padStart(2, '0')}`;
   const facts: [string, string][] = [
+    ...(c.league ? [['Liga', c.league.name] as [string, string]] : []),
     ...(c.position ? [['Puesto', `${c.position}.º${c.record ? ` (${c.record})` : ''}`] as [string, string]] : []),
     ['Prestigio', `${c.prestige}/100`],
     [c.foreign ? 'Sueldos (estimado)' : 'Masa salarial', money(c.payroll)],
@@ -53,7 +54,7 @@ export function ClubView({ id }: { id: string }) {
         <Crest club={c} />
         <div>
           <h1>{c.name}</h1>
-          <p className="muted">{c.place}{c.comps.length > 0 && <>. Juega {c.comps.map((k, i) => <span key={k.id}>{i > 0 && ', '}<a href={'#/competiciones/' + k.id}>{k.name}</a>{k.eliminated ? ` (cayó en ${k.eliminated.toLowerCase()})` : ''}</span>)}</>}</p>
+          <p className="muted">{c.place}{c.comps.length > 0 && <>. Competiciones: {c.comps.map((k, i) => <span key={k.id}>{i > 0 && ', '}<a href={'#/competiciones/' + k.id}>{k.name}</a>{k.eliminated ? ` (cayó en ${inStage(k.eliminated)})` : ''}</span>)}</>}</p>
         </div>
       </div>
       <ClubSummaryBar items={facts} />

@@ -1,6 +1,7 @@
 // Buscador global: jugadores, clubes, competiciones, partidos, personal, mensajes, premios, secciones y conceptos del juego.
 // Todo se busca sin tildes ni mayúsculas, por trozos y en cualquier orden. También entiende filtros sencillos
 // («pívots libres», «escoltas sub 23 de formación») y perdona una errata si no encuentra nada.
+import { activeLeagues, defOf, fixtureLeague, hasLeague, LEAGUES, userLeague } from '../game/leagues.js';
 import { overall } from '../engine/engine.js';
 import { COMP_INFO, clubInfo } from '../game/competitions.js';
 import type { Fixture, PlayerRecord, World } from '../game/model.js';
@@ -174,8 +175,8 @@ export function search(w: World, raw: string, only?: string): { q: string; fuzzy
     const s = Math.max(match(all, norm(`${c.name}`)), match(all, norm(c.short)) ? 12 : 0, match(all, norm(`${c.name} ${city}`)) * 0.7);
     if (s) clubs.push({ ...c, s: s + bonus });
   };
-  for (const c of Object.values(w.clubs)) pushClub({ id: c.id, name: c.name, short: c.short, color: c.color, sub: `${c.city}, Liga Endesa`, to: 'club/' + c.id }, c.city, c.id === w.userClubId ? 6 : 4);
-  for (const c of Object.values(w.foreign?.clubs ?? {})) pushClub({ id: c.id, name: c.name, short: c.short, color: c.color, sub: c.country, to: 'club/' + c.id }, c.country, 0);
+  for (const c of Object.values(w.clubs)) pushClub({ id: c.id, name: c.name, short: c.short, color: c.color, sub: `${c.city}, ${defOf(c).name}`, to: 'club/' + c.id }, c.city, c.id === w.userClubId ? 6 : defOf(c).id === userLeague(w) ? 4 : 3);
+  for (const c of Object.values(w.foreign?.clubs ?? {})) pushClub({ id: c.id, name: c.name, short: c.short, color: c.color, sub: c.league ? `${c.city}, Segunda FEB` : c.country, to: 'club/' + c.id }, c.city ?? c.country, 0);
   for (const c of w.feb?.clubs ?? []) pushClub({ id: 'feb-' + c.short, name: c.name, short: c.short, color: c.color, sub: `${c.city}, Primera FEB`, to: 'clasificacion?liga=feb' }, c.city, 1);
   clubs.sort((a, b) => b.s - a.s);
 
@@ -204,9 +205,9 @@ export function search(w: World, raw: string, only?: string): { q: string; fuzzy
 
   // ---------- Competiciones ----------
   const comps: { name: string; sub: string; to: string; words: string }[] = [
-    { name: 'Liga Endesa', sub: 'Clasificación, líderes y playoffs', to: 'clasificacion', words: 'liga endesa acb' },
+    ...activeLeagues(w).map(id => ({ name: LEAGUES[id].name, sub: id === 'feb' ? 'La segunda división: tabla, playoffs de ascenso y líderes' : 'Clasificación, líderes y playoffs', to: `clasificacion?liga=${id}`, words: id === 'acb' ? 'liga endesa acb' : 'primera feb leb segunda ascenso' })),
     ...(w.comps ?? []).map(c => ({ name: c.name, sub: c.stage, to: 'competiciones/' + c.id, words: norm(`${c.name} ${c.short} ${c.id === 'EL' ? 'euroleague' : ''}`) })),
-    { name: 'Primera FEB', sub: 'La segunda división: tabla y ascensos', to: 'clasificacion?liga=feb', words: 'primera feb leb segunda' },
+    ...(w.feb && !hasLeague(w, 'feb') ? [{ name: 'Primera FEB', sub: 'La segunda división: tabla y ascensos', to: 'clasificacion?liga=feb', words: 'primera feb leb segunda' }] : []),
   ];
   for (const [id, c] of Object.entries(COMP_INFO)) if (!comps.some(x => x.name === c.name)) comps.push({ name: c.name, sub: 'Todavía no ha empezado', to: 'competiciones', words: norm(`${c.name} ${c.short} ${id}`) });
   add('competiciones', 'Competiciones', comps.filter(c => match(all, `${norm(c.name)} ${c.words}`)).map(c => ({ title: c.name, sub: c.sub, to: c.to })), 4);
@@ -219,7 +220,7 @@ export function search(w: World, raw: string, only?: string): { q: string; fuzzy
     return { title: x.result ? `${h.name} ${x.result.home}-${x.result.away} ${a.name}` : `${h.name} – ${a.name}`, sub: `${comp}, ${shortDay(x.date)}`, to: x.result?.gameId ? 'partido/' + x.result.gameId : 'calendario', badge: { short: h.short, color: h.color } };
   });
   if (round) {
-    const l = w.fixtures.filter(x => compOf(x) === 'liga' && x.phase === 'regular' && x.round === Number(round[1]));
+    const l = w.fixtures.filter(x => compOf(x) === 'liga' && fixtureLeague(x) === userLeague(w) && x.phase === 'regular' && x.round === Number(round[1]));
     add('partidos', `Jornada ${round[1]}`, fx(l), 9);
   } else if (clubs.length || all.length >= 2) {
     // Dos clubes en la frase: sus enfrentamientos. Uno: su próximo partido contra ti y sus últimos resultados
@@ -245,7 +246,7 @@ export function search(w: World, raw: string, only?: string): { q: string; fuzzy
     const seasonText = (s: number) => `${s}-${String((s + 1) % 100).padStart(2, '0')}`;
     add('premios', 'Premios y palmarés', [
       ...(w.awards ?? []).filter(a => match(all, norm(`${a.label} ${a.name} ${a.season}`))).map(a => ({ title: `${a.label}: ${a.name}`, sub: `Temporada ${seasonText(a.season)}`, to: a.playerId ? 'jugador/' + a.playerId : 'clasificacion' })),
-      ...w.champions.filter(c => match(all, norm(`campeon liga endesa ${c.name} ${c.season}`))).map(c => ({ title: `${c.name}, campeón de liga`, sub: `Temporada ${seasonText(c.season)}`, to: 'club/' + c.clubId })),
+      ...w.champions.filter(c => match(all, norm(`campeon ${LEAGUES[c.league ?? 'acb'].name} ${c.name} ${c.season}`))).map(c => ({ title: `${c.name}, campeón de ${LEAGUES[c.league ?? 'acb'].the}`, sub: `Temporada ${seasonText(c.season)}`, to: 'club/' + c.clubId })),
       ...(w.titles ?? []).filter(t => match(all, norm(`campeon ${COMP_INFO[t.comp as keyof typeof COMP_INFO]?.name ?? ''} ${t.name} ${t.season}`))).map(t => ({ title: `${t.name}, campeón de la ${COMP_INFO[t.comp as keyof typeof COMP_INFO]?.name ?? t.comp}`, sub: `Temporada ${seasonText(t.season)}`, to: 'competiciones/' + t.comp })),
     ], 4);
   }
@@ -267,7 +268,7 @@ export function search(w: World, raw: string, only?: string): { q: string; fuzzy
     const near = Object.values(w.players).filter(p => !p.youth || p.teamId === w.userClubId).flatMap(p => { const d = close(norm(p.name)); return d === null ? [] : [{ p, d }]; })
       .sort((a, b) => a.d - b.d || overall(b.p) - overall(a.p));
     const nearClubs = [...Object.keys(w.clubs), ...Object.keys(w.foreign?.clubs ?? {})].map(id => clubInfo(w, id)).filter(c => close(norm(c.name)) !== null);
-    add('clubes', 'Clubes', nearClubs.map(c => ({ title: c.name, sub: c.country ?? 'Liga Endesa', to: 'club/' + c.id, badge: { short: c.short, color: c.color } })), 3);
+    add('clubes', 'Clubes', nearClubs.map(c => ({ title: c.name, sub: c.country ?? (w.clubs[c.id] ? defOf(w.clubs[c.id]).name : ''), to: 'club/' + c.id, badge: { short: c.short, color: c.color } })), 3);
     add('jugadores', 'Jugadores', near.slice(0, 7).map(x => playerHit(x.p)), 7);
     fuzzy = groups.length > 0;
   }

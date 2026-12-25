@@ -1,6 +1,7 @@
 // Partido en directo del equipo del jugador.
 // No se guarda el estado interno del motor: se guardan la semilla, los equipos y las decisiones (con el momento en
 // que se tomaron) y el partido se reconstruye jugando de nuevo desde el principio, que es determinista y muy rápido.
+import { fixtureLeague, LEAGUES, matchStyle } from './leagues.js';
 import { HALF_TONES, halftimeTalk, type HalfTone } from './talks.js';
 import { createMatch, overall, pir, type Match, type Side } from '../engine/engine.js';
 import { readPlay, type BoardPlay, type OwnPlay } from '../engine/board.js';
@@ -18,7 +19,7 @@ import { systemsOf } from './systems.js';
 
 export function rebuildLive(live: LiveState): Match {
   const m = createMatch(live.home, live.away, live.seed, {
-    events: true, coach: live.userSide === 0 ? ['usuario', 'ia'] : ['ia', 'usuario'], homeEdge: live.edge ?? 1,
+    events: true, coach: live.userSide === 0 ? ['usuario', 'ia'] : ['ia', 'usuario'], homeEdge: live.edge ?? 1, ...(live.style ? { style: live.style } : {}),
   });
   let i = 0;
   const actions = [...live.actions].sort((a, b) => a.at - b.at);
@@ -71,7 +72,8 @@ export function startLiveIfNeeded(w: World, weeklyHook: (w: World) => void): boo
   const userSide: Side = f.homeId === w.userClubId ? 0 : 1;
   const seed = Math.floor(makeRng(w).next() * 2 ** 31);
   const edge = Math.round(crowdEdge(w, f) * 100) / 100;
-  w.live = { fixtureId: f.id, engine: ENGINE_VERSION, seed, home, away, userSide, ticks: 0, actions: [], edge, ...(f.crowd ? { attendance: f.crowd.attendance } : {}) };
+  const style = matchStyle(f);
+  w.live = { fixtureId: f.id, engine: ENGINE_VERSION, seed, home, away, userSide, ticks: 0, actions: [], edge, ...(style ? { style } : {}), ...(f.crowd ? { attendance: f.crowd.attendance } : {}) };
   // Cambios automáticos del asistente activados por defecto
   return true;
 }
@@ -272,7 +274,7 @@ export function liveView(w: World, m?: Match) {
   const mine = live.userSide === 0 ? ph - pa : pa - ph;
   return {
     fixtureId: f.id,
-    comp, compName: comp === 'liga' ? 'Liga Endesa' : COMP_INFO[comp].name, label: f.label ?? (comp === 'liga' ? `Jornada ${f.round}` : null),
+    comp, compName: comp === 'liga' ? LEAGUES[fixtureLeague(f)].name : COMP_INFO[comp].name, label: f.label ?? (comp === 'liga' ? `Jornada ${f.round}` : null),
     neutral: !!f.neutral, date: f.date,
     userSide: live.userSide,
     period: m.period, clock: m.clock, done: m.done, between: !m.done && m.clock === 0,

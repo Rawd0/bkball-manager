@@ -2,7 +2,7 @@
 // resultados, relación con el entrenador, vestuario, cansancio, contrato…) y de lo que ha pasado últimamente (charlas,
 // multas, capitanía). Cada causa se ve en su ficha y en Vestuario, con lo que suma o resta.
 import { overall } from '../engine/engine.js';
-import { EXPECTED_PLACE } from './career.js';
+import { expectedPlace, leagueIdOf } from './leagues.js';
 import type { PlayerRecord, World } from './model.js';
 import { ROLE_INFO } from './negotiation.js';
 import { has } from './personality.js';
@@ -26,13 +26,13 @@ export interface MoodContext {
 /** Lo que comparten todos los jugadores de un club (se calcula una vez) */
 export function moodContext(w: World, clubId: string, locker = 66): MoodContext {
   const c = w.clubs[clubId], list = roster(w, clubId);
-  const table = standings(w);
+  const table = standings(w, leagueIdOf(w, clubId));
   const i = table.findIndex(r => r.clubId === clubId);
   const last = w.fixtures.filter(f => f.result && (f.homeId === clubId || f.awayId === clubId)).sort((a, b) => a.date.localeCompare(b.date)).slice(-5);
   const won = last.filter(f => (f.homeId === clubId) === (f.result!.home > f.result!.away)).length;
   const ratios = list.filter(p => p.contract).map(p => p.contract!.salary / Math.max(1, marketSalary(p))).sort((a, b) => a - b);
   return {
-    clubId, user: clubId === w.userClubId, place: i + 1, expected: EXPECTED_PLACE[c.objective], gp: table[i]?.gp ?? 0,
+    clubId, user: clubId === w.userClubId, place: i + 1, expected: expectedPlace(c), gp: table[i]?.gp ?? 0,
     last5: last.length ? (2 * won - last.length) / last.length : 0, won5: won, n5: last.length, locker,
     payRatio: ratios.length ? ratios[ratios.length >> 1] : 1,
     ranking: [...list].sort((a, b) => overall(b) - overall(a)).map(p => p.id),

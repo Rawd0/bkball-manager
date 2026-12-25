@@ -7,6 +7,8 @@
 // - Instalaciones (niveles 1–5): ciudad deportiva (progresión), cantera (juveniles), zona comercial (merchandising)
 //   y ampliación del pabellón (aforo). Las obras las aprueba la junta según la caja y su confianza.
 import type { Attributes } from '../engine/types.js';
+import { defOf, homeGames, LEAGUES, userLeague } from './leagues.js';
+import { scoutSalary } from './scouting.js';
 import { trainedMix } from './training.js';
 import type { ClubRecord, FacilityKind, PlayerRecord, StaffMember, StaffRole, TrainingFocus, TrainingIntensity, TrainingLoad, World } from './model.js';
 import { addFinance, addNews, fmtMoney, makeRng, nextId, payroll, roundMoney } from './world.js';
@@ -31,18 +33,29 @@ function newStaff(w: World, role: StaffRole, quality: number): StaffMember {
   const taken = new Set([...(w.staff ?? []), ...(w.staffPool ?? [])].map(x => x.name));
   let name = '';
   for (let k = 0; k < 20 && (!name || taken.has(name)); k++) name = `${FIRST[(h + k * 7) % FIRST.length]} ${LAST[Math.floor(h / 97 + k * 5) % LAST.length]}`;
-  return { id, name, age: rng.int(30, 64), role, quality, salary: staffSalary(role, quality) };
+  return { id, name, age: rng.int(30, 64), role, quality, salary: roundMoney(staffSalary(role, quality) * staffScale(w)) };
 }
 
+/** En la segunda división los técnicos y los ojeadores cobran menos */
+export const staffScale = (w: World) => LEAGUES[userLeague(w)].costs;
+const second = (w: World) => LEAGUES[userLeague(w)].tier > 1;
+
 export function initialStaff(w: World): void {
-  const rng = makeRng(w);
-  w.staff = ROLES.map(r => newStaff(w, r, rng.int(7, 12)));
+  const rng = makeRng(w), low = second(w) ? 3 : 0;
+  w.staff = ROLES.map(r => newStaff(w, r, rng.int(7 - low, 12 - low)));
   refreshStaffPool(w);
 }
 
 export function refreshStaffPool(w: World): void {
-  const rng = makeRng(w);
-  w.staffPool = ROLES.flatMap(r => [newStaff(w, r, rng.int(6, 12)), newStaff(w, r, rng.int(10, 18))]);
+  const rng = makeRng(w), low = second(w) ? 3 : 0;
+  w.staffPool = ROLES.flatMap(r => [newStaff(w, r, rng.int(6 - low, 12 - low)), newStaff(w, r, rng.int(10 - low, 18 - low))]);
+}
+
+/** Cambio de división del entrenador (ascenso, descenso u otro club): su gente pasa a cobrar como en la nueva categoría */
+export function repriceStaff(w: World): void {
+  const k = staffScale(w);
+  for (const s of [...(w.staff ?? []), ...(w.staffPool ?? [])]) s.salary = roundMoney(staffSalary(s.role, s.quality) * k);
+  for (const s of [...(w.scouts ?? []), ...(w.scoutPool ?? [])]) s.salary = scoutSalary(s.judging, k);
 }
 
 /** Calidad 1–20 de un puesto del cuerpo técnico (la IA, según su nivel; el usuario, la de su técnico o 3 si está vacante) */
@@ -73,7 +86,7 @@ export function releaseStaff(w: World, id: string, replacing = false): void {
 
 export function payStaff(w: World): void {
   if (!w.userClubId || !w.staff?.length) return;
-  addFinance(w, w.userClubId, 'Sueldos del cuerpo técnico (jornada)', -w.staff.reduce((a, s) => a + s.salary, 0) / 34);
+  addFinance(w, w.userClubId, 'Sueldos del cuerpo técnico (jornada)', -w.staff.reduce((a, s) => a + s.salary, 0) / (homeGames(w.clubs[w.userClubId]) * 2));
 }
 
 // ---------- Entrenamiento ----------
@@ -160,7 +173,7 @@ export function facilityOptions(w: World, c: ClubRecord) {
   return (['training', 'youth', 'commercial', 'arena'] as FacilityKind[]).map(kind => {
     const level = kind === 'arena' ? c.arenaCapacity : lv[kind];
     const max = kind === 'arena' ? c.arenaCapacity >= base + ARENA_MAX_EXTRA : level >= 5;
-    const cost = kind === 'arena' ? 3_500_000 + Math.round(c.arenaCapacity * 50) : max ? 0 : LEVEL_COST[kind][level + 1];
+    const cost = (kind === 'arena' ? 3_500_000 + Math.round(c.arenaCapacity * 50) : max ? 0 : LEVEL_COST[kind][level + 1]) * defOf(c).costs;
     const target = kind === 'arena' ? c.arenaCapacity + ARENA_STEP : level + 1;
     const why = busy(kind) ? 'Ya hay una obra en marcha.' : max ? 'Ya está al máximo.' : approval(w, c, cost);
     return { kind, name: FACILITY_NAME[kind], level, target, cost: roundMoney(cost), months: MONTHS[kind], available: !why, reason: why };
@@ -194,7 +207,7 @@ export function monthlyFacilities(w: World, months: number): void {
   if (months <= 0) return;
   for (const c of Object.values(w.clubs)) {
     const lv = c.facilities ?? { training: 2, youth: 2, commercial: 2 };
-    addFinance(w, c.id, 'Mantenimiento de instalaciones (mes)', -months * (lv.training + lv.youth + lv.commercial) * 8000);
+    addFinance(w, c.id, 'Mantenimiento de instalaciones (mes)', -months * (lv.training + lv.youth + lv.commercial) * 8000 * defOf(c).costs);
     for (const p of [...(c.projects ?? [])]) {
       const total = Math.max(1, MONTHS[p.kind]);
       const due = Math.min(p.cost - p.paid, Math.round((p.cost * 0.7 / total) * months));

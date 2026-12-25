@@ -5,7 +5,7 @@ import { useGame } from '../App';
 import { ClubLink, Crest, Loading, useLoad } from './shared';
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-const CHIP: Record<string, string> = { liga: 'Liga', copa: 'Copa', super: 'Supercopa', EL: 'Euroliga', EC: 'Eurocup', BCL: 'BCL' };
+const CHIP: Record<string, string> = { liga: 'Liga', copa: 'Copa', super: 'Supercopa', cfeb: 'Copa', EL: 'Euroliga', EC: 'Eurocup', BCL: 'BCL' };
 
 type View = 'mes' | 'lista' | 'liga';
 const remembered = (): View => { try { const v = localStorage.getItem('bkball.calendario'); return v === 'lista' || v === 'liga' ? v : 'mes'; } catch { return 'mes'; } };
@@ -15,7 +15,8 @@ export function Calendar() {
   const [view, setView] = useState<View>(remembered);
   const show = (v: View) => { setView(v); try { localStorage.setItem('bkball.calendario', v); } catch { /* sin almacenamiento */ } };
   const all = view === 'liga';
-  const { data, error } = useLoad<FixtureView[]>(`/api/saves/${saveId}/fixtures${all ? '?all=1&comp=liga' : ''}`, [state.date, all]);
+  const [league, setLeague] = useState(state.club!.league.id);
+  const { data, error } = useLoad<FixtureView[]>(`/api/saves/${saveId}/fixtures${all ? '?all=1&comp=liga&league=' + league : ''}`, [state.date, all, league]);
   const club = state.club!;
   if (!data) return <Loading error={error} />;
   const rounds = new Map<string, FixtureView[]>();
@@ -42,7 +43,7 @@ export function Calendar() {
           {r ? <a href={'#/partido/' + r.gameId} className={'res ' + outcome}>{r.home} – {r.away}{r.ot ? ' (pr.)' : ''}</a> : <span className="muted">vs</span>}
         </td>
         <td className="l"><span className="fx-team away"><Crest club={f.away} size="xs" /><ClubLink club={f.away} /></span></td>
-        {!all && <td className="l muted small hide-sm">{cap(fixtureLabel(f).replace(/^(Euroliga|Eurocup|Basketball Champions League|Copa del Rey), /, ''))}{f.neutral ? ' (pista neutral)' : ''}</td>}
+        {!all && <td className="l muted small hide-sm">{cap(fixtureLabel(f).replace(/^(Euroliga|Eurocup|Basketball Champions League|Copa del Rey|Copa España FEB), /, ''))}{f.neutral ? ' (pista neutral)' : ''}</td>}
       </tr>
     );
   };
@@ -59,6 +60,11 @@ export function Calendar() {
         <section className="fx-flat">
           <table className="grid fx mine"><tbody>{data.map(row)}</tbody></table>
         </section>
+      )}
+      {all && state.leagues.length > 1 && (
+        <div className="tabs cal-league" role="group" aria-label="Liga">
+          {state.leagues.map(l => <button key={l.id} aria-pressed={league === l.id} className={league === l.id ? 'on' : ''} onClick={() => setLeague(l.id)}>{l.name}</button>)}
+        </div>
       )}
       {all && (
         <div className="fixtures">

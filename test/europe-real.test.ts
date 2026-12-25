@@ -1,3 +1,4 @@
+import { singleLeagueDb } from './helpers.js';
 import { describe, expect, it } from 'vitest';
 import { realDatabase } from '../src/data/realDatabase.js';
 import { displayName, realAbroadRosters } from '../src/data/europeReal.js';
@@ -28,7 +29,8 @@ describe('plantillas reales de los clubes europeos', { timeout: 120_000 }, () =>
     const w = createWorld(71, 'T', 'e1', realDatabase());
     chooseClub(w, 'uni');
     expect(abroadRoster(w, 'x-oly').some(p => p.name === 'Sasha Vezenkov')).toBe(true);
-    for (const [, list] of abroadByClub(w)) expect(list.length).toBeGreaterThanOrEqual(13);
+    // Los de Segunda FEB van con plantillas algo más cortas
+    for (const [id, list] of abroadByClub(w)) expect(list.length, id).toBeGreaterThanOrEqual(w.foreign.clubs[id].league ? 10 : 13);
   });
 
   it('la ficticia sigue generando jugadores', () => {
@@ -38,7 +40,7 @@ describe('plantillas reales de los clubes europeos', { timeout: 120_000 }, () =>
   });
 
   it('la migración v10 cambia las plantillas generadas por las reales', () => {
-    const w = createWorld(73, 'T', 'e3', realDatabase());
+    const w = createWorld(73, 'T', 'e3', singleLeagueDb());
     chooseClub(w, 'uni');
     // Simula una partida v9: plantillas extranjeras generadas
     for (const p of Object.values(w.players)) if (p.abroad) delete w.players[p.id];

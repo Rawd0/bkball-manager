@@ -8,8 +8,8 @@ descargar, asignar y servir retratos; falta poner las imágenes, las fuentes y m
 
 Dos cosas independientes. Haz una rama y un pull request para cada una.
 
-1. **Fotos reales** de los jugadores reales de la base de datos (Liga Endesa y clubes europeos), como **lista de
-   URLs**, no como imágenes en el repositorio.
+1. **Fotos reales** de los jugadores reales de la base de datos (Liga Endesa, Primera y Segunda FEB y clubes europeos), como
+   **lista de URLs**, no como imágenes en el repositorio.
 2. **Un banco de retratos generados** por ti, de personas que no existen, para los jugadores que no tienen foto
    real: la base ficticia, los jugadores que se generan al randomizar plantillas o rellenar mercados y, sobre todo,
    los canteranos que irán saliendo cada temporada. Hay un banco genérico y otro por equipo con su camiseta.
@@ -21,7 +21,7 @@ Además, si te da tiempo (tercer PR, en `web/`): mostrar los retratos en más si
 **Las fotos no se suben al repositorio.** El repositorio es público y las fotos oficiales tienen derechos de autor
 y de imagen. El juego es de uso privado: cada servidor las descarga para sí mismo.
 
-- Lista de jugadores: [docs/retratos/jugadores.csv](retratos/jugadores.csv) (1.295 jugadores: `key;name;club_id;club;competicion;posicion;edad;pais`).
+- Lista de jugadores: [docs/retratos/jugadores.csv](retratos/jugadores.csv) (1.859 jugadores: `key;name;club_id;club;competicion;posicion;edad;pais`).
   Se regenera con `npx tsx scripts/retratos-lista.ts` si cambia la base de datos.
 - Tu entrega: rellenar [src/data/photos/sources.csv](../src/data/photos/sources.csv), separado por `;`, con cabecera
   `key;name;club;url;source`:
@@ -31,8 +31,9 @@ y de imagen. El juego es de uso privado: cada servidor las descarga para sí mis
     de cabeza y hombros, de la temporada 2026-27.
   - `source`: de dónde sale (`acb.com`, `euroleaguebasketball.net`, `championsleague.basketball`…).
 - Fuentes preferidas: las fichas oficiales de cada competición (acb.com para la Liga Endesa,
-  euroleaguebasketball.net para Euroliga y Eurocup, championsleague.basketball para la BCL). Si un jugador no tiene
-  foto clara, **no lo pongas**: el juego usará un retrato del banco.
+  euroleaguebasketball.net para Euroliga y Eurocup, championsleague.basketball para la BCL, baloncestoenvivo.feb.es para la
+  Primera y la Segunda FEB; esos 541 jugadores son nuevos en la 0.30 y aún no tienen foto). Si un jugador no tiene
+  foto clara, **no lo pongas**: el juego usará un retrato del banco. **No busques fotos de menores de 18 años** (columna `edad`).
 - Comprueba cada URL (que responde 200 y es una imagen). Si una fuente bloquea descargas automáticas, no la uses.
 - Cómo funciona en el juego (ya hecho):
   - Al arrancar, el servidor descarga en segundo plano las que falten a `DATA_DIR/portraits/real/<key>.<ext>`

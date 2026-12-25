@@ -1,3 +1,4 @@
+import { leagueIdOf, leagueIds } from '../src/game/leagues.js';
 import { describe, expect, it } from 'vitest';
 import { chooseClub } from '../src/game/game.js';
 import { createWorld, roster, marketSalary } from '../src/game/world.js';
@@ -21,7 +22,9 @@ describe('salarios', () => {
     expect(top).toBeLessThanOrEqual(5_500_000);
     expect(Object.values(w.players).find(p => p.name === 'Jaime Pradilla')?.contract?.years).toBe(5);
     expect(targetPayroll(95)).toBeGreaterThan(targetPayroll(60) * 4);
-    for (const p of Object.values(w.players)) if (p.teamId && !p.youth) expect(p.contract!.salary).toBeGreaterThanOrEqual(40_000);
+    for (const p of Object.values(w.players)) if (p.teamId && !p.youth) expect(p.contract!.salary, p.name).toBeGreaterThanOrEqual(leagueIdOf(w, p.teamId) === 'feb' ? 20_000 : 40_000);
+    // En la Primera FEB, de menos de medio millón a dos millones
+    for (const id of leagueIds(w, 'feb')) { expect(pay(id), id).toBeGreaterThan(300_000); expect(pay(id), id).toBeLessThan(2_200_000); }
   });
 });
 

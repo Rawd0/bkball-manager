@@ -9,14 +9,17 @@
 //   BCL: 8 grupos de 4; primeros a octavos, 2.º y 3.º a un play-in al mejor de 3; octavos en 4 grupos de 4;
 //        cuartos al mejor de 3 y Final Four.
 //   Copa del Rey: los 8 primeros al final de la primera vuelta, partido único en sede neutral (jueves a domingo).
+//   Copa España FEB: los 18 de la Primera FEB y 14 de Segunda, a partido único en casa del de menor categoría, y Final Four.
 import { payTitleBonuses } from './contracts.js';
 import { ensureAbroad } from './abroad.js';
 import { generatePlayer } from '../engine/generator.js';
 import { Rng } from '../engine/rng.js';
 import type { Player, Position } from '../engine/types.js';
 import { EUROPE_2026, FOREIGN_CLUBS, SPANISH_SLOTS } from '../data/europe.js';
+import { fixtureLeague, hasLeague, leagueIdOf, leagueIds, mainLeague, stageOf } from './leagues.js';
+import { poolClubs } from './divisions.js';
 import type { CompGroup, CompId, CompSeries, Competition, Fixture, World } from './model.js';
-import { addDays, standings } from './season.js';
+import { addDays, copaFebWeekend, standings } from './season.js';
 import { addFinance, addNews, makeRng, nextId, squadStrength } from './world.js';
 import { homeGate } from './economy.js';
 
@@ -25,6 +28,7 @@ type EuroId = 'EL' | 'EC' | 'BCL';
 export const COMP_INFO: Record<Exclude<CompId, 'liga'>, { name: string; short: string; prestige: number }> = {
   super: { name: 'Supercopa Endesa', short: 'Supercopa', prestige: 40 },
   copa: { name: 'Copa del Rey', short: 'Copa', prestige: 60 },
+  cfeb: { name: 'Copa España FEB', short: 'Copa España', prestige: 25 },
   EL: { name: 'Euroliga', short: 'Euroliga', prestige: 100 },
   EC: { name: 'Eurocup', short: 'Eurocup', prestige: 65 },
   BCL: { name: 'Basketball Champions League', short: 'BCL', prestige: 70 },
@@ -37,18 +41,25 @@ export const MONEY = {
   BCL: { entry: -50_000, commercial: 50_000, travel: 40_000, prizes: { R16: 70_000, QF: 100_000, SF: 50_000, F: 300_000, W: 900_000 } },
   copa: { entry: 150_000, prizes: { SF: 100_000, F: 200_000, W: 400_000 } },
   super: { entry: 80_000, prizes: { F: 100_000, W: 200_000 } },
+  cfeb: { entry: 0, prizes: { QF: 5_000, SF: 10_000, F: 20_000, W: 40_000 } },
 } as const;
 
 
 // ---------- Utilidades de clubes ----------
-export const isForeign = (id: string) => id.startsWith('x-');
+/** Club que no juega una liga de esta partida (extranjeros y españoles por debajo de la Primera FEB) */
+export const isForeign = (w: World, id: string) => !w.clubs[id];
+/** Id de un club extranjero en los datos (los grupos reales de Europa) */
+const foreignKey = (id: string) => id.startsWith('x-');
 
 export function clubInfo(w: World, id: string): { id: string; name: string; short: string; color: string; foreign: boolean; country?: string } {
   const c = w.clubs[id];
   if (c) return { id, name: c.name, short: c.short, color: c.color, foreign: false };
   const f = w.foreign?.clubs[id];
-  if (f) return { id, name: f.name, short: f.short, color: f.color, foreign: true, country: f.country };
-  return { id, name: id.toUpperCase(), short: id.toUpperCase(), color: '#5a6675', foreign: isForeign(id) };
+  if (f) return { id, name: f.name, short: f.short, color: f.color, foreign: true, country: f.league === 'feb2' ? 'Segunda FEB' : f.country };
+  // Cambió de división desde entonces: mismo club, otro identificador
+  const other = id.startsWith('x-es-') ? w.clubs[id.slice(5)] : w.foreign?.clubs['x-es-' + id];
+  if (other) return { id: other.id, name: other.name, short: other.short, color: other.color, foreign: !w.clubs[other.id], ...(w.clubs[other.id] ? {} : { country: 'Segunda FEB' }) };
+  return { id, name: id.toUpperCase(), short: id.toUpperCase(), color: '#5a6675', foreign: true };
 }
 
 const name = (w: World, id: string) => clubInfo(w, id).name;
@@ -107,7 +118,7 @@ function prepareForeign(w: World, ids: string[]): void {
   w.foreign.rosters = {};
   const rng = makeRng(w);
   for (const id of ids) {
-    if (!isForeign(id)) continue;
+    if (!foreignKey(id)) continue;
     const def = FOREIGN_CLUBS.find(c => c.id === id);
     if (!def) continue;
     // Pequeña variación de nivel de una temporada a otra
@@ -121,10 +132,10 @@ function prepareForeign(w: World, ids: string[]): void {
 
 // ---------- Participantes ----------
 function spanishParticipants(w: World): Record<EuroId, string[]> {
-  const inLeague = (id: string) => !!w.clubs[id];
+  const top = mainLeague(w), inLeague = (id: string) => !!w.clubs[id] && leagueIdOf(w, id) === top;
   // Base real, temporada 2026-27: los clubes que juegan de verdad cada competición
   if (w.season === 2026 && w.database?.real) {
-    const real = Object.fromEntries((['EL', 'EC', 'BCL'] as const).map(id => [id, EUROPE_2026[id].flatMap(g => g.clubs).filter(c => !isForeign(c))])) as Record<EuroId, string[]>;
+    const real = Object.fromEntries((['EL', 'EC', 'BCL'] as const).map(id => [id, EUROPE_2026[id].flatMap(g => g.clubs).filter(c => !foreignKey(c))])) as Record<EuroId, string[]>;
     if (Object.values(real).flat().every(inLeague)) {
       w.euroleagueLicenses = [...real.EL];
       return real;
@@ -132,7 +143,7 @@ function spanishParticipants(w: World): Record<EuroId, string[]> {
   }
   const order = (w.lastTable ?? []).filter(inLeague);
   // Sin clasificación previa (primera temporada de una liga ficticia): por fuerza de plantilla
-  const ranked = order.length >= 12 ? order : Object.keys(w.clubs).sort((a, b) => squadStrength(w, b) - squadStrength(w, a));
+  const ranked = order.length >= 12 ? order : leagueIds(w, top).sort((a, b) => squadStrength(w, b) - squadStrength(w, a));
   if (!w.euroleagueLicenses?.length) w.euroleagueLicenses = ranked.slice(0, SPANISH_SLOTS.EL);
   const el = w.euroleagueLicenses.filter(inLeague);
   // Invitación del campeón de la Eurocup (si es español y cumple los requisitos)
@@ -155,10 +166,10 @@ function spanishParticipants(w: World): Record<EuroId, string[]> {
 /** Grupos de una competición: los reales en 2026-27 con la base real; si no, sorteo con los extranjeros reales */
 function drawGroups(w: World, comp: EuroId, spanish: string[]): CompGroup[] {
   const real = EUROPE_2026[comp];
-  const realSpanish = real.flatMap(g => g.clubs).filter(id => !isForeign(id));
+  const realSpanish = real.flatMap(g => g.clubs).filter(id => !foreignKey(id));
   const same = realSpanish.length === spanish.length && realSpanish.every(id => spanish.includes(id));
   if (w.season === 2026 && same) return real.map(g => ({ name: g.name, clubIds: [...g.clubs] }));
-  const foreign = real.flatMap(g => g.clubs).filter(isForeign);
+  const foreign = real.flatMap(g => g.clubs).filter(foreignKey);
   const groups = real.map(g => ({ name: g.name, clubIds: [] as string[] }));
   const size = real[0].clubs.length;
   const total = groups.length * size;
@@ -338,7 +349,7 @@ function crown(w: World, comp: Competition, champion: string, runnerUp: string):
   comp.stage = 'Terminada';
   w.titles ??= [];
   w.titles.push({ season: w.season, comp: comp.id, clubId: champion, name: name(w, champion) });
-  const bonus = comp.id === 'EL' ? 8 : comp.id === 'copa' ? 4 : comp.id === 'super' ? 2 : 5;
+  const bonus = comp.id === 'EL' ? 8 : comp.id === 'copa' ? 4 : comp.id === 'super' || comp.id === 'cfeb' ? 2 : 5;
   if (w.clubs[champion]) {
     w.clubs[champion].prestige = Math.min(98, w.clubs[champion].prestige + bonus);
     w.clubs[champion].resultBonus = (w.clubs[champion].resultBonus ?? 0) + bonus / 80;
@@ -397,6 +408,7 @@ export function setupCompetitions(w: World): void {
       }
     }
   }
+  setupCopaFeb(w);
 }
 
 /**
@@ -409,12 +421,12 @@ export function setupSupercopa(w: World): void {
   if (w.season === 2026 && w.database?.real && ['val', 'bar', 'jov', 'bkn'].every(id => w.clubs[id])) {
     pairs = [['jov', 'bkn'], ['val', 'bar']];
   } else {
-    const inLeague = (id?: string) => !!id && !!w.clubs[id];
+    const top = mainLeague(w), inLeague = (id?: string) => !!id && !!w.clubs[id] && leagueIdOf(w, id) === top;
     const order = (w.lastTable ?? []).filter(inLeague);
-    const ranked = order.length >= 8 ? order : Object.keys(w.clubs).sort((a, b) => squadStrength(w, b) - squadStrength(w, a));
+    const ranked = order.length >= 8 ? order : leagueIds(w, top).sort((a, b) => squadStrength(w, b) - squadStrength(w, a));
     const picks: string[] = [];
     const add = (id?: string) => { if (inLeague(id) && !picks.includes(id!) && picks.length < 4) picks.push(id!); };
-    add(w.champions.filter(c => c.season === w.season - 1).at(-1)?.clubId);
+    add(w.champions.filter(c => c.season === w.season - 1 && (c.league ?? 'acb') === top).at(-1)?.clubId);
     add(w.titles?.filter(t => t.comp === 'copa' && t.season === w.season - 1).at(-1)?.clubId);
     const rng = makeRng(w);
     const host = rng.pick(ranked.slice(4, 14).filter(id => !picks.includes(id)));
@@ -455,7 +467,7 @@ function advanceSuper(w: World, comp: Competition): void {
 
 /** Copa del Rey: los 8 primeros al terminar la primera vuelta. Cuartos con sorteo (1–4 cabezas de serie). */
 function setupCopa(w: World): void {
-  const table = standings(w).slice(0, 8).map(r => r.clubId);
+  const table = standings(w, mainLeague(w)).slice(0, 8).map(r => r.clubId);
   const comp = newComp('copa');
   const rng = makeRng(w);
   const unseeded = table.slice(4);
@@ -474,8 +486,70 @@ function setupCopa(w: World): void {
   if (w.userClubId && table.includes(w.userClubId)) {
     const s = comp.series.find(x => x.a === w.userClubId || x.b === w.userClubId)!;
     addNews(w, 'season', 'Clasificados para la Copa del Rey', `Cuartos de final ante ${name(w, s.a === w.userClubId ? s.b : s.a)} el ${th.slice(8, 10)}/${th.slice(5, 7)}.`);
-  } else if (w.userClubId) {
+  } else if (w.userClubId && leagueIdOf(w, w.userClubId) === mainLeague(w)) {
     addNews(w, 'info', 'Sin Copa del Rey', 'El equipo no ha terminado la primera vuelta entre los ocho primeros.');
+  }
+}
+
+// ---------- Copa España FEB ----------
+/** Días de cada ronda: martes y miércoles de octubre, noviembre y diciembre, y la Final Four el cuarto fin de semana de enero */
+const cfebDate = (season: number, round: number) => [onOrAfter(iso(season, 10, 19), 2), onOrAfter(iso(season, 11, 16), 2), onOrAfter(iso(season, 12, 14), 2)][round];
+const CFEB_ROUND = ['Dieciseisavos de final', 'Octavos de final', 'Cuartos de final'];
+
+/** Treinta y dos equipos: los de la Primera FEB y, hasta completar, los mejores de Segunda. Los de Segunda no se cruzan entre ellos si se puede */
+function setupCopaFeb(w: World): void {
+  if (!hasLeague(w, 'feb')) return;
+  const rng = makeRng(w), first = leagueIds(w, 'feb');
+  const second = poolClubs(w).filter(c => !/ B$/.test(c.name)).sort((a, b) => b.level - a.level).map(c => c.id);
+  const size = first.length + second.length >= 32 ? 32 : 16;
+  const mix = (l: string[]) => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rng.next() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+  const teams = [...mix(first.slice(0, size)), ...mix(second.slice(0, Math.max(0, size - first.length)))];
+  if (teams.length < size) return;
+  const comp = newComp('cfeb');
+  comp.stage = CFEB_ROUND[size === 32 ? 0 : 1];
+  const half = size / 2, pairs: [string, string][] = [];
+  // Los últimos del bombo (los de Segunda) contra los primeros; a sorteo quién recibe entre iguales
+  for (let i = 0; i < half; i++) pairs.push([teams[size - 1 - i], teams[i]]);
+  drawCfeb(w, comp, mix(pairs.map(p => p.join('|'))).map(p => p.split('|') as [string, string]), size === 32 ? 0 : 1);
+  w.comps.push(comp);
+  if (w.userClubId && first.includes(w.userClubId)) {
+    const s = comp.series.find(x => x.a === w.userClubId || x.b === w.userClubId);
+    const f = s && w.fixtures.find(x => x.seriesId === s.id);
+    if (s && f) addNews(w, 'season', 'Sorteo de la Copa España FEB', `En la primera ronda jugamos ${s.a === w.userClubId ? 'en casa' : 'fuera'} contra ${name(w, s.a === w.userClubId ? s.b : s.a)}, a partido único, el ${f.date.slice(8, 10)}/${f.date.slice(5, 7)}. La Final Four es en enero.`, { important: false, links: [{ label: 'Ver el cuadro', to: 'competiciones/cfeb' }] });
+  }
+}
+
+/** Crea los cruces de una ronda: recibe el de menor categoría y, entre iguales, el que sale primero en el sorteo */
+function drawCfeb(w: World, comp: Competition, pairs: [string, string][], round: number): void {
+  const tue = cfebDate(w.season, round), label = CFEB_ROUND[round];
+  comp.series = pairs.map(([x, y]) => (w.clubs[x] && !w.clubs[y] ? mkSeries(w, label, y, x, 1) : mkSeries(w, label, x, y, 1)));
+  comp.koDates = [tue];
+  comp.series.forEach((s, i) => {
+    w.fixtures.push({ id: nextId(w, 'f'), comp: 'cfeb', phase: 'ko', round: 1, date: i % 2 ? addDays(tue, 1) : tue, homeId: s.a, awayId: s.b, seriesId: s.id, stage: comp.stageIndex, label: `Copa España FEB, ${label.toLowerCase()}` });
+  });
+}
+
+function advanceCopaFeb(w: World, comp: Competition): void {
+  if (!seriesDone(comp)) return;
+  const at = CFEB_ROUND.indexOf(comp.stage);
+  if (at >= 0) {
+    eliminate(w, comp, comp.series.map(loserOf), comp.stage);
+    if (at === 2) prizes(w, comp, comp.series.map(loserOf), 'QF');
+    const wn = comp.series.map(winnerOf), next: [string, string][] = [];
+    for (let i = 0; i < wn.length; i += 2) next.push([wn[i], wn[i + 1]]);
+    comp.stageIndex++;
+    if (at < 2) { comp.stage = CFEB_ROUND[at + 1]; drawCfeb(w, comp, next, at + 1); return; }
+    startKnockout(w, comp, 'Final Four: semifinales', next.map(([a, b]) => mkSeries(w, 'Final Four, semifinal', a, b, 1, true)), [copaFebWeekend(w.season)]);
+  } else if (comp.stage === 'Final Four: semifinales') {
+    eliminate(w, comp, comp.series.map(loserOf), 'Final Four');
+    prizes(w, comp, comp.series.map(loserOf), 'SF');
+    const [a, b] = comp.series.map(winnerOf);
+    startKnockout(w, comp, 'Final', [mkSeries(w, 'Final', a, b, 1, true)], [addDays(comp.koDates[0], 1)]);
+  } else if (comp.stage === 'Final') {
+    const s = comp.series[0];
+    prizes(w, comp, [winnerOf(s)], 'W');
+    prizes(w, comp, [loserOf(s)], 'F');
+    crown(w, comp, winnerOf(s), loserOf(s));
   }
 }
 
@@ -651,12 +725,15 @@ export function competitionsAfterDay(w: World, played: Fixture[]): void {
     else if (comp.id === 'EC') advanceEC(w, comp);
     else if (comp.id === 'BCL') advanceBCL(w, comp);
     else if (comp.id === 'super') advanceSuper(w, comp);
+    else if (comp.id === 'cfeb') advanceCopaFeb(w, comp);
     else advanceCopa(w, comp);
     if (comp.stage + comp.series.length === before) scheduleSeriesGames(w, comp);
   }
   // Copa: al terminar la primera vuelta de la liga
-  if (!w.comps.some(c => c.id === 'copa') && w.phase === 'regular') {
-    const firstHalf = w.fixtures.filter(f => (f.comp ?? 'liga') === 'liga' && f.phase === 'regular' && f.round <= 17);
+  const top = mainLeague(w);
+  if (!w.comps.some(c => c.id === 'copa') && stageOf(w, top) === 'regular') {
+    const half = leagueIds(w, top).length - 1;
+    const firstHalf = w.fixtures.filter(f => (f.comp ?? 'liga') === 'liga' && fixtureLeague(f) === top && f.phase === 'regular' && f.round <= half);
     if (firstHalf.length && firstHalf.every(f => f.result)) setupCopa(w);
   }
 }
@@ -670,7 +747,7 @@ export function compGameMoney(w: World, f: Fixture): void {
     const { attendance, revenue } = homeGate(w, f);
     addFinance(w, club.id, `Taquilla ${COMP_INFO[comp].short} vs ${clubInfo(w, f.awayId).short} (${attendance.toLocaleString('es-ES')} espectadores)`, revenue);
   }
-  if (comp !== 'copa' && comp !== 'super' && !f.neutral && w.clubs[f.awayId]) {
+  if (comp !== 'copa' && comp !== 'super' && comp !== 'cfeb' && !f.neutral && w.clubs[f.awayId]) {
     addFinance(w, f.awayId, `Viaje ${COMP_INFO[comp].short} a ${clubInfo(w, f.homeId).short}`, -MONEY[comp].travel);
   }
 }

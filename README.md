@@ -1,7 +1,7 @@
 # BKBALL MANAGER
 
-Juego de gestión de baloncesto europeo al estilo de Football Manager. Diriges un club de la liga española
-como entrenador y director deportivo a la vez. Se juega en el navegador y se aloja en tu propio servidor (Umbrel).
+Juego de gestión de baloncesto europeo al estilo de Football Manager. Diriges un club de la Liga Endesa o de la
+Primera FEB como entrenador y director deportivo a la vez. Se juega en el navegador y se aloja en tu propio servidor (Umbrel).
 
 ## Qué incluye
 
@@ -12,7 +12,10 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
   de las últimas cinco temporadas en acb.com (ver `src/data/acb-2026-27/SOURCES.md`). También se puede jugar con una liga ficticia o con una copia
   de la real con todos los nombres regenerados.
 - Liga regular a doble vuelta (34 jornadas) y playoffs de los 8 primeros: cuartos al mejor de 3, semifinales y final al mejor de 5.
-  Descienden los 2 últimos y suben 2 de segunda.
+  Descienden los 2 últimos.
+- **Primera FEB 2026-27 real y jugable**: 18 clubes con sus plantillas, calendario, cupos y plazos de verdad. Sube el primero; del 2.º al 9.º juegan los
+  playoffs de ascenso (cuartos al mejor de 5 y Final Four) y bajan 3 a la Segunda FEB, con sus 28 clubes reales. Todos los partidos de las dos divisiones se
+  juegan con el mismo motor, y la Copa España FEB cruza a los de Primera y Segunda. Puedes empezar abajo y subir, o bajar y seguir.
 - **Copa del Rey** (los 8 primeros de la primera vuelta, en febrero) y **competiciones europeas** entre semana: Euroliga,
   Eurocup y Basketball Champions League, con los participantes y grupos reales de 2026-27 y sus formatos (play-in, playoffs,
   Final Four). Los clubes extranjeros llevan nombre y plantilla reales de 2026-27. Las plazas de las temporadas siguientes
@@ -22,15 +25,14 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
 - **Mercado de tus jugadores**: transferibles con interés realista (si nadie los quiere, solo queda rescindir) y ofertas por
   tus talentos aunque no estén en venta; comparador de jugadores propios y ajenos; salarios calibrados con datos publicados.
 - **Vida del club**: patrocinador principal con tres fórmulas (fijo, primas o largo), nacionalización de extracomunitarios
-  (por residencia o carta de naturaleza), Campeonato de España Júnior (U18) en mayo y Primera FEB simulada con sus 18
-  clubes reales de 2026-27, Final Four y ascensos a la Liga Endesa.
+  (por residencia o carta de naturaleza) y Campeonato de España Júnior (U18) en mayo.
 - **Modo carrera**: reputación del entrenador, la junta revisa cada mes la marcha del equipo (aviso y destitución a mitad
   de temporada), ofertas de otros clubes en verano, solo te contratan los clubes que te llaman, selecciones nacionales
   (convocatoria, ventanas FIBA y Mundial, Juegos o EuroBasket en verano) e historial de tu carrera.
 - **Charlas, informe del rival y premios**: charla antes del partido y en el descanso (cada jugador reacciona según su carácter),
   informe del rival con su sistema, jugadores clave y recomendaciones del asistente, y premios de la temporada (MVP, quinteto
   ideal, mejor joven, sexto hombre, defensor, entrenador del año y MVP de la final).
-- Motor de partido posesión a posesión, calibrado con las medias reales de la Liga Endesa 2026-27 (acb.com), por equipos y por puestos, con factor cancha según el público,
+- Motor de partido posesión a posesión, calibrado con las medias reales de la Liga Endesa y de la Primera FEB 2026-27, por equipos y por puestos, con factor cancha según el público,
   inercia, estadísticas completas, jugada a jugada, carta de tiro y evolución de la probabilidad de victoria.
 - **Partidos en directo**: los partidos de tu equipo se juegan en directo, con pista 2D y jugada a jugada a la velocidad
   que elijas. Puedes parar para hacer cambios, pedir tiempos muertos (2 en la primera parte, 3 en la segunda, 1 por prórroga)
@@ -81,10 +83,10 @@ como entrenador y director deportivo a la vez. Se juega en el navegador y se alo
 Las bases de datos siguen el formato de `src/data/schema.ts` (`DatabaseFile`). El **editor** (botón «Abrir el editor»
 en la pantalla de inicio) hace copias editables de las bases incluidas, que no se modifican, y permite cambiar el nombre,
 la temporada, los clubes (nombre, abreviatura, ciudad, color, nivel, aforo), los jugadores (club, puesto, edad, altura,
-origen, país, formación, atributos y potencial en la escala 1–20) y la segunda división. Guarda solo, al momento.
+origen, país, formación, atributos y potencial en la escala 1–20) y en qué división juega cada club (Liga Endesa, Primera FEB o Segunda FEB). Guarda solo, al momento.
 Las bases se exportan e importan en JSON (`.bkball-db.json`) y se guardan en `DATA_DIR/databases/`; también vale copiar
-ahí un archivo a mano. Solo se puede jugar con una base que cumpla las reglas (entre 10 y 24 clubes, número par, al menos
-10 jugadores por club, valores en rango); el editor lista lo que falta. Cada partida copia la base al crearse, así que
+ahí un archivo a mano. Solo se puede jugar con una base que cumpla las reglas (entre 10 y 24 clubes por división, número par, al menos
+10 jugadores por club, valores en rango; la Primera FEB es opcional); el editor lista lo que falta. Cada partida copia la base al crearse, así que
 editarla después no cambia las partidas existentes. En la pestaña «Revisión de prensa» se aceptan o rechazan, uno a uno, los ajustes de atributos
 basados en prensa (`src/data/acb-2026-27/press.ts`: como mucho ±2, al menos tres medios distintos, solo atributos poco visibles). `anonymizeDatabase()` (en `src/data/fictional.ts`) regenera todos
 los nombres conservando atributos y plantillas.
@@ -120,7 +122,7 @@ npm run dev:web          # interfaz con recarga en caliente en http://localhost:
 npm test                 # tests del motor, la temporada y la API
 npm run build && npm start
 npm run sim -- 42        # un partido en consola con la semilla 42
-npm run calibrate        # 2.000 partidos frente a las medias de la ACB
+npm run calibrate        # partidos simulados frente a las medias de la ACB (con --liga=feb, las de la Primera FEB)
 npm run demo             # partida de ejemplo con 12 jornadas jugadas
 ```
 
@@ -129,8 +131,8 @@ npm run demo             # partida de ejemplo con 12 jornadas jugadas
 | Carpeta | Contenido |
 | --- | --- |
 | `src/engine` | Motor de partido (posesiones, tiro, rebote, cansancio, rotaciones, banquillos), jugadas (`playbook.ts`), pizarra (`board.ts`, compartido con la interfaz), perfiles de jugador (`shape.ts`) y parámetros de calibración |
-| `src/game` | Mundo de juego: calendario, playoffs, mercado, finanzas, dinámicas (`dynamics.ts`), prensa (`press.ts`) y fin de temporada |
-| `src/data` | Bases de datos: real ACB 2026-27, ficticia, anónima y registro de bases personalizadas |
+| `src/game` | Mundo de juego: ligas y sus normas (`leagues.ts`), ascensos y descensos (`divisions.ts`), calendario, playoffs, mercado, finanzas, dinámicas (`dynamics.ts`), prensa (`press.ts`) y fin de temporada |
+| `src/data` | Bases de datos: Liga Endesa, Primera FEB, Segunda FEB y clubes europeos de 2026-27 (cada carpeta con sus fuentes en `SOURCES.md`), ficticia, anónima y registro de bases personalizadas |
 | `docs` | API, guía visual |
 | `src/server` | API REST (Fastify) y partidas guardadas (SQLite) |
 | `src/cli` | Simulador y calibración por consola |
@@ -140,6 +142,5 @@ npm run demo             # partida de ejemplo con 12 jornadas jugadas
 
 ## Pendiente (próximas versiones)
 
-- Primera FEB jugable (ahora se simula: puedes ver su clasificación, pero no entrenar allí).
-- Filial con partidos y más ligas europeas jugables.
-- Ajuste de atributos con prensa especializada (con poco peso) y editor de bases de datos.
+- Filial con partidos (Liga U).
+- Más ligas europeas jugables: Turquía, Grecia, Italia, Francia y Alemania.

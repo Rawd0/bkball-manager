@@ -33,7 +33,7 @@ describe('economía y directiva', { timeout: 180_000 }, () => {
     for (const c of Object.values(w.clubs)) {
       // Ni ruina ni tesoros: la caja se mueve en un rango razonable respecto a la masa salarial
       expect(c.balance).toBeGreaterThan(-payroll(w, c.id) * 0.5);
-      expect(c.salaryBudget).toBeGreaterThan(1_000_000);
+      expect(c.salaryBudget).toBeGreaterThan(c.league === 'feb' ? 250_000 : 1_000_000);
     }
   });
 

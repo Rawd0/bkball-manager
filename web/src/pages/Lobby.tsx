@@ -75,7 +75,7 @@ export function Lobby({ onOpen, version, last }: { onOpen: (id: string) => void;
           <img src="/icon.svg" alt="" width="76" height="76" />
           <div>
             <h1>BKBALL<br />MANAGER</h1>
-            <p>Liga Endesa, Copa y Europa. Tu banquillo, tu despacho, tus cuentas.</p>
+            <p>De la Primera FEB a la Liga Endesa y Europa. Tu banquillo, tu despacho, tus cuentas.</p>
           </div>
         </div>
         <span className="lobby-ver">Versión {version || '…'}</span>

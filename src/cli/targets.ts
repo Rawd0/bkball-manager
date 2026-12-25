@@ -26,6 +26,28 @@ export const ACB_TARGETS: Record<string, Target> = {
   pf:    { label: 'Faltas',                value: 22.2, tolerance: 1.5 },
 };
 
+/**
+ * Primera FEB 2026-27 tras 12 jornadas: totales de los jugadores de los 18 clubes (src/data/feb-2026-27/stats.csv), subidos un
+ * 3,6 % por lo que hicieron los que ya no están (los equipos suman 80,8 puntos por partido en la clasificación).
+ */
+export const FEB_TARGETS: Record<string, Target> = {
+  pts:   { label: 'Puntos',                value: 80.8, tolerance: 2.0 },
+  poss:  { label: 'Posesiones',            value: 75.8, tolerance: 1.5 },
+  fg3a:  { label: 'Triples intentados',    value: 27.7, tolerance: 1.5 },
+  fg3p:  { label: '% triples',             value: 32.6, tolerance: 1.0 },
+  fg2a:  { label: 'Tiros de 2 intentados', value: 36.4, tolerance: 1.5 },
+  fg2p:  { label: '% tiros de 2',          value: 51.9, tolerance: 1.2 },
+  fta:   { label: 'Tiros libres intentados', value: 22.0, tolerance: 1.5 },
+  ftp:   { label: '% tiros libres',        value: 73.1, tolerance: 1.5 },
+  oreb:  { label: 'Rebotes ofensivos',     value: 9.9,  tolerance: 0.8 },
+  dreb:  { label: 'Rebotes defensivos',    value: 22.7, tolerance: 1.0 },
+  ast:   { label: 'Asistencias',           value: 14.7, tolerance: 1.0 },
+  tov:   { label: 'Pérdidas',              value: 11.9, tolerance: 0.8 },
+  stl:   { label: 'Robos',                 value: 6.5,  tolerance: 0.6 },
+  blk:   { label: 'Tapones',               value: 2.0,  tolerance: 0.4 },
+  pf:    { label: 'Faltas',                value: 22.1, tolerance: 1.5 },
+};
+
 /** Líderes reales (jornada 13 de 2026-27 y temporada 2025-26 completa entre los que siguen en la liga) */
 export const REAL_LEADERS: Record<string, string> = {
   pts: '21,5 · 19,4 · 19,2 (25-26: 18,1 · 15,6)', reb: '8,0 · 7,7 · 7,3 (25-26: 6,8 · 6,5)', ast: '7,6 · 7,6 · 6,9 (25-26: 5,9 · 5,5)',

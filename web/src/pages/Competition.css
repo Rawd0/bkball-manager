@@ -94,7 +94,7 @@ section > button.link { margin-bottom: 10px; } .comp .comp-head { border-left: 5
 .standings-grid > .panel, .st-evo > .panel { margin-bottom: 0; }
 @media (max-width: 760px) { .st-team a { display: inline-block; max-width: 126px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; } .st-team .mv0 { display: none; } .table-league .st-pj { display: none; } }
 .st-team .mvup, .st-team .mvdn, .st-team .mv0 { margin-left: 8px; font-size: 11.5px; font-weight: 600; } .mvup { color: var(--win); } .mvdn { color: var(--loss); } .mv0 { color: #586472; }
-.standings-grid > .st-evo { grid-column: 1; } .standings-grid:has(.st-evo) > aside { grid-column: 2; grid-row: 1 / span 2; }
+.standings-grid:has(.st-evo) { grid-template-rows: auto 1fr; } .standings-grid > .st-evo { grid-column: 1; align-self: start; } .standings-grid:has(.st-evo) > aside { grid-column: 2; grid-row: 1 / span 2; }
 .evo svg { display: block; touch-action: pan-y; } .evo text { font: 12px var(--text); fill: var(--ink-2); } .evo .evo-name { font-weight: 600; fill: var(--ink); }
 .evo-bg { fill: none; stroke: #d5dce3; stroke-width: 1.4; } .evo-line { fill: none; stroke: var(--club); stroke-width: 2.6; stroke-linejoin: round; } .evo-line.alt { stroke: #f47230; stroke-width: 2; }
 .evo-dot { fill: var(--club); stroke: #fff; stroke-width: 2; } .evo-dot.alt { fill: #f47230; }
@@ -108,3 +108,10 @@ section > button.link { margin-bottom: 10px; } .comp .comp-head { border-left: 5
 .own-plays { max-width: 640px; }
 .own-plays :is(th, td) { text-align: right; } .own-plays .l { text-align: left; white-space: normal; }
 @media (max-width: 600px) { .own-plays .opt { display: none; } .own-plays :is(th, td) { padding-inline: 5px; } }
+
+/* Clasificación: zonas de cada liga y temporadas anteriores */
+.table-league :is(.zn-ascenso, .zn-playoff, .zn-descenso) td:first-child { box-shadow: inset 4px 0 var(--zone); }
+.table-league .zn-ascenso { --zone: var(--win); } .table-league .zn-playoff { --zone: var(--amber); } .table-league .zn-descenso { --zone: var(--loss); }
+.evo-picks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.st-past dl { margin: 0; padding: 8px 0; } .st-past dl + dl { border-top: 1px solid var(--line); }
+.st-past dt { font-weight: 600; } .st-past dd { margin: 2px 0 0; font-size: 14px; color: var(--ink-2); } .st-past dd strong { color: var(--ink); }

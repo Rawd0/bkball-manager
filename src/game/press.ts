@@ -3,6 +3,7 @@
 import { overall, pir } from '../engine/engine.js';
 import type { GameResult, PlayerLine } from '../engine/types.js';
 import { expectedMinutes, lockerRoom } from './dynamics.js';
+import { type LeagueId, LEAGUES, levelIn, userLeague } from './leagues.js';
 import type { Fixture, PressItem, World } from './model.js';
 import { clubInfo, clubLevel } from './competitions.js';
 import { standings } from './season.js';
@@ -26,8 +27,11 @@ function add(w: World, item: Omit<PressItem, 'id' | 'date'>) {
 const pick = <T>(w: World, list: T[]) => makeRng(w).pick(list);
 
 /** Se llama tras jugar todos los partidos de un día */
-export function pressAfterDay(w: World, games: { game: GameResult; homeId: string; awayId: string; round: number; playoff: boolean }[]): void {
-  if (!games.length || !w.userClubId) return;
+export function pressAfterDay(w: World, all: { game: GameResult; homeId: string; awayId: string; round: number; playoff: boolean; league: LeagueId }[]): void {
+  if (!all.length || !w.userClubId) return;
+  otherLeague(w, all.filter(g => g.league !== userLeague(w)));
+  const games = all.filter(g => g.league === userLeague(w));
+  if (!games.length) return;
   const user = w.userClubId;
   const userClub = w.clubs[user];
 
@@ -90,7 +94,7 @@ export function pressAfterDay(w: World, games: { game: GameResult; homeId: strin
   }
 
   // 4. Vestuario: jugadores descontentos y ambiente general (de vez en cuando)
-  const unhappy = roster(w, user).filter(p => p.morale < 28 && overall(p) >= 60).sort((a, b) => a.morale - b.morale)[0];
+  const unhappy = roster(w, user).filter(p => p.morale < 28 && overall(p) >= levelIn(w, user, 60)).sort((a, b) => a.morale - b.morale)[0];
   if (unhappy && makeRng(w).chance(0.35)) {
     add(w, {
       tag: 'vestuario', clubId: user, playerId: unhappy.id,
@@ -115,10 +119,20 @@ export function pressAfterDay(w: World, games: { game: GameResult; homeId: strin
     const t = standings(w);
     add(w, {
       tag: 'liga',
-      headline: `${t[0].name} lidera la liga tras ${round} jornadas`,
+      headline: `${t[0].name} lidera ${LEAGUES[userLeague(w)].the} tras ${round} jornadas`,
       body: `Con ${t[0].w}-${t[0].l}, por delante de ${t[1].name} (${t[1].w}-${t[1].l}) y ${t[2].name} (${t[2].w}-${t[2].l}). En la zona baja, ${t.at(-1)!.name} cierra la tabla con ${t.at(-1)!.w} victorias.`,
     });
   }
+}
+
+/** De la otra división, solo el resumen cada seis jornadas */
+function otherLeague(w: World, games: { round: number; playoff: boolean; league: LeagueId }[]): void {
+  const g = games[0];
+  if (!g || g.playoff || g.round % 6) return;
+  const d = LEAGUES[g.league], t = standings(w, g.league);
+  if (t.length < 6) return;
+  add(w, { tag: 'liga', clubId: t[0].clubId, headline: `${t[0].name} manda en ${d.the} tras ${g.round} jornadas`,
+    body: `Suma ${t[0].w} victorias y ${t[0].l} derrotas. Le siguen ${t[1].name} (${t[1].w}-${t[1].l}) y ${t[2].name} (${t[2].w}-${t[2].l}). En puestos de descenso, ${t.slice(-d.down).map(r => r.name).join(', ')}.` });
 }
 
 /** Prensa de Copa y Europa: solo los partidos del equipo del jugador que tienen historia */
@@ -127,7 +141,7 @@ export function pressCompetition(w: World, games: { f: Fixture; game: GameResult
   if (!user) return;
   for (const { f, game } of games) {
     if (!game || (f.homeId !== user && f.awayId !== user)) continue;
-    const comp = f.comp === 'super' ? 'la Supercopa' : f.comp === 'copa' ? 'la Copa' : f.comp === 'EL' ? 'la Euroliga' : f.comp === 'EC' ? 'la Eurocup' : 'la BCL';
+    const comp = f.comp === 'super' ? 'la Supercopa' : f.comp === 'copa' ? 'la Copa' : f.comp === 'cfeb' ? 'la Copa España' : f.comp === 'EL' ? 'la Euroliga' : f.comp === 'EC' ? 'la Eurocup' : 'la BCL';
     const userHome = f.homeId === user;
     const us = userHome ? game.home : game.away, them = userHome ? game.away : game.home;
     const opp = clubInfo(w, userHome ? f.awayId : f.homeId);

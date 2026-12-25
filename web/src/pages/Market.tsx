@@ -16,21 +16,25 @@ type Row = PlayerRow & { transfer?: { clause: number; value: number | null; onLo
 
 export function Market() {
   const { saveId, state, notify, refresh } = useGame();
-  type Tab = 'news' | 'free' | 'contract' | 'europe' | 'watch' | 'deals';
+  type Tab = 'news' | 'free' | 'contract' | 'watch' | 'deals';
   const tabFromHash = (): Tab | null => {
     const t = new URLSearchParams(location.hash.split('?')[1] ?? '').get('tab');
     if (t === 'offers') return 'deals';
-    return t && ['news', 'free', 'contract', 'europe', 'watch', 'deals'].includes(t) ? (t as Tab) : null;
+    if (t === 'europe') return 'contract';
+    return t && ['news', 'free', 'contract', 'watch', 'deals'].includes(t) ? (t as Tab) : null;
   };
+  // Dónde juegan los que tienen contrato: una liga de la partida, la Segunda FEB, el resto de Europa o un país
+  const whereFromHash = () => { const q = new URLSearchParams(location.hash.split('?')[1] ?? ''); return q.get('tab') === 'europe' ? 'europa' : q.get('where'); };
+  const [where, setWhere] = useState<string>(() => whereFromHash() ?? state.club!.league.id);
+  const country = where.startsWith('pais:') ? where.slice(5) : '', abroad = where === 'europa' || !!country;
   const posFromHash = () => { const n = Number(new URLSearchParams(location.hash.split('?')[1] ?? '').get('pos')); return n >= 1 && n <= 5 ? POS[n] : null; };
   const [tab, setTab] = useState<Tab>(() => tabFromHash() ?? (posFromHash() ? 'free' : 'news'));
   // Un enlace del buzón (#/mercado?tab=offers) cambia la pestaña aunque ya estés en el mercado
   useEffect(() => {
-    const on = () => { const t = tabFromHash(), n = posFromHash(); if (t) setTab(t); if (n) setPos(n); };
+    const on = () => { const t = tabFromHash(), n = posFromHash(), x = whereFromHash(); if (t) setTab(t); if (n) setPos(n); if (x) setWhere(x); };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
-  const [country, setCountry] = useState('');
   const { data: countries } = useLoad<{ country: string; clubs: number; players: number }[]>(`/api/saves/${saveId}/abroad-countries`, [state.date]);
   const [pos, setPos] = useState(() => posFromHash() ?? 'Todos');
   const [maxAge, setMaxAge] = useState(40);
@@ -39,10 +43,9 @@ export function Market() {
   const posIdx = POS.indexOf(pos);
   const europeQuery = `${posIdx > 0 ? `&pos=${posIdx}` : ''}${country ? `&country=${encodeURIComponent(country)}` : ''}${maxAge < 40 ? `&maxAge=${maxAge}` : ''}${license !== 'todas' ? `&license=${license}` : ''}`;
   const url = tab === 'free' ? `/api/saves/${saveId}/free-agents`
-    : tab === 'contract' ? `/api/saves/${saveId}/transfer-list`
-    : tab === 'europe' ? `/api/saves/${saveId}/transfer-list?where=europa${europeQuery}`
+    : tab === 'contract' ? `/api/saves/${saveId}/transfer-list?where=${abroad ? `europa${europeQuery}` : where}`
     : tab === 'watch' ? `/api/saves/${saveId}/transfer-list?where=seguimiento` : null;
-  const { data, error, reload } = useLoad<Row[]>(url, [state.date, tab, tab === 'europe' ? europeQuery : '']);
+  const { data, error, reload } = useLoad<Row[]>(url, [state.date, tab, tab === 'contract' ? where + (abroad ? europeQuery : '') : '']);
   const { data: needs } = useLoad<Need[]>(`/api/saves/${saveId}/market/needs`, [state.date]);
   const [contract, setContract] = useState<'todos' | 'ultimo'>('todos');
   const [minRating, setMinRating] = useState(0);
@@ -80,20 +83,19 @@ export function Market() {
           <h1>Mercado</h1>
           <p className="muted">
             Masa salarial de {money(club.payroll)} sobre {money(club.salaryBudget)}.
-            {state.phase === 'playoffs' && ' El mercado está cerrado durante los playoffs.'}
+            {live?.window.why && ` ${live.window.why}`}
           </p>
         </div>
         <div className="tabs" role="tablist">
           <button role="tab" aria-selected={tab === 'news'} className={tab === 'news' ? 'on' : ''} onClick={() => setTab('news')}>Actualidad</button>
           <button role="tab" aria-selected={tab === 'deals'} className={tab === 'deals' ? 'on' : ''} onClick={() => setTab('deals')}>Negociaciones{pending > 0 && <span className="badge">{pending}</span>}</button>
           <button role="tab" aria-selected={tab === 'free'} className={tab === 'free' ? 'on' : ''} onClick={() => setTab('free')}>Agentes libres</button>
-          <button role="tab" aria-selected={tab === 'contract'} className={tab === 'contract' ? 'on' : ''} onClick={() => setTab('contract')}>Liga Endesa</button>
-          <button role="tab" aria-selected={tab === 'europe'} className={tab === 'europe' ? 'on' : ''} onClick={() => setTab('europe')}>Ligas europeas</button>
+          <button role="tab" aria-selected={tab === 'contract'} className={tab === 'contract' ? 'on' : ''} onClick={() => setTab('contract')}>Con contrato</button>
           <button role="tab" aria-selected={tab === 'watch'} className={tab === 'watch' ? 'on' : ''} onClick={() => setTab('watch')}>Seguimiento</button>
         </div>
       </div>
-      <ClubSummaryBar items={[['Margen salarial', money(room)], ['Para fichajes', money(club.transferBudget)], ['Plazas ocupadas', club.rosterSize + ' de 18'], ['Inscripciones', live ? (live.inscriptions.used ? `${live.inscriptions.used} de ${live.inscriptions.max}` : `Hasta ${live.inscriptions.max}`) : '…'],
-        ['Cambios entre clubes ACB', !live ? '…' : live.window.closed ? 'Cerrados' : !live.window.domestic ? 'Cerrados desde el 28/02' : live.window.daysLeft != null ? `Quedan ${live.window.daysLeft} días` : 'Abiertos']]} />
+      <ClubSummaryBar items={[['Margen salarial', money(room)], ['Para fichajes', money(club.transferBudget)], ['Plazas ocupadas', `${club.rosterSize} de ${club.rosterMax}`], ['Inscripciones', live ? (live.inscriptions.used ? `${live.inscriptions.used} de ${live.inscriptions.max}` : `Hasta ${live.inscriptions.max}`) : '…'],
+        [live?.window.allCloses ? 'Plazo para inscribir' : 'Fichajes entre clubes de la liga', !live ? '…' : live.window.closed ? 'Cerrados' : !live.window.domestic ? 'Cerrados desde el 28/02' : live.window.daysLeft != null ? `Quedan ${live.window.daysLeft} días` : 'Abiertos']]} />
       {needs && tab !== 'deals' && tab !== 'news' && (
         <section className="mk-needs" aria-label="Necesidades de tu plantilla">
           {needs.map(n => (
@@ -112,22 +114,25 @@ export function Market() {
             ? 'Tu lista de seguimiento: márcalos con «Seguir» en su ficha. Te avisamos si quedan libres o cambian de club.'
             : tab === 'free'
             ? 'Sin traspaso: se negocia con su agente el sueldo, los años, el rol y una prima de fichaje que sale del presupuesto de fichajes. Abre su ficha para hablar con él.'
-            : tab === 'europe'
-              ? `Jugadores de ${countries?.reduce((a, c) => a + c.clubs, 0) ?? 'los'} clubes de otras ligas europeas. Su club pide traspaso (o su cláusula) y el jugador, sueldo. Fíjate en la licencia: los extracomunitarios ocupan una de tus dos plazas. Para conocerlos bien, manda un ojeador a ver a su club.`
-              : 'Hay que pagar traspaso a su club (o su cláusula) y convencer al jugador. Abre su ficha para hacer la oferta. Sin informe de ojeo no sabrás cuánto vale de verdad.'}</p>
+            : abroad
+              ? `Jugadores de ${countries?.filter(c => !country || c.country === country).reduce((a, c) => a + c.clubs, 0) ?? 'los'} clubes de ${country || 'otras ligas europeas'}. Su club pide traspaso (o su cláusula) y el jugador, sueldo. Fíjate en la licencia: los extracomunitarios ocupan una de tus dos plazas. Para conocerlos bien, manda un ojeador a ver a su club.`
+              : 'Hay que pagar traspaso a su club (o su cláusula) y convencer al jugador. Abre su ficha para hacer la oferta. Sin informe de ojeo no sabrás cuánto vale de verdad.'
+                + (where === 'feb2' ? ' La mayoría de la Segunda FEB aún no da el nivel: busca a los jóvenes y a los que destacan.' : club.league.tier === 2 && where === 'acb' ? ' Quien tiene sitio en la primera división no baja de categoría: tus opciones son los que apenas juegan y los veteranos.' : '')}</p>
           <div className="filters">
+            {tab === 'contract' && (
+              <label className="field inline"><span>Dónde juega</span>
+                <select value={where} onChange={e => setWhere(e.target.value)}>
+                  {state.leagues.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
+                  {state.leagues.some(l => l.id === 'feb') && <option value="feb2">Segunda FEB</option>}
+                  <option value="europa">Otras ligas europeas ({countries?.reduce((a, c) => a + c.players, 0) ?? 0} jugadores)</option>
+                  {!!countries?.length && <optgroup label="Por país">{countries.map(c => <option key={c.country} value={'pais:' + c.country}>{c.country} ({c.clubs} {c.clubs === 1 ? 'club' : 'clubes'})</option>)}</optgroup>}
+                </select>
+              </label>
+            )}
             <div className="tabs">{POS.map(p => <button key={p} className={pos === p ? 'on' : ''} onClick={() => setPos(p)}>{p}</button>)}</div>
             <label className="field inline"><span>Edad máxima</span>
               <select value={maxAge} onChange={e => setMaxAge(Number(e.target.value))}>{[21, 24, 27, 30, 33, 40].map(a => <option key={a} value={a}>{a === 40 ? 'Cualquiera' : a}</option>)}</select>
             </label>
-            {tab === 'europe' && (
-              <label className="field inline"><span>País</span>
-                <select value={country} onChange={e => setCountry(e.target.value)}>
-                  <option value="">Todos ({countries?.reduce((a, c) => a + c.players, 0) ?? 0} jugadores)</option>
-                  {countries?.map(c => <option key={c.country} value={c.country}>{c.country} ({c.clubs} clubes)</option>)}
-                </select>
-              </label>
-            )}
             <label className="field inline"><span>Licencia</span>
               <select value={license} onChange={e => setLicense(e.target.value as typeof license)}>
                 <option value="todas">Todas</option>
@@ -139,7 +144,7 @@ export function Market() {
             </label>
             <label className="field inline"><span>Media mínima</span>
               <select value={minRating} onChange={e => setMinRating(Number(e.target.value))}>
-                {[0, 10, 11, 12, 13, 14, 15, 16].map(v => <option key={v} value={v}>{v === 0 ? 'Cualquiera' : v}</option>)}
+                {(club.league.tier > 1 ? [0, 8, 9, 10, 11, 12, 13, 14] : [0, 10, 11, 12, 13, 14, 15, 16]).map(v => <option key={v} value={v}>{v === 0 ? 'Cualquiera' : v}</option>)}
               </select>
             </label>
             {tab !== 'free' && (
@@ -156,7 +161,7 @@ export function Market() {
           <p className="muted small mk-count">{players.length} {players.length === 1 ? 'jugador' : 'jugadores'}. ¿No encuentras lo que buscas?{' '}
             <a href={'#/ojeo?' + new URLSearchParams({
               pos: String(Math.max(0, posIdx)), maxAge: String(maxAge), license: { todas: 'todas', JFL: 'jfl', COM: 'com', EXT: 'ext', 'sin-ext': 'sin-ext' }[license],
-              where: tab === 'free' ? 'libres' : tab === 'europe' ? 'europa' : tab === 'contract' ? 'liga' : 'todo',
+              where: tab === 'free' ? 'libres' : tab === 'contract' ? (abroad ? 'europa' : where) : 'todo',
               ...(affordable ? { maxSalary: String(Math.max(0, Math.round(room))) } : {}),
             })}>Encarga a un ojeador que te busque este perfil</a>.</p>
           {players.length === 0 ? <p className="muted">{tab === 'watch' && (data as Row[]).length === 0 ? 'Aún no sigues a nadie. Abre la ficha de un jugador y pulsa «Seguir».' : 'Ningún jugador cumple los filtros.'}</p> : tab === 'watch' ? (

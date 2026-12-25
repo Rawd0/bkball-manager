@@ -12,7 +12,7 @@ El idioma de la interfaz y de todo el texto visible es el **español**.
 ```
 src/engine   Motor de partido (simulación posesión a posesión)      → dueño: lógica
 src/game     Mundo de juego: liga, mercado, dinámicas, prensa        → dueño: lógica
-src/data     Bases de datos (real ACB 2026-27, ficticia, anónima)   → dueño: lógica
+src/data     Bases de datos (reales 2026-27, ficticia, anónima)      → dueño: lógica
 src/server   API REST (Fastify) + partidas guardadas (SQLite)        → dueño: lógica
 web/         Interfaz React + Vite                                   → dueño: interfaz (gráficos)
 docs/        Documentación: API, guía visual, arquitectura
@@ -40,8 +40,11 @@ cd web && npm run build                # interfaz (incluye comprobación de tipo
 
 - **Plantillas:** cualquier cambio de equipo, filial o cesión en `src/game` pasa por `setTeam`, `setYouth` y `setAbroad` (`rosters.ts`), o llama
   después a `rosterChanged()`. Con `BKBALL_CHECK=1` se comprueba el índice en cada lectura.
+- **Ligas:** en `w.clubs` conviven dos divisiones (`club.league`; sin valor, la Liga Endesa). No trates `w.clubs` como una sola liga: usa
+  `leagueClubs`, `leagueIdOf`, `userLeague`, `stageOf` y las normas de `LEAGUES` (`src/game/leagues.ts`). Los niveles fijos se escriben en la escala de la
+  Liga Endesa y se convierten con `levelIn`. Los clubes de Segunda FEB son clubes de fuera (`x-es-…`) que suben y bajan en `divisions.ts`.
 - **Motor:** si un cambio hace que el mismo partido (misma semilla) salga distinto, sube `ENGINE_VERSION` en `src/engine/params.ts`. Después,
-  `npm run calibrate -- 3` tiene que dar las 15 medias dentro de tolerancia.
+  `npm run calibrate -- 3` tiene que dar las 15 medias dentro de tolerancia, y `npm run calibrate -- 3 --liga=feb` las de la Primera FEB.
 - **Partidas guardadas:** un campo nuevo es opcional o se rellena en `migrate.ts` subiendo `SCHEMA`.
 - **Pizarra:** `src/engine/board.ts` lo usan el motor, el servidor y la interfaz (`web/src/pages/board/`). Solo puede importar tipos: nada de Node ni del
   resto del motor. Si cambia cómo se lee una jugada, cambia en los tres sitios a la vez.

@@ -2,16 +2,17 @@
 // Se negocia: sueldo, años, rol prometido, opción de un año más («2+1», de club o de jugador), prima de fichaje,
 // bonus por playoffs y por título, y cláusula de rescisión. El agente compara el valor de la oferta con lo que pide;
 // si no llega, contraoferta y pierde paciencia. Si se agota, rompe y no vuelve a negociar en 30 días.
+import { levelIn } from './leagues.js';
 import { setAbroad, setTeam } from './rosters.js';
 import { signingsBlocked } from './finance.js';
 import { overall } from '../engine/engine.js';
 import { has } from './personality.js';
 import { clubInfo } from './competitions.js';
 import { addDays } from './dates.js';
-import { askingSalary, defaultClause, DOMESTIC_CLOSED, executeTransfer, homePrestige, releaseClause, sellerAsk, settle, sign, transferValue } from './market.js';
+import { askingSalary, defaultClause, executeTransfer, homePrestige, releaseClause, sellerAsk, settle, sign, transferValue } from './market.js';
 import { abroadRoster } from './abroad.js';
-import { canInscribe, domesticOpen, logMove, MAX_INSCRIPTIONS } from './moves.js';
-import { MAX_NON_EU, ROSTER_MAX, type ContractRole, type PlayerRecord, type World } from './model.js';
+import { canInscribe, logMove, MAX_INSCRIPTIONS, maxNonEu, refusesDivision, rosterMax, windowClosed } from './moves.js';
+import { type ContractRole, type PlayerRecord, type World } from './model.js';
 import { addFinance, addNews, autoStarters, fmtMoney, licenseOf, marketSalary, nextId, nonEuCount, payroll, roster, roundMoney } from './world.js';
 
 export type Role = ContractRole;
@@ -124,7 +125,7 @@ function demandFactor(w: World, p: PlayerRecord, clubId: string, t: Terms): { fa
   if (t.option === 'player') f *= 0.95;
   const r = t.clause / defaultClause(p, Math.max(t.salary, marketSalary(p)), t.years);
   f *= r < 0.8 ? 0.96 : r > 2 ? 1.12 : r > 1.3 ? 1.05 : 1;
-  if (r > 3 && overall(p) >= 65) return { factor: f, refuse: 'Su agente no acepta una cláusula tan alta: no quiere atarlo de por vida.' };
+  if (r > 3 && overall(p) >= levelIn(w, clubId, 65)) return { factor: f, refuse: 'Su agente no acepta una cláusula tan alta: no quiere atarlo de por vida.' };
   return { factor: f };
 }
 
@@ -137,7 +138,7 @@ function offerValue(w: World, clubId: string, t: Terms): number {
 /** Lo que exige el agente para unas condiciones dadas (mismo valor anual) */
 function demandValue(w: World, p: PlayerRecord, clubId: string, kind: Negotiation['kind'], t: Terms, heat = 1) {
   // Un temporal es para salir del paso: ni rol ni cláusula, pero cobra algo más por mes
-  if (t.months) return { value: baseAsk(w, p, clubId, kind) * (1.18 - 0.04 * t.months) * heat, refuse: overall(p) >= 78 && w.date < `${w.season}-12-15` ? `${p.name} no quiere un contrato de semanas: espera un equipo para toda la temporada.` : undefined };
+  if (t.months) return { value: baseAsk(w, p, clubId, kind) * (1.18 - 0.04 * t.months) * heat, refuse: overall(p) >= levelIn(w, clubId, 78) && w.date < `${w.season}-12-15` ? `${p.name} no quiere un contrato de semanas: espera un equipo para toda la temporada.` : undefined };
   const df = demandFactor(w, p, clubId, t);
   return { value: baseAsk(w, p, clubId, kind) * df.factor * heat, refuse: df.refuse };
 }
@@ -193,8 +194,10 @@ function affordProblem(w: World, n: Negotiation, t: Terms): string | null {
     const blocked = signingsBlocked(w, clubId);
     if (blocked) return blocked;
     if (!canInscribe(w, clubId, p.id)) return `Has llegado al máximo de ${MAX_INSCRIPTIONS} jugadores inscritos esta temporada.`;
-    if (roster(w, clubId).length - (swap ? 1 : 0) >= ROSTER_MAX) return `La plantilla ya tiene ${ROSTER_MAX} jugadores. Da de baja a alguno antes.`;
-    if (licenseOf(p) === 'EXT' && nonEuCount(w, clubId) - (swap && licenseOf(swap) === 'EXT' ? 1 : 0) >= MAX_NON_EU) return `Ya tienes ${MAX_NON_EU} extracomunitarios, el máximo de la liga.`;
+    const shut = windowClosed(w, clubId, p), max = rosterMax(w, clubId), ext = maxNonEu(w, clubId);
+    if (shut) return shut;
+    if (roster(w, clubId).length - (swap ? 1 : 0) >= max) return `La plantilla ya tiene ${max} jugadores. Da de baja a alguno antes.`;
+    if (licenseOf(p) === 'EXT' && nonEuCount(w, clubId) - (swap && licenseOf(swap) === 'EXT' ? 1 : 0) >= ext) return `Ya tienes ${ext} extracomunitarios, el máximo de la liga.`;
   }
   return null;
 }
@@ -236,7 +239,7 @@ export function swapWorth(w: World, target: PlayerRecord, swap: PlayerRecord): {
   const list = (sellerId ? roster(w, sellerId) : abroadRoster(w, target.abroad!.clubId)).filter(x => x !== target).map(x => overall(x)).sort((a, b) => b - a);
   if (swap.teamId !== w.userClubId || swap.youth || swap.loan || swap.contract?.until) return { value: 0, refuse: 'Ese jugador no se puede incluir.' };
   if (homePrestige(w, target) < (w.clubs[w.userClubId!]?.prestige ?? 50) - 28) return { value: 0, refuse: `${swap.name} no quiere irse a un club mucho más modesto.` };
-  if (sellerId && licenseOf(swap) === 'EXT' && nonEuCount(w, sellerId) - (licenseOf(target) === 'EXT' ? 1 : 0) >= MAX_NON_EU) return { value: 0, refuse: `En su plantilla no cabe otro extracomunitario.` };
+  if (sellerId && licenseOf(swap) === 'EXT' && nonEuCount(w, sellerId) - (licenseOf(target) === 'EXT' ? 1 : 0) >= maxNonEu(w, sellerId)) return { value: 0, refuse: `En su plantilla no cabe otro extracomunitario.` };
   const useful = overall(swap) >= (list[7] ?? 0);
   return { value: roundMoney(transferValue(swap) * (useful ? 0.9 : 0.45)) };
 }
@@ -258,6 +261,10 @@ export function startNegotiation(w: World, playerId: string, fee?: number, deal:
   if (w.phase === 'playoffs') return { ok: false, message: 'El mercado está cerrado durante los playoffs.' };
   const open = activeNegotiation(w, playerId);
   if (open) return { ok: true, message: 'Ya estás negociando con su agente.', negotiation: open };
+  const shut = p.teamId === clubId ? null : windowClosed(w, clubId, p);
+  if (shut) return { ok: false, message: shut };
+  const proud = p.teamId === clubId ? null : refusesDivision(w, p, clubId);
+  if (proud) return { ok: false, message: proud };
   const until = blockedUntil(w, playerId);
   if (until) return { ok: false, message: `El agente de ${p.name} rompió las negociaciones y no quiere hablar hasta el ${until.slice(8, 10)}/${until.slice(5, 7)}.` };
   let kind: Negotiation['kind'];
@@ -274,7 +281,6 @@ export function startNegotiation(w: World, playerId: string, fee?: number, deal:
     kind = 'transfer';
     if (p.loan) return { ok: false, message: `${p.name} está cedido y no se puede traspasar ahora.` };
     if (p.youth) return { ok: false, message: `${p.name} es de la cantera de su club y no está en venta.` };
-    if (p.teamId && !domesticOpen(w)) return { ok: false, message: DOMESTIC_CLOSED };
     const club = w.clubs[clubId];
     fee = roundMoney(Number(fee) || 0);
     plazos = clamp(Math.round(deal.plazos ?? 1), 1, 3);
@@ -470,8 +476,8 @@ export function negotiationView(w: World, playerId: string) {
     /** Aviso si no se podría firmar ahora (plantilla llena o cupo de extracomunitarios) */
     blocker: p.teamId === clubId ? null
       : !canInscribe(w, clubId, p.id) ? `Has llegado al máximo de ${MAX_INSCRIPTIONS} jugadores inscritos esta temporada: no puedes fichar a nadie más hasta el verano.`
-      : p.teamId && !domesticOpen(w) ? DOMESTIC_CLOSED
-      : roster(w, clubId).length >= ROSTER_MAX ? `Tu plantilla está llena (${ROSTER_MAX}). Para firmarle tendrás que dar de baja o vender a alguien.`
-      : licenseOf(p) === 'EXT' && nonEuCount(w, clubId) >= MAX_NON_EU ? `Ya tienes ${MAX_NON_EU} extracomunitarios: para firmarle tendrás que liberar una plaza.` : null,
+      : windowClosed(w, clubId, p) ? windowClosed(w, clubId, p)
+      : roster(w, clubId).length >= rosterMax(w, clubId) ? `Tu plantilla está llena (${rosterMax(w, clubId)}). Para firmarle tendrás que dar de baja o vender a alguien.`
+      : licenseOf(p) === 'EXT' && nonEuCount(w, clubId) >= maxNonEu(w, clubId) ? `Ya tienes ${maxNonEu(w, clubId)} extracomunitarios: para firmarle tendrás que liberar una plaza.` : null,
   };
 }

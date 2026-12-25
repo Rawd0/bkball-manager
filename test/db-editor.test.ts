@@ -13,11 +13,11 @@ describe('editor de bases de datos', () => {
     expect(validateDatabase(realDatabase())).toEqual([]);
     expect(validateDatabase(fictionalDatabase(1))).toEqual([]);
     const db = realDatabase();
-    db.clubs.pop();
+    db.clubs.splice(db.clubs.findIndex(c => c.league === 'feb'), 1);
     db.players[0].position = 9 as never;
     db.players[1].clubId = 'nope';
     const errs = validateDatabase(db);
-    expect(errs.some(e => e.includes('número de clubes debe ser par'))).toBe(true);
+    expect(errs.some(e => e.includes('La Primera FEB: el número de clubes debe ser par'))).toBe(true);
     expect(errs.some(e => e.includes('puesto no válido'))).toBe(true);
     expect(errs.some(e => e.includes('(nope) no existe'))).toBe(true);
   });

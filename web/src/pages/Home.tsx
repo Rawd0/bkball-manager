@@ -1,5 +1,5 @@
 import './Home.css';
-import { fixtureLabel, longDate, money, type Standing } from '../api';
+import { fixtureLabel, inStage, longDate, money, type Standing } from '../api';
 import { Inbox } from './Inbox';
 import { WeekStrip } from './Advance';
 import { useGame } from '../App';
@@ -12,6 +12,7 @@ export function Home() {
   const last = state.lastFixture;
   const confidence = club.boardConfidence;
   const place = club.position;
+  const champions = state.champions.filter(c => (c.league ?? 'acb') === club.league.id);
   return (
     <div className="home">
       <div className="home-main">
@@ -34,7 +35,7 @@ export function Home() {
           <li className="t-place">
             <span>Puesto en la liga</span>
             <a href="#/clasificacion">{state.places.length ? `${place}.º` : 'Aún no ha empezado'}</a>
-            {state.places.length > 1 && <PlaceSpark places={state.places} />}
+            {state.places.length > 1 && <PlaceSpark places={state.places} cut={club.league.id === 'feb' ? 9.5 : 8.5} />}
           </li>
           <li className={confidence < 30 ? 'lost' : ''}>
             <span>Confianza de la junta</span>
@@ -58,8 +59,8 @@ export function Home() {
               {state.comps.map(c => (
                 <li key={c.id}>
                   <a href={'#/competiciones/' + c.id}><strong>{c.name}</strong></a>
-                  <span className="muted">{c.champion ? (c.champion.name === club.name ? '¡Campeones!' : c.eliminatedIn ? `Eliminados en ${c.eliminatedIn.toLowerCase()}` : 'Terminada')
-                    : c.eliminatedIn ? `Eliminados en ${c.eliminatedIn.toLowerCase()}` : c.stage}</span>
+                  <span className="muted">{c.champion ? (c.champion.name === club.name ? '¡Campeones!' : c.eliminatedIn ? `Eliminados en ${inStage(c.eliminatedIn)}` : 'Terminada')
+                    : c.eliminatedIn ? `Eliminados en ${inStage(c.eliminatedIn)}` : c.stage}</span>
                 </li>
               ))}
             </ul>
@@ -78,11 +79,11 @@ export function Home() {
             <div><dt>Caja</dt><dd className={club.balance < 0 ? 'neg' : ''}>{money(club.balance)}</dd></div>
           </dl>
         </section>
-        {state.champions.length > 0 && (
+        {champions.length > 0 && (
           <section className="panel">
-            <h2>Palmarés de la liga</h2>
+            <h2>Campeones de {club.league.the}</h2>
             <ul className="plain">
-              {state.champions.slice().reverse().map(c => <li key={c.season}>{c.season}-{(c.season + 1) % 100}: {c.name}</li>)}
+              {champions.slice().reverse().map(c => <li key={c.season}>{c.season}-{(c.season + 1) % 100}: {c.name}</li>)}
             </ul>
           </section>
         )}
@@ -92,13 +93,13 @@ export function Home() {
 }
 
 /** Puesto tras cada jornada: arriba, los primeros */
-export function PlaceSpark({ places, width = 132, height = 34 }: { places: number[]; width?: number; height?: number }) {
+export function PlaceSpark({ places, cut = 8.5, width = 132, height = 34 }: { places: number[]; cut?: number; width?: number; height?: number }) {
   const n = 18, X = (i: number) => 4 + (i / Math.max(1, places.length - 1)) * (width - 10), Y = (p: number) => 4 + ((p - 1) / (n - 1)) * (height - 8);
   const d = places.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(p).toFixed(1)}`).join('');
   const last = places.length - 1;
   return (
     <svg className="spark" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Evolución: empezasteis ${places[0]}.º y vais ${places[last]}.º`}>
-      <line x1="0" x2={width} y1={Y(8.5)} y2={Y(8.5)} className="spark-cut" />
+      <line x1="0" x2={width} y1={Y(cut)} y2={Y(cut)} className="spark-cut" />
       <path d={d} className="spark-line" />
       <circle cx={X(last)} cy={Y(places[last])} r="3.5" className="spark-dot" />
     </svg>
@@ -114,7 +115,7 @@ function MatchHero() {
   if (!f) {
     return (
       <header className="day-plan mh-none">
-        <div><small>{longDate(state.date)}</small><h1>{club.name}</h1><span>{state.phase === 'offseason' ? 'La temporada ha terminado. Renueva contratos y pulsa Continuar para empezar la siguiente.' : 'Sin partidos pendientes.'}</span></div>
+        <div><small>{longDate(state.date)}</small><h1>{club.name}</h1><span>{state.phase === 'offseason' ? 'La temporada ha terminado. Renueva contratos y pulsa Continuar para empezar la siguiente.' : state.leagueStage === 'done' ? 'Tu temporada ha terminado. Las demás ligas siguen: pulsa Continuar para llegar al cierre del curso.' : 'Sin partidos pendientes.'}</span></div>
       </header>
     );
   }
@@ -124,7 +125,7 @@ function MatchHero() {
     <a className={'mh-team' + (home ? '' : ' away')} href={'#/club/' + t.id}>
       <Crest club={t} size="lg" />
       <strong>{t.name}</strong>
-      <span className="mh-rec">{s ? `${s.place}.º, ${s.w}-${s.l}` : t.foreign ? 'Rival europeo' : 'Aún sin jugar'}</span>
+      <span className="mh-rec">{s ? `${s.place}.º, ${s.w}-${s.l}` : t.foreign ? (t.country === 'Segunda FEB' ? 'Equipo de Segunda FEB' : 'Rival europeo') : 'Aún sin jugar'}</span>
       {s && <Last5 v={s.last5} />}
     </a>
   );
@@ -133,7 +134,7 @@ function MatchHero() {
       <h1 className="sr-only">{f.home.name} contra {f.away.name}</h1>
       {side(f.home, m?.home ?? null, true)}
       <div className="mh-mid">
-        <small>{f.comp === 'liga' ? `Liga Endesa, ${fixtureLabel(f).toLowerCase()}` : fixtureLabel(f)}</small>
+        <small>{f.comp === 'liga' ? `${f.compName}, ${fixtureLabel(f).toLowerCase()}` : fixtureLabel(f)}</small>
         <b>{when}</b>
         <time>{longDate(f.date)}</time>
         <span>{f.neutral ? 'Pista neutral' : m?.arena ?? ''}</span>

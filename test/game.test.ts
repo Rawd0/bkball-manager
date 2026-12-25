@@ -1,3 +1,4 @@
+import { leagueIds } from '../src/game/leagues.js';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -27,14 +28,16 @@ describe('temporada', () => {
       expect(table).toHaveLength(18);
       expect(table.every(r => r.gp === 34)).toBe(true);
       expect(w.series.filter(s => s.stage === 'F')[0].winner).toBeTruthy();
-      expect(w.champions).toHaveLength(season + 1);
+      expect(w.champions.filter(c => !c.league)).toHaveLength(season + 1);
+      expect(w.champions.filter(c => c.league === 'feb')).toHaveLength(season + 1);
       advance(w); // nueva temporada
       if ((w.phase as string) === 'chooseClub') chooseClub(w, w.career!.jobOffers[0]);
-      expect(Object.keys(w.clubs)).toHaveLength(18);
+      expect(leagueIds(w, 'acb')).toHaveLength(18);
+      expect(leagueIds(w, 'feb')).toHaveLength(18);
       for (const c of Object.values(w.clubs)) {
         if (c.id !== w.userClubId) expect(roster(w, c.id).length).toBeGreaterThanOrEqual(ROSTER_MIN);
       }
-      expect(w.fixtures.filter(f => (f.comp ?? 'liga') === 'liga')).toHaveLength(306);
+      expect(w.fixtures.filter(f => (f.comp ?? 'liga') === 'liga')).toHaveLength(612);
     }
   });
 

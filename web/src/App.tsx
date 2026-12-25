@@ -229,7 +229,7 @@ function Shell({ onExit }: { onExit: () => void }) {
       <header className={'board' + (advancing ? ' advancing' : '')} aria-busy={advancing}>
         <button className="board-menu" id="menu-trigger" aria-controls="sections" aria-expanded={menu} onClick={() => setMenu(m => !m)} aria-label="Menú">☰</button>
         <div className="board-cell board-date">
-          <span className="board-k">{PHASE[state.phase]}</span>
+          <span className="board-k">{state.leagueStage === 'done' && state.phase !== 'offseason' ? 'Tu liga ha terminado' : PHASE[state.phase]}</span>
           <span className="board-v">{longDate(state.date)}</span>
         </div>
         <div className="board-cell">
@@ -309,6 +309,11 @@ function ChooseClub({ saveId, state, onDone, onExit }: { saveId: string; state: 
     catch (e) { setErr((e as Error).message); }
   };
   const fired = !!state.rehire;
+  // Al empezar se elige primero la división; quien busca banquillo ve todas sus ofertas juntas
+  const leagues = [...new Map(clubs.map(c => [c.league.id, c.league])).values()].sort((a, b) => a.tier - b.tier);
+  const [league, setLeague] = useState('');
+  const split = !fired && leagues.length > 1, current = split ? leagues.find(l => l.id === league) ?? leagues[0] : null;
+  const shown = current ? clubs.filter(c => c.league.id === current.id) : clubs;
   return (
     <div className="intro wide">
       <div className="intro-head">
@@ -317,12 +322,22 @@ function ChooseClub({ saveId, state, onDone, onExit }: { saveId: string; state: 
           : `Temporada ${state.season}-${(state.season + 1) % 100}. Los grandes tienen más presupuesto y más presión; los modestos, más margen.`}</p>
       </div>
       {err && <p className="error">{err}</p>}
+      {current && (
+        <div className="club-leagues" role="group" aria-label="División">
+          {leagues.map(l => (
+            <button key={l.id} aria-pressed={l.id === current.id} className={l.id === current.id ? 'on' : ''} onClick={() => setLeague(l.id)}>
+              <strong>{l.name}</strong>
+              <span>{l.tier === 1 ? 'La primera división: playoffs por el título, Copa y Europa.' : 'La segunda división: plantillas cortas, poco dinero y dos plazas de ascenso.'}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="club-grid">
-        {clubs.map(c => (
+        {shown.map(c => (
           <button key={c.id} className="club-card" style={clubVars(c.color)} onClick={() => pick(c.id)}>
             <Crest club={c} size="lg" />
             <strong>{c.name}</strong>
-            <span>{c.city}</span>
+            <span>{c.city}{fired && leagues.length > 1 ? `, ${c.league.name}` : ''}</span>
             <dl>
               <div><dt>Plantilla</dt><dd>{c.strength}/20</dd></div>
               <div><dt>Presupuesto</dt><dd>{money(c.salaryBudget)}</dd></div>

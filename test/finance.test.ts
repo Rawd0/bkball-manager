@@ -12,7 +12,8 @@ import { makeOffer } from '../src/game/market.js';
 import { migrate } from '../src/game/migrate.js';
 import type { World } from '../src/game/model.js';
 import { answerPartner, offerPartner, partnersSummer, slotValue } from '../src/game/sponsors.js';
-import { addFinance, createWorld, freeAgents, payroll, roster } from '../src/game/world.js';
+import { fixtureLeague, leagueClubs } from '../src/game/leagues.js';
+import { addFinance, SCHEMA, createWorld, freeAgents, payroll, roster } from '../src/game/world.js';
 import { financesView } from '../src/server/financeView.js';
 
 const game = (seed = 41, club = 'uni') => { const w = createWorld(seed, 'T', 'fi' + seed, realDatabase()); chooseClub(w, club); w.liveMode = 'off'; return w; };
@@ -21,13 +22,14 @@ const until = (w: World, date: string) => { let g = 0; while (w.date < date && w
 describe('finanzas en profundidad', { timeout: 120_000 }, () => {
   it('abonados y asistencia de la liga se parecen a los reales', () => {
     const w = game();
-    const clubs = Object.values(w.clubs);
+    const clubs = leagueClubs(w, 'acb');
     const holders = clubs.reduce((s, c) => s + estimateSeasonTickets(c), 0);
     // Temporada 2025-26: 107.460 abonados
     expect(holders).toBeGreaterThan(95_000);
     expect(holders).toBeLessThan(120_000);
     seasonTicketCampaign(w);
-    const liga = w.fixtures.filter(f => (f.comp ?? 'liga') === 'liga' && f.phase === 'regular');
+    const liga = w.fixtures.filter(f => (f.comp ?? 'liga') === 'liga' && fixtureLeague(f) === 'acb' && f.phase === 'regular');
+    expect(liga).toHaveLength(306);
     const mean = liga.reduce((s, f) => s + expectedGate(w, f).attendance, 0) / liga.length;
     // Media real: 6.936 espectadores
     expect(mean).toBeGreaterThan(6_200);
@@ -185,7 +187,7 @@ describe('finanzas en profundidad', { timeout: 120_000 }, () => {
     c.ticketPrice = Math.round(14 + c.prestige * 0.25); c.seasonTicketPrice = 335; c.seasonTickets = 5200;
     delete c.books; delete c.partners;
     migrate(old);
-    expect(old.schema).toBe(16);
+    expect(old.schema).toBe(SCHEMA);
     expect(c.balance).toBe(cash);
     expect(c.ticketPrice).toBe(refPrice(c));
     expect(c.seasonTickets).toBeGreaterThan(7_500);

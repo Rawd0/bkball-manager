@@ -2,6 +2,7 @@
 import type { Attributes, FinalDefense, FinalKind, OrderKind, Player, PlayerInstructions, Tactic, Team, TimeoutPlan } from '../engine/types.js';
 import type { OwnPlay } from '../engine/board.js';
 import type { PastSeason } from '../data/schema.js';
+import type { LeagueId, LeagueStage, PoolId } from './leagues.js';
 
 export type Nationality = 'ESP' | 'UE' | 'EXT'; // español, comunitario, extracomunitario
 
@@ -139,6 +140,9 @@ export interface ClubRecord {
   /** Convocatoria elegida a mano por el usuario (ids, hasta 12); sin ella, automática */
   squad?: string[];
   id: string;
+  /** Liga en la que juega (sin valor: Liga Endesa) y partidos de liga en casa esta temporada */
+  league?: LeagueId;
+  homeGames?: number;
   name: string;
   short: string;
   city: string;
@@ -234,12 +238,14 @@ export interface GameScore {
   ot: boolean;
 }
 
-/** Competición de un partido: liga, Copa del Rey o competición europea */
-export type CompId = 'liga' | 'super' | 'copa' | 'EL' | 'EC' | 'BCL';
+/** Competición de un partido: liga, supercopa, copa (del Rey o España FEB) o competición europea */
+export type CompId = 'liga' | 'super' | 'copa' | 'cfeb' | 'EL' | 'EC' | 'BCL';
 
 export interface Fixture {
   id: string;
   comp?: CompId;              // sin valor = liga (partidas antiguas)
+  /** Liga a la que pertenece un partido de `comp: 'liga'` (sin valor: Liga Endesa) */
+  league?: LeagueId;
   round: number;              // jornada (1–34) o número de partido de serie
   date: string;               // ISO yyyy-mm-dd
   homeId: string;
@@ -257,6 +263,7 @@ export interface Fixture {
 
 export interface Series {
   id: string;
+  league?: LeagueId;
   stage: 'QF' | 'SF' | 'F';
   highSeed: string;
   lowSeed: string;
@@ -264,6 +271,8 @@ export interface Series {
   winsHigh: number;
   winsLow: number;
   winner?: string;
+  /** Partido único en sede neutral (Final Four) */
+  neutral?: boolean;
 }
 
 /** Club extranjero de una competición europea (la plantilla se genera cada temporada) */
@@ -276,6 +285,12 @@ export interface ForeignClub {
   level: number;              // nivel deportivo (misma escala que los clubes de la liga)
   /** Ya recibió su plantilla real (solo una vez: luego evoluciona como el resto del mundo) */
   seeded?: boolean;
+  /** Clubes españoles por debajo de la Primera FEB: división y datos para cuando asciendan */
+  league?: PoolId;
+  size?: number;
+  city?: string;
+  arenaCapacity?: number;
+  arenaName?: string;
 }
 
 export interface CompGroup {
@@ -340,6 +355,8 @@ export interface LiveState {
   /** Factor cancha y asistencia (se fijan al empezar) */
   edge?: number;
   attendance?: number;
+  /** Estilo de la liga (los partidos de otras ligas que no son la Liga Endesa) */
+  style?: import('../engine/engine.js').LeagueStyle;
   /** Última posesión decisiva en la que ya se paró el partido para preguntar */
   askedAt?: number;
   /** Ya se dio la charla del descanso */
@@ -427,11 +444,18 @@ export interface World {
   games: Record<string, StoredGame>;
   /** Cuaderno de jugadas del entrenador (pizarra) */
   notebook?: import('./board.js').Notebook;
-  champions: { season: number; clubId: string; name: string }[];
+  /** Campeones de liga (sin `league`: Liga Endesa) */
+  champions: { season: number; clubId: string; name: string; league?: LeagueId }[];
+  /** En qué punto está cada liga de la temporada */
+  stages?: Partial<Record<LeagueId, LeagueStage>>;
+  /** Ascensos y descensos de cada verano */
+  promotions?: { season: number; up: { from: string; to: string; clubId: string; name: string; how: string }[]; down: { from: string; to: string; clubId: string; name: string }[] }[];
   /** Conocimiento del jugador de BKBALL sobre cada jugador ajeno, 0–100 */
   knowledge?: Record<string, number>;
   scouts?: import('./scouting.js').Scout[];
   scoutPool?: import('./scouting.js').Scout[];
+  /** Cuántos jugadores de cada nivel había el primer día (talent.ts mantiene el reparto con los años) */
+  talent?: number[];
   assignments?: import('./scouting.js').ScoutAssignment[];
   scoutReports?: import('./scouting.js').ScoutReport[];
   /** Cuerpo técnico del club del usuario y técnicos libres */
@@ -446,8 +470,9 @@ export interface World {
   payables?: Payable[];
   /** Partido del jugador que se está jugando en directo */
   live?: LiveState;
-  /** Último día para el que ya se aplicaron recuperación y pagos */
+  /** Último día para el que ya se aplicaron recuperación y pagos, y en el que se limpiaron las fichas de partidos antiguos */
   preparedDay?: string;
+  prunedOn?: string;
   /** Charla previa al próximo partido (se aplica el día del partido) */
   talk?: { fixtureId: string; date: string; tone: string; boosts: Record<string, number>; reactions: { playerId: string; name: string; value: number; label: string }[] };
   /** Premios individuales por temporada */
@@ -472,8 +497,9 @@ export interface World {
   career?: import('./career.js').Career;
   /** Jugar en directo los partidos del jugador ('all') o simularlos ('off') */
   liveMode?: 'all' | 'off';
-  /** Clasificación final de la liga regular de la temporada anterior (ids), para repartir plazas europeas */
+  /** Clasificación final de la liga regular de la temporada anterior (ids), para repartir plazas europeas, y la de las demás ligas */
   lastTable?: string[];
+  lastTables?: Partial<Record<LeagueId, string[]>>;
   /** Copa del Rey y competiciones europeas de la temporada en curso */
   comps: Competition[];
   /** Clubes extranjeros y sus plantillas de esta temporada */
@@ -484,7 +510,7 @@ export interface World {
   titles: { season: number; comp: CompId; clubId: string; name: string }[];
   /** Equipos de segunda división que pueden ascender (nombres para generar) */
   secondDivision: { city: string; name: string; short: string; color: string; level?: number }[];
-  /** Primera FEB (simulada): clasificación de la temporada y ascensos */
+  /** Primera FEB de las partidas anteriores a la 0.30 (solo resultados), hasta que acaba su temporada */
   feb?: import('./feb.js').FebState;
 }
 

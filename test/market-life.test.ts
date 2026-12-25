@@ -7,12 +7,12 @@ import { decide } from '../src/game/inbox.js';
 import { loanIn, loanQuote } from '../src/game/loans.js';
 import { completeSquad, missingPlayers, sellerAsk, sign, waitingDiscount } from '../src/game/market.js';
 import { marketDaily } from '../src/game/marketlife.js';
-import { canInscribe, domesticOpen, inscriptions, MAX_INSCRIPTIONS } from '../src/game/moves.js';
+import { canInscribe, canSign, inscriptions, MAX_INSCRIPTIONS } from '../src/game/moves.js';
 import { acceptCounter, activeNegotiation, startNegotiation, tidyNegotiations } from '../src/game/negotiation.js';
 import { counterBid } from '../src/game/transfers.js';
 import { setTeam } from '../src/game/rosters.js';
 import { returnLoans } from '../src/game/youth.js';
-import { createWorld, freeAgents, nonEuCount, payroll, roster } from '../src/game/world.js';
+import { createWorld, freeAgents, licenseOf, nonEuCount, payroll, roster } from '../src/game/world.js';
 import { marketLiveView } from '../src/server/views.js';
 
 const game = (seed = 12, club = 'uni') => { const w = createWorld(seed, 'T', 'mk' + seed, realDatabase()); chooseClub(w, club); return w; };
@@ -47,7 +47,7 @@ describe('mercado vivo', () => {
     const w = game(3);
     inSeason(w, '2026-11-02');
     makeRoom(w);
-    const p = freeAgents(w).sort((a, b) => overall(b) - overall(a))[0];
+    const p = freeAgents(w).filter(x => licenseOf(x) !== 'EXT').sort((a, b) => overall(b) - overall(a))[0];
     w.clubs.uni.salaryBudget = 60_000_000;
     const n = startNegotiation(w, p.id).negotiation!;
     n.expires = '2027-03-01';
@@ -150,10 +150,10 @@ describe('mercado vivo', () => {
 
   it('plazos e inscripciones', () => {
     const w = game(10);
-    expect(domesticOpen(w)).toBe(true);
-    inSeason(w, '2027-03-05');
-    expect(domesticOpen(w)).toBe(false);
     const other = roster(w, 'bkn')[0];
+    expect(canSign(w, 'uni', other)).toBe(true);
+    inSeason(w, '2027-03-05');
+    expect(canSign(w, 'uni', other)).toBe(false);
     expect(startNegotiation(w, other.id, 50_000_000).message).toMatch(/28 de febrero/);
     inscriptions(w, 'uni').push(...Array.from({ length: 20 }, (_, i) => 'x' + i));
     const fa = freeAgents(w)[0];

@@ -7,11 +7,12 @@ import { Crest, Loading, PlayerAvatar, useLoad } from './shared';
 interface Side { id: string; name: string; short: string; color: string; foreign: boolean }
 export interface Move {
   id: string; date: string; kind: 'fichaje' | 'traspaso' | 'clausula' | 'cesion' | 'temporal' | 'baja' | 'renovacion'; playerId: string | null; name: string; pos: string; age: number;
-  from: Side | null; to: Side | null; fee: number | null; salary: number | null; years: number | null; until: string | null; league: boolean;
+  from: Side | null; to: Side | null; fee: number | null; salary: number | null; years: number | null; until: string | null; leagues: string[];
 }
 interface Mini { id: string; name: string; pos: string; age: number; portrait?: string | null }
 export interface MarketLive {
-  window: { domestic: boolean; until: string | null; daysLeft: number | null; closed: boolean };
+  /** Plazos: `why` dice por qué está cerrado y `allCloses`, si el 28 de febrero se cierra todo (Primera FEB) */
+  window: { domestic: boolean; why: string | null; allCloses: boolean; until: string | null; daysLeft: number | null; closed: boolean };
   inscriptions: { used: number; max: number };
   rumours: { id: string; date: string; headline: string; body: string; outlet: string; trust: number; club: Side | null; player: Mini & { team: string | null; own: boolean } }[];
   moves: Move[];
@@ -47,10 +48,11 @@ export function MoveList({ moves, clubId }: { moves: Move[]; clubId?: string }) 
 export function MarketNews() {
   const { saveId, state } = useGame();
   const { data: d, error } = useLoad<MarketLive>(`/api/saves/${saveId}/market/live`, [state.date]);
-  const [who, setWho] = useState<'todos' | 'liga' | 'europa' | 'mio'>('liga');
+  // Una liga de la partida, «europa», «mio» o «todos»
+  const [who, setWho] = useState<string>(state.club!.league.id);
   if (!d) return <Loading error={error} />;
   const me = state.club!.id;
-  const moves = d.moves.filter(m => (who === 'todos' ? true : who === 'liga' ? m.league : who === 'europa' ? !m.league : m.from?.id === me || m.to?.id === me));
+  const moves = d.moves.filter(m => (who === 'todos' ? true : who === 'europa' ? !m.leagues.length : who === 'mio' ? m.from?.id === me || m.to?.id === me : m.leagues.includes(who)));
   return (
     <div className="mk-news">
       <section className="panel">
@@ -73,7 +75,7 @@ export function MarketNews() {
       <section className="panel">
         <div className="row-between"><h2>Movimientos</h2>
           <div className="tabs" role="group" aria-label="Qué movimientos">
-            {([['liga', 'Liga Endesa'], ['europa', 'Europa'], ['mio', 'Mi club'], ['todos', 'Todos']] as const).map(([k, l]) => <button key={k} aria-pressed={who === k} className={who === k ? 'on' : ''} onClick={() => setWho(k)}>{l}</button>)}
+            {[...state.leagues.map(l => [l.id, l.name]), ['europa', 'Europa'], ['mio', 'Mi club'], ['todos', 'Todos']].map(([k, l]) => <button key={k} aria-pressed={who === k} className={who === k ? 'on' : ''} onClick={() => setWho(k)}>{l}</button>)}
           </div>
         </div>
         <MoveList moves={moves} />

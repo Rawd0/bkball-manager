@@ -5,6 +5,7 @@ import { Rng } from '../src/engine/rng.js';
 import { abroadRoster, ensureAbroad } from '../src/game/abroad.js';
 import { advance, chooseClub } from '../src/game/game.js';
 import { completeSquad, missingPlayers, refillFreeAgents } from '../src/game/market.js';
+import { leagueIds } from '../src/game/leagues.js';
 import type { World } from '../src/game/model.js';
 import { retireChance } from '../src/game/offseason.js';
 import { setAbroad, setTeam } from '../src/game/rosters.js';
@@ -14,7 +15,9 @@ import { youthPotential } from '../src/game/youth.js';
 
 const mean = (l: number[]) => l.reduce((s, x) => s + x, 0) / Math.max(1, l.length);
 const game = (seed: number) => { const w = createWorld(seed, 'T', 'ls' + seed, realDatabase()); chooseClub(w, 'uni'); w.liveMode = 'off'; return w; };
-const firstTeams = (w: World) => Object.keys(w.clubs).flatMap(id => roster(w, id));
+/** Clubes de la Liga Endesa: son los que tienen cifras reales con las que comparar */
+const acb = (w: World) => leagueIds(w, 'acb');
+const firstTeams = (w: World) => acb(w).flatMap(id => roster(w, id));
 
 describe('partidas largas', () => {
   it('cinco temporadas después la liga se parece a la del principio', () => {
@@ -24,16 +27,16 @@ describe('partidas largas', () => {
     while (seasons.length < 5 && g++ < 4000) {
       if (w.phase === 'chooseClub') { Object.keys(w.clubs).some(id => { try { chooseClub(w, id); return true; } catch { return false; } }); continue; }
       if (missingPlayers(w)) completeSquad(w);
-      if (w.phase === 'preseason') modest = freeAgents(w).filter(p => overall(p) <= leagueMedian(w) - 3).length;
+      if (w.phase === 'preseason') modest = freeAgents(w).filter(p => overall(p) <= leagueMedian(w, 'acb') - 3).length;
       const before = w.phase;
       advance(w);
       if (before !== 'regular' || (w.phase as string) !== 'playoffs') continue;
-      const all = firstTeams(w), t = standings(w), mood = (ids: string[]) => mean(ids.flatMap(id => roster(w, id)).map(p => p.morale));
+      const all = firstTeams(w), t = standings(w, 'acb'), mood = (ids: string[]) => mean(ids.flatMap(id => roster(w, id)).map(p => p.morale));
       seasons.push({
         age: mean(all.map(p => p.age)), old: all.filter(p => p.age >= 34).length / all.length, young: all.filter(p => p.age <= 21).length / all.length,
-        last: t.at(-1)!.w, first: t[0].w, pay: Object.keys(w.clubs).reduce((s, id) => s + payroll(w, id), 0),
+        last: t.at(-1)!.w, first: t[0].w, pay: acb(w).reduce((s, id) => s + payroll(w, id), 0),
         abroad: mean(Object.values(w.players).filter(p => p.abroad).map(p => overall(p))), modest,
-        squad: Math.min(...Object.keys(w.clubs).filter(id => id !== w.userClubId).map(id => roster(w, id).length)),
+        squad: Math.min(...acb(w).filter(id => id !== w.userClubId).map(id => roster(w, id).length)),
         morale: [mood(t.slice(0, 4).map(r => r.clubId)), mood(t.slice(-4).map(r => r.clubId))],
       });
     }
@@ -108,11 +111,12 @@ describe('partidas largas', () => {
   });
 
   it('en la bolsa siempre quedan jugadores de equipo al alcance de los modestos', () => {
-    const w = game(4), bar = leagueMedian(w);
+    const w = game(4), bar = leagueMedian(w, 'acb');
     for (const p of freeAgents(w)) if (overall(p) < bar) delete w.players[p.id];
     setTeam(roster(w, 'uni')[0], 'uni'); // la lista de libres se vuelve a leer
     refillFreeAgents(w, (pos, ovr) => createPlayerRecord(w, makeRng(w), pos, ovr - 8, null));
-    const modest = freeAgents(w).filter(p => overall(p) <= bar - 1);
+    // Los de nivel de Liga Endesa (debajo están los que sirven a la Primera FEB)
+    const modest = freeAgents(w).filter(p => overall(p) <= bar - 1 && overall(p) >= bar - 17);
     expect(modest.length).toBeGreaterThanOrEqual(45);
     expect(mean(modest.map(p => overall(p)))).toBeGreaterThan(bar - 14);
   });

@@ -3,7 +3,7 @@
 // equipo, de cantera a primer equipo, de club extranjero o de la lista de jugadores pasa por los ayudantes de aquí.
 import type { PlayerRecord, World } from './model.js';
 
-interface Index { first: Map<string, PlayerRecord[]>; youth: Map<string, PlayerRecord[]>; free: PlayerRecord[] }
+interface Index { first: Map<string, PlayerRecord[]>; youth: Map<string, PlayerRecord[]>; abroad: Map<string, PlayerRecord[]>; free: PlayerRecord[] }
 let active: World | null = null;
 let index: Index | null = null;
 
@@ -28,12 +28,13 @@ export function withRosters<T>(w: World, fn: () => T): T {
 function current(w: World): Index | null {
   if (active !== w) return null;
   if (index) return index;
-  const first = new Map<string, PlayerRecord[]>(), youth = new Map<string, PlayerRecord[]>(), free: PlayerRecord[] = [];
+  const first = new Map<string, PlayerRecord[]>(), youth = new Map<string, PlayerRecord[]>(), abroad = new Map<string, PlayerRecord[]>(), free: PlayerRecord[] = [];
   for (const p of Object.values(w.players)) {
+    if (p.abroad) { const l = abroad.get(p.abroad.clubId); if (l) l.push(p); else abroad.set(p.abroad.clubId, [p]); }
     if (p.teamId) { const m = p.youth ? youth : first, l = m.get(p.teamId); if (l) l.push(p); else m.set(p.teamId, [p]); }
     else if (p.teamId === null && !p.abroad) free.push(p);
   }
-  return (index = { first, youth, free });
+  return (index = { first, youth, abroad, free });
 }
 
 /** Con BKBALL_CHECK=1 se comprueba en cada lectura que el índice coincide con el mundo (para las auditorías) */
@@ -45,6 +46,7 @@ function same(fast: PlayerRecord[], slow: PlayerRecord[], what: string): PlayerR
 
 const slowFirst = (w: World, id: string) => Object.values(w.players).filter(p => p.teamId === id && !p.youth);
 const slowYouth = (w: World, id: string) => Object.values(w.players).filter(p => p.teamId === id && p.youth);
+const slowAbroad = (w: World, id: string) => Object.values(w.players).filter(p => p.abroad?.clubId === id);
 const slowFree = (w: World) => Object.values(w.players).filter(p => p.teamId === null && !p.abroad);
 
 /** Primer equipo de un club (sin la cantera). Siempre es una lista nueva: se puede ordenar sin miedo */
@@ -60,6 +62,13 @@ export function youthSquad(w: World, clubId: string): PlayerRecord[] {
   if (!i) return slowYouth(w, clubId);
   const list = i.youth.get(clubId)?.slice() ?? [];
   return CHECK ? same(list, slowYouth(w, clubId), clubId + ' cantera') : list;
+}
+/** Plantilla de un club que no juega en las ligas de la partida (extranjero o de Segunda FEB) */
+export function abroadRoster(w: World, clubId: string): PlayerRecord[] {
+  const i = current(w);
+  if (!i) return slowAbroad(w, clubId);
+  const list = i.abroad.get(clubId)?.slice() ?? [];
+  return CHECK ? same(list, slowAbroad(w, clubId), clubId + ' fuera') : list;
 }
 export function freeAgents(w: World): PlayerRecord[] {
   const i = current(w);

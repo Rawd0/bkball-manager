@@ -27,18 +27,25 @@ export const FICTIONAL_CLUBS: Omit<DbClub, 'arenaCapacity'>[] = [
   { id: 'gse', name: 'Guadalquivir Sevilla', short: 'GSE', city: 'Sevilla', color: '#e65100', level: 53 },
 ];
 
-export const FICTIONAL_SECOND_DIVISION = [
-  { name: 'Ebro Logroño', short: 'ELO', city: 'Logroño', color: '#b71c1c' },
-  { name: 'Duero Zamora', short: 'DZA', city: 'Zamora', color: '#4a148c' },
-  { name: 'Cantábrico Santander', short: 'CSA', city: 'Santander', color: '#0d47a1' },
-  { name: 'Mar Menor Cartagena', short: 'MMC', city: 'Cartagena', color: '#006064' },
-  { name: 'Miño Ourense', short: 'MOU', city: 'Ourense', color: '#1b5e20' },
-  { name: 'Tormes Salamanca', short: 'TSA', city: 'Salamanca', color: '#bf360c' },
-  { name: 'Ponent Lleida', short: 'PLL', city: 'Lleida', color: '#263238' },
-  { name: 'Huelva Atlántica', short: 'HAT', city: 'Huelva', color: '#01579b' },
-];
+/** Segunda división ficticia: 18 clubes con liga propia */
+export const FICTIONAL_SECOND: Omit<DbClub, 'arenaCapacity'>[] = ([
+  ['elo', 'Ebro Logroño', 'ELO', 'Logroño', '#b71c1c', 55], ['dza', 'Duero Zamora', 'DZA', 'Zamora', '#4a148c', 54], ['csa', 'Cantábrico Santander', 'CSA', 'Santander', '#0d47a1', 54],
+  ['mmc', 'Mar Menor Cartagena', 'MMC', 'Cartagena', '#006064', 53], ['mou', 'Miño Ourense', 'MOU', 'Ourense', '#1b5e20', 53], ['tsa', 'Tormes Salamanca', 'TSA', 'Salamanca', '#bf360c', 52],
+  ['pll', 'Ponent Lleida', 'PLL', 'Lleida', '#263238', 52], ['hat', 'Huelva Atlántica', 'HAT', 'Huelva', '#01579b', 52], ['nou', 'Naranco Oviedo', 'NOU', 'Oviedo', '#1565c0', 51],
+  ['dva', 'Carrión Palencia', 'CPA', 'Palencia', '#6a1b9a', 51], ['uss', 'Urumea Donostia', 'URU', 'San Sebastián', '#1976d2', 51], ['lac', 'Lucentum Playa', 'LUP', 'Alicante', '#00838f', 50],
+  ['tpm', 'Tramuntana Palma', 'TPM', 'Palma', '#e65100', 50], ['mma', 'Menorca Tramuntana', 'MTR', 'Mahón', '#d32f2f', 50], ['omc', 'Omeya Córdoba', 'OMC', 'Córdoba', '#5d4037', 49],
+  ['alb', 'Llanos Albacete', 'LAL', 'Albacete', '#7b1fa2', 49], ['msu', 'Madrid Sur', 'MSU', 'Fuenlabrada', '#ff6f00', 48], ['tca', 'Tajo Cáceres', 'TCA', 'Cáceres', '#2e7d32', 48],
+] as const).map(([id, name, short, city, color, level]) => ({ id, league: 'feb' as const, name, short, city, color, level }));
 
-const arenaFor = (level: number) => Math.round((5000 + (level - 50) * 450) / 100) * 100;
+/** Clubes ficticios de tercera: juegan la copa de la segunda división y de ellos salen los que ascienden */
+export const FICTIONAL_POOL: Omit<DbClub, 'arenaCapacity'>[] = ([
+  ['mel', 'Rusadir Melilla', 'RME', 'Melilla', '#1f4fa3'], ['cst', 'La Plana Castelló', 'LPC', 'Castellón', '#c8102e'], ['ibi', 'Pitiusas Ibiza', 'PIT', 'Ibiza', '#1d6fb8'], ['hue', 'Hoya de Huesca', 'HOH', 'Huesca', '#2e7d32'],
+  ['tol', 'Imperial Toledo', 'IMT', 'Toledo', '#4a148c'], ['pfe', 'Bierzo Ponferrada', 'BPO', 'Ponferrada', '#01579b'], ['leo', 'Bernesga León', 'BLE', 'León', '#9e1b32'], ['jae', 'Olivares Jaén', 'OLJ', 'Jaén', '#558b2f'],
+  ['alg', 'Estrecho Algeciras', 'EAL', 'Algeciras', '#c62828'], ['gan', 'La Safor Gandía', 'SAF', 'Gandía', '#f57c00'], ['bad', 'Guadiana Badajoz', 'GBA', 'Badajoz', '#37474f'], ['tgn', 'Tarraco Basket', 'TRC', 'Tarragona', '#1976d2'],
+  ['pam', 'Arga Pamplona', 'ARG', 'Pamplona', '#b71c1c'], ['cua', 'Hoces de Cuenca', 'HCU', 'Cuenca', '#6d4c41'], ['cad', 'Bahía de Cádiz', 'BCA', 'Cádiz', '#fbc02d'], ['vig', 'Rías Vigo', 'RIV', 'Vigo', '#0277bd'],
+] as const).map(([id, name, short, city, color], i) => ({ id, league: 'feb2' as const, name, short, city, color, level: 47 - Math.floor(i / 3) }));
+
+const arenaFor = (level: number) => Math.max(1000, Math.round((5000 + (level - 50) * 450) / 100) * 100);
 
 function nationalityFor(rng: Rng): Nationality {
   const r = rng.next();
@@ -70,11 +77,37 @@ export function fictionalDatabase(seed = 1): DatabaseFile {
       players.push(p);
     });
   }
+  // Las divisiones de abajo van aparte, con su propio generador: la primera no cambia
+  const lower = fictionalLower(seed);
   return {
-    format: 'bkball-db', version: 1, attrsVersion: 2, id: 'ficticia', name: 'Liga ficticia',
-    description: 'Clubes y jugadores inventados. Sirve para partidas sin datos reales o para una versión pública.',
-    season: 2026, real: false, clubs, players, secondDivision: FICTIONAL_SECOND_DIVISION,
+    format: 'bkball-db', version: 1, attrsVersion: 2, id: 'ficticia', name: 'Ligas ficticias',
+    description: 'Dos divisiones con clubes y jugadores inventados. Sirve para partidas sin datos reales o para una versión pública.',
+    season: 2026, real: false, clubs: [...clubs, ...lower.clubs], players: [...players, ...lower.players], secondDivision: [],
   };
+}
+
+/** Segunda división y clubes de tercera inventados, con sus plantillas */
+export function fictionalLower(seed = 1): { clubs: DbClub[]; players: DbPlayer[] } {
+  const rng = new Rng(seed * 31 + 17);
+  const players: DbPlayer[] = [];
+  const clubs: DbClub[] = [...FICTIONAL_SECOND, ...FICTIONAL_POOL].map(c => ({ ...c, arenaCapacity: arenaFor(c.level) }));
+  const positions: Position[] = [1, 2, 3, 4, 5, 1, 2, 3, 4, 5, 3, 4];
+  let n = 0;
+  for (const c of clubs) {
+    // Nivel deportivo: unos puntos por debajo del tamaño del club, como en las ligas reales
+    const base = c.level - (c.league === 'feb' ? 5 : 7);
+    positions.forEach((pos, i) => {
+      const tier = i < 5 ? 5 : i < 10 ? -1 : -7;
+      const g = generatePlayer(rng, pos, base + tier + rng.normal(0, 3));
+      if (i >= 10) g.age = rng.int(18, 21);
+      const nat = nationalityFor(rng);
+      const p: DbPlayer = { id: `g${++n}`, clubId: c.id, name: g.name, position: pos, heightCm: g.heightCm, age: g.age,
+        nationality: nat, homegrown: nat === 'ESP' && rng.chance(0.9), attrs: g.attrs, potential: 0 };
+      p.potential = potentialFor(rng, overall({ ...p }), p.age);
+      players.push(p);
+    });
+  }
+  return { clubs, players };
 }
 
 /**
@@ -98,7 +131,7 @@ export function anonymizeDatabase(db: DatabaseFile, seed = 7): DatabaseFile {
     p.name = generatePlayer(rng, p.position, 50).name;
     p.country = undefined;
   }
-  out.secondDivision = FICTIONAL_SECOND_DIVISION;
+  out.secondDivision = [];
   out.id = `${db.id}-anonima`;
   out.name = `${db.name.replace(/\s*\(real\)/, '')} (nombres regenerados)`;
   out.description = 'Copia de la base de datos real con todos los nombres de jugadores y clubes regenerados.';

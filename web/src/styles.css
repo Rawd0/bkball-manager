@@ -262,7 +262,12 @@ input[type=range] { width: 100%; accent-color: var(--club); }
 .intro-head h1 { font-size: 54px; color: var(--amber); font-weight: 700; letter-spacing: .02em; }
 .intro-head p { color: #c9d2dc; margin: 6px 0 0; max-width: 60ch; }
 .intro .ver { text-align: center; margin-top: 20px; }
-.club-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.club-leagues { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px; margin-bottom: 16px; }
+.club-leagues button { text-align: left; background: #fff; border: 2px solid var(--line); border-radius: var(--radius); padding: 12px 16px; display: grid; gap: 2px; cursor: pointer; }
+.club-leagues button:hover { border-color: var(--ink-2); }
+.club-leagues button.on { border-color: var(--board); box-shadow: inset 0 -4px var(--amber); }
+.club-leagues strong { font-family: var(--cond); font-size: 22px; } .club-leagues span { font-size: 13.5px; color: var(--ink-2); }
+.intro .club-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); align-items: stretch; gap: 12px; margin-bottom: 20px; }
 .club-card {
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; cursor: pointer;
   background: var(--paper); border: 1px solid var(--line); border-top: 5px solid var(--club); border-radius: var(--radius); padding: 14px 16px;
@@ -361,6 +366,7 @@ input[type=range] { width: 100%; accent-color: var(--club); }
 .chip.c-BCL { background: #0c2340; color: #fff; }
 .chip.c-copa { background: var(--amber); color: #17202b; }
 .chip.c-super { background: #c9a227; color: #17202b; }
+.chip.c-cfeb { background: #6b3fa0; color: #fff; }
 .injury { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 12px; font-weight: 600; white-space: nowrap; color: #fff; background: #b3261e; }
 .injury.inj-leve { background: #ad5410; }
 .fx.mine td { width: auto; }
@@ -396,6 +402,7 @@ input[type=range] { width: 100%; accent-color: var(--club); }
 .series span { display: flex; align-items: center; gap: 8px; font-size: 13.5px; padding: 2px 0; grid-column: 1; }
 .series span.w { font-weight: 700; } .series span.l { color: var(--ink-2); }
 .series b { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-family: var(--cond); font-size: 20px; }
+.series b.series-score { display: grid; align-self: stretch; } .series b.series-score span { grid-column: 1; justify-content: flex-end; font-size: 19px; font-weight: 700; } .series b.series-score span.l { font-weight: 500; }
 h3.sub { font-family: var(--cond); margin: 14px 0 8px; }
 label.check { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; padding: 10px 12px; background: var(--bg); border-radius: var(--radius); cursor: pointer; }
 label.check input { margin-top: 3px; accent-color: var(--club); }
@@ -469,7 +476,8 @@ label.check small { color: var(--ink-2); }
 .big-num small { font-size: 16px; font-weight: 500; color: var(--ink-2); }
 .actions { white-space: nowrap; }
 .actions .link + .link { margin-left: 10px; }
-.loan-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.loan-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 8px; }
+.loan-list .btn { display: grid; text-align: left; gap: 1px; } .loan-list .btn small { font-weight: 400; color: var(--ink-2); }
 @media (max-width: 900px) { .club-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- Estadísticas del partido (directo y acta) ---------- */

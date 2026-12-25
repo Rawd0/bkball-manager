@@ -9,13 +9,13 @@ import { setAbroad, setTeam } from './rosters.js';
 import { overall } from '../engine/engine.js';
 import type { Position } from '../engine/types.js';
 import { abroadRoster } from './abroad.js';
-import { EXPECTED_PLACE } from './career.js';
 import { clubInfo } from './competitions.js';
 import { shortlistMoved } from './contracts.js';
 import { addDays } from './dates.js';
 import { askingSalary, executeTransfer, homePrestige, letGo, payScale, releaseClause, sellerAsk, settle, sign, transferValue } from './market.js';
-import { MAX_NON_EU, ROSTER_MAX, type ClauseRaid, type ClubRecord, type PlayerRecord, type Pursuit, type World } from './model.js';
-import { canInscribe, domesticDeadline, domesticOpen, inscriptions, logMove } from './moves.js';
+import { type ClauseRaid, type ClubRecord, type PlayerRecord, type Pursuit, type World } from './model.js';
+import { canInscribe, canSign, divisionBar, inscriptions, logMove, maxNonEu, rosterMax, signingDeadline } from './moves.js';
+import { defOf, expectedPlace, leagueIdOf, leagueOf, levelIn, stageOfClub, userLeague } from './leagues.js';
 import { activeNegotiation, type Negotiation } from './negotiation.js';
 import { has } from './personality.js';
 import { addPress } from './press.js';
@@ -38,10 +38,11 @@ export function marketDaily(w: World): void {
   temporaries(w);
   payables(w);
   raidsDue(w);
-  if (w.phase === 'playoffs') { w.pursuits = []; return; }
   resolvePursuits(w, rng);
   startPursuits(w, rng);
   freeAgentFlow(w, rng);
+  // Con la liga del usuario en playoffs, lo que le afecta a él se para
+  if (w.phase === 'playoffs') return;
   rivals(w, rng);
   rumours(w, rng);
   if (new Date(w.date + 'T12:00:00Z').getUTCDay() === 1) {
@@ -54,6 +55,9 @@ export function marketDaily(w: World): void {
   recommendations(w, rng);
 }
 
+/** La liga del club está en marcha (ni pretemporada ni playoffs) */
+const live = (w: World, clubId: string) => w.phase !== 'preseason' && w.phase !== 'offseason' && stageOfClub(w, clubId) === 'regular';
+
 // ---------- Intereses de los demás clubes ----------
 interface Need { pos: Position; why: Pursuit['why']; bar: number; top: number; chance: number; forId?: string; until?: string }
 
@@ -65,28 +69,28 @@ function clubNeed(w: World, c: ClubRecord): Need | null {
   const at = (pos: number) => fit.filter(p => p.position === pos);
   const eighth = overall(list[Math.min(7, list.length - 1)]), tenth = overall(list[Math.min(9, list.length - 1)]);
   const hurt = list.slice(0, 9).find(p => longOut(p) && !list.some(q => q.contract?.forId === p.id));
-  if (hurt && at(hurt.position).length < 3 && list.length < ROSTER_MAX - 1) {
+  if (hurt && at(hurt.position).length < 3 && list.length < rosterMax(w, c.id) - 1) {
     return { pos: hurt.position, why: 'lesion', bar: tenth - 9, top: overall(hurt) + 3, chance: 0.22, forId: hurt.id,
       until: addDays(w.date, clamp(hurt.injury!.daysLeft + 10, 30, 120)) };
   }
   const hole = ([1, 2, 3, 4, 5] as Position[]).find(pos => at(pos).length === 0) ?? ([1, 2, 3, 4, 5] as Position[]).find(pos => at(pos).length < 2 && list.length < 12);
   if (hole) return { pos: hole, why: 'relevo', bar: tenth - 6, top: eighth + 10, chance: 0.1 };
   const weakest = ([1, 2, 3, 4, 5] as Position[]).sort((a, b) => overallAt(at(a)) - overallAt(at(b)))[0];
-  if (w.phase === 'regular') {
-    const table = standings(w);
+  if (live(w, c.id)) {
+    const table = standings(w, leagueIdOf(w, c.id));
     const i = table.findIndex(r => r.clubId === c.id);
     if (i >= 0 && table[i].gp >= 7) {
-      const gap = i + 1 - EXPECTED_PLACE[c.objective];
+      const gap = i + 1 - expectedPlace(c);
       if (gap >= 3) return { pos: weakest, why: 'mejora', bar: eighth - 1, top: eighth + 18, chance: 0.07 + gap * 0.008 };
     }
   }
-  const room = c.salaryBudget - payroll(w, c.id) + spare(w, list);
+  const room = c.salaryBudget - payroll(w, c.id) + spare(w, c, list);
   if (room > c.salaryBudget * 0.06) return { pos: weakest, why: 'oportunidad', bar: tenth + 1, top: eighth + 14, chance: w.phase === 'preseason' ? 0.07 : 0.055 };
   return null;
 }
 /** El que saldría para hacer sitio a un fichaje, y el sueldo que libera */
 const outgoing = (list: PlayerRecord[]) => [...list].reverse().find(q => !q.loan && q.age > 21 && !longOut(q) && q.contract && !q.contract.until);
-const spare = (w: World, list: PlayerRecord[]) => (w.phase === 'regular' && list.length >= 12 ? (outgoing(list)?.contract?.salary ?? 0) * 0.9 : 0);
+const spare = (w: World, c: ClubRecord, list: PlayerRecord[]) => (live(w, c.id) && list.length >= 12 ? (outgoing(list)?.contract?.salary ?? 0) * 0.9 : 0);
 const overallAt = (l: PlayerRecord[]) => l.map(p => overall(p)).sort((a, b) => b - a)[0] ?? 0;
 
 interface Target { p: PlayerRecord; kind: Pursuit['kind']; fee: number; salary: number; score: number }
@@ -94,13 +98,12 @@ interface Target { p: PlayerRecord; kind: Pursuit['kind']; fee: number; salary: 
 /** Jugadores que encajan en lo que busca el club y se puede permitir */
 function targets(w: World, c: ClubRecord, need: Need): Target[] {
   const mine = roster(w, c.id);
-  const extFull = nonEuCount(w, c.id) >= MAX_NON_EU;
+  const extFull = nonEuCount(w, c.id) >= maxNonEu(w, c.id);
   const worstExt = extFull ? byLevel(mine.filter(p => licenseOf(p) === 'EXT')).at(-1) : undefined;
   // Para cubrir una lesión la junta deja pasarse un poco; para mejorar, sale el último de la rotación
-  const room = c.salaryBudget - payroll(w, c.id) + (need.why === 'lesion' ? c.salaryBudget * 0.05 : c.salaryBudget * 0.02 + spare(w, byLevel(mine)));
-  const open = domesticOpen(w);
+  const room = c.salaryBudget - payroll(w, c.id) + (need.why === 'lesion' ? c.salaryBudget * 0.05 : c.salaryBudget * 0.02 + spare(w, c, byLevel(mine)));
   const busy = new Set((w.pursuits ?? []).map(x => x.playerId));
-  const live = w.phase === 'regular';
+  const inSeason = live(w, c.id), top = divisionBar(w, c.id);
   const ranks = new Map<string, string[]>();
   const rankOf = (p: PlayerRecord) => {
     const at = whereIs(p)!;
@@ -113,7 +116,7 @@ function targets(w: World, c: ClubRecord, need: Need): Target[] {
     const off = Math.abs(p.position - need.pos);
     if (off > (need.why === 'oportunidad' ? 1 : need.why === 'lesion' ? 1 : 0)) continue;
     const q = overall(p);
-    if (q < need.bar || q > need.top) continue;
+    if (q < need.bar || q > need.top || q > top) continue;
     if (licenseOf(p) === 'EXT' && extFull && (need.why === 'lesion' || !worstExt || q < overall(worstExt) + 3)) continue;
     const base = (q - need.bar) - off * 3;
     if (!p.teamId && !p.abroad) {
@@ -122,19 +125,19 @@ function targets(w: World, c: ClubRecord, need: Need): Target[] {
       out.push({ p, kind: need.why === 'lesion' ? 'temporal' : 'libre', fee: 0, salary: ask, score: base + 3 - (ask / Math.max(1, c.salaryBudget)) * 25 });
       continue;
     }
-    if (need.why === 'lesion' || (p.teamId && !open)) continue;
+    if (need.why === 'lesion' || !canSign(w, c.id, p)) continue;
     // No se baja de categoría porque sí, ni se cambia dos veces de equipo en unos meses
     if (c.prestige < homePrestige(w, p) - 5) continue;
     if (p.contract?.signedOn && Date.parse(w.date) - Date.parse(p.contract.signedOn) < 170 * 864e5) continue;
     // Con la liga en marcha nadie vende a los importantes, y menos a un rival directo
-    const rank = live || c.prestige > 75 ? rankOf(p) : 9;
-    if (live && rank < (p.teamId ? 7 : 4)) continue;
+    const rank = inSeason || c.prestige > 75 ? rankOf(p) : 9;
+    if (inSeason && rank < (p.teamId ? 7 : 4)) continue;
     if (p.teamId && c.prestige > 75 && (w.clubs[p.teamId]?.prestige ?? 0) > 75 && rank < 9) continue;
     const salary = roundMoney(Math.max(marketSalary(p), (p.contract?.salary ?? 0) * 1.05));
     if (salary > room) continue;
     const ask = sellerAsk(w, p), clause = releaseClause(p);
     // Con la temporada empezada, los clubes de fuera venden más caro
-    const price = ask == null ? Infinity : roundMoney(ask * (p.abroad && w.phase === 'regular' ? 1.25 : 1));
+    const price = ask == null ? Infinity : roundMoney(ask * (p.abroad && inSeason ? 1.25 : 1));
     const fee = Math.min(price, clause);
     if (fee > c.transferBudget * 0.9) continue;
     out.push({ p, kind: fee === clause && clause < price ? 'clausula' : 'traspaso', fee, salary, score: base - (fee / Math.max(1, c.transferBudget)) * 5 - (salary / Math.max(1, c.salaryBudget)) * 25 });
@@ -146,7 +149,7 @@ function startPursuits(w: World, rng: Rng): void {
   const list = (w.pursuits ??= []);
   for (const c of Object.values(w.clubs)) {
     // Primero el azar (barato) y luego la necesidad (caro)
-    if (c.id === w.userClubId || !rng.chance(0.22) || list.some(x => x.clubId === c.id)) continue;
+    if (c.id === w.userClubId || !rng.chance(0.22) || list.some(x => x.clubId === c.id) || !canSign(w, c.id)) continue;
     const need = clubNeed(w, c);
     if (!need || !rng.chance(need.chance / 0.22)) continue;
     const found = targets(w, c, need);
@@ -183,24 +186,24 @@ function resolvePursuits(w: World, rng: Rng): void {
 }
 
 function complete(w: World, c: ClubRecord, p: PlayerRecord, x: Pursuit, rng: Rng): void {
-  if (!canInscribe(w, c.id, p.id) || (p.teamId && !domesticOpen(w))) return;
+  if (!canInscribe(w, c.id, p.id) || !canSign(w, c.id, p)) return;
   if (p.teamId && roster(w, p.teamId).length <= 11) return;
   let list = byLevel(roster(w, c.id));
   // Si llega un extracomunitario y no queda plaza, sale el peor de los suyos
-  if (licenseOf(p) === 'EXT' && nonEuCount(w, c.id) >= MAX_NON_EU) {
+  if (licenseOf(p) === 'EXT' && nonEuCount(w, c.id) >= maxNonEu(w, c.id)) {
     const out = list.filter(q => licenseOf(q) === 'EXT' && !q.loan).at(-1);
     if (!out) return;
     letGo(w, c.id, out);
     list = byLevel(roster(w, c.id));
   }
-  if (list.length >= 15 || (x.kind !== 'temporal' && list.length >= 12 && payroll(w, c.id) + x.salary > c.salaryBudget * 1.02)) {
+  if (list.length >= Math.min(15, rosterMax(w, c.id)) || (x.kind !== 'temporal' && list.length >= 12 && payroll(w, c.id) + x.salary > c.salaryBudget * 1.02)) {
     const out = outgoing(list);
     if (out) letGo(w, c.id, out);
   }
   const from = x.from ? clubInfo(w, x.from).name : null;
   if (x.kind === 'traspaso' || x.kind === 'clausula') executeTransfer(w, c.id, p, x.fee ?? 0, x.salary, p.age <= 28 ? 2 : 1, 1, x.kind);
   else {
-    sign(w, c.id, p, x.salary, x.kind === 'temporal' || p.age >= 31 || w.phase === 'regular' ? 1 : 2, 0, x.kind === 'temporal' ? x.until : undefined);
+    sign(w, c.id, p, x.salary, x.kind === 'temporal' || p.age >= 31 || live(w, c.id) ? 1 : 2, 0, x.kind === 'temporal' ? x.until : undefined);
     if (x.forId && p.contract) p.contract.forId = x.forId;
   }
   const hurt = x.forId ? w.players[x.forId]?.name : null;
@@ -262,10 +265,10 @@ function signAbroad(w: World, p: PlayerRecord, rng: Rng, clubId?: string): boole
 function suitors(w: World, p: PlayerRecord): { clubId: string; foreign: boolean }[] {
   const q = overall(p), out: { clubId: string; foreign: boolean }[] = [];
   for (const c of Object.values(w.clubs)) {
-    if (c.id === w.userClubId || c.id === p.teamId || (p.teamId && !domesticOpen(w))) continue;
+    if (c.id === w.userClubId || c.id === p.teamId || !canSign(w, c.id, p)) continue;
     const r = byLevel(roster(w, c.id));
-    if (r.length >= ROSTER_MAX || q < overall(r[Math.min(7, r.length - 1)]) + 1) continue;
-    if (licenseOf(p) === 'EXT' && r.filter(x => licenseOf(x) === 'EXT').length >= MAX_NON_EU) continue;
+    if (r.length >= rosterMax(w, c.id) || q < overall(r[Math.min(7, r.length - 1)]) + 1) continue;
+    if (licenseOf(p) === 'EXT' && r.filter(x => licenseOf(x) === 'EXT').length >= maxNonEu(w, c.id)) continue;
     if (c.salaryBudget - payroll(w, c.id) < askingSalary(w, p, c.id)) continue;
     out.push({ clubId: c.id, foreign: false });
   }
@@ -300,7 +303,7 @@ function rivals(w: World, rng: Rng): void {
       const r = n.rival;
       delete n.rival;
       const club = w.clubs[r.clubId];
-      if (rng.chance(0.62) && (club ? canInscribe(w, club.id, p.id) : !!w.foreign?.clubs[r.clubId])) {
+      if (rng.chance(0.62) && (club ? canInscribe(w, club.id, p.id) && canSign(w, club.id, p) : !!w.foreign?.clubs[r.clubId])) {
         const free = !p.teamId && !p.abroad;
         if (club && free) sign(w, club.id, p, r.salary, 1 + rng.int(0, 1), 0);
         else if (club) executeTransfer(w, club.id, p, n.fee ?? transferValue(p), r.salary, 2);
@@ -364,7 +367,7 @@ function aiRenewals(w: World, rng: Rng): void {
     const more = p.age >= 32 ? 1 : rng.int(1, 3);
     p.contract = { ...p.contract!, salary, years: 1 + more };
     logMove(w, p, { kind: 'renovacion', from: c.id, to: c.id, salary, years: more });
-    if (overall(p) >= 78) addPress(w, { tag: 'mercado', clubId: c.id, playerId: p.id, headline: `${p.name} renueva con ${c.name} hasta ${w.season + 1 + more}`, body: 'El club asegura a una de sus piezas antes del verano.' });
+    if (overall(p) >= 78 || (leagueOf(c) === userLeague(w) && overall(p) >= levelIn(w, c.id, 78))) addPress(w, { tag: 'mercado', clubId: c.id, playerId: p.id, headline: `${p.name} renueva con ${c.name} hasta ${w.season + 1 + more}`, body: 'El club asegura a una de sus piezas antes del verano.' });
   }
 }
 
@@ -376,11 +379,11 @@ function clauseRaids(w: World, rng: Rng): void {
   const user = w.userClubId;
   if (!user || (w.raids ?? []).length || inUserTitleRun(w)) return;
   for (const p of byLevel(roster(w, user)).slice(0, 10)) {
-    if (!p.contract || p.contract.until || p.loan || overall(p) < 68) continue;
+    if (!p.contract || p.contract.until || p.loan || overall(p) < levelIn(w, user, 68)) continue;
     const clause = releaseClause(p), value = transferValue(p);
     const cheap = clause / Math.max(1, value);
     if (cheap > 2.6 || !rng.chance((cheap < 1.2 ? 0.07 : cheap < 1.8 ? 0.035 : 0.018) * (p.wantsOut ? 2 : 1))) continue;
-    const buyers = interestIn(w, p).filter(x => x.score >= 0.45 && (x.foreign ? foreignPurse(w.foreign.clubs[x.clubId]?.level ?? 55) >= clause : domesticOpen(w) && w.clubs[x.clubId].transferBudget >= clause));
+    const buyers = interestIn(w, p).filter(x => x.score >= 0.45 && (x.foreign ? foreignPurse(w.foreign.clubs[x.clubId]?.level ?? 55) >= clause : canSign(w, x.clubId, p) && w.clubs[x.clubId].transferBudget >= clause));
     if (!buyers.length) continue;
     const b = buyers[0], salary = roundMoney(Math.max(marketSalary(p), p.contract.salary) * rng.range(1.1, 1.35));
     const until = addDays(w.date, 3);
@@ -537,14 +540,17 @@ function payables(w: World): void {
 // ---------- Avisos ----------
 function calendarNews(w: World): void {
   if (!w.userClubId || w.phase !== 'regular') return;
-  const last = domesticDeadline(w);
+  const last = signingDeadline(w), def = defOf(w.clubs[w.userClubId]), all = def.deadline === 'todo';
   if (w.date === addDays(last, -7)) {
-    addNews(w, 'transfer', 'Una semana para fichar en la liga', `El ${dm(last)} es el último día para fichar a jugadores de otros clubes de la Liga Endesa. Después solo quedan los agentes libres y los de otras ligas.`,
-      { important: false, links: [{ label: 'Ir al mercado', to: 'mercado?tab=contract' }] });
+    addNews(w, 'transfer', all ? 'Una semana para cerrar la plantilla' : 'Una semana para fichar en la liga', all
+      ? `El ${dm(last)} acaba el plazo para inscribir jugadores en ${def.the}. Después no se puede fichar a nadie hasta el verano, tampoco agentes libres.`
+      : `El ${dm(last)} es el último día para fichar a jugadores de otros clubes de ${def.the}. Después solo quedan los agentes libres y los de otras ligas.`,
+      { important: all, links: [{ label: 'Ir al mercado', to: all ? 'mercado' : 'mercado?tab=contract' }] });
   }
   if (w.date === addDays(last, 1)) {
-    const l = (w.moves ?? []).filter(m => m.season === w.season && m.date > `${w.season}-09-20` && m.to && w.clubs[m.to] && m.kind !== 'renovacion');
-    addNews(w, 'transfer', 'Se cierran los cambios entre clubes de la liga', `Desde que empezó la liga ha habido ${l.length} incorporaciones, ${l.filter(m => m.from && w.clubs[m.from]).length} de ellas entre clubes de la Liga Endesa.`,
+    const here = (id?: string | null) => !!id && !!w.clubs[id] && leagueIdOf(w, id) === def.id;
+    const l = (w.moves ?? []).filter(m => m.season === w.season && m.date > `${w.season}-09-20` && here(m.to) && m.kind !== 'renovacion');
+    addNews(w, 'transfer', all ? `Se cierran las inscripciones en ${def.the}` : 'Se cierran los cambios entre clubes de la liga', `Desde que empezó la liga ha habido ${l.length} incorporaciones, ${l.filter(m => here(m.from)).length} de ellas entre clubes de ${def.the}.`,
       { important: false, links: [{ label: 'Ver los movimientos', to: 'mercado?tab=news' }] });
   }
 }
@@ -553,9 +559,9 @@ function calendarNews(w: World): void {
 function recommendations(w: World, rng: Rng): void {
   const user = w.userClubId;
   const day = w.date.slice(8);
-  if (!user || !(day === '03' || day === '17') || (w.phase === 'regular' && w.date > domesticDeadline(w))) return;
+  if (!user || !(day === '03' || day === '17') || (w.phase === 'regular' && w.date > signingDeadline(w))) return;
   const c = w.clubs[user];
-  if (roster(w, user).length >= ROSTER_MAX - 1) return;
+  if (roster(w, user).length >= rosterMax(w, user) - 1) return;
   const need = clubNeed(w, c) ?? null;
   if (!need || (need.why === 'oportunidad' && !rng.chance(0.4))) return;
   const list = targets(w, c, { ...need, bar: need.bar - 2 }).filter(t => !(w.negotiations ?? []).some(n => n.playerId === t.p.id)).slice(0, 3);

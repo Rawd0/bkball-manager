@@ -9,7 +9,7 @@ import { ShortlistButton } from './Negotiation';
 import { addToCompare } from './Compare';
 
 type Kind = 'player' | 'club' | 'search';
-interface Criteria { pos: number; maxAge: number; maxSalary: number; where: 'liga' | 'europa' | 'libres' | 'todo'; license: 'todas' | 'sin-ext' | 'jfl' | 'com' | 'ext'; style: string; minHeight: number }
+interface Criteria { pos: number; maxAge: number; maxSalary: number; where: string; license: 'todas' | 'sin-ext' | 'jfl' | 'com' | 'ext'; style: string; minHeight: number }
 const STYLES: [string, string][] = [['cualquiera', 'Cualquiera'], ['tirador', 'Tirador'], ['anotador', 'Anotador'], ['director', 'Director de juego'],
   ['defensor', 'Defensor exterior'], ['protector', 'Protector del aro'], ['reboteador', 'Reboteador'], ['atleta', 'Atleta']];
 /** Parámetros de la dirección (#/ojeo?pos=5&maxAge=27…): búsqueda que llega desde el mercado o informe que abrir */
@@ -19,7 +19,7 @@ function initialCriteria(): Criteria {
   const num = (k: string, d: number) => (q.get(k) != null && !Number.isNaN(Number(q.get(k))) ? Number(q.get(k)) : d);
   return {
     pos: num('pos', 0), maxAge: num('maxAge', 27), maxSalary: num('maxSalary', 0), minHeight: num('minHeight', 0),
-    where: (q.get('where') as Criteria['where']) ?? 'todo', license: (q.get('license') as Criteria['license']) ?? 'todas', style: q.get('style') ?? 'cualquiera',
+    where: q.get('where') === 'liga' ? 'acb' : q.get('where') ?? 'todo', license: (q.get('license') as Criteria['license']) ?? 'todas', style: q.get('style') ?? 'cualquiera',
   };
 }
 type ResultRow = PlayerRow & { verdict: string };
@@ -33,7 +33,7 @@ interface ScoutingView {
   queue: { id: string; kind: Kind; targetId: string; targetName: string }[];
   pool: Scout[];
   reports: { id: string; date: string; kind: Kind; targetId: string; targetName: string; scoutName: string; results: ResultRow[] | null }[];
-  clubs: { id: string; name: string; short: string; color: string; knowledge: number }[];
+  clubs: { id: string; name: string; short: string; color: string; league: string; knowledge: number }[];
   abroad: { id: string; name: string; short: string; color: string; country: string; knowledge: number }[];
 }
 
@@ -71,6 +71,9 @@ export function Scouting() {
     } catch (e) { notify((e as Error).message); }
   };
   const free = data.scouts.filter(s => !s.assignment).length;
+  // La liga propia, abierta y la primera
+  const mine = state.club!.league, divisions = [...new Set(data.clubs.map(c => c.league))].sort((x, y) => Number(y === mine.name) - Number(x === mine.name));
+  const pays = mine.tier > 1 ? [0, 30000, 50000, 80000, 120000, 200000] : [0, 150000, 300000, 600000, 1000000, 2000000];
 
   return (
     <div className="management scouting">
@@ -123,14 +126,17 @@ export function Scouting() {
           )}
           <p className="muted small">Un informe de un jugador tarda entre 4 y 11 días; una búsqueda por perfil, de 10 a 23; el de una plantilla entera, de 8 a 28. Los ojeadores con mejor criterio trabajan más rápido y afinan más.</p>
           <h3>Lo que sabemos de cada club</h3>
-          <ul className="sc-clubs">
-            {data.clubs.map(c => (
-              <li key={c.id}>
-                <Crest club={c} size="xs" /><a href={'#/club/' + c.id}>{c.name}</a>
-                <span className="know-bar"><i style={{ width: c.knowledge + '%' }} /></span><small>{c.knowledge} %</small>
-              </li>
-            ))}
-          </ul>
+          {divisions.map(l => {
+            const list = <ul className="sc-clubs">
+              {data.clubs.filter(c => c.league === l).map(c => (
+                <li key={c.id}>
+                  <Crest club={c} size="xs" /><a href={'#/club/' + c.id}>{c.name}</a>
+                  <span className="know-bar"><i style={{ width: c.knowledge + '%' }} /></span><small>{c.knowledge} %</small>
+                </li>
+              ))}
+            </ul>;
+            return divisions.length === 1 ? <div key={l}>{list}</div> : <details key={l} open={l === state.club!.league.name}><summary>{l}</summary>{list}</details>;
+          })}
         </section>
 
         <section className="panel">
@@ -160,12 +166,14 @@ export function Scouting() {
             </label>
             <label className="field"><span>Sueldo máximo</span>
               <select value={crit.maxSalary} onChange={e => setC('maxSalary', Number(e.target.value))}>
-                {[...new Set([0, 150000, 300000, 600000, 1000000, 2000000, crit.maxSalary])].sort((x, y) => x - y).map(v => <option key={v} value={v}>{v === 0 ? 'Sin límite' : money(v)}</option>)}
+                {[...new Set([...pays, crit.maxSalary])].sort((x, y) => x - y).map(v => <option key={v} value={v}>{v === 0 ? 'Sin límite' : money(v)}</option>)}
               </select>
             </label>
             <label className="field"><span>Dónde</span>
-              <select value={crit.where} onChange={e => setC('where', e.target.value as Criteria['where'])}>
-                <option value="todo">En cualquier sitio</option><option value="liga">Liga Endesa</option>
+              <select value={crit.where} onChange={e => setC('where', e.target.value)}>
+                <option value="todo">En cualquier sitio</option>
+                {state.leagues.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
+                {state.leagues.some(l => l.id === 'feb') && <option value="feb2">Segunda FEB</option>}
                 <option value="europa">Otras ligas europeas</option><option value="libres">Agentes libres</option>
               </select>
             </label>
@@ -186,9 +194,11 @@ export function Scouting() {
             <span>Ver a toda la plantilla de</span>
             <select value={club} onChange={e => setClub(e.target.value)}>
               <option value="">Elige un club</option>
-              <optgroup label="Liga Endesa">
-                {data.clubs.map(c => <option key={c.id} value={c.id}>{c.name} (conocimiento {c.knowledge} %)</option>)}
-              </optgroup>
+              {divisions.map(l => (
+                <optgroup key={l} label={l}>
+                  {data.clubs.filter(c => c.league === l).map(c => <option key={c.id} value={c.id}>{c.name} (conocimiento {c.knowledge} %)</option>)}
+                </optgroup>
+              ))}
               {[...new Set(data.abroad.map(c => c.country))].map(country => (
                 <optgroup key={country} label={country}>
                   {data.abroad.filter(c => c.country === country).map(c => <option key={c.id} value={c.id}>{c.name} (conocimiento {c.knowledge} %)</option>)}

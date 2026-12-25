@@ -36,7 +36,7 @@ function playWindow(w: World, end: string): void {
     byCountry.set(c, [...(byCountry.get(c) ?? []), p]);
   }
   const mine: string[] = [];
-  // La selección que diriges: convocas tú (también jugadores de fuera de la Liga Endesa)
+  // La selección que diriges: convocas tú (también jugadores que juegan fuera de España)
   const coached = careerOf(w).national?.country;
   const userSquad = coached ? nationalSquad(w) : [];
   if (coached) byCountry.set(coached, userSquad);
@@ -67,7 +67,7 @@ function playWindow(w: World, end: string): void {
         return { opp, us, them: Math.max(50, us - margin) };
       });
       const text = games.map(g => `${g.us > g.them ? 'Victoria' : 'Derrota'} ante ${g.opp} (${g.us}-${g.them})`).join('. ');
-      w.press.unshift({ id: `fiba-${end}`, date: end, tag: 'liga', headline: games.every(g => g.us > g.them) ? 'Pleno de España en la ventana FIBA' : 'España cierra la ventana FIBA', body: `${text}. Convocados de la Liga Endesa: ${called.map(p => p.name).join(', ')}.` });
+      w.press.unshift({ id: `fiba-${end}`, date: end, tag: 'liga', headline: games.every(g => g.us > g.them) ? 'Pleno de España en la ventana FIBA' : 'España cierra la ventana FIBA', body: `${text}. Convocados: ${called.map(p => p.name).join(', ')}.` });
     }
   }
   if (mine.length) {

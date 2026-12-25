@@ -1,4 +1,5 @@
 // Actualiza partidas guardadas con versiones anteriores al formato actual.
+import { hasLeague } from './leagues.js';
 import { normalizeClubPayroll } from './salaries.js';
 import { rebaseBudgets } from './economy.js';
 import { febOf } from './feb.js';
@@ -105,7 +106,6 @@ export function migrate(w: World): World {
     // v13: patrocinador principal con contrato. Las partidas en curso reciben sus ofertas ya
     makeSponsorOffers(w);
   }
-  if ((w.schema ?? 1) < 13) febOf(w);
   if ((w.schema ?? 1) < 14) {
     // v14: salarios realistas. Se reparte de nuevo la masa salarial de cada club según su tamaño y el nivel de cada
     // jugador, y se recalculan los presupuestos de la junta. Los años de contrato no cambian.
@@ -124,6 +124,14 @@ export function migrate(w: World): World {
     addNews(w, 'match', 'El partido se repite desde el principio', 'El simulador de partidos se ha actualizado y el que tenías a medias empieza de nuevo. La previa sigue como la dejaste.', { important: true });
   }
   if ((w.schema ?? 1) < 16) financeV16(w, original);
+  if ((w.schema ?? 1) < 17 && !hasLeague(w, 'feb')) {
+    // v17: la Primera FEB se juega entera, con sus clubes y jugadores. Las partidas en marcha terminan la temporada con la de
+    // resultados rápidos y en verano reciben la división completa (divisions.ts)
+    febOf(w);
+    if (w.userClubId) addNews(w, 'info', 'La Primera FEB, completa desde el próximo verano',
+      'La temporada que viene la segunda división se jugará entera: sus dieciocho clubes, sus jugadores reales, su mercado, sus playoffs de ascenso y la Copa España. Si tu equipo baja, podrás seguir en el banquillo y pelear por volver.',
+      { from: 'Federación Española de Baloncesto', links: [{ label: 'Ver la Primera FEB', to: 'clasificacion?liga=feb' }] });
+  }
   w.schema = SCHEMA;
   return w;
 }

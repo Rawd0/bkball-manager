@@ -1,6 +1,6 @@
 import './Competition.css';
 import { useState } from 'react';
-import { shortDate, fixtureLabel, type CompDetail, type CompSummary, type GroupRow } from '../api';
+import { inStage, shortDate, fixtureLabel, type CompDetail, type CompSummary, type GroupRow } from '../api';
 import { useGame } from '../App';
 import { ClubLink, Crest, Loading, useLoad, useSort } from './shared';
 
@@ -13,7 +13,7 @@ const CUTS: Record<string, Record<string, [number, number]>> = {
   BCL: { 'Fase regular': [1, 3], 'Octavos de final': [2, 2] },
 };
 
-const ORDER = ['EL', 'EC', 'BCL', 'copa', 'super'];
+const ORDER = ['EL', 'EC', 'BCL', 'copa', 'super', 'cfeb'];
 
 function GroupTable({ name, rows: base, cut, userId, single }: { name: string; rows: GroupRow[]; cut?: [number, number]; userId: string | null; single: boolean }) {
   const s = useSort(base.map((r, i) => ({ ...r, rank: i + 1 })));
@@ -26,11 +26,10 @@ function GroupTable({ name, rows: base, cut, userId, single }: { name: string; r
           {s.rows.map(r => {
             const i = r.rank - 1;
             const zone = cut ? (i < cut[0] ? 'q' : i < cut[1] ? 'pi' : '') : '';
-            const spanish = !r.clubId.startsWith('x-');
             return (
               <tr key={r.clubId} className={[r.clubId === userId ? 'starter' : '', zone ? 'z-' + zone : '', !s.sorted && cut && (i === cut[0] - 1 || i === cut[1] - 1) ? 'cut' : ''].join(' ')}>
                 <td className="c">{r.rank}</td>
-                <td className="l"><Crest club={r} size="xs" />{spanish ? <a className="strong" href={'#/club/' + r.clubId}>{r.name}</a> : r.name}</td>
+                <td className="l"><Crest club={r} size="xs" /><a className={r.clubId.startsWith('x-') ? '' : 'strong'} href={'#/club/' + r.clubId}>{r.name}</a></td>
                 <td className="r">{r.gp}</td><td className="r">{r.w}</td><td className="r">{r.l}</td>
                 <td className={'r ' + (r.diff < 0 ? 'neg' : '')}>{r.diff > 0 ? '+' : ''}{r.diff}</td>
               </tr>
@@ -55,7 +54,7 @@ function Detail({ id }: { id: string }) {
       <div className="comp-head">
         <div>
           <h2>{data.name}</h2>
-          <p className="muted">{data.champion ? 'Terminada' : `Fase actual: ${data.stage.toLowerCase()}`}{data.eliminatedIn ? `. Tu equipo cayó en ${data.eliminatedIn.toLowerCase()}.` : ''}</p>
+          <p className="muted">{data.champion ? 'Terminada' : `Fase actual: ${data.stage.startsWith('Final Four') ? data.stage : data.stage.toLowerCase()}`}{data.eliminatedIn ? `. Tu equipo cayó en ${inStage(data.eliminatedIn)}.` : ''}</p>
         </div>
         {data.champion && (
           <div className="champ"><Crest club={data.champion} /><span>Campeón<strong>{data.champion.name}</strong></span></div>
@@ -70,7 +69,7 @@ function Detail({ id }: { id: string }) {
               {r.series.map((s, i) => (
                 <div key={i} className={'series' + (s.a.id === user || s.b.id === user ? ' mine' : '')}>
                   <span className={s.winner === s.a.id ? 'w' : s.winner ? 'l' : ''}><Crest club={s.a} size="sm" />{s.a.name}</span>
-                  <b>{s.bestOf > 1 ? `${s.winsA}–${s.winsB}` : s.winner ? (s.winner === s.a.id ? 'V' : 'D') : 'vs'}</b>
+                  {s.score ? <b className="series-score"><span className={s.winner === s.a.id ? '' : 'l'}>{s.score[0]}</span><span className={s.winner === s.b.id ? '' : 'l'}>{s.score[1]}</span></b> : <b>{s.bestOf > 1 ? `${s.winsA}–${s.winsB}` : s.winner ? (s.winner === s.a.id ? 'V' : 'D') : 'vs'}</b>}
                   <span className={s.winner === s.b.id ? 'w' : s.winner ? 'l' : ''}><Crest club={s.b} size="sm" />{s.b.name}</span>
                 </div>
               ))}
@@ -159,7 +158,7 @@ export function Competitions({ id }: { id?: string }) {
       )}
       {current && <Detail key={current} id={current} />}
       {!comps.some(c => c.id === 'copa') && comps.length > 0 && (
-        <p className="muted legend">La Copa del Rey aparecerá al terminar la primera vuelta de la liga: juegan los ocho primeros.</p>
+        <p className="muted legend">La Copa del Rey aparecerá al terminar la primera vuelta de la Liga Endesa: juegan los ocho primeros.</p>
       )}
       {data.titles.length > 0 && (
         <section className="panel">

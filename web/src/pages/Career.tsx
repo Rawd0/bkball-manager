@@ -8,7 +8,7 @@ type Shown = number | [number, number] | null;
 interface NatPlayer { id: string; name: string; pos: string; age: number; club: string; rating: Shown; injury: boolean; chosen: boolean; inSquad: boolean }
 interface CareerV {
   manager: string; reputation: number; label: string; reach: number;
-  club: { id: string; name: string; short: string; color: string; prestige: number; confidence: number; objective: string; place: number; expected: number; since: string | null } | null;
+  club: { id: string; name: string; short: string; color: string; prestige: number; confidence: number; objective: string; place: number; expected: number; league: string; since: string | null } | null;
   moveTo: { id: string; name: string } | null;
   offers: { newsId: string; title: string; type: 'job' | 'national'; clubId: string | null; country: string | null }[];
   national: {
@@ -19,7 +19,7 @@ interface CareerV {
   } | null;
   nationalTeams: { country: string; need: number }[];
   stints: { clubId: string; clubName: string; short: string; color: string; from: string; to?: string; reason?: string }[];
-  history: { season: number; clubName: string; place: number; won: number; lost: number; playoff: string; titles: string[]; objective: string; met: boolean; repDelta: number }[];
+  history: { season: number; clubName: string; league?: string; moved?: 'ascenso' | 'descenso'; place: number; won: number; lost: number; playoff: string; titles: string[]; objective: string; met: boolean; repDelta: number }[];
   titles: { season: number; title: string; club: string }[];
   awards: { season: number; label: string }[];
 }
@@ -27,6 +27,7 @@ interface CareerV {
 const seasonLabel = (s: number) => `${s}-${String((s + 1) % 100).padStart(2, '0')}`;
 const tone = (v: number) => (v >= 60 ? 'good' : v >= 35 ? 'mid' : 'bad');
 const OBJ: Record<string, string> = { title: 'Título', playoffs: 'Playoffs', midtable: 'Zona media', avoidRelegation: 'Permanencia' };
+const OBJ_FEB: Record<string, string> = { ...OBJ, title: 'Ascenso', playoffs: 'Playoffs de ascenso' };
 
 /** Mi carrera: reputación, junta, ofertas, selección e historial del entrenador */
 export function Career() {
@@ -73,6 +74,7 @@ export function Career() {
           <section className="panel" style={clubVars(data.club.color)}>
             <h2>{data.club.name}</h2>
             <dl className="career-facts">
+              <dt>Liga</dt><dd>{data.club.league}</dd>
               <dt>Desde</dt><dd>{data.club.since ? new Date(data.club.since).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }) : '—'}</dd>
               <dt>Objetivo</dt><dd>{data.club.objective} (puesto {data.club.expected} o mejor)</dd>
               <dt>Ahora</dt><dd>{data.club.place ? `${data.club.place}.º` : '—'}</dd>
@@ -151,13 +153,13 @@ export function Career() {
         <h2>Historial</h2>
         {data.history.length === 0 ? <p className="muted">Aquí aparecerá cada temporada terminada: puesto, playoffs, títulos y si cumpliste el objetivo.</p> : (
           <div className="scroll"><table className="grid">
-            <thead><tr><th className="l">Temporada</th><th className="l">Club</th><th className="r">Puesto</th><th className="r">V-D</th><th className="l">Playoffs</th><th className="l">Títulos</th><th className="l">Objetivo</th><th className="r">Reputación</th></tr></thead>
+            <thead><tr><th className="l">Temporada</th><th className="l">Club</th><th className="r">Puesto</th><th className="r">V-D</th><th className="l">Playoffs</th><th className="l">Títulos y ascensos</th><th className="l">Objetivo</th><th className="r">Reputación</th></tr></thead>
             <tbody>
               {data.history.map(h => (
                 <tr key={h.season + h.clubName}>
-                  <td className="l">{seasonLabel(h.season)}</td><td className="l">{h.clubName}</td><td className="r">{h.place}.º</td>
-                  <td className="r">{h.won}-{h.lost}</td><td className="l">{h.playoff}</td><td className="l">{h.titles.join(', ') || '—'}</td>
-                  <td className="l">{OBJ[h.objective] ?? h.objective}: {h.met ? 'cumplido' : 'no cumplido'}</td>
+                  <td className="l">{seasonLabel(h.season)}</td><td className="l">{h.clubName}{h.league === 'feb' && <small className="muted"> Primera FEB</small>}</td><td className="r">{h.place}.º</td>
+                  <td className="r">{h.won}-{h.lost}</td><td className="l">{h.playoff}</td><td className="l">{[...(h.moved === 'ascenso' ? ['Ascenso'] : []), ...h.titles].join(', ') || (h.moved === 'descenso' ? 'Descenso' : '—')}</td>
+                  <td className="l">{(h.league === 'feb' ? OBJ_FEB : OBJ)[h.objective] ?? h.objective}: {h.met ? 'cumplido' : 'no cumplido'}</td>
                   <td className="r">{h.repDelta >= 0 ? '+' : ''}{String(h.repDelta).replace('.', ',')}</td>
                 </tr>
               ))}

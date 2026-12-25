@@ -1,0 +1,47 @@
+id;league;name;short;city;color;level;arena;arenaName;strength
+gca;feb;Cajasiete Gran Canaria;GCA;Las Palmas de Gran Canaria;#f5c400;56;9870;Gran Canaria Arena;55.4
+est;feb;Movistar Estudiantes;EST;Madrid;#1b4f9c;55;13109;Movistar Arena;54.7
+pal;feb;Iberolea Palencia;PAL;Palencia;#6a1b9a;54;5012;Municipal de Deportes;53.7
+gra;feb;Covirán Granada;GRA;Granada;#8e1b3b;54;8100;Palacio de Deportes de Granada;42.4
+ali;feb;HLA Alicante;ALI;Alicante;#00838f;53;5696;Pedro Ferrándiz;52.1
+ovi;feb;Alimerka Oviedo;OVI;Oviedo;#0057a8;53;5340;Palacio de los Deportes de Oviedo;43.5
+fue;feb;Partizán de Fuenlabrada;FUE;Fuenlabrada;#ff6f00;52;5700;Fernando Martín;43.0
+men;feb;Talis Menorca;MEN;Mahón;#d71920;52;5115;Pavelló Menorca;44.7
+our;feb;Club Ourense Baloncesto;OUR;Ourense;#c62828;51;5500;Pazo Paco Paz;45.2
+can;feb;Grupo Alega Cantabria;CAN;Torrelavega;#0d47a1;51;2688;Vicente Trueba;48.3
+gbc;feb;Inveready Askatuak Gipuzkoa;GBC;San Sebastián;#1565c0;50;11000;Amenabar Arena;32.6
+tiz;feb;Grupo Ureta Tizona;TIZ;Burgos;#37474f;50;2432;El Plantío;40.4
+pma;feb;Palmer Mallorca Palma;PMA;Palma;#1e88e5;50;3800;Son Moix;39.0
+c87;feb;Insolac Caja 87;C87;Sevilla;#ad1457;50;7242;San Pablo;43.2
+zam;feb;Caja Rural Zamora;ZAM;Zamora;#2e7d32;49;1500;Ángel Nieto;40.2
+cco;feb;Cajasol Coto Córdoba;CCO;Córdoba;#5d4037;49;3500;Vista Alegre;41.8
+alb;feb;Bueno Arenas Albacete;ALB;Albacete;#7b1fa2;48;1000;El Parque;37.9
+fma;feb;Fibwi Mallorca Palma;FMA;Palma;#e65100;48;3800;Son Moix;34.2
+mel;feb2;Club Melilla Baloncesto;MEL;Melilla;#1f4fa3;48;3800;Javier Imbroda;39
+cas;feb2;Amics Castelló;CAS;Castellón de la Plana;#c8102e;47;5000;Ciutat de Castelló;37
+car;feb2;La Salud Cartagena;CAR;Cartagena;#0b3d6e;47;5000;Palacio de los Deportes de Cartagena;37
+vld;feb2;UEMC Valladolid;VLD;Valladolid;#6a1b7a;47;6300;Pisuerga;37
+sat;feb2;Class Bàsquet Sant Antoni;SAT;Sant Antoni de Portmany;#1d6fb8;46;1500;Sa Pedrera;36
+cac;feb2;Cáceres Patrimonio de la Humanidad;CAC;Cáceres;#1b7f3b;46;6500;Multiusos Ciudad de Cáceres;36
+hue;feb2;Lobe Huesca La Magia;HUE;Huesca;#2e7d32;46;5000;Palacio Municipal de los Deportes;36
+cbz;feb2;CB Zaragoza;CBZ;Zaragoza;#d32f2f;44;2600;Siglo XXI;35
+gan;feb2;UPB Gandía;GAN;Gandía;#f57c00;44;2000;Municipal de Gandía;35
+tol;feb2;CB Toledo;TOL;Toledo;#4a148c;45;2500;Javier Lozano;35
+pon;feb2;Clínica Ponferrada;PON;Ponferrada;#01579b;44;2000;Lydia Valentín;34
+mor;feb2;CB Starlabs Morón;MOR;Morón de la Frontera;#b71c1c;44;2000;Alameda;34
+log;feb2;Logrobasket;LOG;Logroño;#880e4f;44;1500;Lobete;35
+ben;feb2;Intermaquinas Benicarló;BEN;Benicarló;#00695c;43;1500;Municipal de Benicarló;34
+pra;feb2;CB Prat;PRA;El Prat de Llobregat;#7b1fa2;44;1000;Joan Busquets;34
+leo;feb2;Cultural Leonesa;LEO;León;#9e1b32;45;5188;Palacio de los Deportes de León;34
+cla;feb2;Reina Proteínas Clavijo;CLA;Logroño;#1565c0;44;3851;Palacio de los Deportes de La Rioja;34
+jae;feb2;Jaén Paraíso Interior;JAE;Jaén;#ffb300;43;6500;Olivo Arena;33
+alg;feb2;CB Algeciras;ALG;Algeciras;#c62828;43;2300;Doctor Juan Carlos Mateo;34
+sba;feb2;Spanish Basketball Academy;SBA;Fuenlabrada;#263238;42;5700;Fernando Martín;33
+lli;feb2;CEB Llíria;LLI;Llíria;#0277bd;44;2000;Pla de l'Arc;34
+bis;feb2;Sol Gironès Bisbal;BIS;La Bisbal d'Empordà;#e53935;42;1000;Pavelló Municipal;33
+ira;feb2;Biele Iraurgi;IRA;Azpeitia;#ef6c00;43;1000;Municipal de Azpeitia;33
+get;feb2;CB Getafe;GET;Getafe;#1976d2;42;2500;Juan de la Cierva;32
+tri;feb2;CB Tres Cantos;TRI;Tres Cantos;#43a047;41;1000;La Luz;32
+mol;feb2;Ciudad Molina;MOL;Molina de Segura;#6d4c41;42;1500;Serrerías;32
+esb;feb2;Movistar Estudiantes B;ESB;Madrid;#3f6fb5;41;600;Magariños;32
+bad;feb2;Iren Badajoz;BAD;Badajoz;#37474f;41;2000;La Granadilla;31

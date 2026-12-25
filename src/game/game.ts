@@ -2,16 +2,18 @@
 import { withRosters } from './rosters.js';
 import { sponsorAutoSign, sponsorOnNewClub } from './sponsors.js';
 import { ROSTER_MIN, type World } from './model.js';
-import { canChoose, openStint } from './career.js';
+import { canChoose, expireJobOffers, openStint } from './career.js';
 import { aiMarket } from './market.js';
-import { endSeason, objectiveText, startNewSeason } from './offseason.js';
-import { addDays, buildSchedule, champion, compOf, nextDay, playNextDay, prepareDay } from './season.js';
+import { endSeason, startNewSeason } from './offseason.js';
+import { activeLeagues, defOf, fixtureLeague, goalText, leagueClubs, leagueOf, stageOf, userLeague } from './leagues.js';
+import { addDays, buildSchedule, compOf, nextDay, playNextDay, prepareDay, seasonOver } from './season.js';
 import { setupCompetitions } from './competitions.js';
 import { liveStep, startLiveIfNeeded } from './live.js';
-import { payScouts } from './scouting.js';
+import { initialScouts, payScouts } from './scouting.js';
+import { census } from './talent.js';
 import { roundPayments } from './economy.js';
 import { seasonTicketTalk } from './finance.js';
-import { payStaff } from './club.js';
+import { initialStaff, payStaff, repriceStaff } from './club.js';
 import { addFinance, addNews, autoStarters, fmtMoney, marketSalary, payroll, roster, roundMoney } from './world.js';
 
 export function chooseClub(w: World, clubId: string): void {
@@ -19,8 +21,12 @@ export function chooseClub(w: World, clubId: string): void {
   const club = w.clubs[clubId];
   if (!club) throw new Error('Club no encontrado.');
   if (!canChoose(w, clubId)) throw new Error('Ese club no te ha ofrecido su banquillo.');
+  const first = !w.career?.stints.length;
   w.userClubId = clubId;
+  // En el primer club, la gente que ya había; al cambiar, la tuya se va contigo y cobra como en la nueva categoría
+  if (first && defOf(club).tier > 1) { initialStaff(w); initialScouts(w); } else repriceStaff(w);
   openStint(w, clubId);
+  expireJobOffers(w);
   sponsorOnNewClub(w);
   seasonTicketTalk(w);
   w.prematch = undefined;
@@ -28,24 +34,28 @@ export function chooseClub(w: World, clubId: string): void {
   if (w.fixtures.length === 0) {
     buildSchedule(w);
     setupCompetitions(w);
+    if (!w.champions.length) w.talent ??= census(w);
   }
-  w.phase = w.fixtures.some(f => f.result) ? 'regular' : 'preseason';
+  w.phase = !w.fixtures.some(f => f.result) ? 'preseason' : stageOf(w, leagueOf(club)) === 'regular' ? 'regular' : 'playoffs';
   addNews(w, 'board', `Bienvenido a ${club.name}`,
-    `La junta espera ${objectiveText(club.objective)}. Masa salarial permitida: ${fmtMoney(club.salaryBudget)} (ahora ${fmtMoney(payroll(w, clubId))}). Presupuesto de fichajes: ${fmtMoney(club.transferBudget)}. ` +
+    `Juega en ${defOf(club).the}. La junta espera ${goalText(club)}. Masa salarial permitida: ${fmtMoney(club.salaryBudget)} (ahora ${fmtMoney(payroll(w, clubId))}). Presupuesto de fichajes: ${fmtMoney(club.transferBudget)}. ` +
     'El mercado de agentes libres está abierto: revisa la plantilla y la táctica antes de empezar.');
   club.starters = autoStarters(w, clubId);
 }
 
-/** Pagos y cobros de cada jornada de liga regular para todos los clubes */
+/** Pagos y cobros de cada jornada de liga regular para los clubes de esa liga */
 function weekly(w: World): void {
-  if (w.phase !== 'regular') return;
-  // Solo en las jornadas de liga (entre semana se juegan Copa y Europa)
-  if (!w.fixtures.some(f => f.date === w.date && compOf(f) === 'liga' && f.phase === 'regular')) return;
-  for (const c of Object.values(w.clubs)) roundPayments(w, c);
-  payScouts(w);
-  payStaff(w);
-  const round = w.fixtures.find(f => f.date === w.date && compOf(f) === 'liga')?.round ?? 0;
-  if (round % 4 === 0) aiMarket(w, 'light');
+  if (w.phase === 'preseason' || w.phase === 'offseason') return;
+  // Solo en las jornadas de liga (entre semana se juegan copas y Europa)
+  const today = w.fixtures.filter(f => f.date === w.date && compOf(f) === 'liga' && f.phase === 'regular');
+  if (!today.length) return;
+  for (const id of activeLeagues(w)) {
+    const f = today.find(x => fixtureLeague(x) === id);
+    if (!f) continue;
+    for (const c of leagueClubs(w, id)) roundPayments(w, c);
+    if (id === userLeague(w)) { payScouts(w); payStaff(w); }
+    if (id === activeLeagues(w)[0] && f.round % 4 === 0) aiMarket(w, 'light');
+  }
 }
 
 export interface ContinueResult {
@@ -120,7 +130,7 @@ export function confirmPrematch(w: World): void {
 
 function playDay(w: World): ContinueResult {
   const r = playNextDay(w, weekly);
-  if (w.phase === 'playoffs' && champion(w)) {
+  if (w.phase === 'playoffs' && seasonOver(w)) {
     endSeason(w);
     return { phase: w.phase, message: 'Fin de temporada.', userGameId: r.userGameId };
   }

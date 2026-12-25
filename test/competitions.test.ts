@@ -1,3 +1,4 @@
+import { leagueIdOf } from '../src/game/leagues.js';
 import { describe, expect, it } from 'vitest';
 import { advance, chooseClub } from '../src/game/game.js';
 import { makeOffer } from '../src/game/market.js';
@@ -47,8 +48,10 @@ describe('competiciones', { timeout: 120_000 }, () => {
       expect(c?.champion, id).toBeTruthy();
     }
     // Premios de la liga: MVP, quinteto (uno por puesto), joven, defensor, entrenador y MVP de la final
-    const aw = w.awards ?? [];
+    const aw = (w.awards ?? []).filter(a => !a.league || a.league === 'acb');
     expect(aw.filter(a => a.key === 'mvp')).toHaveLength(1);
+    // Y los suyos en la Primera FEB
+    expect((w.awards ?? []).filter(a => a.key === 'mvp' && a.league === 'feb')).toHaveLength(1);
     expect(new Set(aw.filter(a => a.key === 'quinteto').map(a => w.players[a.playerId!].position)).size).toBe(5);
     for (const k of ['joven', 'defensor', 'entrenador', 'final']) expect(aw.some(a => a.key === k), k).toBe(true);
     const fin = aw.find(a => a.key === 'final')!;
@@ -64,10 +67,10 @@ describe('competiciones', { timeout: 120_000 }, () => {
     expect(copa).toHaveLength(7);
     expect(copa.every(f => f.date.startsWith('2027-02'))).toBe(true);
     const lastEuro = w.fixtures.filter(f => compOf(f) !== 'liga').map(f => f.date).sort().at(-1)!;
-    const firstPo = w.fixtures.filter(f => compOf(f) === 'liga' && f.phase === 'playoff').map(f => f.date).sort()[0];
+    const firstPo = w.fixtures.filter(f => compOf(f) === 'liga' && f.phase === 'playoff' && f.league !== 'feb').map(f => f.date).sort()[0];
     expect(firstPo > lastEuro).toBe(true);
     // El cansancio acumulado se nota en los equipos con doble calendario
-    expect(w.titles.filter(t => t.season === 2026)).toHaveLength(5); // Supercopa, Copa y tres europeas
+    expect(w.titles.filter(t => t.season === 2026)).toHaveLength(6); // Supercopa, Copa, Copa España y tres europeas
   });
 
   it('tres temporadas seguidas sin errores (liga ficticia), con Europa cada temporada', () => {
@@ -76,20 +79,22 @@ describe('competiciones', { timeout: 120_000 }, () => {
     for (let s = 0; s < 3; s++) {
       playSeason(w);
       expect(standings(w).every(r => r.gp === 34)).toBe(true);
-      expect(w.comps.filter(c => c.champion)).toHaveLength(5);
+      expect(w.comps.filter(c => c.champion)).toHaveLength(6); // Supercopa, Copa, Copa España y tres europeas
       keepRoster(w);
       advance(w);
       if ((w.phase as string) === 'chooseClub') { chooseClub(w, w.career!.jobOffers[0]); }
       // En verano se van jugadores (retiradas, fin de contrato): se rellena otra vez para seguir
       keepRoster(w);
-      expect(w.comps.map(c => c.id).sort()).toEqual(['BCL', 'EC', 'EL', 'super']);
-      const spanish = w.comps.filter(c => c.id !== 'super').flatMap(c => c.groups.flatMap(g => g.clubIds)).filter(id => !id.startsWith('x-'));
+      expect(w.comps.map(c => c.id).sort()).toEqual(['BCL', 'EC', 'EL', 'cfeb', 'super']);
+      const spanish = w.comps.filter(c => c.id !== 'super' && c.id !== 'cfeb').flatMap(c => c.groups.flatMap(g => g.clubIds)).filter(id => !id.startsWith('x-'));
       expect(new Set(spanish).size).toBe(spanish.length); // un club, una competición europea
       expect(spanish.every(id => w.clubs[id])).toBe(true);
       // Suben los dos de la Primera FEB
-      for (const n of w.feb!.past[0].promoted) expect(Object.values(w.clubs).some(c => c.name === n), n).toBe(true);
+      const up = w.promotions![0].up.filter(x => x.to === 'acb');
+      expect(up).toHaveLength(2);
+      for (const x of up) expect(leagueIdOf(w, x.clubId), x.name).toBe('acb');
     }
-    expect(w.titles.length).toBe(15);
+    expect(w.titles.length).toBe(18);
     // Historial del entrenador: una línea por temporada completa en un club
     expect(w.career!.history.length).toBeGreaterThanOrEqual(2);
     expect(w.career!.stints.length).toBeGreaterThanOrEqual(1);

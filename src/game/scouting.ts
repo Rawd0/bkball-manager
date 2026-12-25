@@ -6,7 +6,9 @@
 import { overall } from '../engine/engine.js';
 import type { Attributes } from '../engine/types.js';
 import type { GameResult } from '../engine/types.js';
+import { homeGames, type LeagueId, leagueIdOf, LEAGUES, levelIn, type PoolId, userLeague } from './leagues.js';
 import type { PlayerRecord, World } from './model.js';
+import { abroadRoster } from './rosters.js';
 import { addFinance, addNews, makeRng, nextId, roster, roundMoney } from './world.js';
 import { salaryForLevel } from './salaries.js';
 
@@ -18,13 +20,15 @@ export interface SearchCriteria {
   pos: 0 | 1 | 2 | 3 | 4 | 5;            // 0 = cualquier puesto
   maxAge: number;
   maxSalary: number;                     // 0 = sin límite
-  where: 'liga' | 'europa' | 'libres' | 'todo';
+  where: SearchWhere;
   license: 'todas' | 'sin-ext' | 'jfl' | 'com' | 'ext';
   /** Tipo de jugador que se busca: pesa los atributos que importan para ese papel */
   style?: SearchStyle;
   /** Altura mínima en cm (0 = cualquiera) */
   minHeight?: number;
 }
+/** Dónde buscar: una de las ligas de la partida, la Segunda FEB, el resto de Europa, los agentes libres o en cualquier sitio */
+export type SearchWhere = LeagueId | PoolId | 'europa' | 'libres' | 'todo';
 export type SearchStyle = 'cualquiera' | 'tirador' | 'anotador' | 'director' | 'defensor' | 'protector' | 'reboteador' | 'atleta';
 export const STYLE_ATTRS: Record<Exclude<SearchStyle, 'cualquiera'>, { label: string; attrs: (keyof Attributes)[] }> = {
   tirador: { label: 'tirador', attrs: ['three', 'midRange', 'freeThrow'] },
@@ -111,19 +115,20 @@ export function shownValue(real: number, k: number, key: string, visible: boolea
 const FIRST = ['Paco', 'Luis', 'Marta', 'Jordi', 'Ana', 'Iñaki', 'Rubén', 'Nuria', 'Sergio', 'Elena', 'Toni', 'Carmen', 'Xavi', 'Lucía', 'Andrés', 'Pilar'];
 const LAST = ['Ortega', 'Vidal', 'Lozano', 'Arrieta', 'Ferrer', 'Castaño', 'Uriarte', 'Molina', 'Rey', 'Salas', 'Prats', 'Iglesias', 'Bravo', 'Otero', 'Garrido', 'Soler'];
 
+export const scoutSalary = (judging: number, scale = 1) => roundMoney((25_000 + judging * judging * 450) * scale);
 function newScout(w: World, judging: number): Scout {
   const rng = makeRng(w);
   return {
     id: nextId(w, 'sc'), name: `${rng.pick(FIRST)} ${rng.pick(LAST)}`, age: rng.int(29, 62), judging,
-    salary: roundMoney(25_000 + judging * judging * 450),
+    salary: scoutSalary(judging, LEAGUES[userLeague(w)].costs),
   };
 }
 
-/** Ojeadores al empezar: dos en el club y una bolsa de libres */
+/** Ojeadores al empezar: dos en el club (uno en segunda) y una bolsa de libres */
 export function initialScouts(w: World): void {
-  const rng = makeRng(w);
-  w.scouts = [newScout(w, rng.int(8, 12)), newScout(w, rng.int(6, 11))];
-  w.scoutPool = Array.from({ length: 6 }, () => newScout(w, rng.int(6, 18)));
+  const rng = makeRng(w), low = LEAGUES[userLeague(w)].tier > 1;
+  w.scouts = low ? [newScout(w, rng.int(5, 9))] : [newScout(w, rng.int(8, 12)), newScout(w, rng.int(6, 11))];
+  w.scoutPool = Array.from({ length: 6 }, () => newScout(w, low ? rng.int(4, 14) : rng.int(6, 18)));
   w.assignments = [];
   w.scoutReports = [];
 }
@@ -134,7 +139,8 @@ const durationDays = (kind: ScoutKind, judging: number) =>
     : Math.max(10, Math.round(24 - judging * 0.7));
 
 const POS_NAME = ['cualquier puesto', 'base', 'escolta', 'alero', 'ala-pívot', 'pívot'];
-const WHERE_NAME = { liga: 'en la Liga Endesa', europa: 'en otras ligas europeas', libres: 'entre los agentes libres', todo: 'en cualquier sitio' };
+const WHERE_NAME: Record<string, string> = { feb2: 'en la Segunda FEB', europa: 'en otras ligas europeas', libres: 'entre los agentes libres', todo: 'en cualquier sitio' };
+const whereName = (x: SearchWhere) => WHERE_NAME[x] ?? `en ${LEAGUES[whereOf(x) as LeagueId].the}`;
 /** Descripción corta del perfil: «Base, hasta 27 años, hasta 600.000 €, en la Liga Endesa» */
 export function criteriaLabel(c: SearchCriteria): string {
   const pos = c.pos ? POS_NAME[c.pos][0].toUpperCase() + POS_NAME[c.pos].slice(1) : 'Cualquier puesto';
@@ -142,7 +148,7 @@ export function criteriaLabel(c: SearchCriteria): string {
   const lic = { todas: '', jfl: ', de formación', com: ', comunitarios', ext: ', extracomunitarios', 'sin-ext': ', sin extracomunitarios' }[c.license];
   const style = c.style && c.style !== 'cualquiera' ? ` ${STYLE_ATTRS[c.style].label}` : '';
   const height = c.minHeight ? `, desde ${(c.minHeight / 100).toFixed(2).replace('.', ',')} m` : '';
-  return `${pos}${style}, hasta ${c.maxAge} años${height}${money}${lic}, ${WHERE_NAME[c.where]}`;
+  return `${pos}${style}, hasta ${c.maxAge} años${height}${money}${lic}, ${whereName(c.where)}`;
 }
 
 export function normalizeCriteria(raw: Partial<SearchCriteria> | undefined): SearchCriteria {
@@ -151,7 +157,7 @@ export function normalizeCriteria(raw: Partial<SearchCriteria> | undefined): Sea
     pos: ([0, 1, 2, 3, 4, 5].includes(pos) ? pos : 0) as SearchCriteria['pos'],
     maxAge: Math.max(18, Math.min(40, Math.round(Number(raw?.maxAge ?? 30)))),
     maxSalary: Math.max(0, Math.round(Number(raw?.maxSalary ?? 0))),
-    where: (['liga', 'europa', 'libres', 'todo'] as const).includes(raw?.where as never) ? raw!.where! : 'todo',
+    where: whereOf(raw?.where),
     license: (['todas', 'sin-ext', 'jfl', 'com', 'ext'] as const).includes(raw?.license as never) ? raw!.license! : 'todas',
   };
   if (raw?.style && raw.style in STYLE_ATTRS) c.style = raw.style;
@@ -160,17 +166,28 @@ export function normalizeCriteria(raw: Partial<SearchCriteria> | undefined): Sea
   return c;
 }
 
+/** Las partidas de antes guardaban «liga» para la Liga Endesa */
+function whereOf(raw: string | undefined): SearchWhere {
+  if (raw === 'liga') return 'acb';
+  return raw && (raw in LEAGUES || raw in WHERE_NAME) ? raw as SearchWhere : 'todo';
+}
+/** En qué grupo de búsqueda está un jugador */
+export function whereIs(w: World, p: PlayerRecord): Exclude<SearchWhere, 'todo'> {
+  if (p.abroad) return w.foreign?.clubs[p.abroad.clubId]?.league ?? 'europa';
+  return p.teamId && w.clubs[p.teamId] ? leagueIdOf(w, p.teamId) : 'libres';
+}
+
 /** Jugadores que encajan en el perfil (sin contar los propios ni los de cantera) */
 export function searchPool(w: World, c: SearchCriteria): PlayerRecord[] {
+  const bar = levelIn(w, w.userClubId, 55);
   return Object.values(w.players).filter(p => {
     if (p.youth || p.teamId === w.userClubId || p.loan?.from === w.userClubId) return false;
-    const where = p.abroad ? 'europa' : p.teamId ? 'liga' : 'libres';
-    if (c.where !== 'todo' && c.where !== where) return false;
+    if (c.where !== 'todo' && whereOf(c.where) !== whereIs(w, p)) return false;
     if (c.pos && p.position !== c.pos) return false;
     if (p.age > c.maxAge) return false;
     if (c.minHeight && p.heightCm < c.minHeight) return false;
     // Para un perfil concreto, que al menos destaque algo en lo que se pide
-    if (c.style && c.style !== 'cualquiera' && styleAvg(p, c.style) < 55) return false;
+    if (c.style && c.style !== 'cualquiera' && styleAvg(p, c.style) < bar) return false;
     const lic = p.homegrown ? 'JFL' : p.nationality === 'EXT' && !p.passport ? 'EXT' : 'COM';
     if (c.license === 'jfl' && lic !== 'JFL') return false;
     if (c.license === 'sin-ext' && lic === 'EXT') return false;
@@ -328,7 +345,7 @@ export function scoutingDays(w: World, days: number): void {
     } else {
       const club = w.clubs[a.targetId] ?? w.foreign?.clubs[a.targetId];
       if (!club) continue;
-      const players = w.clubs[a.targetId] ? roster(w, club.id) : Object.values(w.players).filter(p => p.abroad?.clubId === club.id);
+      const players = w.clubs[a.targetId] ? roster(w, club.id) : abroadRoster(w, club.id);
       for (const p of players) raiseKnowledge(w, p.id, Math.min(92, 50 + quality * 1.6));
       addNews(w, 'info', `Informe de ojeo: ${club.name}`, `${scout.name} ha visto a toda la plantilla de ${club.name}. Los datos de sus jugadores ya se ven con más detalle.`,
         { links: [{ label: `Ver la plantilla de ${club.name}`, to: `club/${club.id}` }] });
@@ -343,7 +360,7 @@ export function scoutingDays(w: World, days: number): void {
 export function payScouts(w: World): void {
   if (!w.userClubId || !w.scouts?.length) return;
   const total = w.scouts.reduce((s, x) => s + x.salary, 0);
-  addFinance(w, w.userClubId, 'Sueldos de los ojeadores (jornada)', -total / 34);
+  addFinance(w, w.userClubId, 'Sueldos de los ojeadores (jornada)', -total / (homeGames(w.clubs[w.userClubId]) * 2));
 }
 
 /** Texto del potencial según lo que se sabe */

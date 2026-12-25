@@ -2,9 +2,12 @@
 // cualquier archivo JSON con esta forma en DATA_DIR/databases/ aparece como base de datos seleccionable.
 import type { Attributes, Position, Tendencies } from '../engine/types.js';
 import type { Nationality } from '../game/model.js';
+import type { LeagueId, PoolId } from '../game/leagues.js';
 
 export interface DbClub {
   id: string;           // identificador corto y estable (3 letras en minúscula)
+  /** Liga del club: sin valor, la Liga Endesa; `feb2` son los clubes de Segunda FEB (no juegan liga, pero sí la copa y ascienden) */
+  league?: LeagueId | PoolId;
   name: string;
   short: string;        // abreviatura de 3 letras
   city: string;
@@ -19,6 +22,8 @@ export interface PastSeason {
   season: number;
   /** Abreviatura del club; «ACB» si solo se sabe que jugó en la Liga Endesa */
   teamShort: string;
+  /** Liga en la que jugó (sin valor: Liga Endesa) */
+  league?: LeagueId;
   gp: number; min?: number; pts: number; reb: number; ast: number; pir: number;
   fg2?: number | null; fg3?: number | null; ft?: number | null;
 }
@@ -54,7 +59,7 @@ export interface DatabaseFile {
   real: boolean;           // true si usa nombres reales
   clubs: DbClub[];
   players: DbPlayer[];
-  /** Clubes de segunda división que pueden ascender */
+  /** Clubes con los que se monta la segunda división si la base no trae los suyos (`league: 'feb'`) */
   secondDivision: { name: string; short: string; city: string; color: string; level?: number }[];
   /** Escala de los atributos: 2 desde la versión 0.24 (sin él, los de antes: se ponen al día al abrirla) */
   attrsVersion?: number;

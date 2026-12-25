@@ -1,19 +1,49 @@
 // Inscripciones, plazos del mercado y registro de movimientos.
 //
-// Reglas tomadas de las Normas Internas de la ACB (temporada 2023/24, arts. 15 y 17):
+// Reglas tomadas de las Normas Internas de la ACB (temporada 2023/24, arts. 15 y 17) y de las Bases de Competición de Primera FEB 2026-27:
 //  - Cada club puede inscribir a 20 jugadores por temporada. Los de su cantera no cuentan.
-//  - Empezada la liga, un jugador solo puede pasar de un club ACB a otro si deja el suyo antes del 28 de febrero.
-//  - Los agentes libres y los que vienen de otra liga se pueden inscribir hasta los playoffs.
+//  - Liga Endesa: empezada la liga, un jugador solo puede pasar de un club a otro si deja el suyo antes del 28 de febrero. Los agentes
+//    libres y los que vienen de otra liga se pueden inscribir hasta los playoffs.
+//  - Primera FEB: el 28 de febrero se cierran todas las inscripciones.
 import { clubInfo } from './competitions.js';
+import { defOf, leagueIdOf, mainLeague, stageOfClub } from './leagues.js';
 import type { MarketMove, PlayerRecord, World } from './model.js';
 import { overall } from '../engine/engine.js';
-import { nextId, roster } from './world.js';
+import { leagueMedian, nextId, roster } from './world.js';
 
 export const MAX_INSCRIPTIONS = 20;
 
-export const domesticDeadline = (w: World) => `${w.season + 1}-02-28`;
-/** ¿Se puede fichar ahora a jugadores de otros clubes de la liga? */
-export const domesticOpen = (w: World) => w.phase !== 'playoffs' && (w.phase !== 'regular' || w.date <= domesticDeadline(w));
+/** Fichas de la plantilla y plazas de extracomunitario que permite la liga de un club */
+export const rosterMax = (w: World, clubId: string) => defOf(w.clubs[clubId]).rosterMax;
+export const maxNonEu = (w: World, clubId: string) => defOf(w.clubs[clubId]).maxNonEu;
+
+export const signingDeadline = (w: World) => `${w.season + 1}-02-28`;
+export const DOMESTIC_CLOSED = 'Desde el 28 de febrero ya no se puede fichar a jugadores de otros clubes de la liga. Quedan los agentes libres y los que juegan en otras ligas.';
+
+/** Por qué un club no puede inscribir ahora a un jugador (null: puede). Sin jugador, si el mercado está cerrado para todos */
+export function windowClosed(w: World, clubId: string, p?: PlayerRecord): string | null {
+  const def = defOf(w.clubs[clubId]);
+  if (w.phase === 'offseason' || w.phase === 'preseason') return null;
+  if (stageOfClub(w, clubId) !== 'regular') return 'El mercado está cerrado durante los playoffs.';
+  if (w.date <= signingDeadline(w)) return null;
+  if (def.deadline === 'todo') return `El plazo para inscribir jugadores en ${def.the} acabó el 28 de febrero: no se puede fichar a nadie hasta el verano.`;
+  return p?.teamId && leagueIdOf(w, p.teamId) === def.id ? DOMESTIC_CLOSED : null;
+}
+export const canSign = (w: World, clubId: string, p?: PlayerRecord) => !windowClosed(w, clubId, p);
+
+/** Nivel desde el que nadie baja a jugar a la segunda división. Según pasan los meses sin equipo, el listón sube un poco */
+export function divisionBar(w: World, clubId: string): number {
+  if (defOf(w.clubs[clubId]).tier === 1) return Infinity;
+  const months = w.phase === 'regular' ? Math.max(0, (Date.parse(w.date) - Date.parse(`${w.season}-10-15`)) / (30 * 864e5)) : 0;
+  return leagueMedian(w, mainLeague(w)) - 2 + Math.min(3, months);
+}
+/** Por qué un jugador no quiere jugar en la división de un club (null: le vale). A los veteranos y a los de la casa les cuesta menos */
+export function refusesDivision(w: World, p: PlayerRecord, clubId: string): string | null {
+  const bar = divisionBar(w, clubId), c = w.clubs[clubId];
+  if (bar === Infinity) return null;
+  const soft = (p.age >= 34 ? 4 : p.age >= 32 ? 2 : 0) + (p.academy === clubId || p.history.some(h => h.teamShort === c.short) ? 3 : 0);
+  return overall(p) > bar + soft ? `${p.name} tiene nivel de primera división y no quiere jugar en ${defOf(c).the}.` : null;
+}
 
 /** Jugadores inscritos esta temporada (los de la cantera propia no cuentan) */
 export function inscriptions(w: World, clubId: string): string[] {
@@ -21,7 +51,7 @@ export function inscriptions(w: World, clubId: string): string[] {
   if (!c) return [];
   if (!c.inscribed || c.inscribed.season !== w.season) c.inscribed = { season: w.season, ids: [] };
   // En pretemporada la lista aún no está cerrada: cuenta la plantilla con la que se empieza
-  if (w.phase === 'regular' || w.phase === 'playoffs') {
+  if (w.phase !== 'preseason' && w.phase !== 'offseason' && w.fixtures.some(f => f.result)) {
     for (const p of roster(w, clubId)) if (p.academy !== clubId && !c.inscribed.ids.includes(p.id)) c.inscribed.ids.push(p.id);
   }
   return c.inscribed.ids;

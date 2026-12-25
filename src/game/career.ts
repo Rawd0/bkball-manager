@@ -1,15 +1,19 @@
 // Modo carrera: reputación del entrenador, valoración de la junta durante la temporada (con destitución),
 // ofertas de otros clubes, selecciones nacionales e historial.
+import { repriceStaff } from './club.js';
 import { sponsorBonuses } from './sponsors.js';
 import { leaveClub, payTeamBonus } from './finance.js';
 import { overall } from '../engine/engine.js';
 import { COMP_INFO } from './competitions.js';
+import { activeLeagues, defOf, expectedPlace, goalText, leagueIdOf, LEAGUES, type LeagueId, stageOfClub, userLeague } from './leagues.js';
 import type { ClubRecord, Objective, PlayerRecord, World } from './model.js';
 import { compOf, standings } from './season.js';
 import { dec, addNews, autoStarters, makeRng } from './world.js';
 
 export interface SeasonRecord {
   season: number; clubId: string; clubName: string;
+  /** Liga (sin valor: Liga Endesa) y si el equipo subió o bajó */
+  league?: LeagueId; moved?: 'ascenso' | 'descenso';
   place: number; won: number; lost: number;
   /** Hasta dónde llegó en los playoffs de la liga */
   playoff: string;
@@ -52,9 +56,6 @@ export function adjustRep(w: World, d: number): number {
   return c.reputation - before;
 }
 
-/** Puesto que la junta da por bueno según el objetivo */
-export const EXPECTED_PLACE: Record<Objective, number> = { title: 2, playoffs: 6, midtable: 11, avoidRelegation: 15 };
-
 /** El prestigio máximo de un club que te contrataría con tu reputación */
 export const reachOf = (rep: number) => Math.min(100, rep + 18);
 
@@ -78,13 +79,15 @@ function closeStint(w: World, reason: Stint['reason']): void {
   if (s && !s.to) { s.to = w.date; s.reason = reason; }
 }
 
+/** Puesto de cada club en la clasificación de su liga */
+const placesOf = (w: World) => new Map(activeLeagues(w).flatMap(id => standings(w, id).map((r, i) => [r.clubId, i + 1] as [string, number])));
+
 /** Clubes que llaman a un entrenador sin equipo: los que van peor de lo esperado y están a su alcance */
 export function unemployedOffers(w: World, exclude: string[]): string[] {
   const rep = careerOf(w).reputation;
-  const table = standings(w);
-  const place = new Map(table.map((r, i) => [r.clubId, i + 1]));
+  const place = placesOf(w);
   const pool = Object.values(w.clubs).filter(c => !exclude.includes(c.id));
-  const score = (c: ClubRecord) => (place.get(c.id) ?? 9) - EXPECTED_PLACE[c.objective] + (c.prestige <= reachOf(rep) ? 0 : -50) + makeRng(w).range(-3, 3);
+  const score = (c: ClubRecord) => (place.get(c.id) ?? 9) - expectedPlace(c) + (c.prestige <= reachOf(rep) ? 0 : -50) + makeRng(w).range(-3, 3);
   const fit = pool.filter(c => c.prestige <= reachOf(rep)).sort((a, b) => score(b) - score(a)).slice(0, 3);
   // Siempre hay alguien: los modestos
   const fallback = [...pool].sort((a, b) => a.prestige - b.prestige).filter(c => !fit.includes(c));
@@ -126,7 +129,7 @@ export function boardReview(w: World): void {
   const left = w.fixtures.filter(f => !f.result && f.phase === 'regular' && (f.homeId === user || f.awayId === user) && compOf(f) === 'liga').length;
   const club = w.clubs[user];
   const place = table.indexOf(row) + 1;
-  const gap = EXPECTED_PLACE[club.objective] - place;      // >0: mejor de lo esperado
+  const gap = expectedPlace(club) - place;      // >0: mejor de lo esperado
   const d = Math.max(-9, Math.min(3, Math.round(gap * 1.3)));
   club.boardConfidence = Math.max(0, Math.min(100, club.boardConfidence + d));
   const c = careerOf(w);
@@ -137,41 +140,42 @@ export function boardReview(w: World): void {
   if (club.boardConfidence < 30 && c.warned !== w.season) {
     c.warned = w.season;
     addNews(w, 'board', 'La junta pierde la paciencia',
-      `Vais ${place}.º y el objetivo es ${OBJ[club.objective]}. La confianza de la junta está en ${club.boardConfidence}/100: si no mejoran los resultados, buscarán otro entrenador.`, { important: true });
+      `Vais ${place}.º y el objetivo es ${goalText(club)}. La confianza de la junta está en ${club.boardConfidence}/100: si no mejoran los resultados, buscarán otro entrenador.`, { important: true });
   } else if (d <= -6 && club.boardConfidence < 50) {
     addNews(w, 'board', 'Preocupación en la junta', `El equipo está ${place}.º, lejos de lo esperado. Confianza: ${club.boardConfidence}/100.`);
   }
 }
 
-const OBJ: Record<Objective, string> = { title: 'luchar por el título', playoffs: 'entrar en playoffs', midtable: 'la zona media', avoidRelegation: 'la permanencia' };
-
 // ---------- Fin de temporada ----------
 
-const TITLE_REP: Record<string, number> = { liga: 10, EL: 12, EC: 6, BCL: 5, copa: 5, super: 2 };
+const TITLE_REP: Record<string, number> = { liga: 10, feb: 4, EL: 12, EC: 6, BCL: 5, copa: 5, super: 2, cfeb: 2 };
 
 /** Cierre de la temporada del entrenador: historial, reputación y ofertas */
-export function careerEndSeason(w: World, o: { place: number; champ: boolean; relegated: boolean; confDelta: number }): void {
+export function careerEndSeason(w: World, o: { place: number; champ: boolean; relegated: boolean; promoted: boolean; confDelta: number }): void {
   const user = w.userClubId!;
   const club = w.clubs[user];
   const c = careerOf(w);
   const row = standings(w).find(r => r.clubId === user);
-  const fin = w.series.find(s => s.stage === 'F');
   const reached = (['F', 'SF', 'QF'] as const).find(st => w.series.some(s => s.stage === st && (s.highSeed === user || s.lowSeed === user)));
-  const playoff = o.champ ? 'Campeón' : reached === 'F' ? 'Final' : reached === 'SF' ? 'Semifinales' : reached === 'QF' ? 'Cuartos' : '—';
+  const league = leagueIdOf(w, user), def = LEAGUES[league], tier2 = def.tier > 1;
+  const playoff = tier2 ? (o.champ ? 'Campeón' : o.promoted ? 'Ascenso' : reached === 'F' ? 'Final' : reached === 'SF' ? 'Final Four' : reached === 'QF' ? 'Cuartos' : '—') : o.champ ? 'Campeón' : reached === 'F' ? 'Final' : reached === 'SF' ? 'Semifinales' : reached === 'QF' ? 'Cuartos' : '—';
   const titles = (w.titles ?? []).filter(t => t.season === w.season && t.clubId === user).map(t => t.comp as string);
-  if (o.champ && fin) titles.unshift('liga');
+  if (o.champ) titles.unshift(tier2 ? 'feb' : 'liga');
   let rep = 0;
   // Cumplir con un grande pesa más que con un modesto; fallar resta
   const weight = 1 + Math.max(-0.5, Math.min(0.6, (club.prestige - c.reputation) / 50));
   rep += o.confDelta > 0 ? (2 + o.confDelta / 10) * weight : o.confDelta < 0 ? Math.max(-8, o.confDelta / 5) : 0;
   for (const t of titles) rep += TITLE_REP[t] ?? 2;
+  if (o.promoted) rep += 6;
+  if (o.relegated) rep -= 3;
   if ((w.awards ?? []).some(a => a.season === w.season && a.key === 'entrenador' && a.clubId === user)) rep += 5;
   const repDelta = Math.round(adjustRep(w, rep) * 10) / 10;
-  sponsorBonuses(w, { playoffs: playoff !== '—', final: playoff === 'Final' || playoff === 'Campeón', champ: o.champ, cups: titles.filter(t => t !== 'liga').length });
-  payTeamBonus(w, { place: o.place, playoffs: playoff !== '—', final: playoff === 'Final' || playoff === 'Campeón', champ: o.champ, relegated: o.relegated });
+  const final = playoff === 'Final' || playoff === 'Campeón' || playoff === 'Ascenso';
+  sponsorBonuses(w, { playoffs: playoff !== '—', final, champ: o.champ, cups: titles.filter(t => t !== 'liga' && t !== 'feb').length });
+  payTeamBonus(w, { place: o.place, playoffs: playoff !== '—', final, champ: o.champ, relegated: o.relegated, promoted: o.promoted });
   c.history.push({
-    season: w.season, clubId: user, clubName: club.name, place: o.place, won: row?.w ?? 0, lost: row?.l ?? 0,
-    playoff, titles: titles.map(t => t === 'liga' ? 'Liga Endesa' : COMP_INFO[t as keyof typeof COMP_INFO]?.name ?? t),
+    season: w.season, clubId: user, clubName: club.name, ...(tier2 ? { league } : {}), ...(o.promoted ? { moved: 'ascenso' as const } : o.relegated ? { moved: 'descenso' as const } : {}), place: o.place, won: row?.w ?? 0, lost: row?.l ?? 0,
+    playoff, titles: titles.map(t => t === 'liga' || t === 'feb' ? def.name : COMP_INFO[t as keyof typeof COMP_INFO]?.name ?? t),
     objective: club.objective, met: o.confDelta > 0, repDelta,
   });
   addNews(w, 'board', 'Tu reputación como entrenador',
@@ -187,13 +191,13 @@ function seasonJobOffers(w: World): void {
   const rng = makeRng(w);
   const mine = w.clubs[user].prestige;
   const cands = Object.values(w.clubs).filter(x => x.id !== user && x.prestige <= reachOf(c.reputation) && x.prestige >= mine - 8);
-  const lastPos = new Map(standings(w).map((r, i) => [r.clubId, i + 1]));
+  const lastPos = placesOf(w);
   // Cambian de entrenador sobre todo los que han decepcionado
-  const offers = cands.filter(x => rng.chance(Math.min(0.6, 0.12 + Math.max(0, (lastPos.get(x.id) ?? 9) - EXPECTED_PLACE[x.objective]) * 0.05)))
+  const offers = cands.filter(x => rng.chance(Math.min(0.6, 0.12 + Math.max(0, (lastPos.get(x.id) ?? 9) - expectedPlace(x)) * 0.05)))
     .sort((a, b) => b.prestige - a.prestige).slice(0, 2);
   for (const x of offers) {
     addNews(w, 'board', `${x.name} quiere ficharte`,
-      `${x.name} (prestigio ${x.prestige}) te ofrece su banquillo para la temporada que viene. Masa salarial: ${dec(x.salaryBudget / 1e6)} M€. ` +
+      `${x.name} (${defOf(x).name}, prestigio ${x.prestige}) te ofrece su banquillo para la temporada que viene. Masa salarial: ${dec(x.salaryBudget / 1e6)} M€. ` +
       'Si aceptas, al pasar a la nueva temporada dejarás tu club actual.',
       { important: true, from: x.name, decision: { type: 'job', options: [{ key: 'accept', label: 'Aceptar' }, { key: 'reject', label: 'Rechazar' }], payload: { clubId: x.id } } });
   }
@@ -377,10 +381,17 @@ export function summerTournament(w: World): void {
 // ---------- Cambio de club en verano ----------
 
 /** Al empezar la temporada nueva: si firmaste con otro club, cambias de banquillo */
+/** Las ofertas de otros banquillos valen hasta que empieza la temporada siguiente o firmas por alguien */
+export function expireJobOffers(w: World): void {
+  for (const n of w.news) if (n.decision?.type === 'job' && !n.decision.resolved) n.decision.resolved = 'expired';
+}
+
 export function applyMove(w: World): boolean {
   const c = careerOf(w);
   const to = c.moveTo;
   c.moveTo = undefined;
+  expireJobOffers(w);
+  if (to && !w.clubs[to]) addNews(w, 'board', 'Tu nuevo club ya no te espera', 'El equipo con el que habías firmado ha descendido a Segunda FEB y el acuerdo queda sin efecto. Sigues donde estabas.', { important: true });
   if (!to || !w.clubs[to] || to === w.userClubId) return false;
   const from = w.userClubId!;
   closeStint(w, 'fichado por otro club');
@@ -391,10 +402,11 @@ export function applyMove(w: World): boolean {
   }
   w.negotiations = []; w.offers = []; w.promises = []; w.raids = [];
   w.userClubId = to;
+  repriceStaff(w);
   w.clubs[to].boardConfidence = 60;
   w.clubs[to].starters = autoStarters(w, to);
   openStint(w, to);
-  addNews(w, 'board', `Bienvenido a ${w.clubs[to].name}`, `Empieza tu etapa en ${w.clubs[to].name}. Objetivo de la junta: ${OBJ[w.clubs[to].objective]}.`);
+  addNews(w, 'board', `Bienvenido a ${w.clubs[to].name}`, `Empieza tu etapa en ${w.clubs[to].name}. Objetivo de la junta: ${goalText(w.clubs[to])}.`);
   return true;
 }
 

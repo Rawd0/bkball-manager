@@ -4,20 +4,32 @@ import { useEffect, useState } from 'react';
 import { useWidth } from './MatchCharts';
 import { Crest, Loading, useLoad, useSort } from './shared';
 
-interface Row { clubId: string; name: string; short: string; color: string; gp: number; w: number; l: number; pf: number; pa: number; diff: number; streak: string; last5: string }
+type Zone = 'ascenso' | 'playoff' | 'descenso' | null;
+interface Row { clubId: string; name: string; short: string; color: string; gp: number; w: number; l: number; pf: number; pa: number; diff: number; streak: string; last5: string; zone: Zone }
 interface SeriesV {
-  id: string; stage: 'QF' | 'SF' | 'F'; bestOf: number; winsHigh: number; winsLow: number; winner?: string;
+  id: string; stage: 'QF' | 'SF' | 'F'; bestOf: number; winsHigh: number; winsLow: number; winner?: string; neutral?: boolean;
   high: { id: string; name: string; short: string }; low: { id: string; name: string; short: string };
 }
 interface Leader { id: string; name: string; team: string; value: number }
 
 const STAGE = { QF: 'Cuartos de final', SF: 'Semifinales', F: 'Final' };
 
-interface AwardV { key: string; label: string; playerId: string | null; name: string; detail: string; club: { id: string; short: string; color: string }; mine: boolean }
+interface Rules { playoffs: [number, number]; up: number; down: number; above: string | null; below: string | null }
+interface SummerV { season: number; up: { clubId: string; name: string; how: string; arrives: boolean }[]; down: { clubId: string; name: string; arrives: boolean }[] }
+interface LeagueV {
+  id: string; name: string; the: string; season: string; stage: 'regular' | 'playoffs' | 'done'; mine: boolean;
+  table: Row[]; evolution: Evolution; series: SeriesV[]; userClubId: string; champion: string | null; playoffWinner: string | null; rules: Rules;
+  champions: { season: number; clubId: string; name: string }[]; moves: SummerV[];
+}
+const seasonText = (s: number) => `${s}-${String((s + 1) % 100).padStart(2, '0')}`;
+const join = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l.at(-1)}` : l[0] ?? '');
+
+interface AwardV { key: string; label: string; league: string; playerId: string | null; name: string; detail: string; club: { id: string; short: string; color: string }; mine: boolean }
 interface AwardsV { seasons: { season: number; label: string; awards: AwardV[] }[] }
 
 /** Premios de la liga: la temporada más reciente arriba y las anteriores plegadas */
-function Awards({ data }: { data: AwardsV }) {
+function Awards({ data: all, league }: { data: AwardsV; league: string }) {
+  const data = { seasons: all.seasons.map(x => ({ ...x, awards: x.awards.filter(a => a.league === league) })).filter(x => x.awards.length) };
   if (!data.seasons.length) return null;
   const block = (awards: AwardV[]) => {
     const five = awards.filter(a => a.key === 'quinteto');
@@ -57,8 +69,8 @@ interface FebV {
   past: { season: number; champion: string; promoted: string[] }[];
 }
 
-/** Primera FEB (simulada): clasificación, Final Four y ascensos */
-function Feb() {
+/** Primera FEB de las partidas anteriores a la 0.30 (resultados rápidos hasta que termine la temporada) */
+function QuickFeb() {
   const { saveId, state } = useGame();
   const { data, error } = useLoad<FebV>(`/api/saves/${saveId}/feb`, [state.date]);
   const s = useSort((data?.table ?? []).map((r, i) => ({ ...r, rank: i + 1 })));
@@ -83,7 +95,7 @@ function Feb() {
             </tbody>
           </table>
         </div>
-        <p className="muted legend">El primero sube directo a la Liga Endesa; del 2.º al 5.º juegan la Final Four por la otra plaza. Los resultados se simulan al ritmo de la Liga Endesa (jornada {data.rounds} de 34).</p>
+        <p className="muted legend">El primero sube directo a la Liga Endesa; del 2.º al 5.º juegan la Final Four por la otra plaza. Esta temporada los resultados van al ritmo de la Liga Endesa (jornada {data.rounds} de 34); desde el próximo verano se jugará entera, con sus jugadores.</p>
       </section>
       <aside>
         <section className="panel">
@@ -111,8 +123,13 @@ function Feb() {
 }
 
 export function Standings() {
-  const wanted = () => (new URLSearchParams(location.hash.split('?')[1] ?? '').get('liga') === 'feb' ? 'feb' : 'acb');
-  const [league, setLeague] = useState<'acb' | 'feb'>(wanted);
+  const { state } = useGame();
+  const mine = state.club!.league.id;
+  // En las partidas de antes, la Primera FEB aún no es una liga entera
+  const quick = !state.leagues.some(l => l.id === 'feb') && mine === 'acb';
+  const tabs = [...state.leagues.map(l => ({ id: l.id, name: l.name })), ...(quick ? [{ id: 'feb', name: 'Primera FEB' }] : [])];
+  const wanted = () => { const l = new URLSearchParams(location.hash.split('?')[1] ?? '').get('liga'); return l && tabs.some(t => t.id === l) ? l : mine; };
+  const [league, setLeague] = useState(wanted);
   useEffect(() => {
     const on = () => { if (location.hash.startsWith('#/clasificacion')) setLeague(wanted()); };
     window.addEventListener('hashchange', on);
@@ -122,12 +139,13 @@ export function Standings() {
     <div>
       <div className="page-head row-between">
         <h1>Clasificación</h1>
-        <div className="tabs" role="tablist" aria-label="Liga">
-          <button role="tab" aria-selected={league === 'acb'} className={league === 'acb' ? 'on' : ''} onClick={() => setLeague('acb')}>Liga Endesa</button>
-          <button role="tab" aria-selected={league === 'feb'} className={league === 'feb' ? 'on' : ''} onClick={() => setLeague('feb')}>Primera FEB</button>
-        </div>
+        {tabs.length > 1 && (
+          <div className="tabs" role="tablist" aria-label="Liga">
+            {tabs.map(t => <button key={t.id} role="tab" aria-selected={league === t.id} className={league === t.id ? 'on' : ''} onClick={() => setLeague(t.id)}>{t.name}</button>)}
+          </div>
+        )}
       </div>
-      {league === 'acb' ? <Acb /> : <Feb />}
+      {quick && league === 'feb' ? <QuickFeb /> : <League key={league} id={league} />}
     </div>
   );
 }
@@ -143,60 +161,129 @@ function Move({ places }: { places?: number[] }) {
 }
 
 /** Puesto de cada club tras cada jornada: el tuyo y otro a elegir, sobre el resto en gris */
-function EvolutionChart({ data, mine }: { data: Evolution; mine: string }) {
+function EvolutionChart({ data, mine, rules }: { data: Evolution; mine: string; rules: Rules }) {
   const [ref, w] = useWidth<HTMLDivElement>();
-  const [other, setOther] = useState(() => data.clubs.filter(c => c.id !== mine).sort((a, b) => (a.places.at(-1) ?? 18) - (b.places.at(-1) ?? 18))[0]?.id ?? '');
+  // En la otra división no está tu club: se comparan los dos primeros
+  const order = [...data.clubs].sort((a, b) => (a.places.at(-1) ?? 99) - (b.places.at(-1) ?? 99));
+  const lead = data.clubs.some(c => c.id === mine) ? mine : order[0]?.id ?? '';
+  const [first, setFirst] = useState(lead);
+  const [other, setOther] = useState(() => order.find(c => c.id !== lead)?.id ?? '');
   const [at, setAt] = useState<number | null>(null);
   const n = data.clubs.length, last = data.rounds.length - 1;
   const H = 300, L = 30, R = 46, T = 12, B = 24;
   const X = (i: number) => L + (i / Math.max(1, last)) * Math.max(1, w - L - R), Y = (p: number) => T + ((p - 1) / Math.max(1, n - 1)) * (H - T - B);
-  const me = data.clubs.find(c => c.id === mine), rival = data.clubs.find(c => c.id === other);
+  const own = first === mine, me = data.clubs.find(c => c.id === first), rival = data.clubs.find(c => c.id === other);
   const path = (ps: number[]) => ps.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(p).toFixed(1)}`).join('');
   const i = at ?? last, every = Math.max(1, Math.ceil(data.rounds.length / Math.max(1, Math.floor((w - L - R) / 34))));
   if (data.rounds.length < 2) return null;
+  const pickable = (skip: string) => data.clubs.filter(c => c.id !== skip).sort((a, b) => a.name.localeCompare(b.name)).map(c => <option key={c.id} value={c.id}>{c.name}</option>);
   return (
     <section className="panel evo">
       <div className="row-between"><h2>Jornada a jornada</h2>
-        <label className="evo-pick"><span>Comparar con</span><select value={other} onChange={e => setOther(e.target.value)}>{data.clubs.filter(c => c.id !== mine).sort((a, b) => a.name.localeCompare(b.name)).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label></div>
+        <span className="evo-picks">
+          {!own && <label className="evo-pick"><span>Club</span><select value={first} onChange={e => setFirst(e.target.value)}>{pickable(other)}</select></label>}
+          <label className="evo-pick"><span>Comparar con</span><select value={other} onChange={e => setOther(e.target.value)}>{pickable(first)}</select></label>
+        </span></div>
       <p className="evo-read" aria-live="polite">Jornada {data.rounds[i]}: {me && <><i style={{ background: 'var(--club)' }} />{me.name}, {me.places[i]}.º</>}{rival && <><i className="alt" />{rival.name}, {rival.places[i]}.º</>}</p>
       <div ref={ref}>
         {w > 0 && (
           <svg width={w} height={H} role="img" aria-label={`Puesto en la liga tras cada jornada. ${me ? `${me.name} empezó ${me.places[0]}.º y va ${me.places[last]}.º` : ''}${rival ? `; ${rival.name}, ${rival.places[last]}.º` : ''}.`} tabIndex={0}
             onPointerLeave={() => setAt(null)} onPointerMove={e => { const x = e.clientX - e.currentTarget.getBoundingClientRect().left; setAt(Math.max(0, Math.min(last, Math.round(((x - L) / Math.max(1, w - L - R)) * last)))); }}
             onKeyDown={e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setAt(v => Math.max(0, Math.min(last, (v ?? last) + (e.key === 'ArrowLeft' ? -1 : 1)))); } }}>
-            {[1, 4, 8, 12, 16, n].filter((v, k, a) => a.indexOf(v) === k).map(p => <g key={p}><line x1={L} x2={w - R} y1={Y(p)} y2={Y(p)} className="fc-grid" /><text x={L - 8} y={Y(p) + 4} textAnchor="end">{p}</text></g>)}
-            <line x1={L} x2={w - R} y1={Y(8.5)} y2={Y(8.5)} className="evo-cut" /><line x1={L} x2={w - R} y1={Y(n - 1.5)} y2={Y(n - 1.5)} className="evo-cut down" />
+            {[1, 4, 8, 12, 16, n].filter((v, k, a) => v <= n && a.indexOf(v) === k).map(p => <g key={p}><line x1={L} x2={w - R} y1={Y(p)} y2={Y(p)} className="fc-grid" /><text x={L - 8} y={Y(p) + 4} textAnchor="end">{p}</text></g>)}
+            {rules.playoffs[0] > 1 && <line x1={L} x2={w - R} y1={Y(1.5)} y2={Y(1.5)} className="evo-cut" />}
+            <line x1={L} x2={w - R} y1={Y(rules.playoffs[1] + 0.5)} y2={Y(rules.playoffs[1] + 0.5)} className="evo-cut" />{rules.down > 0 && <line x1={L} x2={w - R} y1={Y(n - rules.down + 0.5)} y2={Y(n - rules.down + 0.5)} className="evo-cut down" />}
             {data.rounds.map((r, k) => (k % every === 0 || k === last) && <text key={r} x={X(k)} y={H - 6} textAnchor="middle">{r}</text>)}
-            {data.clubs.filter(c => c.id !== mine && c.id !== other).map(c => <path key={c.id} d={path(c.places)} className="evo-bg" />)}
+            {data.clubs.filter(c => c.id !== first && c.id !== other).map(c => <path key={c.id} d={path(c.places)} className="evo-bg" />)}
             {rival && <g><path d={path(rival.places)} className="evo-line alt" /><circle cx={X(last)} cy={Y(rival.places[last])} r={4.5} className="evo-dot alt" /><text x={X(last) + 9} y={Y(rival.places[last]) + 4} className="evo-name">{rival.short}</text></g>}
             {me && <g><path d={path(me.places)} className="evo-line" /><circle cx={X(last)} cy={Y(me.places[last])} r={4.5} className="evo-dot" /><text x={X(last) + 9} y={Y(me.places[last]) + 4} className="evo-name">{me.short}</text></g>}
             {at != null && <line x1={X(at)} x2={X(at)} y1={T} y2={H - B} className="fc-cross" />}
           </svg>
         )}
       </div>
-      <p className="muted small">Por encima de la primera línea se juegan los playoffs; por debajo de la segunda se desciende.</p>
+      <p className="muted small">{rules.playoffs[0] > 1 ? 'Las líneas separan el ascenso directo, los playoffs' : 'Las líneas separan los playoffs'}{rules.down > 0 ? ' y el descenso' : ''}.</p>
     </section>
   );
 }
 
-function Acb() {
+/** Lo que se juega en cada zona de la tabla, en una frase */
+function zonesText(r: Rules, n: number): string {
+  const down = r.down ? ` Los ${r.down} últimos ${r.below ? `bajan a la ${r.below}` : 'descienden'}.` : '';
+  return r.up ? `El primero sube directo a la ${r.above}; del ${r.playoffs[0]}.º al ${r.playoffs[1]}.º juegan los playoffs por la otra plaza.${down}`
+    : `Los ${r.playoffs[1]} primeros de ${n} juegan los playoffs.${down}`;
+}
+
+function Bracket({ data }: { data: LeagueV }) {
+  const four = data.series.some(s => s.neutral);
+  return (
+    <section className="panel bracket">
+      <h2>{data.rules.up ? 'Playoffs de ascenso' : 'Playoffs'}</h2>
+      {(['QF', 'SF', 'F'] as const).map(st => {
+        const list = data.series.filter(s => s.stage === st);
+        if (!list.length) return null;
+        return (
+          <div key={st} className="bracket-stage">
+            <h3>{STAGE[st]} <small className="muted">{list[0].bestOf > 1 ? `al mejor de ${list[0].bestOf}` : four ? 'Final Four, a un partido' : 'a un partido'}</small></h3>
+            {list.map(s => (
+              <div key={s.id} className="series">
+                <span className={s.winner === s.high.id ? 'strong' : s.winner ? 'muted' : ''}>{s.high.name}</span><b>{s.winsHigh}</b>
+                <span className={s.winner === s.low.id ? 'strong' : s.winner ? 'muted' : ''}>{s.low.name}</span><b>{s.winsLow}</b>
+              </div>
+            ))}
+          </div>
+        );
+      })}
+      {data.playoffWinner && data.rules.up > 0 && <p>{data.table.find(r => r.clubId === data.playoffWinner)?.name} sube con {data.table[0].name}.</p>}
+    </section>
+  );
+}
+
+/** Campeones de esta liga y clubes que han subido o bajado, verano a verano */
+function Past({ data }: { data: LeagueV }) {
+  if (!data.champions.length && !data.moves.length) return null;
+  const seasons = [...new Set([...data.champions.map(c => c.season), ...data.moves.map(m => m.season)])].sort((a, b) => b - a);
+  return (
+    <section className="panel st-past">
+      <h2>Temporadas anteriores</h2>
+      {seasons.map(y => {
+        const champ = data.champions.find(c => c.season === y), m = data.moves.find(x => x.season === y);
+        const inn = m ? [...m.up.filter(x => x.arrives), ...m.down.filter(x => x.arrives)] : [], up = m?.up.filter(x => !x.arrives) ?? [], down = m?.down.filter(x => !x.arrives) ?? [];
+        return (
+          <dl key={y}>
+            <dt>{seasonText(y)}</dt>
+            {champ && <dd>Campeón: <a href={'#/club/' + champ.clubId}><strong>{champ.name}</strong></a></dd>}
+            {up.length > 0 && <dd>Subieron {join(up.map(x => x.name))}</dd>}
+            {down.length > 0 && <dd>Bajaron {join(down.map(x => x.name))}</dd>}
+            {inn.length > 0 && <dd>Llegaron {join(inn.map(x => x.name))}</dd>}
+          </dl>
+        );
+      })}
+    </section>
+  );
+}
+
+const ZONE_NAME: Record<string, string> = { ascenso: 'Ascenso directo', playoff: 'Playoffs', descenso: 'Descenso' };
+
+function League({ id }: { id: string }) {
   const { saveId, state } = useGame();
-  const { data, error } = useLoad<{ table: Row[]; evolution: Evolution; series: SeriesV[]; userClubId: string }>(`/api/saves/${saveId}/standings`, [state.date]);
+  const { data, error } = useLoad<LeagueV>(`/api/saves/${saveId}/standings?league=${id}`, [state.date]);
   const { data: awards } = useLoad<AwardsV>(`/api/saves/${saveId}/awards`, [state.date]);
-  const { data: leaders } = useLoad<Record<'pts' | 'reb' | 'ast' | 'pir', Leader[]>>(`/api/saves/${saveId}/leaders`, [state.date]);
+  const { data: leaders } = useLoad<Record<'pts' | 'reb' | 'ast' | 'pir', Leader[]>>(`/api/saves/${saveId}/leaders?league=${id}`, [state.date]);
   const s = useSort((data?.table ?? []).map((r, i) => ({ ...r, rank: i + 1 })));
   if (!data) return <Loading error={error} />;
   const n = data.table.length;
   const moves = new Map(data.evolution.clubs.map(c => [c.id, c.places]));
   const place = data.table.findIndex(r => r.clubId === data.userClubId);
   const us = data.table[place];
+  /** Última fila de cada zona: ahí va la raya */
+  const cutAt = (rank: number) => rank < n && data.table[rank - 1].zone !== data.table[rank].zone;
   return (
     <div>
       {us && (
         <div className="fixture-banner">
           <h2>{place + 1}.º {us.name}</h2>
-          <strong>{us.w} victorias y {us.l} derrotas</strong>
-          <span>Últimos cinco en liga: {us.last5 || 'Sin partidos'}</span>
+          <strong>{us.w} {us.w === 1 ? 'victoria' : 'victorias'} y {us.l} {us.l === 1 ? 'derrota' : 'derrotas'}</strong>
+          <span>{us.zone && us.gp > 0 ? `En puesto de ${{ ascenso: 'ascenso directo', playoff: 'playoffs', descenso: 'descenso' }[us.zone]}. ` : ''}Últimos cinco en liga: {us.last5 || 'Sin partidos'}</span>
         </div>
       )}
       <div className="standings-grid">
@@ -208,8 +295,8 @@ function Acb() {
               </thead>
               <tbody>
                 {s.rows.map(r => (
-                  <tr key={r.clubId} className={[r.clubId === data.userClubId ? 'starter' : '', !s.sorted && r.rank === 8 ? 'cut' : '', !s.sorted && r.rank === n - 2 ? 'cut-down' : ''].join(' ')}>
-                    <td className="r">{r.rank}</td>
+                  <tr key={r.clubId} className={[r.clubId === data.userClubId ? 'starter' : '', r.zone ? 'zn-' + r.zone : '', !s.sorted && cutAt(r.rank) ? (data.table[r.rank].zone === 'descenso' ? 'cut-down' : 'cut') : ''].join(' ')}>
+                    <td className="r" title={r.zone ? ZONE_NAME[r.zone] : undefined}>{r.rank}</td>
                     <td className="l st-team"><Crest club={r} size="xs" /><a href={'#/club/' + r.clubId}>{r.name}</a><Move places={moves.get(r.clubId)} /></td>
                     <td className="r st-pj">{r.gp}</td>
                     <td className="r strong">{r.w}</td>
@@ -223,30 +310,11 @@ function Acb() {
               </tbody>
             </table>
           </div>
-          <p className="muted legend">Los 8 primeros juegan los playoffs; los 2 últimos descienden.</p>
+          <p className="muted legend">{zonesText(data.rules, n)}</p>
         </section>
-        <div className="st-evo"><EvolutionChart data={data.evolution} mine={data.userClubId} /></div>
+        <div className="st-evo"><EvolutionChart data={data.evolution} mine={data.userClubId} rules={data.rules} /></div>
         <aside>
-          {data.series.length > 0 && (
-            <section className="panel bracket">
-              <h2>Playoffs</h2>
-              {(['QF', 'SF', 'F'] as const).map(st => {
-                const list = data.series.filter(s => s.stage === st);
-                if (!list.length) return null;
-                return (
-                  <div key={st} className="bracket-stage">
-                    <h3>{STAGE[st]} <small className="muted">al mejor de {list[0].bestOf}</small></h3>
-                    {list.map(s => (
-                      <div key={s.id} className="series">
-                        <span className={s.winner === s.high.id ? 'strong' : s.winner ? 'muted' : ''}>{s.high.name}</span><b>{s.winsHigh}</b>
-                        <span className={s.winner === s.low.id ? 'strong' : s.winner ? 'muted' : ''}>{s.low.name}</span><b>{s.winsLow}</b>
-                      </div>
-                    ))}
-                  </div>
-                );
-              })}
-            </section>
-          )}
+          {data.series.length > 0 && <Bracket data={data} />}
           {leaders && (
             <section className="panel leaders">
               <h2>Líderes por partido</h2>
@@ -261,7 +329,8 @@ function Acb() {
               {leaders.pts.length === 0 && <p className="muted">Aún no se ha jugado ninguna jornada.</p>}
             </section>
           )}
-          {awards && <Awards data={awards} />}
+          {awards && <Awards data={awards} league={id} />}
+          <Past data={data} />
         </aside>
       </div>
     </div>

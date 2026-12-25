@@ -34,7 +34,7 @@ Escalas que conviene conocer:
 | Método y ruta | Devuelve |
 | --- | --- |
 | `GET /state` | Estado general (ver abajo) |
-| `GET /clubs` | Clubes para elegir: `ClubSummary + strength` |
+| `GET /clubs` | Clubes para elegir, de las dos divisiones: `ClubSummary + strength`. Si te han despedido o tu club ha caído a Segunda FEB, solo los que te llaman |
 | `POST /club` | Elige club `{ clubId }` (solo en fase `chooseClub`) |
 | `POST /continue` | Cuerpo `{ mode?: 'day' \| 'event' }`. Con `day` (lo que usa la interfaz) avanza **un día**: `{ phase, message, date, userGameId?, live?, stop?, alerts?, state }`. `stop`: `'preview'` (hay que confirmar la previa), `'live'` (partido en directo), `'game'` (se jugó tu partido), `'news'` (mensajes importantes en `alerts [{ id, title, from }]`), `'phase'` (cambio de fase). Sin `mode` avanza hasta el siguiente día con partidos, sin previa (compatibilidad) |
 | `GET /week` | Dos semanas desde el lunes de la actual: `{ date, days [{ date, today, past, events [{ kind: 'match'\|'league'\|'fiba'\|'month'\|'training', label, comp?, fixtureId?, home? }] }] }` |
@@ -64,26 +64,26 @@ Escalas que conviene conocer:
 | `POST /board` | `{ from?, system? }` crea una jugada: vacía, copiada de un clásico o de una del libro (`from`: id de la plantilla en `src/engine/board.ts`) o de otra tuya, y la añade a ese sistema con peso 8 → vista + `created` |
 | `PUT /board/:pid` | `{ play: { name, start, ball, steps } }` guarda el dibujo → `{ id, name, known }`. Cambiarlo baja el dominio según lo que se parezca al que se entrenó |
 | `DELETE /board/:pid` | Borra la jugada y sus pesos en todos los sistemas → vista |
-| `GET /standings` | `{ table: StandingRow[], series: Series[], userClubId, champions, evolution { rounds: number[], clubs [{ id, name, short, color, places: number[] (puesto tras cada jornada) }] } }` |
-| `GET /fixtures?club=xxx` o `?all=1`, opcional `&comp=liga\|copa\|EL\|EC\|BCL` | `FixtureView[]` (todas las competiciones del club) |
+| `GET /standings?league=acb\|feb` | Una liga (por defecto, la de tu club): `{ id, name, the, short, tier, season, stage: 'regular'\|'playoffs'\|'done', mine, table: StandingRow[] (con zone: 'ascenso'\|'playoff'\|'descenso'\|null), series: Series[], userClubId, champion, playoffWinner (quien sube por los playoffs), rules { playoffs [primer puesto, último], up, down, above, below (nombres de las divisiones vecinas) }, champions, moves [{ season, up [{ clubId, name, how, arrives }], down [{ clubId, name, arrives }] }], evolution { rounds: number[], clubs [{ id, name, short, color, places: number[] (puesto tras cada jornada) }] } }` |
+| `GET /fixtures?club=xxx` o `?all=1`, opcional `&comp=liga\|super\|copa\|cfeb\|EL\|EC\|BCL` y, con `all`, `&league=acb\|feb` | `FixtureView[]` (todas las competiciones del club, o la liga entera) |
 | `GET /competitions` | `{ season, comps: CompSummary[] (con mine), titles: { season, comp, compName, clubId, name }[] }` |
 | `GET /competitions/:cid` | `CompDetail`: fase actual, `groups` con su clasificación, `pastGroups`, `rounds` (eliminatorias con sus series), `fixtures` y `userClubId` |
 | `GET /games/:gid` | Partido: marcador por cuartos, estadísticas de cada jugador (con su `portrait`), `extra` por equipo (puntos en la zona, contraataque, segundas opciones, tras pérdida, banquillo, mayor ventaja y mejor parcial), `attendance`, `leadChanges`, `ties`, `injuries` y, en los partidos del usuario, `events` (jugada a jugada), `flow` (`[segundo, diferencia local, % de victoria local, inercia]`) y `shots` (`{ s: 0 local \| 1 visitante, p: id, x, y (metros desde el centro, −7,5 a 7,5, y desde la línea de fondo del aro que se ataca), m: anotado, v: 2 \| 3, q: periodo }`). `drawn { [id]: jugada }` trae el dibujo de las jugadas de la pizarra que salieron (el evento la cita en `d.own`) y `ownPlays [{ id, name, n, clean, pts }]`, lo que dieron |
 | `GET /career` | Mi carrera: `{ manager, reputation (1–100), label, reach (prestigio máximo de los clubes que te llamarían), club { id, name, short, color, prestige, confidence, objective, place (0 sin partidos), expected, since } \| null, moveTo { id, name } \| null, offers [{ newsId, title, type: 'job'\|'national', clubId, country }], national { country, since, rank, teams, squad, pool (40 mejores) [{ id, name, pos, age, club, rating, injury, chosen, inSquad }], log [{ date, event, opp, us, them }], titles [{ season, event, result }] } \| null, nationalTeams [{ country, need }], stints [{ clubId, clubName, short, color, from, to?, reason? }], history [{ season, clubName, place, won, lost, playoff, titles, objective, met, repDelta }], titles, awards }`. Las ofertas se aceptan o rechazan con `POST /inbox/:nid/decide` (`accept`/`reject`) |
 | `PUT /career/national` | Convocatoria de la selección `{ squad: id[] }` (hasta 12; se completa con los mejores disponibles) |
 | `POST /career/national/resign` | Dejar la selección |
-| `GET /feb` | Primera FEB simulada: `{ season, rounds, table [{ short, name, color, gp, w, l, pf, pa, diff }], champion, finalFour { semis [{ a, b, x, y }], final } \| null, promoted: string[], past [{ season, champion, promoted }] }` |
+| `GET /feb` | Solo en partidas anteriores a la 0.30 hasta que acaba la temporada (después, `null`): la Primera FEB con resultados rápidos `{ season, rounds, table [{ short, name, color, gp, w, l, pf, pa, diff }], champion, finalFour { semis [{ a, b, x, y }], final } \| null, promoted: string[], past [{ season, champion, promoted }] }` |
 | `POST /sponsor` | Firma una oferta de patrocinio principal `{ index }` (0–2 de `sponsor.offers` en `GET /finances`, que trae `sponsor { deal, offers [{ name, kind: 'fijo'\|'primas'\|'largo', fixed, years, yearsLeft, bonus { playoffs, final, title, cup } }], value, kinds }`) |
 | `POST /players/:pid/naturalize` | Trámite de nacionalidad de un extracomunitario propio `{ route: 'residencia'\|'carta' }`. La ficha (`GET /players/:id`) trae `naturalized` y `naturalization { years, failed, process, routes { residencia, carta } con label, days, cost, chance, ok, why }` |
 | `GET /awards` | Premios de la liga por temporada (la última primero): `{ seasons [{ season, label, awards [{ key: 'mvp'\|'quinteto'\|'joven'\|'sexto'\|'defensor'\|'entrenador'\|'final', label, playerId, name, detail, club { id, short, color }, mine }] }] }`. Se entregan al acabar la liga regular; el MVP de la final, al terminar la final. La ficha de jugador (`GET /players/:id`) trae `awards [{ season, label, detail }]` |
-| `GET /leaders` | Líderes por partido: `{ pts, reb, ast, pir }`, cada uno `{ id, name, team, value }[]` |
+| `GET /leaders?league=acb\|feb` | Líderes por partido de una liga (por defecto, la tuya): `{ pts, reb, ast, pir }`, cada uno `{ id, name, team, value }[]` |
 | `GET /free-agents` | `PlayerRow + asking` (lo que pide a tu club) |
 | `GET /negotiation/:pid` | Negociación con el agente de un jugador: `{ negotiation { id, kind: 'free'\|'transfer'\|'renew', fee?, started, expires, patience 0–100, rounds [{ date, by: 'club'\|'agent', terms, note }], status: 'open'\|'agreed'\|'broken'\|'expired'\|'cancelled' } \| null, expectedRole, preferredYears, blockedUntil, roles [{ key, label, minutes, text }], odds { playoffs, title } (%), budgets { salary, payroll, transfer }, minClause, blocker, temporary (admite contrato por meses), seller (disposición del club), swaps [{ id, name }], swapName }`. Con un rival en la puja, `negotiation.rival { clubId, name, salary, until }`. `terms` = `{ salary, years, role: 'estrella'\|'titular'\|'rotacion'\|'proyecto'\|'suplente', option: 'none'\|'club'\|'player', signingBonus, bonusPlayoffs, bonusTitle, clause, months? (contrato temporal de 1 a 3 meses, solo agentes libres con la liga en marcha) }` |
 | `POST /negotiation` | `{ playerId, fee?, plazos? 1–3, swapId? (jugador tuyo a cambio) }` abre la negociación (agente libre, renovación en el último año o, con `fee`, traspaso: antes se valida el precio con su club) → `{ ok, message, view }` |
 | `POST /negotiation/:nid/offer` | `{ terms }` → el agente acepta (`agreed: true`, firma), contraoferta o rompe si se le acaba la paciencia (30 días sin hablar) → `{ ok, message, agreed?, view }` |
 | `POST /negotiation/:nid/accept` | Acepta la última propuesta del agente → `{ ok, message, agreed, view }` |
 | `POST /negotiation/:nid/cancel` | Deja la negociación |
-| `GET /market/live` | Actualidad del mercado: `{ window { domestic, until, daysLeft, closed }, inscriptions { used, max: 20 }, rumours [{ date, headline, body, outlet, trust 1–3, club, player }], moves [{ date, kind: 'fichaje'\|'traspaso'\|'clausula'\|'cesion'\|'temporal'\|'baja'\|'renovacion', playerId, name, pos, age, from, to, fee, years, until, league }], negotiations [], offers [], payables [{ concept, amount, due }] }` |
+| `GET /market/live` | Actualidad del mercado: `{ window { domestic, until, daysLeft, closed, why (qué se cierra), allCloses (en la Primera FEB, todas las inscripciones), league }, inscriptions { used, max: 20 }, rumours [{ date, headline, body, outlet, trust 1–3, club, player }], moves [{ date, kind: 'fichaje'\|'traspaso'\|'clausula'\|'cesion'\|'temporal'\|'baja'\|'renovacion', playerId, name, pos, age, from, to, fee, years, until, leagues: string[] }], negotiations [], offers [], payables [{ concept, amount, due }] }` |
 | `POST /market/loan` | `{ playerId }` pide cedido a un jugador de otro club hasta final de temporada (condiciones en `loanOffer { ok, why, fee, salary }` de su ficha) |
 | `POST /offers/:oid/counter` | Pide un 20 % más por un jugador tuyo (una vez por oferta) → `{ message, closed }` |
 | `POST /shortlist` | `{ playerId, on }` añade o quita de la lista de seguimiento (máx. 50). La lista se lee con `GET /transfer-list?where=seguimiento` (filas con `free`, `years`, `negotiating`) |
@@ -99,7 +99,7 @@ Escalas que conviene conocer:
 | `POST /finances/shift` | `{ to: 'fichajes'\|'salarios', amount }`: mueve dinero entre la masa salarial y los fichajes → `{ message, view }` |
 | `POST /finances/campaign` | `{ key: 'familias'\|'redes'\|'colegios'\|'medioabono' }` → `{ message, view }` |
 | `POST /partners/:id` | `{ action: 'firmar'\|'subir'\|'rechazar' }`: oferta de un patrocinador secundario → `{ message, view }`. También se responde desde el buzón (decisión `partner`) |
-| `GET /transfer-list?pos=&where=liga\|europa\|todos&country=&maxAge=&license=JFL\|COM\|EXT\|sin-ext` | Jugadores con contrato fichables: de la liga (todos, sin recorte) o de clubes de otras ligas europeas (`where=europa`, filtrable por `country`; los 400 mejores que cumplen los filtros). `PlayerRow + transfer { clause, value, onLoan, abroad }` |
+| `GET /transfer-list?pos=&where=liga\|acb\|feb\|feb2\|europa\|todos\|seguimiento&country=&maxAge=&license=JFL\|COM\|EXT\|sin-ext` | Jugadores con contrato fichables: de tu liga (`liga`), de una de las dos divisiones, de Segunda FEB (`feb2`) o de clubes de otras ligas europeas (`europa`, filtrable por `country`; los 400 mejores que cumplen los filtros). `PlayerRow + transfer { clause, value, onLoan, abroad }` |
 | `GET /abroad-countries` | Países con clubes y jugadores fichables: `[{ country, clubs, players }]` |
 | `POST /transfer` | `{ playerId, fee, salary, years }` → `{ ok, message }` (traspaso o cláusula + sueldo) |
 | `GET /offers` | Ofertas recibidas por jugadores propios: `{ id, fee, expires, player, club }[]` |
@@ -167,7 +167,7 @@ La ficha de tus jugadores trae `mood` y `talk` con el mismo formato. Decisiones 
 | --- | --- |
 | `GET /scouting` | `{ max, scouts[] (con assignment o null), queue [{ id, kind, targetId, targetName }] (encargos esperando ojeador, en orden), pool[] (ojeadores libres), reports[], clubs[], abroad[] }` |
 | `POST /scouting/assign` | `{ kind: 'player' \| 'club' \| 'search', targetId, scoutId?, criteria? }` (`search`: búsqueda por perfil con `criteria`; su informe en `reports[].results` trae `PlayerRow + verdict`) (sin scoutId: el mejor libre; si están todos ocupados, queda en cola y `queued: true`; nunca se quita un encargo en curso) → `{ ok, queued?, message, view }` |
-| `POST /scouting/preview` | Perfil `{ pos (0–5), maxAge, maxSalary (0 = sin límite), where: 'liga' \| 'europa' \| 'libres' \| 'todo', license: 'todas' \| 'sin-ext' \| 'jfl' \| 'com' \| 'ext', style?: 'tirador' \| 'anotador' \| 'director' \| 'defensor' \| 'protector' \| 'reboteador' \| 'atleta', minHeight? }` → `{ count, label }` |
+| `POST /scouting/preview` | Perfil `{ pos (0–5), maxAge, maxSalary (0 = sin límite), where: 'acb' \| 'feb' \| 'feb2' \| 'europa' \| 'libres' \| 'todo', license: 'todas' \| 'sin-ext' \| 'jfl' \| 'com' \| 'ext', style?: 'tirador' \| 'anotador' \| 'director' \| 'defensor' \| 'protector' \| 'reboteador' \| 'atleta', minHeight? }` → `{ count, label }` |
 | `GET /market/needs` | Necesidades por puesto: `{ position, pos, count, first, second, leagueStarter, expiring, need: 'urgente' \| 'mejorable' \| 'profundidad' \| 'cubierto', note }` (medias 1–20) |
 | `POST /scouting/cancel` | `{ assignmentId }` → vista de ojeo |
 | `POST /scouting/hire` | `{ scoutId }` → vista de ojeo (máximo 4 ojeadores) |
@@ -186,10 +186,14 @@ sigue la misma regla. Nada de esto afecta al rendimiento real, que usa siempre l
 id, managerName, season, date, phase ('chooseClub' | 'preseason' | 'regular' | 'playoffs' | 'offseason'),
 club: ClubSummary | null, status: TeamStatus | null, database: { id, name, real },
 nextFixture, lastFixture: FixtureView | null, unread, pending (decisiones del buzón sin responder),
-live (partido en directo a medias), liveMode, prematch (hay una previa por confirmar hoy), champions: { season, clubId, name }[]
+live (partido en directo a medias), liveMode, prematch (hay una previa por confirmar hoy), champions: { season, clubId, name }[],
+leagues: { id, name, short, tier, clubs (cuántos) }[] (las que se juegan en la partida), leagueStage ('regular' | 'playoffs' | 'done' | null: cómo va la de tu club)
 ```
 
-**ClubSummary**: `id, name, short, city, color, prestige, salaryBudget, payroll, balance, arenaCapacity, arenaName,
+Hay dos divisiones en juego. `phase` va con la liga de tu club; la temporada termina cuando acaban las dos (con `leagueStage: 'done'` y `phase: 'playoffs'`
+tu liga ya ha terminado y se espera a la otra).
+
+**ClubSummary**: `id, name, short, city, color, prestige, league { id: 'acb'|'feb', name, the (con artículo), short, tier }, rosterMax (fichas: 18 o 15), salaryBudget, payroll, balance, arenaCapacity, arenaName,
 ticketPrice, fanBase, boardConfidence, objective, position, rosterSize`
 
 **TeamStatus**: `familiarity` (dominio del sistema), `starterChemistry` (química del quinteto), `lockerRoom` (vestuario),
@@ -197,7 +201,7 @@ ticketPrice, fanBase, boardConfidence, objective, position, rosterSize`
 `quotas: { homegrown, minHomegrown, nonEu, maxNonEu }` (cupos de liga y Copa).
 
 **PlayerRow**: `id, name, pos ('B'|'E'|'A'|'AP'|'P'), position (1–5), age, heightCm, nationality ('ESP'|'UE'|'EXT'), homegrown,
-rating (1–20, horquilla o null según el conocimiento), ratingRaw (para ordenar), knowledge, own, morale, condition, fatigue, fatigueLabel, license ('JFL' formación | 'COM' comunitario | 'EXT' extracomunitario), form, formLabel, rapport, abroad (`{ clubId, name, country }` si juega en un club extranjero), posFit (solo tuyos: `{ [1-5]: { value, label } }`), injury (`{ type, severity: 'leve'|'moderada'|'grave', daysLeft }` o null), teamId, teamShort, salary, years,
+rating (1–20, horquilla o null según el conocimiento), ratingRaw (para ordenar), knowledge, own, morale, condition, fatigue, fatigueLabel, license ('JFL' formación | 'COM' comunitario | 'EXT' extracomunitario), form, formLabel, rapport, abroad (`{ clubId, name, country }` si juega en un club extranjero), posFit (solo tuyos: `{ [1-5]: { value, label } }`), injury (`{ type, severity: 'leve'|'moderada'|'grave', daysLeft }` o null), teamId, teamShort, league ('acb'|'feb'|null), salary, years,
 gp, min, pts, reb, ast, pir` (promedios de la temporada) y `attrs` (20 atributos en 1–20).
 
 **PlayerDetail** = PlayerRow + `positions ([{ position 1–5, name, value 0–100, label: 'Natural'|'Muy cómodo'|'Competente'|'Aceptable'|'Forzado', natural }] solo de los puestos en los que puede jugar; null si no se le conoce bien), positionLong, potential (texto, o "Sin informe de ojeo"), marketSalary (null sin informe), askingSalary,
@@ -205,9 +209,9 @@ profile { style, axes [{ key, label, value, avg (media de su puesto en la liga) 
 recentPir (últimas valoraciones), log [{ gameId, date, comp, home, opp { id, name, short, color }, won, score, starter, min, pts, reb, ast, stl, blk, tov, fg2, fg3, ft, pir }] (partidos de la temporada, del más antiguo al más reciente),
 track [{ ym, v }] (media mes a mes, escala 1–20; vacía si no es tuyo ni lo conoces bien), history [{ season, teamShort («ACB»: temporada real anterior en la Liga Endesa), gp, min, pts, reb, ast, pir, fg2, fg3, ft }], shooting { fg2, fg3, ft }, groups` (atributos agrupados con su nombre en español).
 
-**FixtureView**: `id, date, round, phase ('regular'|'playoff'|'group'|'ko'), seriesId, comp ('liga'|'super'|'copa'|'EL'|'EC'|'BCL'), compName,
+**FixtureView**: `id, date, round, phase ('regular'|'playoff'|'group'|'ko'), seriesId, comp ('liga'|'super'|'copa'|'cfeb'|'EL'|'EC'|'BCL'), league ('acb'|'feb', solo en la liga), compName,
 label ("Fase regular, grupo B, jornada 3"), neutral, home { id, name, short, color, foreign }, away, result { home, away, gameId, ot } | null`.
-Los clubes extranjeros (`foreign: true`, ids que empiezan por `x-`) también tienen ficha: `GET /clubs/:cid`.
+Los clubes de fuera (`foreign: true`, ids que empiezan por `x-`; los de Segunda FEB, por `x-es-`) también tienen ficha: `GET /clubs/:cid`.
 
 **CompSummary**: `id, name, short, prestige, stage, champion { id, name, short, color } | null, eliminatedIn`
 

@@ -2,7 +2,9 @@
 import { rosterChanged, setTeam, setYouth } from './rosters.js';
 import { makeSponsorOffers, partnersSummer, sponsorOnNewClub, sponsorSummer } from './sponsors.js';
 import { closeSeason, leaveClub, seasonTicketTalk } from './finance.js';
-import { febSummer, type FebClub } from './feb.js';
+import { activeLeagues, defOf, goalText, hasLeague, leagueClubs, leagueIdOf, leagueIds, leagueOf, LEAGUES, type LeagueId } from './leagues.js';
+import { installDivisions, promotionRelegation } from './divisions.js';
+import { closeQuickFeb } from './feb.js';
 import { applyMove, careerEndSeason, careerOf, firedInSummer, summerTournament } from './career.js';
 import { clubOptionDecisions, payTitleBonuses, resolveOption, shortlistMoved, tidyShortlist } from './contracts.js';
 import { abroadOffseason } from './abroad.js';
@@ -10,35 +12,28 @@ import { overall } from '../engine/engine.js';
 import { LEVEL_TO_OVERALL } from '../engine/generator.js';
 import type { Position } from '../engine/types.js';
 import type { ClubRecord, Objective, World } from './model.js';
-import { ROSTER_MAX, type PlayerRecord } from './model.js';
+import type { PlayerRecord } from './model.js';
 import { newSeasonReset } from './dynamics.js';
 import { aiMarket, aiTransfers, payScale, refillFreeAgents, settle } from './market.js';
 import { logMove } from './moves.js';
-import { buildSchedule, champion, standings } from './season.js';
+import { buildSchedule, champion, playoffWinner, standings } from './season.js';
 import { setupCompetitions } from './competitions.js';
 import { developAll } from './development.js';
 import { boardBudgets, summerCommercial } from './economy.js';
 import { aiYouth, returnLoans, youthIntake } from './youth.js';
 import { refreshStaffPool } from './club.js';
+import { newcomers } from './talent.js';
 import {
-  addFinance, addNews, autoStarters, createClub, createPlayerRecord, emptyStats, fmtMoney, makeRng, marketSalary, payroll, rankClubs, roster, roundMoney, leagueMedian, squadLevel,
+  addFinance, addNews, autoStarters, createPlayerRecord, emptyStats, fmtMoney, makeRng, marketSalary, payroll, roster, roundMoney, leagueMedian, setObjectives, squadLevel,
 } from './world.js';
 
-const OBJECTIVE_TEXT: Record<Objective, string> = {
-  title: 'luchar por el título',
-  playoffs: 'entrar en los playoffs',
-  midtable: 'quedar en la zona media',
-  avoidRelegation: 'evitar el descenso',
-};
-export const objectiveText = (o: Objective) => OBJECTIVE_TEXT[o];
-
-
 /** Puesto final: campeón 1, finalista 2, semifinalistas 3–4, resto por liga regular */
-function finalPositions(w: World): Map<string, number> {
-  const table = standings(w).map(r => r.clubId);
+function finalPositions(w: World, league: LeagueId): Map<string, number> {
+  const table = standings(w, league).map(r => r.clubId);
   const pos = new Map<string, number>();
   table.forEach((id, i) => pos.set(id, i + 1));
-  const fin = w.series.find(s => s.stage === 'F');
+  if (LEAGUES[league].up) return pos;
+  const fin = w.series.find(s => s.stage === 'F' && (s.league ?? 'acb') === league);
   if (fin?.winner) {
     pos.set(fin.winner, 0.5);
     pos.set(fin.winner === fin.highSeed ? fin.lowSeed : fin.highSeed, 1.5);
@@ -46,54 +41,76 @@ function finalPositions(w: World): Map<string, number> {
   return pos;
 }
 
-function objectiveMet(o: Objective, place: number, champ: boolean, relegated: boolean): number {
-  // Devuelve cambio de confianza de la junta
+interface Verdict { place: number; champ: boolean; relegated: boolean; promoted: boolean; league: LeagueId }
+/** Cambio de confianza de la junta según el objetivo y lo conseguido */
+function objectiveMet(o: Objective, v: Verdict): number {
+  const { place, champ, relegated, promoted } = v;
+  if (LEAGUES[v.league].up) {
+    // Primera FEB: lo que se mira es el ascenso
+    if (promoted) return o === 'title' ? 28 : 34;
+    switch (o) {
+      case 'title': return place <= 4 ? -8 : place <= 9 ? -16 : -30;
+      case 'playoffs': return place <= 5 ? 16 : place <= 9 ? 8 : place <= 11 ? -10 : -28;
+      case 'midtable': return place <= 9 ? 18 : place <= 14 ? 6 : relegated ? -40 : -16;
+      case 'avoidRelegation': return relegated ? -40 : place <= 11 ? 20 : 8;
+    }
+  }
   switch (o) {
     case 'title': return champ ? 25 : place <= 2 ? 5 : place <= 4 ? -10 : -30;
     case 'playoffs': return champ ? 30 : place <= 4 ? 20 : place <= 8 ? 8 : place <= 10 ? -12 : -30;
-    case 'midtable': return place <= 8 ? 20 : place <= 14 ? 6 : relegated ? -40 : -18;
-    case 'avoidRelegation': return relegated ? -40 : place <= 12 ? 20 : 8;
+    case 'midtable': return place <= 8 ? 20 : place <= 14 ? 6 : relegated ? -34 : -18;
+    case 'avoidRelegation': return relegated ? -26 : place <= 12 ? 20 : 8;
   }
 }
 
-/** Se llama cuando termina la final */
+/** Se llama cuando terminan todas las ligas */
 export function endSeason(w: World): void {
   w.phase = 'offseason';
-  const champId = champion(w)!;
-  w.champions.push({ season: w.season, clubId: champId, name: w.clubs[champId].name });
-  const positions = finalPositions(w);
-  // Efecto de la temporada en patrocinio y afición
-  for (const c of Object.values(w.clubs)) {
-    const pos = positions.get(c.id) ?? 18;
-    c.resultBonus = (c.resultBonus ?? 0) + (pos < 1 ? 0.12 : pos < 2 ? 0.06 : pos <= 4 ? 0.03 : pos <= 8 ? 0.01 : pos >= 15 ? -0.05 : 0);
+  const user = w.userClubId!, mine = leagueIdOf(w, user);
+  const outcome = new Map<LeagueId, { champ: string; up: string[]; down: string[]; table: string[] }>();
+  w.lastTables = {};
+  for (const league of activeLeagues(w)) {
+    const def = LEAGUES[league], table = standings(w, league).map(r => r.clubId), champ = champion(w, league) ?? table[0];
+    w.champions.push({ season: w.season, clubId: champ, name: w.clubs[champ].name, ...(league === 'acb' ? {} : { league }) });
+    const second = playoffWinner(w, league);
+    outcome.set(league, { champ, table, up: def.up ? [table[0], second && second !== table[0] ? second : table[1]] : [], down: def.down ? table.slice(-def.down) : [] });
+    w.lastTables[league] = table;
+    if (def.tier === 1) w.lastTable = table;
+    // Efecto de la temporada en patrocinio, afición y prestigio
+    const positions = finalPositions(w, league);
+    for (const c of leagueClubs(w, league)) {
+      const pos = positions.get(c.id) ?? table.length;
+      const bonus = def.tier === 1 ? (pos < 1 ? 0.12 : pos < 2 ? 0.06 : pos <= 4 ? 0.03 : pos <= 8 ? 0.01 : pos >= 15 ? -0.05 : 0)
+        : pos <= 2 ? 0.07 : pos <= 5 ? 0.04 : pos <= 9 ? 0.015 : pos >= 15 ? -0.04 : 0;
+      c.resultBonus = (c.resultBonus ?? 0) + bonus;
+      // Primera división: del primero (98) al último (13). En la segunda, de 48 a 8
+      const score = def.tier === 1 ? Math.max(5, 98 - (pos - 0.5) * 5) : Math.max(8, 50 - pos * 2.4);
+      c.prestige = Math.round(c.prestige * 0.75 + score * 0.25);
+    }
   }
-  const table = standings(w);
-  w.lastTable = table.map(r => r.clubId);
-  const relegated = table.slice(-2).map(r => r.clubId);
-  const user = w.userClubId!;
-  const uClub = w.clubs[user];
-  const place = table.findIndex(r => r.clubId === user) + 1;
-  const isChamp = champId === user;
-  const delta = objectiveMet(uClub.objective, place, isChamp, relegated.includes(user));
+  const o = outcome.get(mine)!, uClub = w.clubs[user], def = LEAGUES[mine];
+  const place = o.table.indexOf(user) + 1;
+  const verdict: Verdict = { place, champ: o.champ === user, relegated: o.down.includes(user), promoted: o.up.includes(user), league: mine };
+  const delta = objectiveMet(uClub.objective, verdict);
   uClub.boardConfidence = Math.max(0, Math.min(100, uClub.boardConfidence + delta));
-  careerEndSeason(w, { place, champ: isChamp, relegated: relegated.includes(user), confDelta: delta });
-  addNews(w, 'season', `${w.clubs[champId].name}, campeón de liga ${w.season}-${(w.season + 1) % 100}`,
-    isChamp ? '¡Tu equipo es campeón! La afición está entusiasmada.' : `Tu equipo terminó la liga regular en el puesto ${place}.`);
+  careerEndSeason(w, { ...verdict, confDelta: delta });
+  const years = `${w.season}-${(w.season + 1) % 100}`;
+  for (const [league, r] of outcome) {
+    const d = LEAGUES[league];
+    if (league === mine) addNews(w, 'season', `${w.clubs[r.champ].name}, campeón de ${d.the} ${years}`,
+      verdict.champ ? '¡Tu equipo es campeón! La afición está entusiasmada.' : verdict.promoted ? 'Tu equipo asciende como ganador de los playoffs.' : `Tu equipo terminó la liga regular en el puesto ${place}.`);
+    else if (d.tier === 1) addNews(w, 'info', `${w.clubs[r.champ].name}, campeón de ${d.the} ${years}`, `Bajan ${r.down.map(id => w.clubs[id].name).join(' y ')}.`, { links: [{ label: `Ver ${d.the}`, to: `clasificacion?liga=${league}` }] });
+  }
   addNews(w, 'board', 'Valoración de la junta',
-    `El objetivo era ${objectiveText(uClub.objective)}. Confianza de la junta: ${uClub.boardConfidence}/100.` +
-    (relegated.includes(user) ? ' El equipo ha descendido.' : ''));
-  payTitleBonuses(w, champId, 'Liga Endesa');
+    `El objetivo era ${goalText(uClub)}. Confianza de la junta: ${uClub.boardConfidence}/100.` +
+    (verdict.relegated ? ' El equipo ha descendido.' : verdict.promoted ? ' El equipo ha ascendido.' : ''));
+  payTitleBonuses(w, o.champ, def.name);
+  if (verdict.promoted && !verdict.champ) payTitleBonuses(w, user, 'promoción a la primera división');
   clubOptionDecisions(w);
   const expiring = roster(w, user).filter(p => p.contract && p.contract.years <= 1 && !(p.contract.option && p.contract.option !== 'none'));
   if (expiring.length) {
     addNews(w, 'transfer', 'Contratos que terminan',
       `Terminan contrato: ${expiring.map(p => p.name).join(', ')}. Renueva desde la ficha de cada jugador antes de pulsar Continuar o se irán libres.`);
-  }
-  // Prestigio
-  for (const c of Object.values(w.clubs)) {
-    const p = positions.get(c.id) ?? 18;
-    const score = Math.max(5, 98 - (p - 0.5) * 5);
-    c.prestige = Math.round(c.prestige * 0.75 + score * 0.25);
   }
 }
 
@@ -114,7 +131,8 @@ function archiveStats(w: World) {
       const s = p.stats;
       const r1 = (v: number) => Math.round((v / s.gp) * 10) / 10;
       const pct = (m: number, a: number) => (a ? Math.round((1000 * m) / a) / 10 : null);
-      p.history.push({ season: w.season, teamShort: p.teamId ? w.clubs[p.teamId]?.short ?? '-' : '-', gp: s.gp, min: r1(s.min), pts: r1(s.pts), reb: r1(s.reb), ast: r1(s.ast), pir: r1(s.pir),
+      const league = p.teamId && w.clubs[p.teamId] ? leagueIdOf(w, p.teamId) : 'acb';
+      p.history.push({ season: w.season, teamShort: p.teamId ? w.clubs[p.teamId]?.short ?? '-' : '-', ...(league === 'acb' ? {} : { league }), gp: s.gp, min: r1(s.min), pts: r1(s.pts), reb: r1(s.reb), ast: r1(s.ast), pir: r1(s.pir),
         fg2: pct(s.fg2m, s.fg2a), fg3: pct(s.fg3m, s.fg3a), ft: pct(s.ftm, s.fta) });
     }
     p.stats = emptyStats();
@@ -125,15 +143,15 @@ function archiveStats(w: World) {
  * Probabilidad de retirarse este verano. Sube con la edad desde los 34; quien aún juega mucho aguanta más y quien no tiene
  * equipo lo deja antes. Con esto la liga conserva cerca de un 10 % de jugadores de 34 años o más, como la real.
  */
-export function retireChance(w: World, p: PlayerRecord, median = leagueMedian(w)): number {
-  if (p.age < 34) return p.teamId === null && !p.abroad && p.age >= 31 && overall(p) < median - 18 ? 0.4 : 0;
+export function retireChance(w: World, p: PlayerRecord, median = leagueMedian(w, activeLeagues(w).at(-1) ?? 'acb')): number {
+  if (p.age < 34) return p.teamId === null && !p.abroad && p.age >= 31 && overall(p) < median - (activeLeagues(w).length > 1 ? 10 : 18) ? 0.4 : 0;
   const base = p.age >= 41 ? 0.85 : [0.1, 0.18, 0.28, 0.42, 0.55, 0.68, 0.8][p.age - 34];
   const last = p.history.at(-1), minutes = last?.season === w.season ? last.min ?? 0 : 0;
   return Math.min(0.95, base * (minutes >= 18 ? 0.6 : 1) + (p.teamId === null && !p.abroad ? 0.25 : 0));
 }
 
 function retirements(w: World) {
-  const rng = makeRng(w), median = leagueMedian(w);
+  const rng = makeRng(w), median = leagueMedian(w, activeLeagues(w).at(-1) ?? 'acb');
   for (const p of Object.values(w.players)) {
     if (rng.chance(retireChance(w, p, median))) {
       if (p.teamId === w.userClubId) addNews(w, 'info', `${p.name} se retira`, `A los ${p.age} años, ${p.name} pone fin a su carrera.`);
@@ -180,53 +198,28 @@ function contracts(w: World) {
   }
 }
 
-function promotionRelegation(w: World, floor: number): string[] {
-  const table = standings(w);
-  const down = table.slice(-2).map(r => r.clubId);
-  const rng = makeRng(w);
-  const toFeb: FebClub[] = [];
-  for (const id of down) {
-    const c = w.clubs[id];
-    // Los jugadores con contrato se van con el club a segunda (salen del juego), salvo algunos que quedan libres
-    for (const p of Object.values(w.players).filter(x => x.teamId === id)) {
-      if (p.loan) continue; // los cedidos ya han vuelto a su club
-      setYouth(p, false);
-      if (rng.chance(0.5)) { setTeam(p, null); p.contract = null; } else delete w.players[p.id]; rosterChanged();
-    }
-    toFeb.push({ name: c.name, short: c.short, city: c.city, color: c.color, level: Math.min(57, Math.round(c.level - 2)) });
-    delete w.clubs[id];
-  }
-  // Suben los dos de la Primera FEB (campeón y ganador de la Final Four). Su plantilla se monta para competir con los últimos
-  // de la liga (`floor`, su media antes de que terminen los contratos), como la de los ascendidos reales
-  for (const def of febSummer(w, toFeb)) {
-    const club = createClub(w, rng, { ...def, level: Math.max(52, Math.min(56, def.level + 1)) }, floor + rng.range(-2.5, 2.5));
-    w.clubs[club.id] = club;
-  }
-  return down;
-}
-
 /** Verano: patrocinio y aportación según resultados, y presupuestos de la junta para la nueva temporada */
-function budgets(w: World, spent: Map<string, number>) {
-  // Ningún club baja de la mitad de lo que gasta el club mediano: es la distancia que hay en la liga real entre los más modestos
-  // y la mitad de la tabla
-  const all = [...spent.values()].sort((a, b) => a - b), floor = (all[Math.floor(all.length / 2)] ?? 0) * 0.5;
+function budgets(w: World, spent: Map<string, number>, moved: Set<string>) {
+  // Ningún club baja de la mitad de lo que gasta el club mediano de su liga: es la distancia que hay en la realidad entre los más
+  // modestos y la mitad de la tabla
+  const floors = Object.fromEntries(activeLeagues(w).map(id => {
+    const all = leagueIds(w, id).filter(x => !moved.has(x)).map(x => spent.get(x) ?? payroll(w, x)).sort((a, b) => a - b);
+    return [id, (all[Math.floor(all.length / 2)] ?? 0) * 0.5];
+  })) as Record<LeagueId, number>;
   for (const c of Object.values(w.clubs)) {
+    // Los que acaban de cambiar de división ya tienen sus cuentas nuevas (divisions.ts)
+    if (moved.has(c.id)) { c.resultBonus = 0; continue; }
+    const floor = floors[leagueOf(c)];
     // En los demás clubes, lo que sobra en caja vuelve a la entidad: no se acumula sin gastarse. Va antes de calcular su
     // aportación, para no descontarlo dos veces
     const pay = spent.get(c.id) ?? payroll(w, c.id);
-    const spare = c.balance - Math.max(1_500_000, pay * 0.4);
+    const spare = c.balance - Math.max(defOf(c).tier === 1 ? 1_500_000 : 400_000, pay * 0.4);
     if (c.id !== w.userClubId && spare > 0) addFinance(w, c.id, 'Aportación: devolución a la entidad', -Math.round(spare * 0.8));
     summerCommercial(w, c, c.resultBonus ?? 0, pay, floor);
     c.resultBonus = 0;
     c.fanMood = 0.5 + ((c.fanMood ?? 0.5) - 0.5) * 0.5;
     boardBudgets(w, c, 'summer');
   }
-}
-
-function setObjectives(w: World) {
-  rankClubs(w).forEach((c: ClubRecord, i) => {
-    c.objective = i < 2 ? 'title' : i < 8 ? 'playoffs' : i < 14 ? 'midtable' : 'avoidRelegation';
-  });
 }
 
 export interface NewSeasonOutcome {
@@ -246,23 +239,28 @@ export function startNewSeason(w: World): NewSeasonOutcome {
   retirements(w);
   tidyShortlist(w);
   returnLoans(w);
-  // Nivel de los cinco últimos, antes de que las plantillas se vacíen por los contratos que acaban
-  const bottom = Object.keys(w.clubs).map(id => squadLevel(w, id)).sort((a, b) => a - b).slice(0, 5);
+  // Nivel de los cinco últimos de la primera división, antes de que las plantillas se vacíen por los contratos que acaban
+  const bottom = leagueIds(w, activeLeagues(w)[0]).map(id => squadLevel(w, id)).sort((a, b) => a - b).slice(0, 5);
   const spent = new Map(Object.keys(w.clubs).map(id => [id, payroll(w, id)]));
   contracts(w);
   abroadOffseason(w);
-  const down = promotionRelegation(w, bottom.reduce((s, x) => s + x, 0) / bottom.length);
-  const relegatedUser = down.includes(user);
+  const floor = bottom.reduce((s, x) => s + x, 0) / bottom.length;
+  // Partidas de antes de la 0.30: suben los de la Primera FEB rápida y, desde ahora, la división se juega entera
+  if (!hasLeague(w, 'feb') && w.feb) legacySummer(w);
+  const { down, up } = promotionRelegation(w, floor);
+  // Sin club solo se queda quien baja a una división que no se juega
+  const relegatedUser = !w.clubs[user];
   w.season++;
   w.date = `${w.season}-08-20`;
   youthIntake(w);
   aiYouth(w);
   refreshStaffPool(w);
   refillFreeAgents(w, (pos, ovr) => createPlayerRecord(w, makeRng(w), pos, ovr - LEVEL_TO_OVERALL, null));
+  newcomers(w);
   sponsorSummer(w);
   partnersSummer(w);
   if (w.clubs[user]?.crisis?.until) delete w.clubs[user].crisis;
-  budgets(w, spent);
+  budgets(w, spent, new Set([...down, ...up]));
   aiTransfers(w);
   aiMarket(w, 'full');
   setObjectives(w);
@@ -284,7 +282,7 @@ export function startNewSeason(w: World): NewSeasonOutcome {
     w.userClubId = null;
     w.phase = 'chooseClub';
     addNews(w, 'board', 'Has sido destituido',
-      (relegatedUser ? 'El descenso ha terminado con tu etapa en el club.' : 'La junta ha perdido la confianza en ti.') +
+      (relegatedUser ? 'El descenso a Segunda FEB ha terminado con tu etapa en el club.' : down.includes(user) ? 'El descenso te ha costado el puesto.' : 'La junta ha perdido la confianza en ti.') +
       ` Te llaman ${careerOf(w).jobOffers.map(id => w.clubs[id].name).join(', ')}: elige tu nuevo banquillo.`, { important: true });
   } else {
     w.phase = 'preseason';
@@ -292,10 +290,23 @@ export function startNewSeason(w: World): NewSeasonOutcome {
     seasonTicketTalk(w);
     if (moved) sponsorOnNewClub(w); else if (!c.sponsor) makeSponsorOffers(w); else w.sponsorOffers = [];
     addNews(w, 'board', `Temporada ${w.season}-${(w.season + 1) % 100}: objetivos de la junta`,
-      `Objetivo: ${objectiveText(c.objective)}. Masa salarial permitida: ${fmtMoney(c.salaryBudget)} (ahora ${fmtMoney(payroll(w, w.userClubId!))}). Presupuesto de fichajes: ${fmtMoney(c.transferBudget)}.`);
+      `Objetivo: ${goalText(c)}. Masa salarial permitida: ${fmtMoney(c.salaryBudget)} (ahora ${fmtMoney(payroll(w, w.userClubId!))}). Presupuesto de fichajes: ${fmtMoney(c.transferBudget)}.`);
   }
-  if (down.length) {
-    addNews(w, 'season', 'Ascensos y descensos', `Descienden a la Primera FEB: ${down.map(id => id.toUpperCase()).join(', ')}. Suben: ${(w.feb?.past[0]?.promoted ?? []).join(' y ') || 'dos clubes de la Primera FEB'}.`);
+  const log = w.promotions?.find(x => x.season === w.season - 1);
+  if (log) {
+    const l = (x: { name: string }[]) => x.map(y => y.name).join(' y ').replace(/ y (?=.* y )/g, ', ');
+    addNews(w, 'season', 'Ascensos y descensos',
+      `Suben a la Liga Endesa ${l(log.up.filter(x => x.to === 'acb'))}; bajan a la Primera FEB ${l(log.down.filter(x => x.from === 'acb'))}. Desde Segunda FEB llegan ${l(log.up.filter(x => x.from === 'feb2'))}, y se van ${l(log.down.filter(x => x.from === 'feb'))}.`,
+      { links: [{ label: 'Ver las ligas', to: 'clasificacion' }] });
   }
   return { fired, relegatedUser };
+}
+
+/** Último verano de la Primera FEB de resultados rápidos: suben sus dos clubes y entra la división completa */
+function legacySummer(w: World): void {
+  const acb = standings(w, 'acb').map(r => r.clubId), order = closeQuickFeb(w);
+  installDivisions(w);
+  const byShort = new Map(leagueClubs(w, 'feb').map(c => [c.short, c.id]));
+  const known = order.map(s => byShort.get(s)).filter((x): x is string => !!x);
+  w.lastTables = { acb, feb: [...known, ...leagueIds(w, 'feb').filter(id => !known.includes(id))] };
 }

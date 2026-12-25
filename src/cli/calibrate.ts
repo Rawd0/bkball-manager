@@ -1,20 +1,23 @@
-// Simula muchos partidos y compara las medias con las reales de la Liga Endesa.
-// Uso: npm run calibrate -- [número de vueltas completas] [semilla] [--ficticia]
+// Simula muchos partidos y compara las medias con las reales de la Liga Endesa (o de la Primera FEB con --liga=feb).
+// Uso: npm run calibrate -- [número de vueltas completas] [semilla] [--ficticia] [--liga=feb]
 //   Con la base real (por defecto) también enseña líderes, márgenes por equipo y reparto de minutos.
 import { realDatabase } from '../data/realDatabase.js';
 import { defaultTactic, generateLeague, overall, pir, simulateGame } from '../engine/index.js';
 import type { PlayerLine, Team, TeamLine } from '../engine/types.js';
-import { ACB_TARGETS, REAL_LEADERS } from './targets.js';
+import { type LeagueId, LEAGUES } from '../game/leagues.js';
+import { ACB_TARGETS, FEB_TARGETS, REAL_LEADERS } from './targets.js';
 
 const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const fictional = process.argv.includes('--ficticia');
+const liga = (process.argv.find(a => a.startsWith('--liga='))?.slice(7) ?? 'acb') as LeagueId;
+const TARGETS = liga === 'feb' ? FEB_TARGETS : ACB_TARGETS;
 const rounds = Number(args[0] ?? 3);
 const seed = Number(args[1] ?? 2026);
 
 /** Equipos de la base real: los 12 mejores y el quinteto por puestos */
 function realTeams(): Team[] {
   const db = realDatabase();
-  return db.clubs.map(c => {
+  return db.clubs.filter(c => (c.league ?? 'acb') === liga).map(c => {
     const squad = db.players.filter(p => p.clubId === c.id).sort((a, b) => overall(b) - overall(a)).slice(0, 12);
     const starters: string[] = [];
     for (const pos of [1, 2, 3, 4, 5]) {
@@ -52,7 +55,7 @@ const start = Date.now();
 let n = 0;
 for (let r = 0; r < rounds; r++) for (const h of league) for (const a of league) {
   if (h === a) continue;
-  const g = simulateGame(h, a, seed * 100_000 + n++, { events: false });
+  const g = simulateGame(h, a, seed * 100_000 + n++, { events: false, style: LEAGUES[liga].style });
   const m = g.home.pts - g.away.pts;
   collect(g.home, m); collect(g.away, -m);
   if (g.periods > 4) overtimes++;
@@ -69,12 +72,12 @@ const sim: Record<string, number> = {
   tov: avg('tov'), stl: avg('stl'), blk: avg('blk'), pf: avg('pf'),
 };
 
-console.log(`\nCalibración (${fictional ? 'liga ficticia' : 'Liga Endesa real'}): ${n} partidos simulados en ${ms} ms (${(ms / n).toFixed(2)} ms/partido)\n`);
+console.log(`\nCalibración (${fictional ? 'liga ficticia' : LEAGUES[liga].name + ' real'}): ${n} partidos simulados en ${ms} ms (${(ms / n).toFixed(2)} ms/partido)\n`);
 console.log('Estadística'.padEnd(26) + 'Simulado'.padStart(10) + 'Real'.padStart(10) + 'Dif.'.padStart(9) + '  Estado');
 let ok = 0;
-const keys = Object.keys(ACB_TARGETS);
+const keys = Object.keys(TARGETS);
 for (const k of keys) {
-  const t = ACB_TARGETS[k];
+  const t = TARGETS[k];
   const d = sim[k] - t.value;
   const inside = Math.abs(d) <= t.tolerance;
   if (inside) ok++;
@@ -89,7 +92,7 @@ console.log(`Prórrogas: ${(100 * overtimes / n).toFixed(1)} % de los partidos`)
 console.log(`Factor cancha: ${(100 * homeWins / n).toFixed(1)} % de victorias locales, ${(homeMargin / n).toFixed(1)} puntos de media`);
 console.log(`Diferencia final: mediana ${margins[margins.length >> 1]}, ${share(m => m <= 5)} % de 5 o menos, ${share(m => m >= 20)} % de 20 o más`);
 const list = [...people.values()].filter(p => p.gp >= n / league.length / 2);
-if (!fictional) {
+if (!fictional && liga === 'acb') {
   console.log('\nLíderes por partido (simulado | real)');
   for (const [k, real] of Object.entries(REAL_LEADERS)) {
     const top = [...list].sort((a, b) => (b[k as 'pts'] / b.gp) - (a[k as 'pts'] / a.gp)).slice(0, 4);

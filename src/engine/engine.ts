@@ -210,7 +210,16 @@ export interface SimOptions {
   coach?: [CoachMode, CoachMode];
   /** Factor cancha: 0 = pista neutral, 1 = lo normal en la liga, 1,5 = pabellón lleno y encendido */
   homeEdge?: number;
+  /** Cómo se juega en esa liga respecto a la Liga Endesa, con la que está calibrado el motor */
+  style?: LeagueStyle;
 }
+
+/**
+ * Diferencias de una liga con la Liga Endesa: acierto (en tanto por uno), duración de las posesiones, asistencias, tapones, pérdidas, robos,
+ * faltas y rechaces que se van fuera
+ */
+export interface LeagueStyle { two: number; three: number; ft: number; pace: number; ast: number; blk: number; tov: number; stl: number; foul: number; out: number }
+const PLAIN: LeagueStyle = { two: 0, three: 0, ft: 0, pace: 1, ast: 1, blk: 1, tov: 1, stl: 1, foul: 1, out: 1 };
 
 export type Side = 0 | 1;
 
@@ -287,6 +296,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
   const teams: [TState, TState] = [initTeam(home), initTeam(away)];
   const coach = opts.coach ?? ['ia', 'ia'];
   const edge = opts.homeEdge ?? 1;
+  const style = opts.style ?? PLAIN;
   const events: GameEvent[] = [];
   const injuries: string[] = [];
   const logEvents = opts.events ?? true;
@@ -468,7 +478,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
     let made = 0, seq = '';
     for (let i = 0; i < n; i++) {
       shooter.line.fta++;
-      const p = PARAMS.ftBase + PARAMS.ftSlope * shooter.p.attrs.freeThrow / 100 - (1 - shooter.energy) * 0.04 - homeFactor(other(off)) * 0.004;
+      const p = PARAMS.ftBase + PARAMS.ftSlope * shooter.p.attrs.freeThrow / 100 - (1 - shooter.energy) * 0.04 - homeFactor(other(off)) * 0.004 + style.ft;
       lastMade = rng.chance(p);
       seq += lastMade ? '1' : '0';
       if (lastMade) { shooter.line.ftm++; addPoints(off, shooter, 1); made++; }
@@ -491,7 +501,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
     const isOff = rng.chance(Math.min(0.55, p));
     const t = isOff ? off : def;
     // Parte de los rechaces se va fuera o acaba en saque: rebote de equipo, que nadie se apunta
-    if (!afterFt && rng.chance(PARAMS.teamRebound)) {
+    if (!afterFt && rng.chance(PARAMS.teamRebound * style.out)) {
       lastRebounder = null;
       if (isOff) origin = { ...origin, second: true };
       log(t, `El balón se va fuera: saca ${t.team.short}`, { k: 'reb', ...(isOff ? { off: true } : {}) });
@@ -603,10 +613,10 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
     let dur: number;
     const runOrder = ordered(off, 'correr'), calmOrder = ordered(off, 'calma');
     if (putback) dur = rng.range(1, 4);
-    else if (transition) dur = Math.max(3, rng.normal(PARAMS.transitionSeconds, 2));
+    else if (transition) dur = Math.max(3, rng.normal(PARAMS.transitionSeconds, 2) * style.pace);
     else {
       const paceFactor = 1 + PARAMS.paceSpread * (0.5 - (tac.pace + dt.pace) / 2) * 2;
-      const clockFactor = (tac.clock === 'agotar' ? 1.32 : tac.clock === 'rapido' ? 0.72 : 1) * (1 - 0.13 * runOrder + 0.12 * calmOrder) * (again ? 0.7 : 1);
+      const clockFactor = (tac.clock === 'agotar' ? 1.32 : tac.clock === 'rapido' ? 0.72 : 1) * (1 - 0.13 * runOrder + 0.12 * calmOrder) * (again ? 0.7 : 1) * style.pace;
       dur = own ? clamp(rng.normal((9.6 + own.read.seconds) * paceFactor * clockFactor, 3), 5, 24)
         : clamp(rng.normal(PARAMS.possessionSeconds * paceFactor * clockFactor, 4), 4, 24);
       if (final?.kind === 'rapido') dur = rng.range(4, 8);
@@ -636,7 +646,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
         - Math.max(0, 0.6 - playerFamiliarity(off, handler.p.id)) * 20;
       const defSteal = defCourt.reduce((s, st) => s + st.p.attrs.steal, 0) / 5;
       const outOfPos = offCourt.reduce((a, st) => a + pen(off, st), 0) / 5;
-      const pTO = PARAMS.turnoverBase * press * (1 + (defSteal - skill) / 130) * (transition ? 1.05 : 1)
+      const pTO = PARAMS.turnoverBase * style.tov * press * (1 + (defSteal - skill) / 130) * (transition ? 1.05 : 1)
         * (1 + (PARAMS.cohesionNeutral - cohesion(off)) * PARAMS.cohesionTurnover) * (1 + outOfPos * 0.35)
         * (1 - 0.03 * homeFactor(off)) * (1 - 0.12 * inertia(off)) * (1 + 0.07 * runOrder - 0.2 * calmOrder)
         * (off.calm > 0 ? 0.8 : 1) * (drawn ? 0.5 : 1)
@@ -646,8 +656,8 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
         // Casi siempre la pierde quien la lleva; el resto, más cuanto más participa y peor la maneja
         const loser = rng.weighted(offCourt, offCourt.map(st => (st === handler ? PARAMS.handlerLoses : 0) + st.tend.use * (1.4 - st.p.attrs.ballHandling / 100) * (slotOf(off, st) === 5 ? PARAMS.screenLoses : 1)));
         loser.line.tov++;
-        const r = rng.next();
-        if (r < PARAMS.stealShareOfTurnovers) {
+        const r = rng.next(), steals = PARAMS.stealShareOfTurnovers * style.stl;
+        if (r < steals) {
           const stealer = rng.weighted(defCourt, defCourt.map(st => Math.pow(st.p.attrs.steal + 2, 2.1) * (defStyle(def, st) === 'agresiva' ? 1.6 : defStyle(def, st) === 'conservadora' ? 0.6 : 1)));
           stealer.line.stl++;
           push(def, 0.06);
@@ -655,7 +665,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
           return 'steal';
         }
         push(def, 0.03);
-        if (r < PARAMS.stealShareOfTurnovers + PARAMS.offensiveFoulShare) {
+        if (r < steals + PARAMS.offensiveFoulShare) {
           commitFoul(off, loser, null);
           off.teamFouls--; // la falta en ataque no suma a las de equipo en este prototipo
           log(off, `Falta en ataque de ${loser.p.name}`, { k: 'foul', p: loser.p.id, off: true });
@@ -666,7 +676,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       }
 
       // 2. Falta sin tiro
-      const pFoul = PARAMS.nonShootingFoulBase * (0.8 + 0.4 * dt.defPressure) * scheme(def).foul * (1 + 0.2 * fullCourt(def)) * avoid(def)
+      const pFoul = style.foul * PARAMS.nonShootingFoulBase * (0.8 + 0.4 * dt.defPressure) * scheme(def).foul * (1 + 0.2 * fullCourt(def)) * avoid(def)
         * (1 - 0.03 * homeFactor(def)) * (1 + 0.18 * ordered(def, 'defensa')) * (1 + 0.12 * ordered(off, 'aro'));
       if (rng.chance(pFoul)) {
         const fouler = rng.weighted(defCourt, defCourt.map((st, i) => (defStyle(def, st) === 'agresiva' ? 1.5 : defStyle(def, st) === 'conservadora' ? 0.6 : 1) * (i >= 3 ? 1.15 : 1)));
@@ -815,7 +825,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
     pMake -= 0.018 * ordered(def, 'defensa');
     if (stand === 'triple') pMake += shotType === 'three' ? -0.05 : 0.04; else if (stand === 'aro') pMake += shotType === 'three' ? 0.02 : -0.04;
     if (final?.kind === 'ultimo') pMake -= 0.015; else if (final?.kind === 'rapido') pMake -= 0.025;
-    pMake = clamp(pMake, 0.05, 0.88);
+    pMake = clamp(pMake + (shotType === 'three' ? style.three : style.two), 0.05, 0.88);
     if (drawn) off.drawn = null;
 
     const is3 = shotType === 'three';
@@ -837,7 +847,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
     if (is3) { seen.threeA = seen.threeA * 0.9 + 1; seen.threeM *= 0.9; } else { seen.inA = seen.inA * 0.92 + (inside ? 1 : 0); seen.inM *= 0.92; }
 
     // 5. Falta en el tiro
-    const pShootFoul = PARAMS.shootingFoul[shotType] * (0.8 + 0.4 * dt.defPressure) * scheme(def).foul * avoid(def)
+    const pShootFoul = style.foul * PARAMS.shootingFoul[shotType] * (0.8 + 0.4 * dt.defPressure) * scheme(def).foul * avoid(def)
       * (defStyle(def, defender) === 'agresiva' ? 1.35 : defStyle(def, defender) === 'conservadora' ? 0.7 : 1)
       * (0.35 + 0.65 * shooter.tend.foul) * (1 + (a.strength - defender.p.attrs.strength) / 250)
       * (1 - 0.03 * homeFactor(def)) * (1 + 0.18 * ordered(def, 'defensa')) * (1 + 0.2 * ordered(off, 'aro')) * (final?.kind === 'dentro' ? 1.25 : 1);
@@ -861,7 +871,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
 
     // 6. Tapón
     if (is3) shooter.line.fg3a++; else shooter.line.fg2a++;
-    const pBlock = PARAMS.blockRate[shotType] * Math.pow(Math.max(...defCourt.map(st => st.p.attrs.block)) / 60, 1.3);
+    const pBlock = style.blk * PARAMS.blockRate[shotType] * Math.pow(Math.max(...defCourt.map(st => st.p.attrs.block)) / 60, 1.3);
     if (rng.chance(pBlock)) {
       const blocker = rng.weighted(defCourt, defCourt.map(st => Math.pow(st.p.attrs.block + 2, 2)));
       blocker.line.blk++;
@@ -883,7 +893,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       const alone = 1.18 - (a.ballHandling - 45) / 190;
       // Si el dibujo acaba en pase, la asistencia es casi segura; si el que tira se la bota, casi nunca
       const given = run ? (run.passer ? ASSIST_DRAWN[shotType] : 0.25) : PARAMS.assistRate[shotType] * alone * (play === 'isolation' ? 0.4 : 1) * (isPnr && cov === 'blitz' ? 1.15 : 1) * (1 + (cohesion(off) - PARAMS.cohesionNeutral) * 0.3);
-      if (!putback && rng.chance(given)) {
+      if (!putback && rng.chance(given * style.ast)) {
         const mates = offCourt.filter(st => st !== shooter);
         const passer = run?.passer ?? rng.weighted(mates, mates.map(st => Math.pow((st.p.attrs.passing + st.p.attrs.vision) / 2 + 4, PARAMS.assistShape) * (0.7 + 0.3 * st.tend.use) * (ins(off, st).creator ? 1.6 : 1)));
         passer.line.ast++;
