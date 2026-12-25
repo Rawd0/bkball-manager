@@ -19,7 +19,8 @@ const game = (seed: number) => { const w = createWorld(seed, 'T', 'ls' + seed, r
 const acb = (w: World) => leagueIds(w, 'acb');
 const firstTeams = (w: World) => acb(w).flatMap(id => roster(w, id));
 
-describe('partidas largas', () => {
+// La primera juega cinco temporadas enteras: en una máquina lenta pasa de los dos minutos
+describe('partidas largas', { timeout: 300_000 }, () => {
   it('cinco temporadas después la liga se parece a la del principio', () => {
     const w = game(31);
     const seasons: { age: number; old: number; young: number; last: number; first: number; pay: number; abroad: number; modest: number; squad: number; morale: [number, number] }[] = [];

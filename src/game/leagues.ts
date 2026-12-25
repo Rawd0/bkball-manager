@@ -156,10 +156,12 @@ export const leagueIds = (w: World, id: LeagueId): string[] => leagueClubs(w, id
 export const hasLeague = (w: World, id: LeagueId): boolean => Object.values(w.clubs).some(c => leagueOf(c) === id);
 
 /** Ligas que se juegan en esta partida, de la primera división a la última */
-export const activeLeagues = (w: World): LeagueId[] =>
-  (Object.keys(LEAGUES) as LeagueId[]).filter(id => hasLeague(w, id)).sort((a, b) => LEAGUES[a].tier - LEAGUES[b].tier);
-/** Primera división del país */
-export const mainLeague = (w: World): LeagueId => activeLeagues(w)[0] ?? 'acb';
+export function activeLeagues(w: World): LeagueId[] {
+  const on = new Set(Object.values(w.clubs).map(c => leagueOf(c)));
+  return (Object.keys(LEAGUES) as LeagueId[]).filter(id => on.has(id)).sort((a, b) => LEAGUES[a].tier - LEAGUES[b].tier);
+}
+/** Primera división del país (se pregunta por cada jugador al calcular sueldos: no se cuentan los clubes) */
+export const mainLeague = (w: World): LeagueId => (w.country && w.country !== 'esp' ? (w.country as LeagueId) : 'acb');
 /** Liga del club del usuario (sin club, la primera división) */
 export const userLeague = (w: World): LeagueId => (w.userClubId && w.clubs[w.userClubId] ? leagueIdOf(w, w.userClubId) : mainLeague(w));
 

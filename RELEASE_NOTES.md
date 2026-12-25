@@ -8,6 +8,7 @@ Cinco ligas más: Italia, Alemania, Francia, Grecia y Turquía.
 - También en España: 40 clubes europeos más, con sus jugadores reales, a los que ojear y fichar. En el mercado y en el ojeo puedes buscar en cada liga por separado.
 - Europa es más justa. Los clubes de fuera jugaban siempre igual de conjuntados: ganaban de más en otoño y perdían de más en primavera. Ahora llevan el mismo ritmo que los de tu liga.
 - El editor tiene una base por país, con sus divisiones, y otra con los nombres cambiados.
+- Avanzar los días va algo más rápido, y eso que ahora hay una cuarta parte más de jugadores en el mundo.
 - Partidas ya empezadas: siguen como estaban, y en verano llegan los 40 clubes nuevos con los años que hayan pasado.
 
 El filial juega la Liga U.

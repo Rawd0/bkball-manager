@@ -33,9 +33,14 @@ const FREQ: [Trait, number][] = [
 ];
 const INCOMPATIBLE: [Trait, Trait][] = [['clutch', 'frio'], ['integrador', 'conflictivo'], ['leal', 'ambicioso'], ['profesional', 'irregular']];
 
+/** Los calculados de cada jugador: se preguntan miles de veces al día y solo cambian al cumplir los 30 */
+const known = new WeakMap<PlayerRecord, { veteran: boolean; traits: Trait[] }>();
+
 /** Rasgos del jugador (los guardados o, si no tiene, los que le corresponden por su identidad) */
 export function traitsOf(p: PlayerRecord): Trait[] {
   if (p.traits) return p.traits as Trait[];
+  const veteran = p.age >= 30, hit = known.get(p);
+  if (hit?.veteran === veteran) return hit.traits;
   const out: Trait[] = [];
   for (const [t, f] of FREQ) {
     if (out.length >= 2) break;
@@ -44,7 +49,8 @@ export function traitsOf(p: PlayerRecord): Trait[] {
     out.push(t);
   }
   // Los veteranos líderes: algo más probable ser líder con la edad
-  if (!out.includes('lider') && out.length < 2 && p.age >= 30 && hash01(`${p.id}|veterano`) < 0.08) out.push('lider');
+  if (!out.includes('lider') && out.length < 2 && veteran && hash01(`${p.id}|veterano`) < 0.08) out.push('lider');
+  known.set(p, { veteran, traits: out });
   return out;
 }
 
