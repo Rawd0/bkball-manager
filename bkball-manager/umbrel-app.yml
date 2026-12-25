@@ -4,7 +4,7 @@ name: BKBALL MANAGER
 tagline: Juego de gestión de baloncesto europeo, en tu propio servidor
 icon: https://raw.githubusercontent.com/Rawd0/bkball-manager/main/web/public/icon.svg
 category: Gaming
-version: "0.30.0"
+version: "0.31.0"
 port: 8742
 description: >-
   Dirige un club de la Liga Endesa como entrenador y director deportivo: plantilla,
@@ -24,6 +24,18 @@ repo: https://github.com/Rawd0/bkball-manager
 support: https://github.com/Rawd0/bkball-manager/issues
 gallery: []
 releaseNotes: >-
+  El filial juega la Liga U.
+
+  - Los segundos equipos de la Liga Endesa compiten toda la temporada con el formato real: dos grupos hasta Navidad, otros dos de enero a abril y final a seis en mayo. Están los jugadores de verdad de los 14 filiales (207 de 16 años o más). Si entrenas a un club sin filial en la Liga U, también tendrás el tuyo.
+  - Los minutos los hacen crecer. En Cantera decides quién es protagonista, quién juega lo que se gane y quién poco.
+  - Vinculados: hasta cuatro del filial pueden entrenar con el primer equipo. Los convocas cuando quieras, sin ocupar ficha, y siguen jugando con los suyos.
+  - Los jóvenes del primer equipo que apenas cuentan bajan a coger ritmo los días que no juegas tú. También puedes decidirlo uno a uno.
+  - Director de cantera: una crónica de cada partido del filial con enlaces al acta y a las fichas, avisos cuando uno pide paso o debuta, y quién acaba su etapa por edad.
+  - Pestaña Liga U: grupos, cruces, calendario del filial y líderes. Los partidos se pueden volver a ver en 2D, con su carta de tiro y sus estadísticas.
+  - En la ficha de cada club está su filial, y ojear a un club enseña también a sus jóvenes. El buscador los encuentra.
+  - Los juveniles nuevos llevan nombres españoles y ninguno repite el de otro jugador. Dos compañeros ya no comparten retrato.
+  - Partidas ya empezadas: el filial entra en la competición con las jornadas que ya se habrían jugado y con sus jugadores reales si es la primera temporada.
+
   Primera FEB jugable, con ascensos y descensos de verdad.
 
   - Al empezar una partida eliges club de la Liga Endesa o de la Primera FEB: 18 clubes con sus plantillas, calendario, cupos y plazos reales de 2026-27.
