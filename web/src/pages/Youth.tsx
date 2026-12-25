@@ -51,8 +51,8 @@ interface YouthView {
 
 const n1 = (v: number) => v.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 type Tab = 'filial' | 'liga' | 'jovenes';
-const TABS: [Tab, string][] = [['filial', 'Filial'], ['liga', 'Liga U'], ['jovenes', 'Júnior y cedidos']];
-const wanted = (): Tab => { const t = new URLSearchParams(location.hash.split('?')[1] ?? '').get('tab'); return TABS.some(([k]) => k === t) ? (t as Tab) : 'filial'; };
+const tabsFor = (reserve: string): [Tab, string][] => [['filial', 'Filial'], ['liga', reserve], ['jovenes', 'Júnior y cedidos']];
+const wanted = (): Tab => { const t = new URLSearchParams(location.hash.split('?')[1] ?? '').get('tab'); return t === 'liga' || t === 'jovenes' ? t : 'filial'; };
 
 /** Quién es: retrato, puesto, edad, proyección y media con lo que ha cambiado este curso */
 function Who({ p, tag }: { p: Kid; tag?: string }) {
@@ -104,7 +104,7 @@ export function Youth() {
       <div className="page-head row-between">
         <h1>Cantera y filial</h1>
         <div className="tabs" role="tablist" aria-label="Apartado">
-          {TABS.filter(([k]) => k !== 'liga' || t).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); history.replaceState(null, '', '#/cantera' + (k === 'filial' ? '' : '?tab=' + k)); }}>{l}</button>)}
+          {tabsFor(state.country.reserve).filter(([k]) => k !== 'liga' || t).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); history.replaceState(null, '', '#/cantera' + (k === 'filial' ? '' : '?tab=' + k)); }}>{l}</button>)}
         </div>
       </div>
       {t && tab !== 'jovenes' && (
@@ -139,7 +139,7 @@ export function Youth() {
               {data.youth.map(p => (
                 <li key={p.id} className="yl-row">
                   <Who p={p} tag={p.lastYear ? 'Último año' : undefined} />
-                  <UStats u={p.u} none={t ? 'Aún no ha jugado con el filial.' : 'El filial no juega la Liga U esta temporada.'} />
+                  <UStats u={p.u} none={t ? 'Aún no ha jugado con el filial.' : `El filial no juega la ${state.country.reserve} esta temporada.`} />
                   <div className="yl-set">
                     {t && minutes(p)}
                     <label><input type="checkbox" checked={p.linked} disabled={!p.linked && data.linked >= data.linkedMax} onChange={e => act(e.target.checked ? 'link' : 'unlink', p)} /><span>Entrena con el primer equipo</span></label>
@@ -183,7 +183,7 @@ export function Youth() {
         {data.loans.length === 0 ? <p className="muted">No tienes jugadores cedidos.</p> : <YTable rows={data.loans} actions={() => null} />}
       </section>
       <section className="panel">
-        <h2>Campeonato de España Júnior</h2>
+        <h2>{state.country.junior}</h2>
         <p className="muted">En mayo ({new Date(data.junior.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}) juegan los {state.leagues.length > 1 ? '32 mejores equipos júnior de las dos primeras divisiones' : 'equipos júnior de los clubes de la liga'}: jugadores de 18 años o menos, de la cantera y del primer equipo. Fase de grupos y eliminatorias a un partido. Los que juegan vuelven con algo más de nivel y de moral.</p>
         {data.junior.team.length ? (
           <p className="small">{data.junior.played ? 'Jugaron' : 'Tu equipo júnior'} ({data.junior.team.length}): {data.junior.team.map(p => `${p.name} (${p.pos}, ${p.age})`).join(', ')}.{data.junior.team.length < 8 && ' Con menos de 8, el equipo completa la lista con juveniles de nivel bajo y compite peor.'}</p>

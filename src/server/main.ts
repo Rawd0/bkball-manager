@@ -41,6 +41,7 @@ import { completeSquad, answerBid, makeTransferOffer } from '../game/market.js';
 import { assignScout, cancelAssignment, criteriaLabel, hireScout, normalizeCriteria, queuedAssignments, releaseScout, searchPool, type SearchCriteria } from '../game/scouting.js';
 import { makeOffer, releasePlayer } from '../game/market.js';
 import { MATCHDAY_SQUAD, type FilialRole, type World } from '../game/model.js';
+import { countryOfGame, reserveLeague } from '../game/countries.js';
 import { hasLeague, LEAGUES, type LeagueId, userLeague } from '../game/leagues.js';
 import { available, createWorld, matchTeam, roster } from '../game/world.js';
 import { DEFAULT_DATABASE, listDatabases, loadDatabase } from '../data/registry.js';
@@ -290,7 +291,7 @@ export function buildServer(dataDir = DATA_DIR) {
 
   // Cuántos jugadores encajan en un perfil (antes de mandar al ojeador)
   app.post<{ Params: { id: string }; Body: Partial<SearchCriteria> }>('/api/saves/:id/scouting/preview', async (req, reply) =>
-    withWorld(req.params.id, reply, w => { userClub(w); const c = normalizeCriteria(req.body); return { count: searchPool(w, c).length, label: criteriaLabel(c) }; }));
+    withWorld(req.params.id, reply, w => { userClub(w); const c = normalizeCriteria(req.body); return { count: searchPool(w, c).length, label: criteriaLabel(w, c) }; }));
   app.get<{ Params: { id: string } }>('/api/saves/:id/market/needs', async (req, reply) =>
     withWorld(req.params.id, reply, w => squadNeeds(w)));
 
@@ -456,7 +457,7 @@ export function buildServer(dataDir = DATA_DIR) {
   app.get<{ Params: { id: string; cid: string } }>('/api/saves/:id/competitions/:cid', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
       const c = competitionView(w, req.params.cid);
-      if (!c) throw new Error('Esa competición no se juega esta temporada (la Copa del Rey aparece al terminar la primera vuelta).');
+      if (!c) throw new Error(`Esa competición no se juega esta temporada${countryOfGame(w).cup.kind === 'mitad' ? ` (${countryOfGame(w).cup.the} aparece al terminar la primera vuelta)` : ''}.`);
       return c;
     }));
 
@@ -575,7 +576,7 @@ export function buildServer(dataDir = DATA_DIR) {
   app.get<{ Params: { id: string } }>('/api/saves/:id/youth', async (req, reply) =>
     withWorld(req.params.id, reply, w => { userClub(w); return youthView(w); }));
   app.get<{ Params: { id: string } }>('/api/saves/:id/youth/league', async (req, reply) =>
-    withWorld(req.params.id, reply, w => { const v = ligaUView(w); if (!v) throw new Error('Esta temporada no hay Liga U en la partida: empieza el próximo verano.'); return v; }));
+    withWorld(req.params.id, reply, w => { const v = ligaUView(w); if (!v) throw new Error(`Esta temporada no hay ${reserveLeague(w)} en la partida: empieza el próximo verano.`); return v; }));
   app.get<{ Params: { id: string; pid: string } }>('/api/saves/:id/youth/loan-targets/:pid', async (req, reply) =>
     withWorld(req.params.id, reply, w => { const p = w.players[req.params.pid]; if (!p) throw new Error('Jugador no encontrado.'); return loanTargets(w, p); }));
   app.post<{ Params: { id: string }; Body: { action: 'promote' | 'demote' | 'release' | 'loan' | 'link' | 'unlink' | 'with' | 'without' | 'role'; playerId: string; clubId?: string; role?: FilialRole } }>('/api/saves/:id/youth/action', async (req, reply) =>

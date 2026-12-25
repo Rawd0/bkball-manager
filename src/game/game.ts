@@ -6,8 +6,8 @@ import { ROSTER_MIN, type World } from './model.js';
 import { canChoose, expireJobOffers, openStint } from './career.js';
 import { aiMarket } from './market.js';
 import { endSeason, startNewSeason } from './offseason.js';
-import { activeLeagues, defOf, fixtureLeague, goalText, leagueClubs, leagueOf, stageOf, userLeague } from './leagues.js';
-import { addDays, buildSchedule, compOf, nextDay, playNextDay, prepareDay, seasonOver } from './season.js';
+import { activeLeagues, defOf, goalText, leagueClubs, leagueOf, stageOf, userLeague } from './leagues.js';
+import { addDays, buildSchedule, compOf, fullRound, nextDay, playNextDay, prepareDay, seasonOver } from './season.js';
 import { setupCompetitions } from './competitions.js';
 import { liveStep, startLiveIfNeeded } from './live.js';
 import { initialScouts, payScouts } from './scouting.js';
@@ -48,11 +48,11 @@ export function chooseClub(w: World, clubId: string): void {
 /** Pagos y cobros de cada jornada de liga regular para los clubes de esa liga */
 function weekly(w: World): void {
   if (w.phase === 'preseason' || w.phase === 'offseason') return;
-  // Solo en las jornadas de liga (entre semana se juegan copas y Europa)
+  // Solo en las jornadas de liga (entre semana se juegan copas y Europa, y algún partido aplazado)
   const today = w.fixtures.filter(f => f.date === w.date && compOf(f) === 'liga' && f.phase === 'regular');
   if (!today.length) return;
   for (const id of activeLeagues(w)) {
-    const f = today.find(x => fixtureLeague(x) === id);
+    const f = fullRound(w, today, id);
     if (!f) continue;
     for (const c of leagueClubs(w, id)) roundPayments(w, c);
     if (id === userLeague(w)) { payScouts(w); payStaff(w); }
@@ -205,7 +205,7 @@ export function renewContract(w: World, playerId: string, salary: number, years:
   const moraleFactor = 1.1 - p.morale / 500; // moral 100 → 0,9
   const prestigeFactor = 1.1 - club.prestige / 300;
   const loyalty = Math.min(0.1, p.history.filter(h => h.teamShort === club.short).length * 0.02); // afinidad: poco peso
-  const ask = roundMoney(marketSalary(p) * moraleFactor * prestigeFactor * (1 - loyalty));
+  const ask = roundMoney(marketSalary(p, w) * moraleFactor * prestigeFactor * (1 - loyalty));
   if (payroll(w, clubId) - p.contract.salary + salary > club.salaryBudget) {
     return { ok: false, message: 'La renovación no cabe en el presupuesto salarial.' };
   }

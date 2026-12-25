@@ -8,7 +8,7 @@ import { readPlay, type BoardPlay, type OwnPlay } from '../engine/board.js';
 import { ENGINE_VERSION } from '../engine/params.js';
 import { ORDER_INFO, TIMEOUT_INFO } from '../engine/playbook.js';
 import type { FinalDefense, FinalKind, GameEvent, OrderKind, PlayerInstructions, Tactic, Team, TimeoutPlan } from '../engine/types.js';
-import { COMP_INFO, clubInfo } from './competitions.js';
+import { clubInfo, compInfo } from './competitions.js';
 import type { LiveAction, LiveState, World } from './model.js';
 import { compOf, fixtureTeams, nextDay, prepareDay } from './season.js';
 import { crowdEdge } from './economy.js';
@@ -274,7 +274,7 @@ export function liveView(w: World, m?: Match) {
   const mine = live.userSide === 0 ? ph - pa : pa - ph;
   return {
     fixtureId: f.id,
-    comp, compName: comp === 'liga' ? LEAGUES[fixtureLeague(f)].name : COMP_INFO[comp].name, label: f.label ?? (comp === 'liga' ? `Jornada ${f.round}` : null),
+    comp, compName: comp === 'liga' ? LEAGUES[fixtureLeague(f)].name : compInfo(w, comp).name, label: f.label ?? (comp === 'liga' ? `Jornada ${f.round}` : null),
     neutral: !!f.neutral, date: f.date,
     userSide: live.userSide,
     period: m.period, clock: m.clock, done: m.done, between: !m.done && m.clock === 0,

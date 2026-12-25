@@ -1,9 +1,10 @@
 // Buscador global: jugadores, clubes, competiciones, partidos, personal, mensajes, premios, secciones y conceptos del juego.
 // Todo se busca sin tildes ni mayúsculas, por trozos y en cualquier orden. También entiende filtros sencillos
 // («pívots libres», «escoltas sub 23 de formación») y perdona una errata si no encuentra nada.
-import { activeLeagues, defOf, fixtureLeague, hasLeague, LEAGUES, userLeague } from '../game/leagues.js';
+import { activeLeagues, defOf, divisionName, fixtureLeague, hasLeague, type LeagueId, LEAGUES, userLeague } from '../game/leagues.js';
 import { overall } from '../engine/engine.js';
-import { COMP_INFO, clubInfo } from '../game/competitions.js';
+import { clubInfo, compIds, compInfo } from '../game/competitions.js';
+import { countryOfGame, inSpain } from '../game/countries.js';
 import type { Fixture, PlayerRecord, World } from '../game/model.js';
 import { compOf } from '../game/season.js';
 import { licenseOf } from '../game/world.js';
@@ -22,6 +23,9 @@ export interface HitGroup { key: string; label: string; total: number; items: Hi
 
 export const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9ñ#]+/g, ' ').trim();
 const POS = ['', 'Base', 'Escolta', 'Alero', 'Ala-pívot', 'Pívot'];
+type CupId = Parameters<typeof compInfo>[1];
+/** Con qué nombre se ganó un título: las copas llevan el país */
+const wonAs = (t: World['titles'][number]) => compInfo({ country: t.country }, t.comp as CupId);
 const shortDay = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 const SECTIONS: { title: string; sub: string; to: string; words: string }[] = [
@@ -35,9 +39,6 @@ const SECTIONS: { title: string; sub: string; to: string; words: string }[] = [
   { title: 'Cantera', sub: 'Filial, promesas y cesiones', to: 'cantera', words: 'juveniles jovenes filial promesas cedidos cesion junior' },
   { title: 'Cuerpo técnico', sub: 'Ayudantes, preparador y médico', to: 'cuerpo-tecnico', words: 'staff ayudante entrenador preparador fisico medico doctor' },
   { title: 'Calendario', sub: 'Tus partidos y los de la liga', to: 'calendario', words: 'partidos jornada fechas resultados' },
-  { title: 'Clasificación de la Liga Endesa', sub: 'Tabla, líderes, playoffs y premios', to: 'clasificacion', words: 'tabla liga acb puesto lideres playoffs premios mvp' },
-  { title: 'Clasificación de la Primera FEB', sub: 'Tabla y ascensos', to: 'clasificacion?liga=feb', words: 'feb segunda leb ascenso descenso' },
-  { title: 'Copa y Europa', sub: 'Copa del Rey, Supercopa y competiciones europeas', to: 'competiciones', words: 'copa euroliga eurocup champions bcl supercopa palmares titulos' },
   { title: 'Mercado', sub: 'Agentes libres, jugadores con contrato y Europa', to: 'mercado', words: 'fichajes fichar agentes libres traspasos comprar' },
   { title: 'Actualidad del mercado', sub: 'Rumores y movimientos de todos los clubes', to: 'mercado?tab=news', words: 'rumores fichajes movimientos altas bajas traspasos noticias' },
   { title: 'Negociaciones y ofertas', sub: 'Con quién estás hablando y lo que ofrecen por los tuyos', to: 'mercado?tab=deals', words: 'vender ofertas venta traspaso negociar agente' },
@@ -52,14 +53,12 @@ const SECTIONS: { title: string; sub: string; to: string; words: string }[] = [
   { title: 'Patrocinadores', sub: 'Principal y secundarios', to: 'finanzas?ver=patrocinio', words: 'patrocinio sponsor patrocinador marketing publicidad camiseta espalda pantalon pabellon nombre' },
   { title: 'Préstamos', sub: 'Lo que presta el banco y las cuotas', to: 'finanzas?ver=banco', words: 'prestamo banco credito deuda intereses cuota' },
   { title: 'Pedir dinero a la junta', sub: 'Más masa salarial, más para fichar o mover presupuesto', to: 'finanzas?ver=banco', words: 'junta presupuesto pedir ampliar entidad propietario mover traspasos' },
-  { title: 'El dinero en la liga', sub: 'Presupuestos, sueldos y asistencia de los 18 clubes', to: 'finanzas?ver=liga', words: 'presupuestos clubes ricos comparar asistencia abonados' },
+  { title: 'El dinero en la liga', sub: 'Presupuestos, sueldos y asistencia de todos los clubes', to: 'finanzas?ver=liga', words: 'presupuestos clubes ricos comparar asistencia abonados' },
   { title: 'Mi carrera', sub: 'Reputación, junta, selección e historial', to: 'carrera', words: 'entrenador reputacion seleccion nacional trabajo ofertas historial junta confianza' },
 ];
 
 const GLOSSARY: [string, string, string][] = [
   ['Valoración', 'Suma de lo bueno (puntos, rebotes, asistencias, robos, tapones y faltas recibidas) menos lo malo (fallos, pérdidas, tapones recibidos y faltas).', 'val pir'],
-  ['Jugador de formación', 'Formado en España: en liga y Copa hacen falta al menos cuatro en la convocatoria.', 'jfl cupo'],
-  ['Extracomunitario', 'Sin pasaporte de la UE ni Cotonou: como mucho dos por plantilla en la liga.', 'ext cupo licencia'],
   ['Cláusula de rescisión', 'Lo que hay que pagar para llevarse a un jugador aunque su club no quiera vender.', 'clausula'],
   ['Masa salarial', 'Suma de los sueldos de la plantilla. La junta fija el máximo cada verano y lo revisa en enero.', 'sueldos salarios tope'],
   ['Descubierto', 'Cuando la caja baja de cero el banco cobra intereses y la junta puede bloquear los fichajes.', 'numeros rojos deuda caja'],
@@ -72,6 +71,25 @@ const GLOSSARY: [string, string, string][] = [
   ['Tendencias', 'Cómo juega cada uno: cuánto tira, cuántos triples y cuántas faltas saca. No es calidad, es estilo.', 'estilo'],
   ['Opción de contrato', 'Un año más al terminar, a elección del club o del jugador (2+1).', 'opcion 2+1'],
 ];
+
+/** Las secciones y conceptos que dependen del país y de las ligas de la partida */
+const sectionsOf = (w: World): typeof SECTIONS => {
+  const c = countryOfGame(w);
+  return [...SECTIONS,
+    ...activeLeagues(w).map(id => ({ title: `Clasificación de ${LEAGUES[id].the}`, sub: LEAGUES[id].tier === 1 ? 'Tabla, líderes, playoffs y premios' : 'Tabla y ascensos', to: LEAGUES[id].tier === 1 ? 'clasificacion' : `clasificacion?liga=${id}`, words: `tabla puesto lideres playoffs premios mvp ${LEAGUE_WORDS[id]}` })),
+    { title: 'Copa y Europa', sub: `${[c.cup.name, ...(c.superCup.kind ? [c.superCup.name] : [])].join(', ')} y competiciones europeas`, to: 'competiciones', words: 'copa euroliga eurocup champions bcl supercopa palmares titulos' }];
+};
+const LEAGUE_WORDS: Record<LeagueId, string> = {
+  acb: 'liga endesa acb', feb: 'primera feb leb segunda ascenso descenso', ita: 'liga italiana lega serie a lba', ger: 'liga alemana bundesliga bbl', fra: 'liga francesa betclic elite pro a lnb',
+  gre: 'liga griega a1 heba gbl', tur: 'liga turca super ligi bsl tbl',
+};
+const glossaryOf = (w: World): typeof GLOSSARY => {
+  const c = countryOfGame(w), d = LEAGUES[userLeague(w)];
+  return [...GLOSSARY,
+    inSpain(w) ? ['Jugador de formación', 'Formado en España: en liga y Copa hacen falta al menos cuatro en la convocatoria.', 'jfl cupo']
+      : [`Cupo de ${c.quota}`, `En la convocatoria de liga y copa hacen falta al menos ${d.minHomegrown} ${c.quota}.`, 'jfl formacion nacionales cupo'],
+    ['Extracomunitario', d.maxNonEu < 99 ? `Sin pasaporte de la UE ni Cotonou: como mucho ${d.maxNonEu === 2 ? 'dos' : d.maxNonEu} por plantilla en la liga.` : `Sin pasaporte de la UE ni Cotonou. En ${d.the} no hay límite: lo que cuenta es el cupo de ${c.quota}.`, 'ext cupo licencia']];
+};
 
 /** Distancia de edición (con cambios de orden) para perdonar erratas */
 function editDistance(a: string, b: string): number {
@@ -174,7 +192,7 @@ export function search(w: World, raw: string, only?: string): { q: string; fuzzy
     if (s) clubs.push({ ...c, s: s + bonus });
   };
   for (const c of Object.values(w.clubs)) pushClub({ id: c.id, name: c.name, short: c.short, color: c.color, sub: `${c.city}, ${defOf(c).name}`, to: 'club/' + c.id }, c.city, c.id === w.userClubId ? 6 : defOf(c).id === userLeague(w) ? 4 : 3);
-  for (const c of Object.values(w.foreign?.clubs ?? {})) pushClub({ id: c.id, name: c.name, short: c.short, color: c.color, sub: c.league ? `${c.city}, Segunda FEB` : c.country, to: 'club/' + c.id }, c.city ?? c.country, 0);
+  for (const c of Object.values(w.foreign?.clubs ?? {})) pushClub({ id: c.id, name: c.name, short: c.short, color: c.color, sub: c.league ? `${c.city}, ${divisionName(c.league)}` : c.country, to: 'club/' + c.id }, c.city ?? c.country, 0);
   for (const c of w.feb?.clubs ?? []) pushClub({ id: 'feb-' + c.short, name: c.name, short: c.short, color: c.color, sub: `${c.city}, Primera FEB`, to: 'clasificacion?liga=feb' }, c.city, 1);
   clubs.sort((a, b) => b.s - a.s);
 
@@ -203,18 +221,18 @@ export function search(w: World, raw: string, only?: string): { q: string; fuzzy
 
   // ---------- Competiciones ----------
   const comps: { name: string; sub: string; to: string; words: string }[] = [
-    ...activeLeagues(w).map(id => ({ name: LEAGUES[id].name, sub: id === 'feb' ? 'La segunda división: tabla, playoffs de ascenso y líderes' : 'Clasificación, líderes y playoffs', to: `clasificacion?liga=${id}`, words: id === 'acb' ? 'liga endesa acb' : 'primera feb leb segunda ascenso' })),
+    ...activeLeagues(w).map(id => ({ name: LEAGUES[id].name, sub: id === 'feb' ? 'La segunda división: tabla, playoffs de ascenso y líderes' : 'Clasificación, líderes y playoffs', to: `clasificacion?liga=${id}`, words: LEAGUE_WORDS[id] })),
     ...(w.comps ?? []).map(c => ({ name: c.name, sub: c.stage, to: 'competiciones/' + c.id, words: norm(`${c.name} ${c.short} ${c.id === 'EL' ? 'euroleague' : ''}`) })),
     ...(w.feb && !hasLeague(w, 'feb') ? [{ name: 'Primera FEB', sub: 'La segunda división: tabla y ascensos', to: 'clasificacion?liga=feb', words: 'primera feb leb segunda' }] : []),
   ];
-  for (const [id, c] of Object.entries(COMP_INFO)) if (!comps.some(x => x.name === c.name)) comps.push({ name: c.name, sub: 'Todavía no ha empezado', to: 'competiciones', words: norm(`${c.name} ${c.short} ${id}`) });
+  for (const [id, c] of compIds(w).map(id => [id, compInfo(w, id)] as const)) if (!comps.some(x => x.name === c.name)) comps.push({ name: c.name, sub: 'Todavía no ha empezado', to: 'competiciones', words: norm(`${c.name} ${c.short} ${id}`) });
   add('competiciones', 'Competiciones', comps.filter(c => match(all, `${norm(c.name)} ${c.words}`)).map(c => ({ title: c.name, sub: c.sub, to: c.to })), 4);
 
   // ---------- Partidos ----------
   const round = /jornada (\d{1,2})/.exec(q);
   const fx = (l: Fixture[]): Hit[] => l.map(x => {
     const h = clubInfo(w, x.homeId), a = clubInfo(w, x.awayId);
-    const comp = compOf(x) === 'liga' ? (x.phase === 'playoff' ? 'Playoffs' : `Jornada ${x.round}`) : x.label ?? COMP_INFO[compOf(x) as keyof typeof COMP_INFO].name;
+    const comp = compOf(x) === 'liga' ? (x.phase === 'playoff' ? 'Playoffs' : `Jornada ${x.round}`) : x.label ?? compInfo(w, compOf(x) as CupId).name;
     return { title: x.result ? `${h.name} ${x.result.home}-${x.result.away} ${a.name}` : `${h.name} – ${a.name}`, sub: `${comp}, ${shortDay(x.date)}`, to: x.result?.gameId ? 'partido/' + x.result.gameId : 'calendario', badge: { short: h.short, color: h.color } };
   });
   if (round) {
@@ -245,14 +263,14 @@ export function search(w: World, raw: string, only?: string): { q: string; fuzzy
     add('premios', 'Premios y palmarés', [
       ...(w.awards ?? []).filter(a => match(all, norm(`${a.label} ${a.name} ${a.season}`))).map(a => ({ title: `${a.label}: ${a.name}`, sub: `Temporada ${seasonText(a.season)}`, to: a.playerId ? 'jugador/' + a.playerId : 'clasificacion' })),
       ...w.champions.filter(c => match(all, norm(`campeon ${LEAGUES[c.league ?? 'acb'].name} ${c.name} ${c.season}`))).map(c => ({ title: `${c.name}, campeón de ${LEAGUES[c.league ?? 'acb'].the}`, sub: `Temporada ${seasonText(c.season)}`, to: 'club/' + c.clubId })),
-      ...(w.titles ?? []).filter(t => match(all, norm(`campeon ${COMP_INFO[t.comp as keyof typeof COMP_INFO]?.name ?? ''} ${t.name} ${t.season}`))).map(t => ({ title: `${t.name}, campeón de la ${COMP_INFO[t.comp as keyof typeof COMP_INFO]?.name ?? t.comp}`, sub: `Temporada ${seasonText(t.season)}`, to: 'competiciones/' + t.comp })),
+      ...(w.titles ?? []).filter(t => match(all, norm(`campeon ${wonAs(t).name} ${t.name} ${t.season}`))).map(t => ({ title: `${t.name}, campeón de ${wonAs(t).the}`, sub: `Temporada ${seasonText(t.season)}`, to: 'competiciones/' + t.comp })),
     ], 4);
   }
 
   // ---------- Secciones y conceptos ----------
-  const sections = SECTIONS.map(s => ({ s, m: Math.max(match(all, norm(s.title)) * 1.3, match(all, `${norm(s.title)} ${s.words}`)) })).filter(x => x.m).sort((a, b) => b.m - a.m);
+  const sections = sectionsOf(w).map(s => ({ s, m: Math.max(match(all, norm(s.title)) * 1.3, match(all, `${norm(s.title)} ${s.words}`)) })).filter(x => x.m).sort((a, b) => b.m - a.m);
   add('secciones', 'Secciones', sections.map(({ s }) => ({ title: s.title, sub: s.sub, to: s.to })), 5);
-  add('conceptos', 'Qué significa', GLOSSARY.filter(([t, , k]) => match(all, `${norm(t)} ${k}`)).map(([title, sub]) => ({ title, sub })), 2);
+  add('conceptos', 'Qué significa', glossaryOf(w).filter(([t, , k]) => match(all, `${norm(t)} ${k}`)).map(([title, sub]) => ({ title, sub })), 2);
   // Una sección que se llama justo así va la primera
   const exact = groups.findIndex(g => g.key === 'secciones' && norm(g.items[0].title).startsWith(q) && q.length >= 4);
   if (exact > 0 && !(groups[0].key === 'jugadores' && match(words, norm(groups[0].items[0]?.title ?? '')) >= 11)) groups.unshift(...groups.splice(exact, 1));

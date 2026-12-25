@@ -5,12 +5,14 @@ import { readFileSync } from 'node:fs';
 import { overall } from '../engine/engine.js';
 import { Rng } from '../engine/rng.js';
 import type { Attributes, Position, Tendencies } from '../engine/types.js';
+import { COUNTRIES } from '../game/countries.js';
 import type { Nationality } from '../game/model.js';
 import { FOREIGN_CLUBS } from './europe.js';
 import { deriveFromStats, pastSeasons, type Totals } from './attributes.js';
 import { legacyDerive } from './legacyAttributes.js';
 import type { PastSeason } from './schema.js';
-import { acbHistory, nameKey as key, nationality, potentialFor, realDatabase, type StatLine, totalsOf } from './realDatabase.js';
+import { leagueClubList, leaguePlayers } from './ligasReal.js';
+import { acbHistory, acbStrength, nameKey as key, nationality, potentialFor, realDatabase, type StatLine, totalsOf } from './realDatabase.js';
 
 const DIR = new URL('./europe-2026-27/', import.meta.url);
 /** Fecha de referencia para las edades y para descartar a los que ya dejaron el club */
@@ -32,8 +34,10 @@ export interface RealAbroadPlayer {
   /** Temporadas anteriores en la Liga Endesa */
   past: PastSeason[];
   potential: number;
-  /** Minutos por partido en su competición europea (para ordenar la rotación) */
+  /** Minutos por partido en su competición europea o en su liga (para ordenar la rotación) */
   minutes: number;
+  /** País donde se formó, si no es el suyo */
+  formedIn?: string;
 }
 
 function csv(name: string): Record<string, string>[] {
@@ -209,7 +213,49 @@ export function realAbroadRosters(): Map<string, RealAbroadPlayer[]> {
     list.sort((a, b) => b.minutes - a.minutes || overall({ ...b, id: '' }) - overall({ ...a, id: '' }));
     out.set(id, list.slice(0, REAL_ROSTER_MAX));
   }
+  leagueRosters(out, clubs, acb);
   cached = out;
+  return out;
+}
+
+/** Un jugador que apenas ha pisado la pista en su liga: fondo de banquillo o juvenil */
+const benchStatus = (name: string, age: number) => (age <= 20 ? -12 : age <= 22 ? -9 : -7) + (status(name, 28, '') + 1.5 - 2) * 0.3;
+
+/**
+ * Los clubes de las cinco grandes ligas que no juegan la Euroliga ni la Eurocup (también los de la BCL, de los que antes no había
+ * estadísticas ni nacionalidad): plantillas y números de su liga. Los que ya están en otro club no se repiten.
+ */
+function leagueRosters(out: Map<string, RealAbroadPlayer[]>, clubs: Map<string, { country: string }>, acb: ReturnType<typeof acbHistory>): void {
+  const rows = leaguePlayers(), own = new Set(rows.map(r => r.clubId)), rng = new Rng(26272027);
+  const defs = new Map(leagueClubList().map(c => [c.id, c]));
+  for (const id of own) out.set(id, []);
+  const taken = new Set([...realDatabase().players.map(p => key(p.name)), ...[...out.values()].flat().map(p => key(p.name))]);
+  for (const r of rows) {
+    const k = key(r.name), def = defs.get(r.clubId);
+    if (!def || taken.has(k)) continue;
+    taken.add(k);
+    const past = acb.byName.get(k) ?? [], seasons: Totals[] = [...(r.stats ? [r.stats] : []), ...past];
+    const { attrs, tend } = deriveFromStats(r.name, r.position, r.heightCm, r.age, def.strength, seasons, benchStatus(k, r.age));
+    const home = COUNTRIES[def.league as keyof typeof COUNTRIES]?.name ?? clubs.get(r.clubId)?.country;
+    out.get(r.clubId)!.push({
+      clubId: r.clubId, name: r.name, position: r.position, heightCm: r.heightCm, age: r.age, country: r.country, nationality: nationality(r.country), attrs, tend, legacy: attrs,
+      potential: potentialFor(rng, overall({ id: k, name: r.name, position: r.position, heightCm: r.heightCm, age: r.age, attrs }), r.age),
+      minutes: r.stats && r.stats.gp ? r.stats.min / r.stats.gp : 0, past: pastSeasons(past, 2026), ...(r.formed && r.country !== home ? { formedIn: home } : {}),
+    });
+  }
+  for (const id of own) out.set(id, out.get(id)!.sort((a, b) => b.minutes - a.minutes || overall({ ...b, id: '' }) - overall({ ...a, id: '' })).slice(0, REAL_ROSTER_MAX));
+}
+
+/** Los clubes de la Liga Endesa, para las partidas que se juegan en otro país */
+export function acbAsForeign(): Map<string, RealAbroadPlayer[]> {
+  const out = new Map<string, RealAbroadPlayer[]>(), top = acbStrength();
+  for (const p of realDatabase().players) {
+    if (!p.clubId || p.youth || !top.has(p.clubId)) continue;
+    const list = out.get(p.clubId) ?? [];
+    list.push({ clubId: p.clubId, name: p.name, position: p.position, heightCm: p.heightCm, age: p.age, country: p.country === 'EE.UU.' ? 'Estados Unidos' : p.country ?? 'España', nationality: p.nationality, dorsal: p.dorsal,
+      ...(p.homegrown && p.nationality !== 'ESP' ? { formedIn: 'España' } : {}), attrs: p.attrs, tend: p.tend!, legacy: p.attrs, past: p.past ?? [], potential: p.potential, minutes: 0 });
+    out.set(p.clubId, list);
+  }
   return out;
 }
 
@@ -218,3 +264,8 @@ export function realAbroadPlayers(): RealAbroadPlayer[] {
   realAbroadRosters();
   return everyone;
 }
+
+let names: Set<string> | null = null;
+/** Nombres de todos los jugadores reales: los inventados no los llevan, tampoco si el real aún no ha llegado a la partida */
+export const realNames = (): Set<string> =>
+  (names ??= new Set([...realDatabase().players, ...realAbroadPlayers(), ...[...realAbroadRosters().values()].flat()].map(p => p.name)));

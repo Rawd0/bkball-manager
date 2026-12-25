@@ -1,6 +1,6 @@
 import './Team.css';
 import { useState } from 'react';
-import { api, type PlayerRow } from '../api';
+import { api, compShort, type PlayerRow } from '../api';
 import { useGame } from '../App';
 import { Attr, Condition, Loading, useLoad, useSort } from './shared';
 
@@ -40,10 +40,10 @@ const INTENSITY_TEXT: Record<string, string> = {
 };
 
 const DOW = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
-const COMP: Record<string, string> = { liga: 'Liga', copa: 'Copa', super: 'Supercopa', EL: 'Euroliga', EC: 'Eurocup', BCL: 'BCL' };
 
 /** Plan semanal: una tarjeta por día con la sesión y la intensidad; los días de partido no hay sesión */
 function WeekPlanner({ data, busy, put }: { data: TrainingView; busy: boolean; put: (body: unknown, ok: string) => void }) {
+  const { state } = useGame();
   const [tpl, setTpl] = useState('');
   const label = (k: string) => data.sessions.find(s => s.key === k)?.label ?? k;
   const setDay = (i: number, patch: Partial<DayPlan>) => {
@@ -69,7 +69,7 @@ function WeekPlanner({ data, busy, put }: { data: TrainingView; busy: boolean; p
               </div>
               {d.match ? (
                 <div className="tr-matchday">
-                  <span className={'chip c-' + d.match.comp}>{COMP[d.match.comp] ?? d.match.comp}</span>
+                  <span className={'chip c-' + d.match.comp}>{compShort(d.match.comp, state.country)}</span>
                   <strong>{d.match.home ? 'vs' : 'en'} {d.match.rival}</strong>
                   <small className="muted">Día de partido</small>
                 </div>

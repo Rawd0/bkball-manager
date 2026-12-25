@@ -110,8 +110,10 @@ section > button.link { margin-bottom: 10px; } .comp .comp-head { border-left: 5
 @media (max-width: 600px) { .own-plays .opt { display: none; } .own-plays :is(th, td) { padding-inline: 5px; } }
 
 /* Clasificación: zonas de cada liga y temporadas anteriores */
-.table-league :is(.zn-ascenso, .zn-playoff, .zn-descenso) td:first-child { box-shadow: inset 4px 0 var(--zone); }
+.table-league :is(.zn-ascenso, .zn-playoff, .zn-playin, .zn-playout, .zn-descenso) td:first-child { box-shadow: inset 4px 0 var(--zone); }
 .table-league .zn-ascenso { --zone: var(--win); } .table-league .zn-playoff { --zone: var(--amber); } .table-league .zn-descenso { --zone: var(--loss); }
+/* Play-in y promoción: el color de la zona a la que llevan, más claro */
+.table-league .zn-playin { --zone: color-mix(in srgb, var(--amber) 45%, var(--paper)); } .table-league .zn-playout { --zone: color-mix(in srgb, var(--loss) 45%, var(--paper)); }
 .evo-picks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .st-past dl { margin: 0; padding: 8px 0; } .st-past dl + dl { border-top: 1px solid var(--line); }
 .st-past dt { font-weight: 600; } .st-past dd { margin: 2px 0 0; font-size: 14px; color: var(--ink-2); } .st-past dd strong { color: var(--ink); }

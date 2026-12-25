@@ -1,11 +1,13 @@
 import './Competition.css';
 import { useState } from 'react';
-import { fixtureLabel, longDate, shortDate, type FixtureView } from '../api';
+import { compShort, fixtureLabel, longDate, shortDate, type FixtureView } from '../api';
 import { useGame } from '../App';
 import { ClubLink, Crest, Loading, useLoad } from './shared';
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-const CHIP: Record<string, string> = { liga: 'Liga', copa: 'Copa', super: 'Supercopa', cfeb: 'Copa', EL: 'Euroliga', EC: 'Eurocup', BCL: 'BCL' };
+
+/** «Cuartos de final» en vez de «Copa del Rey, cuartos de final»: la competición ya va en la etiqueta */
+const noComp = (f: FixtureView) => { const t = fixtureLabel(f); return t.startsWith(f.compName + ', ') ? t.slice(f.compName.length + 2) : t; };
 
 type View = 'mes' | 'lista' | 'liga';
 const remembered = (): View => { try { const v = localStorage.getItem('bkball.calendario'); return v === 'lista' || v === 'liga' ? v : 'mes'; } catch { return 'mes'; } };
@@ -36,14 +38,14 @@ export function Calendar() {
     }
     return (
       <tr key={f.id} className={next === f ? 'fx-next' : mine && all ? 'starter' : ''}>
-        {!all && <td className="l"><span className={'chip c-' + f.comp} title={fixtureLabel(f)}>{CHIP[f.comp]}</span></td>}
+        {!all && <td className="l"><span className={'chip c-' + f.comp} title={fixtureLabel(f)}>{compShort(f.comp, state.country)}</span></td>}
         {!all && <td className="l muted">{shortDate(f.date)}</td>}
         <td className="r"><span className="fx-team"><ClubLink club={f.home} /><Crest club={f.home} size="xs" /></span></td>
         <td className="c score">
           {r ? <a href={'#/partido/' + r.gameId} className={'res ' + outcome}>{r.home} – {r.away}{r.ot ? ' (pr.)' : ''}</a> : <span className="muted">vs</span>}
         </td>
         <td className="l"><span className="fx-team away"><Crest club={f.away} size="xs" /><ClubLink club={f.away} /></span></td>
-        {!all && <td className="l muted small hide-sm">{cap(fixtureLabel(f).replace(/^(Euroliga|Eurocup|Basketball Champions League|Copa del Rey|Copa España FEB), /, ''))}{f.neutral ? ' (pista neutral)' : ''}</td>}
+        {!all && <td className="l muted small hide-sm">{cap(noComp(f))}{f.neutral ? ' (pista neutral)' : ''}</td>}
       </tr>
     );
   };
@@ -86,6 +88,7 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Un mes entero: rival, competición y resultado de cada día */
 function Month({ list, today, clubId, nextId }: { list: FixtureView[]; today: string; clubId: string; nextId?: string }) {
+  const { country } = useGame().state;
   const [ym, setYm] = useState(today.slice(0, 7));
   const seasonMonths = [...new Set([today.slice(0, 7), ...list.map(f => f.date.slice(0, 7))])].sort();
   const at = Math.max(0, seasonMonths.indexOf(ym));
@@ -113,7 +116,7 @@ function Month({ list, today, clubId, nextId }: { list: FixtureView[]; today: st
             <>
               <Crest club={opp} size="sm" />
               <span className="md-opp">{f.neutral ? 'vs' : home ? 'vs' : 'en'} <b>{opp.name}</b><i>{opp.short}</i></span>
-              {r ? <strong className={win ? 'w' : 'l'}>{home ? r.home : r.away}-{home ? r.away : r.home}</strong> : <em className={'chip c-' + f.comp}>{CHIP[f.comp]}</em>}
+              {r ? <strong className={win ? 'w' : 'l'}>{home ? r.home : r.away}-{home ? r.away : r.home}</strong> : <em className={'chip c-' + f.comp}>{compShort(f.comp, country)}</em>}
             </>
           );
           return (

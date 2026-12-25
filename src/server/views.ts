@@ -11,7 +11,7 @@ import { interestIn, interestLevel } from '../game/transfers.js';
 import { juniorDate, juniorTeam } from '../game/junior.js';
 import { febOf, febTable } from '../game/feb.js';
 import { natOptions, seasonsInSpain } from '../game/naturalization.js';
-import { activeLeagues, defOf, expectedPlace, fixtureLeague, goalText, hasLeague, leagueClubs, type LeagueId, leagueIdOf, LEAGUES, levelIn, mainLeague, seriesLeague, stageOf, userLeague, zoneOf } from '../game/leagues.js';
+import { activeLeagues, defOf, divisionName, expectedPlace, fixtureLeague, goalText, hasLeague, leagueClubs, type LeagueId, leagueIdOf, LEAGUES, levelIn, mainLeague, seriesLeague, stageOf, userLeague, zoneOf } from '../game/leagues.js';
 import { canChoose, careerOf, nationalPools, nationalRanking, nationalReach, nationalSquad, reachOf, repLabel } from '../game/career.js';
 import { portraitUrl } from '../game/portraits.js';
 import { mpgOf, recentMpg, roleMinutes, roleOf, roleStatus } from '../game/roles.js';
@@ -28,7 +28,8 @@ import { addDays, champion, compOf, foreignTeam, nextDay, playoffWinner, standin
 import { fibaWindows } from '../game/national.js';
 import { userFixtureOn } from '../game/game.js';
 import { fatigueLabel, formLabel, lockerRoom, starterChemistry } from '../game/dynamics.js';
-import { COMP_INFO, clubComps, clubInfo, groupTable } from '../game/competitions.js';
+import { clubComps, clubInfo, compInfo, groupTable } from '../game/competitions.js';
+import { countryOfGame, inSpain, reserveLeague } from '../game/countries.js';
 import { available, freeAgents, licenseOf, marketSalary, matchTeam, payroll, roster, youthSquad } from '../game/world.js';
 import { ROLES, LOAD_LABEL, focusAttrs, staffQuality as sq, ARENA_MAX_EXTRA, FACILITY_NAME, FOCUS_LABEL, INTENSITY_LABEL, ROLE_NAME, facilityOptions, staffQuality, trainingOf } from '../game/club.js';
 import { positionFit } from '../game/positions.js';
@@ -40,16 +41,19 @@ import { canSign, inscriptions, MAX_INSCRIPTIONS, signingDeadline, windowClosed 
 import { loanQuote } from '../game/loans.js';
 import { captainOf, influence, influenceLabel, moodContext, moodFactors, moodTarget } from '../game/mood.js';
 import { ACTION_LABEL, ACTIVITIES, ACTIVITY_DAYS, canMentor, MEETING, MEETING_DAYS, peopleOf, talkOptions } from '../game/people.js';
-import { whereIs, MAX_SCOUTS, VISIBLE, criteriaLabel, knowledgeOf, normalizeCriteria, overallShown, potentialKnown, shownValue, type ScoutKind, type SearchCriteria, type Shown } from '../game/scouting.js';
+import { inWhere, MAX_SCOUTS, VISIBLE, criteriaLabel, knowledgeOf, normalizeCriteria, overallShown, potentialKnown, shownValue, type ScoutKind, type SearchCriteria, type Shown } from '../game/scouting.js';
 
-const COMP_NAME = (f: Fixture) => (compOf(f) === 'liga' ? LEAGUES[fixtureLeague(f)].name : COMP_INFO[compOf(f) as Exclude<ReturnType<typeof compOf>, 'liga'>].name);
+type CupId = Exclude<ReturnType<typeof compOf>, 'liga'>;
+const compName = (w: World, f: Fixture) => (compOf(f) === 'liga' ? LEAGUES[fixtureLeague(f)].name : compInfo(w, compOf(f) as CupId).name);
+/** Nombre de un título de copa o de Europa: las copas llevan el país en el que se ganaron */
+const titleName = (t: World['titles'][number]) => compInfo({ country: t.country }, t.comp as CupId)?.name ?? t.comp;
 
 /** Partido para la interfaz (sirve para liga, Copa y Europa) */
 export function fixtureView(w: World, f: Fixture) {
   const side = (id: string) => { const c = clubInfo(w, id); return { id, name: c.name, short: c.short, color: c.color, foreign: c.foreign, ...(c.foreign ? { country: c.country ?? null } : {}) }; };
   return {
     id: f.id, date: f.date, round: f.round, phase: f.phase, seriesId: f.seriesId ?? null,
-    comp: compOf(f), ...(compOf(f) === 'liga' ? { league: fixtureLeague(f) } : {}), compName: COMP_NAME(f), label: f.label ?? null, neutral: !!f.neutral,
+    comp: compOf(f), ...(compOf(f) === 'liga' ? { league: fixtureLeague(f) } : {}), compName: compName(w, f), label: f.label ?? null, neutral: !!f.neutral,
     home: side(f.homeId), away: side(f.awayId),
     result: f.result ?? null,
   };
@@ -99,7 +103,7 @@ export function playerRow(w: World, p: PlayerRecord) {
   return {
     id: p.id, name: p.name, pos: POS[p.position], position: p.position, age: p.age, heightCm: p.heightCm,
     portrait: portraitUrl(w, p),
-    nationality: p.nationality, homegrown: p.homegrown,
+    nationality: p.nationality, origin: p.country === countryOfGame(w).name && !inSpain(w) ? countryOfGame(w).id.toUpperCase() : p.nationality, homegrown: p.homegrown,
     // Comodidad por puesto (solo de los tuyos), para avisar en el quinteto
     posFit: p.teamId === w.userClubId ? Object.fromEntries(positionFit(p).map(x => [x.position, { value: x.value, label: x.label }])) : null,
     rating: known.rating, ratingRaw: known.sortRating, knowledge: known.k, own: (!!p.teamId && p.teamId === w.userClubId) || p.loan?.from === w.userClubId,
@@ -162,7 +166,7 @@ export function careerView(w: World) {
     } : null,
     nationalTeams: ranking.map((r, i) => ({ country: r.country, need: nationalReach(i, ranking.length) })),
     stints: c.stints.map(s => ({ ...s, short: w.clubs[s.clubId]?.short ?? s.clubName.slice(0, 3).toUpperCase(), color: w.clubs[s.clubId]?.color ?? '#555' })),
-    history: [...c.history].reverse(),
+    history: [...c.history].reverse().map(h => ({ ...h, leagueName: LEAGUES[h.league ?? 'acb'].name, tier: LEAGUES[h.league ?? 'acb'].tier })),
     titles: myTitles,
     awards: (w.awards ?? []).filter(a => a.key === 'entrenador' && c.stints.some(s => s.clubId === a.clubId) && c.history.some(h => h.season === a.season && h.clubId === a.clubId)).map(a => ({ season: a.season, label: a.label })),
   };
@@ -176,13 +180,15 @@ export function leagueView(w: World, id: LeagueId) {
     id, name: d.name, the: d.the, short: d.short, tier: d.tier, season, stage: stageOf(w, id), mine: w.userClubId ? leagueIdOf(w, w.userClubId) === id : false,
     table: table.map((r, i) => ({ ...r, zone: zoneOf(id, i + 1, total) })), evolution: tableEvolution(w, id), series: seriesView(w, id), userClubId: w.userClubId,
     champion: champion(w, id), playoffWinner: playoffWinner(w, id),
-    rules: { playoffs: d.playoffs, up: d.up, down: d.down, above: d.above ? LEAGUES[d.above].name : null, below: d.below === 'feb2' ? 'Segunda FEB' : d.below ? LEAGUES[d.below].name : null },
+    rules: { playoffs: d.playoffs, playIn: !!d.format.playIn, playout: !!d.playout, best: d.format.best, up: d.up, down: d.down, above: d.above ? LEAGUES[d.above].name : null, below: d.below ? divisionName(d.below) : null },
     champions: w.champions.filter(c => (c.league ?? 'acb') === id),
     moves: (w.promotions ?? []).map(p => ({ season: p.season, up: p.up.filter(x => x.from === id || x.to === id).map(x => ({ clubId: x.clubId, name: x.name, how: x.how, arrives: x.to === id })), down: p.down.filter(x => x.from === id || x.to === id).map(x => ({ clubId: x.clubId, name: x.name, arrives: x.to === id })) })),
   };
 }
+/** Primeras divisiones de otros países con jugadores que se pueden fichar */
+const abroadLeagues = (w: World) => (Object.keys(LEAGUES) as LeagueId[]).filter(id => !hasLeague(w, id) && Object.values(w.foreign?.clubs ?? {}).some(c => c.top === id)).map(id => ({ id, name: LEAGUES[id].name, the: LEAGUES[id].the, country: LEAGUES[id].country }));
 /** Ligas de la partida, para las pestañas */
-export const leaguesList = (w: World) => activeLeagues(w).map(id => ({ id, name: LEAGUES[id].name, short: LEAGUES[id].short, tier: LEAGUES[id].tier, clubs: leagueClubs(w, id).length }));
+export const leaguesList = (w: World) => activeLeagues(w).map(id => ({ id, name: LEAGUES[id].name, the: LEAGUES[id].the, short: LEAGUES[id].short, tier: LEAGUES[id].tier, clubs: leagueClubs(w, id).length }));
 
 /** Primera FEB de las partidas anteriores a la 0.30 (resultados rápidos): clasificación, Final Four y ascensos */
 export function febView(w: World) {
@@ -264,7 +270,7 @@ export function playerDetail(w: World, p: PlayerRecord) {
     positions: p.teamId === w.userClubId || k >= 45 ? positionFit(p) : null,
     positionLong: POS_LONG[p.position],
     potential: potentialKnown(k) ? potentialText(p) : 'Sin informe de ojeo',
-    marketSalary: devKnown ? marketSalary(p) : null,
+    marketSalary: devKnown ? marketSalary(p, w) : null,
     log: gameLog(w, p.id), track: devKnown ? ratingTrack(p) : [],
     seasonChange: devKnown && p.ovrSeasonStart != null ? Math.round((overall(p) - p.ovrSeasonStart) / 5 * 10) / 10 : null,
     scouting: assignment ? { kind: assignment.kind, queued: !assignment.scoutId, daysLeft: Math.max(0, assignment.days - assignment.done) } : null,
@@ -295,7 +301,7 @@ export function playerDetail(w: World, p: PlayerRecord) {
       return { listed: !!p.listed, since: p.listed?.since ?? null, level: interestLevel(list), clubs: list.slice(0, 4).map(x => x.name),
         releaseCost: releaseCost(w, p) };
     })() : null,
-    naturalization: p.teamId === w.userClubId && p.nationality === 'EXT' && !p.passport ? { ...natOptions(w, p), years: seasonsInSpain(p) } : null,
+    naturalization: inSpain(w) && p.teamId === w.userClubId && p.nationality === 'EXT' && !p.passport ? { ...natOptions(w, p), years: seasonsInSpain(p) } : null,
     squadRole: p.teamId === w.userClubId && (!p.youth || p.linked) ? { role: roleOf(w, p), label: ROLE_INFO[roleOf(w, p)].label, minutes: roleMinutes(roleOf(w, p)), status: roleStatus(w, p), recent: p.recentMin ?? [] } : null,
     youth: !!p.youth,
     /** Con el filial: esta temporada, las anteriores y lo que se ha decidido sobre él */
@@ -316,7 +322,7 @@ export function clubSummary(w: World, c: ClubRecord) {
   const table = standings(w, leagueIdOf(w, c.id)), d = defOf(c);
   return {
     id: c.id, name: c.name, short: c.short, city: c.city, color: c.color, prestige: c.prestige,
-    league: { id: d.id, name: d.name, the: d.the, short: d.short, tier: d.tier }, rosterMax: d.rosterMax,
+    league: { id: d.id, name: d.name, the: d.the, short: d.short, tier: d.tier, country: d.country, cut: d.format.playIn ? 10 : d.playoffs[1] }, rosterMax: d.rosterMax,
     salaryBudget: c.salaryBudget, payroll: payroll(w, c.id), balance: Math.round(c.balance), transferBudget: c.transferBudget,
     arenaCapacity: c.arenaCapacity, ticketPrice: c.ticketPrice, fanBase: c.fanBase,
     boardConfidence: c.boardConfidence, objective: goalText(c),
@@ -339,12 +345,14 @@ export function clubPageView(w: World, id: string) {
   const table = c ? standings(w, leagueIdOf(w, id)) : [], row = table.find(r => r.clubId === id);
   const titles = [
     ...w.champions.filter(t => t.clubId === id).map(t => ({ season: t.season, name: LEAGUES[t.league ?? 'acb'].name })),
-    ...(w.promotions ?? []).flatMap(p => p.up.filter(x => x.clubId === id && x.to === 'acb').map(() => ({ season: p.season, name: 'Ascenso a la Liga Endesa' }))),
-    ...(w.titles ?? []).filter(t => t.clubId === id).map(t => ({ season: t.season, name: COMP_INFO[t.comp as Exclude<typeof t.comp, 'liga'>]?.name ?? t.comp })),
+    ...(w.promotions ?? []).flatMap(p => p.up.filter(x => x.clubId === id && LEAGUES[x.to as LeagueId]?.tier === 1).map(x => ({ season: p.season, name: `Ascenso a ${LEAGUES[x.to as LeagueId].the}` }))),
+    ...(w.titles ?? []).filter(t => t.clubId === id).map(t => ({ season: t.season, name: titleName(t) })),
   ].sort((a, b) => b.season - a.season);
   return {
     id, name: info.name, short: info.short, color: info.color, foreign: info.foreign, own: id === user,
-    place: c ? c.city : x!.league === 'feb2' ? `${x!.city ?? ''}, Segunda FEB` : x!.country,
+    place: c ? c.city : x!.league ? `${x!.city ?? ''}, ${divisionName(x!.league)}` : x!.city ? `${x!.city}, ${x!.country}` : x!.country,
+    /** Solo el nombre: juega en una división de la que no hay jugadores */
+    bare: !c && !!x!.bare,
     league: c ? { id: leagueIdOf(w, id), name: defOf(c).name } : null,
     arena: c ? { name: c.arenaName ?? null, capacity: c.arenaCapacity } : null,
     position: row ? table.indexOf(row) + 1 : null, record: row ? `${row.w}-${row.l}` : null,
@@ -380,6 +388,14 @@ export function teamStatus(w: World, clubId: string) {
   };
 }
 
+/** Lo que cambia de un país a otro en los textos de la interfaz */
+export function countryView(w: World) {
+  const c = countryOfGame(w);
+  return { id: c.id, name: c.name, license: c.license, formed: c.formed, quota: c.quota, cup: c.cup, superCup: { name: c.superCup.name, the: c.superCup.the, short: c.superCup.short, played: !!c.superCup.kind }, junior: c.junior, reserve: reserveLeague(w), pool: poolOf(w) };
+}
+/** La división que hay por debajo, si sus clubes tienen jugadores (la Segunda FEB) */
+const poolOf = (w: World) => (Object.values(w.foreign?.clubs ?? {}).some(c => c.league === 'feb2') ? { id: 'feb2', name: divisionName('feb2') } : null);
+
 export function stateView(w: World) {
   const user = w.userClubId ? w.clubs[w.userClubId] : null;
   const next = w.fixtures
@@ -394,12 +410,14 @@ export function stateView(w: World) {
     club: user ? clubSummary(w, user) : null,
     status: user ? teamStatus(w, user.id) : null,
     database: w.database,
+    /** País de la partida, con el nombre de su cupo, sus copas y sus categorías inferiores */
+    country: countryView(w),
     nextFixture: fx(next) ?? null,
     /** Puesto, balance y racha de los dos equipos del próximo partido, y tu puesto tras cada jornada */
     matchup: next ? matchup(w, next.homeId, next.awayId) : null,
     places: user ? tableEvolution(w, leagueIdOf(w, user.id)).clubs.find(c => c.id === user.id)?.places ?? [] : [],
     /** Ligas que se juegan en la partida y en qué punto está la tuya */
-    leagues: leaguesList(w), leagueStage: user ? stageOf(w, leagueIdOf(w, user.id)) : null,
+    leagues: leaguesList(w), abroadLeagues: abroadLeagues(w), leagueStage: user ? stageOf(w, leagueIdOf(w, user.id)) : null,
     lastFixture: fx(lastUserGame) ?? null,
     unread: w.news.slice(0, INBOX_MAX).filter(n => !n.read).length,
     champions: w.champions,
@@ -448,7 +466,7 @@ export function competitionsView(w: World) {
   return {
     season: w.season,
     comps: (w.comps ?? []).map(c => ({ ...compSummary(w, c, w.userClubId ?? undefined), mine: !!w.userClubId && clubComps(w, w.userClubId).includes(c) })),
-    titles: (w.titles ?? []).slice().reverse().map(t => ({ ...t, compName: COMP_INFO[t.comp as Exclude<typeof t.comp, 'liga'>]?.name ?? t.comp })),
+    titles: (w.titles ?? []).slice().reverse().map(t => ({ ...t, compName: titleName(t) })),
   };
 }
 
@@ -468,7 +486,7 @@ export function competitionView(w: World, id: string) {
     const a = cur?.a ?? first.homeId, b = cur?.b ?? first.awayId;
     const winsA = games.filter(f => f.result && (f.result.home > f.result.away ? f.homeId : f.awayId) === a).length;
     const winsB = games.filter(f => f.result).length - winsA;
-    const roundName = (first.label ?? '').replace(/, partido \d+$/, '').replace(/^(Copa del Rey|Copa España FEB), /, '').replace(/^./, x => x.toUpperCase());
+    const roundName = (first.label ?? '').replace(/, partido \d+$/, '').replace(new RegExp(`^(${c.name}|${c.short}), `), '').replace(/^./, x => x.toUpperCase());
     const bestOf = cur?.bestOf ?? (games.length > 1 ? (id === 'EL' ? 5 : 3) : 1);
     const need = Math.ceil(bestOf / 2);
     const winner = cur?.winner ?? (winsA >= need ? a : winsB >= need ? b : null);
@@ -517,7 +535,7 @@ export function gameView(w: World, gameId: string) {
   return {
     id: g.id, date: g.date,
     filial: !!g.filial,
-    comp: g.filial ? 'ligau' : f ? compOf(f) : 'liga', compName: g.filial ? 'Liga U' : f ? COMP_NAME(f) : LEAGUES[mainLeague(w)].name, label: u ? uLabel(u) : f?.label ?? null, neutral: !!(u ?? f)?.neutral,
+    comp: g.filial ? 'ligau' : f ? compOf(f) : 'liga', compName: g.filial ? reserveLeague(w) : f ? compName(w, f) : LEAGUES[mainLeague(w)].name, label: u ? uLabel(u) : f?.label ?? null, neutral: !!(u ?? f)?.neutral,
     attendance: f?.crowd?.attendance ?? null, capacity: f?.crowd ? w.clubs[f.homeId]?.arenaCapacity ?? null : null,
     home: { ...box.home, players: lines(box.home.players), club: club(g.homeId), ...cast(box.home.players, g.homeId) },
     away: { ...box.away, players: lines(box.away.players), club: club(g.awayId), ...cast(box.away.players, g.awayId) },
@@ -536,7 +554,7 @@ export function gameView(w: World, gameId: string) {
 
 export function freeAgentsView(w: World) {
   return freeAgents(w)
-    .map(p => ({ ...playerRow(w, p), asking: w.userClubId ? askingSalary(w, p, w.userClubId) : marketSalary(p) }))
+    .map(p => ({ ...playerRow(w, p), asking: w.userClubId ? askingSalary(w, p, w.userClubId) : marketSalary(p, w) }))
     .sort((a, b) => b.ratingRaw - a.ratingRaw);
 }
 
@@ -551,7 +569,7 @@ export function leadersView(w: World, league: LeagueId = userLeague(w)) {
 // ---------- Ojeo ----------
 export function scoutingView(w: World) {
   const targetName = (a: { kind: ScoutKind; targetId: string; criteria?: SearchCriteria }) =>
-    a.kind === 'search' ? criteriaLabel(a.criteria ?? normalizeCriteria(undefined))
+    a.kind === 'search' ? criteriaLabel(w, a.criteria ?? normalizeCriteria(undefined))
       : a.kind === 'player' ? (w.players[a.targetId]?.name ?? 'Jugador retirado') : (w.clubs[a.targetId]?.name ?? w.foreign?.clubs[a.targetId]?.name ?? 'Club desaparecido');
   return {
     max: MAX_SCOUTS,
@@ -618,7 +636,7 @@ export function squadNeeds(w: World) {
 export function transferInfo(w: World, p: PlayerRecord) {
   if ((!p.teamId && !p.abroad) || p.teamId === w.userClubId) return null;
   const k = knowledgeOf(w, p);
-  return { clause: releaseClause(p), value: k >= 60 ? transferValue(p) : null, onLoan: !!p.loan, abroad: !!p.abroad };
+  return { clause: releaseClause(p, w), value: k >= 60 ? transferValue(p, w) : null, onLoan: !!p.loan, abroad: !!p.abroad };
 }
 
 /** Roles y minutos de la plantilla */
@@ -667,7 +685,7 @@ export function transferListView(w: World, pos?: number, where: ListWhere = 'lig
     .filter(p => {
       if (where === 'todos') return !!(p.teamId || p.abroad);
       if (where === 'liga') return !!p.teamId;
-      return whereIs(w, p) === where;
+      return inWhere(w, p, where);
     })
     .filter(p => p.teamId !== w.userClubId && !p.youth && (!pos || p.position === pos))
     .filter(p => !country || (p.abroad && clubInfo(w, p.abroad.clubId).country === country))
@@ -680,7 +698,7 @@ export function transferListView(w: World, pos?: number, where: ListWhere = 'lig
 
 export function offersView(w: World) {
   return (w.offers ?? []).filter(o => w.players[o.playerId]?.teamId === w.userClubId).map(o => ({
-    ...o, player: playerRow(w, w.players[o.playerId]), value: transferValue(w.players[o.playerId]), club: clubInfo(w, o.clubId),
+    ...o, player: playerRow(w, w.players[o.playerId]), value: transferValue(w.players[o.playerId], w), club: clubInfo(w, o.clubId),
     newsId: w.news.find(n => n.decision?.payload?.offerId === o.id)?.id ?? null,
   }));
 }
@@ -803,7 +821,7 @@ export function validateSquad(w: World, clubId: string, ids: string[]): string[]
   if (ext > rules.maxNonEu) throw new Error(`En liga y Copa solo puedes convocar ${rules.maxNonEu} extracomunitarios (llevas ${ext}).`);
   const needJfl = Math.min(rules.minHomegrown, own.filter(p => licenseOf(p) === 'JFL').length);
   const jfl = chosen.filter(p => licenseOf(p) === 'JFL').length;
-  if (jfl < needJfl) throw new Error(`Necesitas al menos ${needJfl} jugadores de formación en la convocatoria (llevas ${jfl}).`);
+  if (jfl < needJfl) throw new Error(`Necesitas al menos ${needJfl} ${countryOfGame(w).quota} en la convocatoria (llevas ${jfl}).`);
   return set;
 }
 

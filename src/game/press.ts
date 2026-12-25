@@ -5,7 +5,8 @@ import type { GameResult, PlayerLine } from '../engine/types.js';
 import { expectedMinutes, lockerRoom } from './dynamics.js';
 import { type LeagueId, LEAGUES, levelIn, userLeague } from './leagues.js';
 import type { Fixture, PressItem, World } from './model.js';
-import { clubInfo, clubLevel } from './competitions.js';
+import { clubInfo, clubLevel, compInfo } from './competitions.js';
+import { inSpain } from './countries.js';
 import { standings } from './season.js';
 import { dec, makeRng, nextId, roster } from './world.js';
 
@@ -141,7 +142,7 @@ export function pressCompetition(w: World, games: { f: Fixture; game: GameResult
   if (!user) return;
   for (const { f, game } of games) {
     if (!game || (f.homeId !== user && f.awayId !== user)) continue;
-    const comp = f.comp === 'super' ? 'la Supercopa' : f.comp === 'copa' ? 'la Copa' : f.comp === 'cfeb' ? 'la Copa España' : f.comp === 'EL' ? 'la Euroliga' : f.comp === 'EC' ? 'la Eurocup' : 'la BCL';
+    const comp = f.comp === 'copa' && inSpain(w) ? 'la Copa' : compInfo(w, f.comp as Parameters<typeof compInfo>[1]).the;
     const userHome = f.homeId === user;
     const us = userHome ? game.home : game.away, them = userHome ? game.away : game.home;
     const opp = clubInfo(w, userHome ? f.awayId : f.homeId);

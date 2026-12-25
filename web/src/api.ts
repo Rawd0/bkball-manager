@@ -38,6 +38,10 @@ export const shortDate = (iso: string) =>
 export const attrClass = (v: number) => (v >= 16 ? 'a-hi' : v >= 13 ? 'a-good' : v >= 9 ? 'a-mid' : 'a-low');
 
 export const NAT: Record<string, string> = { ESP: 'España', UE: 'Comunitario', EXT: 'Extracomunitario' };
+/** Nombre de cada liga que se puede jugar (para el historial de los jugadores, que solo guarda el identificador) */
+export const LEAGUE_NAME: Record<string, string> = {
+  acb: 'Liga Endesa', feb: 'Primera FEB', ita: 'Serie A', ger: 'Bundesliga', fra: 'Betclic Élite', gre: 'Liga griega', tur: 'Liga turca',
+};
 
 export const PHASE: Record<string, string> = {
   chooseClub: 'Elige club', preseason: 'Pretemporada', regular: 'Liga regular', playoffs: 'Playoffs', offseason: 'Fin de temporada',
@@ -45,7 +49,13 @@ export const PHASE: Record<string, string> = {
 
 // ---------- Tipos de la API ----------
 /** Liga de la partida: «acb» es la Liga Endesa y «feb», la Primera FEB */
-export interface LeagueRef { id: string; name: string; the: string; short: string; tier: number }
+export interface LeagueRef { id: string; name: string; the: string; short: string; tier: number; country?: string; /** Último puesto con opciones de playoffs */ cut?: number }
+/** Lo que cambia de un país a otro: el cupo de la convocatoria, las copas, las categorías inferiores y la división de la que salen los ascendidos (si se puede fichar en ella) */
+export interface CountryRef {
+  id: string; name: string; license: string; formed: string; quota: string;
+  cup: { name: string; the: string; short: string; kind: 'mitad' | 'pokal' }; superCup: { name: string; the: string; short: string; played: boolean };
+  junior: string; reserve: string; pool: { id: string; name: string } | null;
+}
 export interface ClubSummary {
   id: string; name: string; short: string; city: string; color: string; prestige: number; league: LeagueRef; rosterMax: number;
   salaryBudget: number; payroll: number; balance: number; arenaCapacity: number; ticketPrice: number; fanBase: number;
@@ -67,7 +77,7 @@ export interface CompSummary {
   id: Exclude<CompId, 'liga'>; name: string; short: string; prestige: number; stage: string;
   champion: { id: string; name: string; short: string; color: string } | null; eliminatedIn: string | null; mine?: boolean;
 }
-export interface GroupRow { clubId: string; name: string; short: string; color: string; gp: number; w: number; l: number; pf: number; pa: number; diff: number }
+export interface GroupRow { clubId: string; name: string; short: string; color: string; foreign: boolean; gp: number; w: number; l: number; pf: number; pa: number; diff: number }
 export interface CompDetail extends CompSummary {
   groups: { name: string; table: GroupRow[] }[];
   pastGroups: { stage: string; groups: { name: string; table: GroupRow[] }[] }[];
@@ -83,14 +93,23 @@ export const inStage = (t: string) => (t.startsWith('Final Four') ? 'la ' + t.re
 export const fixtureLabel = (f: FixtureView) =>
   f.comp === 'liga' ? (f.phase === 'playoff' ? `Playoffs, partido ${f.round}` : `Jornada ${f.round}`) : (f.label ?? f.compName);
 
-export const LICENSE: Record<string, string> = { JFL: 'Formación', COM: 'Comunitario', EXT: 'Extracomunitario' };
+/** Nombre de una licencia: la de los que cuentan para el cupo depende del país (formación en España; italiano, alemán… en los demás) */
+export const licenseName = (l: 'JFL' | 'COM' | 'EXT', c: CountryRef): string => (l === 'JFL' ? c.license : l === 'COM' ? (c.id === 'esp' ? 'Comunitario' : 'Extranjero comunitario') : 'Extracomunitario');
+/** Etiqueta corta de cada licencia, y el nombre del cupo */
+export const licenseTag = (l: 'JFL' | 'COM' | 'EXT', c: CountryRef): string => (l === 'JFL' && c.id !== 'esp' ? 'NAC' : l);
+export const quotaName = (c: CountryRef): string => (c.id === 'esp' ? 'Formación' : c.formed);
+/** Nombre corto de una competición, para las etiquetas del calendario */
+export const compShort = (comp: string, c: CountryRef): string =>
+  ({ liga: 'Liga', copa: c.cup.short, super: c.superCup.short, cfeb: 'Copa', EL: 'Euroliga', EC: 'Eurocup', BCL: 'BCL', U: c.reserve } as Record<string, string>)[comp] ?? comp;
 export interface State {
   id: string; managerName: string; season: number; date: string; phase: string;
   club: ClubSummary | null; status: TeamStatus | null; database: { id: string; name: string; real: boolean };
   nextFixture: FixtureView | null; lastFixture: FixtureView | null; unread: number;
   champions: { season: number; clubId: string; name: string; league?: string }[];
   /** Ligas que se juegan en la partida (de la primera división a la última) y en qué punto está la tuya */
-  leagues: { id: string; name: string; short: string; tier: number; clubs: number }[]; leagueStage: 'regular' | 'playoffs' | 'done' | null;
+  leagues: { id: string; name: string; the: string; short: string; tier: number; clubs: number }[];
+  /** Primeras divisiones de otros países en las que se puede fichar, y país de la partida */
+  abroadLeagues: { id: string; name: string; the: string; country: string }[]; country: CountryRef; leagueStage: 'regular' | 'playoffs' | 'done' | null;
   comps: CompSummary[];
   live: boolean;
   liveMode: 'all' | 'off';
@@ -112,7 +131,7 @@ export interface PlayerRow {
   shortlisted?: boolean;
   /** Del filial (y si entrena con el primer equipo) */
   youth?: boolean; linked?: boolean;
-  id: string; name: string; pos: string; position: number; age: number; heightCm: number; nationality: string; homegrown: boolean;
+  id: string; name: string; pos: string; position: number; age: number; heightCm: number; nationality: string; /** Lo que se ve en las tablas: el país si es el de la liga (ITA), y si no, UE o EXT */ origin: string; homegrown: boolean;
   portrait: string | null;
   rating: Shown; ratingRaw: number; knowledge: number; own: boolean; morale: number; condition: number; form: number; formLabel: string; rapport: number;
   fatigue: number; fatigueLabel: string; license: 'JFL' | 'COM' | 'EXT'; injury?: Injury | null;
@@ -187,7 +206,7 @@ export interface TacticData {
   rules: { size: number; min: number; maxNonEu: number; minHomegrown: number };
 }
 export interface PressItem { id: string; date: string; headline: string; body: string; tag: string; clubShort: string | null; clubColor: string | null; playerId?: string }
-export interface DatabaseInfo { id: string; name: string; description: string; real: boolean; clubs: number; players: number; source: string }
+export interface DatabaseInfo { id: string; name: string; description: string; real: boolean; country: string; leagues: { id: string; name: string; clubs: number }[]; clubs: number; players: number; source: string }
 export interface NewsItem { id: string; date: string; title: string; body: string; kind: string; read: boolean }
 
 /** Variables CSS del color de un club, con texto legible encima */

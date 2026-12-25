@@ -1,7 +1,7 @@
 # BKBALL MANAGER
 
-Juego de gestión de baloncesto europeo al estilo de Football Manager. Diriges un club de la Liga Endesa o de la
-Primera FEB como entrenador y director deportivo a la vez. Se juega en el navegador y se aloja en tu propio servidor (Umbrel).
+Juego de gestión de baloncesto europeo al estilo de Football Manager. Diriges un club de España, Italia, Alemania, Francia,
+Grecia o Turquía como entrenador y director deportivo a la vez. Se juega en el navegador y se aloja en tu propio servidor (Umbrel).
 
 ## Qué incluye
 
@@ -16,12 +16,16 @@ Primera FEB como entrenador y director deportivo a la vez. Se juega en el navega
 - **Primera FEB 2026-27 real y jugable**: 18 clubes con sus plantillas, calendario, cupos y plazos de verdad. Sube el primero; del 2.º al 9.º juegan los
   playoffs de ascenso (cuartos al mejor de 5 y Final Four) y bajan 3 a la Segunda FEB, con sus 28 clubes reales. Todos los partidos de las dos divisiones se
   juegan con el mismo motor, y la Copa España FEB cruza a los de Primera y Segunda. Puedes empezar abajo y subir, o bajar y seguir.
+- **Italia, Alemania, Francia, Grecia y Turquía, también jugables**: al crear la partida eliges país. 80 clubes con sus plantillas y estadísticas de 2026-27, y
+  cada liga con lo suyo: calendario, playoffs, play-in (Alemania y Francia), descensos, cupo de nacionales, copa (en Alemania, por eliminatorias) y
+  supercopa. Los de la segunda división de cada país ascienden en verano. La cantera, el campeonato júnior, la prensa y los sueldos son los de allí, y la Liga
+  Endesa entera pasa a estar al otro lado, en Europa y en el mercado (ver `src/data/ligas-2026-27/SOURCES.md`).
 - **Copa del Rey** (los 8 primeros de la primera vuelta, en febrero) y **competiciones europeas** entre semana: Euroliga,
   Eurocup y Basketball Champions League, con los participantes y grupos reales de 2026-27 y sus formatos (play-in, playoffs,
   Final Four). Los clubes extranjeros llevan nombre y plantilla reales de 2026-27. Las plazas de las temporadas siguientes
   salen de la clasificación de liga y de las licencias de Euroliga (el campeón de la Eurocup puede subir).
 - **Doble calendario**: el cansancio acumulado limita el estado físico de quien juega mucho y seguido; rotación automática opcional.
-- **Cupos**: mínimo de 4 jugadores de formación por convocatoria y máximo de 2 extracomunitarios.
+- **Cupos** de cada liga: en España, mínimo de 4 jugadores de formación por convocatoria y máximo de 2 extracomunitarios; en las demás, un mínimo de nacionales.
 - **Mercado de tus jugadores**: transferibles con interés realista (si nadie los quiere, solo queda rescindir) y ofertas por
   tus talentos aunque no estén en venta; comparador de jugadores propios y ajenos; salarios calibrados con datos publicados.
 - **Vida del club**: patrocinador principal con tres fórmulas (fijo, primas o largo), nacionalización de extracomunitarios
@@ -85,7 +89,7 @@ Primera FEB como entrenador y director deportivo a la vez. Se juega en el navega
 Las bases de datos siguen el formato de `src/data/schema.ts` (`DatabaseFile`). El **editor** (botón «Abrir el editor»
 en la pantalla de inicio) hace copias editables de las bases incluidas, que no se modifican, y permite cambiar el nombre,
 la temporada, los clubes (nombre, abreviatura, ciudad, color, nivel, aforo), los jugadores (club, puesto, edad, altura,
-origen, país, formación, si es del filial, atributos y potencial en la escala 1–20) y en qué división juega cada club (Liga Endesa, Primera FEB o Segunda FEB). Guarda solo, al momento.
+origen, país, cupo, si es del filial, atributos y potencial en la escala 1–20) y en qué división juega cada club. Hay una base por país. Guarda solo, al momento.
 Las bases se exportan e importan en JSON (`.bkball-db.json`) y se guardan en `DATA_DIR/databases/`; también vale copiar
 ahí un archivo a mano. Solo se puede jugar con una base que cumpla las reglas (entre 10 y 24 clubes por división, número par, al menos
 10 jugadores en cada primer equipo, valores en rango; la Primera FEB es opcional); el editor lista lo que falta. Cada partida copia la base al crearse, así que
@@ -124,7 +128,7 @@ npm run dev:web          # interfaz con recarga en caliente en http://localhost:
 npm test                 # tests del motor, la temporada y la API
 npm run build && npm start
 npm run sim -- 42        # un partido en consola con la semilla 42
-npm run calibrate        # partidos simulados frente a las medias de la ACB (con --liga=feb, las de la Primera FEB)
+npm run calibrate        # partidos simulados frente a las medias de la ACB (con --liga=feb, ita, ger, fra, gre o tur, las de otra liga)
 npm run demo             # partida de ejemplo con 12 jornadas jugadas
 ```
 
@@ -133,8 +137,8 @@ npm run demo             # partida de ejemplo con 12 jornadas jugadas
 | Carpeta | Contenido |
 | --- | --- |
 | `src/engine` | Motor de partido (posesiones, tiro, rebote, cansancio, rotaciones, banquillos), jugadas (`playbook.ts`), pizarra (`board.ts`, compartido con la interfaz), perfiles de jugador (`shape.ts`) y parámetros de calibración |
-| `src/game` | Mundo de juego: ligas y sus normas (`leagues.ts`), ascensos y descensos (`divisions.ts`), el filial y la Liga U (`filial.ts`), calendario, playoffs, mercado, finanzas, dinámicas (`dynamics.ts`), prensa (`press.ts`) y fin de temporada |
-| `src/data` | Bases de datos: Liga Endesa, Primera FEB, Segunda FEB, filiales de la Liga U y clubes europeos de 2026-27 (cada carpeta con sus fuentes en `SOURCES.md`), ficticia, anónima y registro de bases personalizadas |
+| `src/game` | Mundo de juego: ligas y sus normas (`leagues.ts`), lo propio de cada país (`countries.ts`), ascensos y descensos (`divisions.ts`), el filial y la Liga U (`filial.ts`), calendario, playoffs, mercado, finanzas, dinámicas (`dynamics.ts`), prensa (`press.ts`) y fin de temporada |
+| `src/data` | Bases de datos: Liga Endesa, Primera FEB, Segunda FEB, filiales de la Liga U, ligas de Italia, Alemania, Francia, Grecia y Turquía y clubes europeos de 2026-27 (cada carpeta con sus fuentes en `SOURCES.md`), ficticia, anónima y registro de bases personalizadas |
 | `docs` | API, guía visual |
 | `src/server` | API REST (Fastify) y partidas guardadas (SQLite) |
 | `src/cli` | Simulador y calibración por consola |
@@ -144,4 +148,4 @@ npm run demo             # partida de ejemplo con 12 jornadas jugadas
 
 ## Pendiente (próximas versiones)
 
-- Más ligas europeas jugables: Turquía, Grecia, Italia, Francia y Alemania.
+- Carrera por Europa: ofertas de banquillos de otros países y cambio de liga en verano sin empezar otra partida.

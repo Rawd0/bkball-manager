@@ -47,7 +47,7 @@ export function financesView(w: World, id: string) {
     contracts: roster(w, id).filter(p => p.contract).sort((a, b) => b.contract!.salary - a.contract!.salary).map(p => ({
       id: p.id, name: p.name, pos: POS[p.position], age: p.age, portrait: portraitUrl(w, p), license: licenseOf(p), rating: Math.round(overall(p) / 5),
       salary: p.contract!.salary, share: Math.round((1000 * p.contract!.salary) / Math.max(1, pay)) / 10, years: p.contract!.years, option: p.contract!.option && p.contract!.option !== 'none' ? p.contract!.option : null,
-      fair: roundMoney(marketSalary(p) * scale), loan: !!p.loan, until: p.contract!.until ?? null,
+      fair: roundMoney(marketSalary(p, w) * scale), loan: !!p.loan, until: p.contract!.until ?? null,
     })),
     payables: (w.payables ?? []).filter(x => x.clubId === id).sort((a, b) => a.due.localeCompare(b.due)).map(x => ({ concept: x.concept, amount: x.amount, due: x.due })),
     // Afición y precios

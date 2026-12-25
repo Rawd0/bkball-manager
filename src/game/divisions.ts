@@ -1,5 +1,7 @@
-// Divisiones: clubes que cambian de liga, ascensos y descensos de cada verano, y la bolsa de clubes de Segunda FEB.
+// Divisiones: clubes que cambian de liga, ascensos y descensos de cada verano, y la bolsa de clubes sin liga propia.
 //
+// En los países con una sola división en juego (todos menos España), los clubes de la segunda son solo un nombre: el que asciende llega con
+// los jugadores que ya tenía y completa la plantilla en el mercado, y el que baja sale de la partida.
 // Los clubes de la bolsa son clubes de fuera (`w.foreign`, id «x-es-…») con jugadores de verdad: se pueden ojear y fichar, juegan
 // la Copa España FEB y, cuando ascienden, pasan a ser clubes completos. Al bajar de la Primera FEB, al revés.
 import { repriceStaff } from './club.js';
@@ -8,20 +10,25 @@ import { febDatabase } from '../data/febReal.js';
 import { nameKey } from '../data/realDatabase.js';
 import type { DatabaseFile, DbClub, DbPlayer } from '../data/schema.js';
 import { overall } from '../engine/engine.js';
+import { pairKey } from '../engine/types.js';
 import { Rng } from '../engine/rng.js';
 import { abroadRoster, ensureAbroad } from './abroad.js';
+import { passYears } from './development.js';
 import { initEconomy, rebaseBudgets, sponsorWorth } from './economy.js';
-import { activeLeagues, hasLeague, leagueClubs, leagueIds, leagueOf, LEAGUES, type LeagueId } from './leagues.js';
+import { countryOfGame, inSpain } from './countries.js';
+import { activeLeagues, hasLeague, leagueClubs, leagueIds, leagueOf, LEAGUES, type LeagueId, mainLeague, type PoolId, POOLS, theDivision } from './leagues.js';
 import { letGo } from './market.js';
 import type { ClubRecord, ForeignClub, PlayerRecord, World } from './model.js';
 import { rosterChanged, setAbroad, setTeam, setYouth } from './rosters.js';
 import { normalizeClubPayroll, salaryForLevel, targetPayroll } from './salaries.js';
 import { standings } from './season.js';
+import { activeSystem, setFam } from './systems.js';
 import { addNews, autoStarters, capNonEu, clubRecord, createClub, fmtMoney, makeRng, payroll, playerFromDb, roster, roundMoney, squadLevel, youthSquad } from './world.js';
 
 const PREFIX = 'x-es-';
 export const isPool = (id: string) => id.startsWith(PREFIX);
-export const poolClubs = (w: World): ForeignClub[] => Object.values(w.foreign?.clubs ?? {}).filter(c => c.league === 'feb2');
+/** Clubes de la división que hay por debajo de las que se juegan */
+export const poolClubs = (w: World, id: PoolId = 'feb2'): ForeignClub[] => Object.values(w.foreign?.clubs ?? {}).filter(c => c.league === id);
 
 const top10 = (l: PlayerRecord[]) => { const o = l.map(p => overall(p)).sort((a, b) => b - a).slice(0, 10); return o.reduce((s, x) => s + x, 0) / Math.max(1, o.length); };
 
@@ -30,6 +37,11 @@ export function seedPool(w: World, db: Pick<DatabaseFile, 'clubs' | 'players'>, 
   w.foreign ??= { clubs: {}, rosters: {} };
   const rng = makeRng(w);
   const taken = new Set(Object.values(w.players).map(p => nameKey(p.name)));
+  // Los de las segundas divisiones de los demás países, solo con el nombre
+  for (const c of db.clubs.filter(x => x.league && x.league !== 'feb2' && x.league in POOLS)) {
+    w.foreign.clubs[c.id] = { id: c.id, name: c.name, short: c.short, country: countryOfGame(w).name, color: c.color, level: c.level - 5, seeded: true, bare: true,
+      league: c.league as PoolId, size: c.level, city: c.city, arenaCapacity: c.arenaCapacity, arenaName: c.arenaName };
+  }
   for (const c of db.clubs.filter(x => x.league === 'feb2')) {
     const id = PREFIX + c.id;
     if (w.foreign.clubs[id] || w.clubs[c.id]) continue;
@@ -57,12 +69,7 @@ function recruit(rng: Rng, d: DbPlayer, years: number): PlayerRecord | null {
   const age = d.age + years;
   if (years > 0 && age > 36) return null;
   const p = playerFromDb(rng, { ...d, age });
-  if (years > 0) {
-    // Los jóvenes se acercan a su techo; los veteranos pierden algo
-    const now = overall(p), to = age <= 27 ? now + (p.potential - now) * Math.min(0.9, years * 0.25) : now - Math.max(0, age - 31) * 0.8;
-    const k = Math.max(-12, Math.min(14, to - now));
-    for (const key of Object.keys(p.attrs) as (keyof typeof p.attrs)[]) p.attrs[key] = Math.max(1, Math.min(99, p.attrs[key] + k));
-  }
+  passYears(p, years);
   return p;
 }
 
@@ -187,6 +194,7 @@ export interface SummerMoves { down: string[]; up: string[] }
  */
 export function promotionRelegation(w: World, floor: number): SummerMoves {
   const out: SummerMoves = { down: [], up: [] };
+  if (!inSpain(w)) return singleDivision(w, floor);
   if (!hasLeague(w, 'feb')) return out;
   const rng = makeRng(w);
   const acb = (w.lastTables?.acb ?? w.lastTable ?? standings(w, 'acb').map(r => r.clubId)).filter(id => w.clubs[id] && leagueOf(w.clubs[id]) === 'acb');
@@ -242,6 +250,60 @@ export function promotionRelegation(w: World, floor: number): SummerMoves {
   (w.promotions ??= []).unshift(log);
   w.promotions = w.promotions.slice(0, 20);
   return out;
+}
+
+/**
+ * Países con una sola división en juego: los últimos bajan y dejan la partida, con sus jugadores en el mercado, y suben los mejores de la
+ * segunda, con algo de azar. En Francia el penúltimo se juega la plaza en los playoffs de ascenso: se salva una de cada dos veces.
+ */
+function singleDivision(w: World, floor: number): SummerMoves {
+  const out: SummerMoves = { down: [], up: [] }, id = mainLeague(w), def = LEAGUES[id], pool = def.below as PoolId | undefined;
+  if (!pool || !(pool in POOLS)) return out;
+  const rng = makeRng(w);
+  const table = (w.lastTables?.[id] ?? w.lastTable ?? standings(w, id).map(r => r.clubId)).filter(x => w.clubs[x]);
+  const last = table.slice(-def.down), saved = def.playout && rng.chance(0.5) ? last[0] : null;
+  const log = { season: w.season, up: [] as NonNullable<World['promotions']>[number]['up'], down: [] as NonNullable<World['promotions']>[number]['down'] };
+  if (def.playout && w.clubs[last[0]]) {
+    addNews(w, saved === w.userClubId ? 'board' : 'info', saved ? `${w.clubs[last[0]].name} salva la categoría` : `${w.clubs[last[0]].name} pierde la categoría`,
+      saved ? `Gana los playoffs de ascenso de ${theDivision(pool)} y seguirá en ${def.the}.` : `Cae en los playoffs de ascenso de ${theDivision(pool)}, donde se jugaba seguir en ${def.the}.`, { important: last[0] === w.userClubId });
+  }
+  const candidates = poolClubs(w, pool);
+  for (const x of last.filter(c => c !== saved)) {
+    const c = w.clubs[x];
+    log.down.push({ from: id, to: pool, clubId: x, name: c.name });
+    out.down.push(x);
+    for (const p of [...roster(w, x), ...youthSquad(w, x)]) {
+      if (p.youth || p.age < 18) { delete w.players[p.id]; rosterChanged(); }
+      else letGo(w, x, p);
+    }
+    w.foreign.clubs[x] = { id: x, name: c.name, short: c.short, country: def.country, color: c.color, level: Math.max(40, c.level - 7), seeded: true, bare: true,
+      league: pool, size: Math.max(44, c.level - 2), city: c.city, arenaCapacity: c.arenaCapacity, arenaName: c.arenaName };
+    delete w.clubs[x];
+  }
+  const up = candidates.map(c => ({ c, s: (c.size ?? c.level) + rng.normal(0, 3) })).sort((a, b) => b.s - a.s).slice(0, out.down.length);
+  for (const { c } of up) {
+    delete w.foreign.clubs[c.id];
+    // Llega con ocho jugadores de los que tenía, algo por debajo de los modestos de la división; el resto los pone el mercado
+    const club = createClub(w, rng, { id: c.id, name: c.name, short: c.short, city: c.city ?? '', color: c.color, level: Math.max(49, (c.size ?? 48) + 1), league: id, arenaCapacity: c.arenaCapacity, arenaName: c.arenaName }, floor - 2.5, 8);
+    settleBlock(w, club);
+    log.up.push({ from: pool, to: id, clubId: club.id, name: club.name, how: 'ascenso' });
+    out.up.push(club.id);
+  }
+  // El tamaño de los que siguen abajo se mueve un poco: no suben siempre los mismos
+  for (const c of poolClubs(w, pool)) c.size = Math.max(42, Math.min(56, Math.round(((c.size ?? 48) + rng.normal(0, 0.8)) * 10) / 10));
+  ensureAbroad(w);
+  (w.promotions ??= []).unshift(log);
+  w.promotions = w.promotions.slice(0, 20);
+  return out;
+}
+
+/** El bloque que sube ya jugaba junto: llega conjuntado como los demás clubes y deja sitio en la masa salarial para reforzarse */
+function settleBlock(w: World, c: ClubRecord): void {
+  const list = roster(w, c.id), sys = activeSystem(c).id;
+  normalizeClubPayroll(w, c.id, c.salaryBudget * 0.55);
+  for (const p of list) setFam(p, c.id, sys, 68);
+  c.familiarity = 68;
+  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) c.pairMinutes[pairKey(list[i].id, list[j].id)] = 280;
 }
 
 /** Un ascendido de la máquina renueva media plantilla: se quedan los mejores y el mercado trae al resto */

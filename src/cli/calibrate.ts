@@ -1,22 +1,23 @@
-// Simula muchos partidos y compara las medias con las reales de la Liga Endesa (o de la Primera FEB con --liga=feb).
+// Simula muchos partidos y compara las medias con las reales de la Liga Endesa o de otra liga (--liga=feb, ita, ger, fra, gre o tur).
 // Uso: npm run calibrate -- [número de vueltas completas] [semilla] [--ficticia] [--liga=feb]
 //   Con la base real (por defecto) también enseña líderes, márgenes por equipo y reparto de minutos.
+import { countryDatabase } from '../data/countryDatabase.js';
 import { realDatabase } from '../data/realDatabase.js';
 import { defaultTactic, generateLeague, overall, pir, simulateGame } from '../engine/index.js';
 import type { PlayerLine, Team, TeamLine } from '../engine/types.js';
 import { type LeagueId, LEAGUES } from '../game/leagues.js';
-import { ACB_TARGETS, FEB_TARGETS, REAL_LEADERS } from './targets.js';
+import { ACB_TARGETS, FEB_TARGETS, leagueTargets, REAL_LEADERS, statClubs } from './targets.js';
 
 const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const fictional = process.argv.includes('--ficticia');
 const liga = (process.argv.find(a => a.startsWith('--liga='))?.slice(7) ?? 'acb') as LeagueId;
-const TARGETS = liga === 'feb' ? FEB_TARGETS : ACB_TARGETS;
+const TARGETS = liga === 'feb' ? FEB_TARGETS : liga === 'acb' ? ACB_TARGETS : leagueTargets(liga);
 const rounds = Number(args[0] ?? 3);
 const seed = Number(args[1] ?? 2026);
 
 /** Equipos de la base real: los 12 mejores y el quinteto por puestos */
 function realTeams(): Team[] {
-  const db = realDatabase();
+  const db = liga === 'acb' || liga === 'feb' ? realDatabase() : countryDatabase(liga);
   return db.clubs.filter(c => (c.league ?? 'acb') === liga).map(c => {
     const squad = db.players.filter(p => p.clubId === c.id).sort((a, b) => overall(b) - overall(a)).slice(0, 12);
     const starters: string[] = [];
@@ -30,7 +31,9 @@ function realTeams(): Team[] {
 
 const league = fictional ? generateLeague(seed) : realTeams();
 const acc: Record<string, number> = {};
-let teamGames = 0, overtimes = 0, homeWins = 0, homeMargin = 0;
+// En las demás ligas solo hay estadísticas de los clubes que no juegan la Euroliga ni la Eurocup: se miden los mismos (los puntos, todos)
+const measured = liga === 'acb' || liga === 'feb' ? null : statClubs(liga);
+let teamGames = 0, points = 0, measuredGames = 0, overtimes = 0, homeWins = 0, homeMargin = 0;
 const margins: number[] = [];
 const diff = new Map<string, number>();
 interface Sum { name: string; team: string; gp: number; min: number; pts: number; reb: number; ast: number; stl: number; blk: number; tov: number; pir: number }
@@ -39,8 +42,12 @@ const add = (k: string, v: number) => { acc[k] = (acc[k] ?? 0) + v; };
 
 function collect(t: TeamLine, d: number) {
   const s = (k: keyof PlayerLine) => t.players.reduce((a, l) => a + (l[k] as number), 0);
-  add('pts', t.pts); add('poss', t.possessions);
-  for (const k of ['fg3a', 'fg3m', 'fg2a', 'fg2m', 'fta', 'ftm', 'oreb', 'dreb', 'ast', 'tov', 'stl', 'blk', 'pf'] as const) add(k, s(k));
+  points += t.pts;
+  if (!measured || measured.has(t.teamId)) {
+    measuredGames++;
+    add('poss', t.possessions);
+    for (const k of ['fg3a', 'fg3m', 'fg2a', 'fg2m', 'fta', 'ftm', 'oreb', 'dreb', 'ast', 'tov', 'stl', 'blk', 'pf'] as const) add(k, s(k));
+  }
   diff.set(t.teamId, (diff.get(t.teamId) ?? 0) + d);
   for (const l of t.players) {
     if (!l.seconds) continue;
@@ -65,9 +72,9 @@ for (let r = 0; r < rounds; r++) for (const h of league) for (const a of league)
 }
 const ms = Date.now() - start;
 
-const avg = (k: string) => acc[k] / teamGames;
+const avg = (k: string) => acc[k] / measuredGames;
 const sim: Record<string, number> = {
-  pts: avg('pts'), poss: avg('poss'), fg3a: avg('fg3a'), fg3p: 100 * acc.fg3m / acc.fg3a, fg2a: avg('fg2a'), fg2p: 100 * acc.fg2m / acc.fg2a,
+  pts: points / teamGames, poss: avg('poss'), fg3a: avg('fg3a'), fg3p: 100 * acc.fg3m / acc.fg3a, fg2a: avg('fg2a'), fg2p: 100 * acc.fg2m / acc.fg2a,
   fta: avg('fta'), ftp: 100 * acc.ftm / acc.fta, oreb: avg('oreb'), dreb: avg('dreb'), ast: avg('ast'),
   tov: avg('tov'), stl: avg('stl'), blk: avg('blk'), pf: avg('pf'),
 };

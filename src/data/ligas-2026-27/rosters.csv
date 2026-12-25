@@ -1,0 +1,752 @@
+club;name;position;height;birth;age;country;formed
+x-var;Hunter Hale;PG;190;;29;Estados Unidos;0
+x-var;David Duke Jr.;SG;193;;27;Estados Unidos;0
+x-var;Stefan Nikolic;SF;203;;29;Italia;1
+x-var;Davide Alviti;SF;203;;30;Italia;1
+x-var;Ismaël Kamagate;C;211;;26;Francia;0
+x-var;Isaiah Roby;PF;203;;29;Estados Unidos;0
+x-var;Nate Renfro;PF;203;;30;Estados Unidos;0
+x-var;Matteo Librizzi;PG;185;;24;Italia;1
+x-var;Iris Ikangi;PF;198;;33;Italia;1
+x-var;William McDowell-White;PG;196;;28;Australia;0
+x-var;Mauro Villa;SF;193;;22;Italia;1
+x-var;Amedeo Della Valle;SG;196;;33;Italia;1
+x-var;Maximilian Ladurner;C;206;;25;Italia;1
+x-reg;Jaylen Barford;SG;188;;31;Estados Unidos;0
+x-reg;Troy Caupain;PG;193;;31;Estados Unidos;0
+x-reg;Luca Severini;PF;206;;30;Italia;1
+x-reg;JT Thor;PF;206;;24;Estados Unidos;0
+x-reg;Lorenzo Uglietti;PG;190;;32;Italia;1
+x-reg;Riccardo Visconti;SG;198;;28;Italia;1
+x-reg;Derek Ogbeide;C;206;;29;Nigeria;0
+x-reg;Speedy Smith;PG;190;;34;Estados Unidos;0
+x-reg;Rob Edwards;SG;196;;30;Estados Unidos;0
+x-reg;Jaime Echenique;C;211;;29;Colombia;0
+x-reg;Tomas Woldetensae;SF;196;;28;Italia;1
+x-reg;Riccardo Rossato;PG;190;;30;Italia;1
+x-reg;Elhadji Fainke;PF;203;;22;Italia;1
+x-reg;Luca Manfredotti;SF;193;;19;Italia;1
+x-trv;DeWayne Russell;PG;180;;33;Estados Unidos;0
+x-trv;Brekkott Chapman;PF;206;;30;Estados Unidos;0
+x-trv;Alessandro Cappelletti;PG;185;;31;Italia;1
+x-trv;Valentin Chery;PF;201;;29;Francia;0
+x-trv;J.P. Macura;SG;196;;31;Estados Unidos;0
+x-trv;Federico Miaschi;SG;196;;26;Italia;1
+x-trv;Matteo Chillo;PF;198;;33;Italia;1
+x-trv;Ike Anigbogu;C;206;;28;Estados Unidos;0
+x-trv;Jeremy Senglin;PG;183;;31;Estados Unidos;0
+x-trv;Chico Carter Jr.;SG;190;;26;Estados Unidos;0
+x-trv;Gregorio Allinei;SF;193;;22;Italia;1
+x-trv;Alessandro Manfredotti;SF;193;;18;Italia;1
+x-trv;Alessandro Vettori;PG;190;;18;Italia;1
+x-tst;Lajae Jones;SF;201;;23;Estados Unidos;0
+x-tst;Langston Galloway;PG;188;;35;Estados Unidos;0
+x-tst;Sean McDermott;SF;198;;30;Estados Unidos;0
+x-tst;Colbey Ross;PG;185;;28;Estados Unidos;0
+x-tst;Lodovico Deangeli;PF;206;;26;Italia;1
+x-tst;Michele Ruzzier;PG;183;;33;Italia;1
+x-tst;Luka Brajkovic;C;208;;27;Austria;0
+x-tst;Francesco Candussi;PF;213;;32;Italia;1
+x-tst;Abramo Canka;SF;198;;24;Italia;1
+x-tst;Davide Paiano;SG;198;;21;Italia;1
+x-tst;Emanuele Martucci;SF;198;;19;Italia;1
+x-tst;Lorenzo Bregant;SF;198;;19;Italia;1
+x-tst;Mattia Cossutta;PG;178;;19;Italia;1
+x-udi;Denzel Valentine;SG;193;;33;Estados Unidos;0
+x-udi;RaeQuan Battle;SG;196;;26;Estados Unidos;0
+x-udi;Andrea Calzavara;PG;196;;25;Italia;1
+x-udi;Joseph Mobio;SF;198;;29;Italia;1
+x-udi;Skylar Spencer;C;206;;32;Estados Unidos;0
+x-udi;Nick McGlynn;PF;203;;30;Estados Unidos;0
+x-udi;Žan Mark Šiško;PG;190;;29;Eslovenia;0
+x-udi;Eimantas Bendžius;SF;203;;36;Lituania;0
+x-udi;Matteo Cavallero;SF;198;;23;Italia;1
+x-udi;Yordan Minchev;PF;203;;28;Bulgaria;1
+x-udi;Alessandro Pavan;PF;206;;19;Italia;1
+x-udi;Lorenzo Bucarelli;SG;193;;28;Italia;1
+x-udi;Mattia Grassi;SF;198;;19;Italia;1
+x-ver;Federico Zampini;PG;190;;27;Italia;1
+x-ver;Andrea Loro;PF;206;;23;Italia;1
+x-ver;Jermaine Samuels Jr.;SF;201;;28;Estados Unidos;0
+x-ver;Mike Tobey;C;213;;32;Eslovenia;0
+x-ver;Andrew Andrews;PG;188;;33;Estados Unidos;0
+x-ver;R.J. Meléndez;PF;201;;24;Puerto Rico;0
+x-ver;Federico Poser;C;203;;27;Italia;1
+x-ver;Lorenzo Ambrosin;SG;190;;29;Italia;1
+x-ver;C.J. Massinburg;SG;196;;29;Estados Unidos;0
+x-ver;Milan Barbitch;SG;196;;25;Francia;0
+x-ver;Maodo Mane;C;208;;19;Italia;1
+x-ver;Matteo Oliveri;PG;190;;19;Italia;1
+x-sca;Mezie Offurum;SF;203;;26;Nigeria;0
+x-sca;Charlie Moore;PG;180;;29;Estados Unidos;0
+x-sca;Bruno Mascolo;PG;185;;30;Italia;1
+x-sca;Brandon Johnson;SF;203;;25;Estados Unidos;0
+x-sca;Ze'Rik Onyema;C;206;;25;Estados Unidos;0
+x-sca;Rodney McGruder;SG;193;;35;Estados Unidos;0
+x-sca;Alessandro Lever;C;208;;28;Italia;1
+x-sca;Garrett Nevels;SG;188;;34;Estados Unidos;0
+x-sca;Mehdy Ngouama;SG;188;;31;Francia;0
+x-sca;Jerrell Bellamy;C;206;;25;Estados Unidos;0
+x-sca;Marco Ceron;SG;196;;34;Italia;1
+x-sca;Antonio Iannuzzi;C;203;;35;Italia;1
+x-sca;Francesco Spinelli;SF;196;;21;Italia;1
+x-sca;Tommaso Laquintana;PG;188;;31;Italia;1
+x-ctu;Savion Flagg;SF;201;;27;Estados Unidos;0
+x-ctu;Kendal Coleman;PF;203;;24;Estados Unidos;0
+x-ctu;Osvaldas Olisevicius;SF;198;;34;Lituania;0
+x-ctu;Riccardo Moraschini;SG;193;;36;Italia;1
+x-ctu;Isaiah Miles;SF;203;;32;Estados Unidos;0
+x-ctu;Andrejs Gražulis;PF;203;;33;Letonia;0
+x-ctu;Davide Moretti;PG;188;;28;Italia;1
+x-ctu;Hassani Gravett;SG;188;;30;Estados Unidos;0
+x-ctu;Leonardo Okeke;C;213;;23;Italia;1
+x-ctu;Semaj Christon;PG;190;;34;Estados Unidos;0
+x-ctu;Chad Brown;C;206;;30;Estados Unidos;0
+x-ctu;Erick Green;SG;190;;35;Estados Unidos;0
+x-ctu;Mike Smith;PG;180;;29;Estados Unidos;0
+x-ctu;Liam Udom;SF;198;;26;Italia;1
+x-ctu;Simone Ventura;SG;196;;17;Italia;1
+x-ctu;Matteo Parravicini;PG;188;;25;Italia;1
+x-alb;Joe Wieskamp;SF;198;1999-08-23;;Estados Unidos;0
+x-alb;Brandon Angel;PF;204;2001-10-27;;Estados Unidos;0
+x-alb;Justin Bean;PF;201;1996-11-17;;Estados Unidos;0
+x-alb;Jordan Ford;SG;185;1998-05-26;;Estados Unidos;0
+x-alb;Malte Delow;SF;197;2001-04-22;;Alemania;1
+x-alb;Sam Griesel;SF;200;2000-03-22;;Alemania;1
+x-alb;Jonas Mattisseck;SG;192;2000-01-16;;Alemania;1
+x-alb;Martin Hermannsson;PG;191;1994-09-16;;Islandia;0
+x-alb;Jack Kayil;PG;190;2006-01-27;;Alemania;1
+x-alb;Julius Böhmer;SG;193;2002-01-19;;Alemania;1
+x-alb;Yankuba Sima;C;211;1996-07-28;;España;0
+x-alb;Nevio Bennefeld;C;211;2007-01-30;;Alemania;1
+x-alb;Norris Agbakoko;C;218;2000-01-16;;Alemania;1
+x-alb;Fin Borczanowski;SG;204;2008-11-20;;Alemania;1
+x-alb;Richard Schmitt;SF;205;2007-03-31;;Alemania;1
+x-alb;Anton Kemmer;PF;204;2008-10-30;;Alemania;1
+x-alb;Anton Nufer;SG;200;2006-04-09;;Alemania;1
+x-bon;Joel Aminu;SG;192;1997-04-23;;Alemania;1
+x-bon;Jeff Garrett Jr.;PF;201;1994-12-08;;Estados Unidos;0
+x-bon;Alijah Comithier;SF;201;2001-05-13;;Estados Unidos;0
+x-bon;Grayson Murphy;PG;188;1999-02-04;;Estados Unidos;0
+x-bon;John-Michael Wright;PG;185;2000-02-01;;Estados Unidos;0
+x-bon;Marcus Foster;SG;196;2002-01-06;;Estados Unidos;0
+x-bon;Patrick Heckmann;PF;198;1992-02-27;;Alemania;1
+x-bon;Michael Kessens;C;206;1991-02-16;;Alemania;1
+x-bon;Leon Kratzer;C;211;1997-02-04;;Alemania;1
+x-bon;Aleksa Kovacevic;PG;190;2002-03-05;;Serbia;0
+x-bon;Melvin Jostmann;PF;201;2000-07-12;;Alemania;1
+x-bon;Justin Onyejiaka;PG;195;2004-06-06;;Alemania;1
+x-bon;Kenan Reinhart;SG;194;2007-05-04;;Alemania;1
+x-bon;Benjamin Sadikovic;C;208;2003-05-29;;Alemania;1
+x-bon;Carlo Schmid;PF;208;2007-05-27;;Alemania;1
+x-bon;David Böning;PF;205;2007-02-03;;Alemania;1
+x-bon;Dusan Ilic;PG;188;2008-12-08;;Alemania;1
+x-bam;Trevon Scott;PF;203;1996-11-25;;Estados Unidos;0
+x-bam;Richard Balint;SG;195;2002-11-08;;Chequia;0
+x-bam;Mylik Wilson;SG;191;2000-09-20;;Estados Unidos;0
+x-bam;Jordan Jones;PG;185;2002-03-02;;Estados Unidos;0
+x-bam;Jordan Wright;SG;198;2000-09-21;;Estados Unidos;0
+x-bam;Yuval Hochstadter;SF;198;2004-10-07;;Alemania;1
+x-bam;Joshua Obiesie;SG;198;2000-05-23;;Alemania;1
+x-bam;Daniel Keppeler;C;205;1997-01-18;;Alemania;1
+x-bam;Jonathan Bähre;PF;208;1996-09-12;;Alemania;1
+x-bam;Brendan Terry;SF;201;2003-04-15;;Alemania;1
+x-bam;Demarcus Demonia;PF;201;1999-08-12;;Estados Unidos;0
+x-bam;Benjamin Koppke;PF;205;2005-07-11;;Alemania;1
+x-bam;Jakob Lang;PF;201;2005-02-13;;Alemania;1
+x-bam;Musa Abra;PG;189;2006-09-20;;Alemania;1
+x-vec;Armaan Franklin;SG;192;2000-11-17;;Estados Unidos;0
+x-vec;Matt Lewis;SF;190;1998-12-21;;Estados Unidos;0
+x-vec;Justin Edler-Davis;SF;192;1998-02-19;;Estados Unidos;0
+x-vec;Tibor Pleiß;C;218;1989-11-02;;Alemania;1
+x-vec;Tommy Kuhse;PG;188;1998-01-05;;Estados Unidos;0
+x-vec;Philipp Herkenhoff;PF;208;1999-06-29;;Alemania;1
+x-vec;Lars Thiemann;C;212;2000-05-22;;Alemania;1
+x-vec;Justice Sueing;SF;198;1999-03-15;;Estados Unidos;0
+x-vec;Kihei Clark;PG;175;1999-01-24;;Estados Unidos;0
+x-vec;Lloyd Pandi;SG;193;1999-12-10;;Canadá;0
+x-vec;Peter Hemschemeier;PG;192;2003-09-27;;Alemania;1
+x-vec;Linus Trettin;SF;203;2005-05-16;;Alemania;1
+x-vec;Dominik Dolic;SG;194;2006-10-30;;Alemania;1
+x-vec;Timo Lanmüller;SG;192;2001-03-17;;Austria;0
+x-vec;Eliah Braun;C;208;2007-12-12;;Alemania;1
+x-vec;Elijah Ndi;SF;195;2004-09-02;;Alemania;1
+x-vec;Lamin Sabally;PF;198;2002-10-01;;Alemania;1
+x-wur;Eddie Colbert III;PF;202;2000-10-19;;Estados Unidos;0
+x-wur;Sam Griffin;PG;192;2001-09-26;;Estados Unidos;0
+x-wur;Brandon Tischler;SF;201;2000-08-18;;Alemania;1
+x-wur;Charles Thompson;C;203;2001-02-13;;Estados Unidos;0
+x-wur;Kenny Dye;PG;182;2000-07-07;;Estados Unidos;0
+x-wur;Max Jones;PG;193;2002-04-09;;Estados Unidos;0
+x-wur;Calvin Wishart;PG;188;1999-07-01;;Estados Unidos;0
+x-wur;Lukas Herzog;SG;188;2001-09-10;;Alemania;1
+x-wur;Leo Saffer;C;212;2000-06-06;;Alemania;1
+x-wur;Alen Pjanic;SF;202;1997-03-05;;Alemania;1
+x-wur;Marvin Ogunsipe;PF;204;1996-02-26;;Austria;1
+x-wur;Marko Petric;SF;203;2008-04-21;;Alemania;1
+x-wur;Aaron Kayser;C;205;1999-05-22;;Alemania;1
+x-wur;Jervis Scheffs;SG;194;2007-10-09;;Alemania;1
+x-old;Jeremy Roach;PG;188;2001-11-01;;Estados Unidos;0
+x-old;Seth Hinrichs;PF;202;1993-03-24;;Alemania;1
+x-old;Demajeo Wiggins;C;207;1997-08-10;;Estados Unidos;0
+x-old;Zachary Ensminger;PG;195;2001-04-30;;Alemania;1
+x-old;Stefan Momirov;SF;198;1999-12-18;;Serbia;0
+x-old;Nicholas Tischler;SF;202;2000-08-18;;Alemania;1
+x-old;Tylan Pope;PF;199;2001-02-08;;Estados Unidos;0
+x-old;Marcel Keßen;C;207;1997-01-02;;Alemania;1
+x-old;Nate Johnson;SG;194;1998-04-25;;Estados Unidos;0
+x-old;LeTre Darthard;SF;194;2000-01-12;;Estados Unidos;0
+x-old;JaQualyn Gilbreath;PG;188;1998-08-24;;Estados Unidos;0
+x-old;Finn Stuehlmeyer;C;207;2007-07-28;;Alemania;1
+x-old;Joel Harms;C;207;2002-12-12;;Alemania;1
+x-old;Johann Helwig;SF;198;2006-05-06;;Alemania;1
+x-old;Lazar Klaric;PF;200;2006-02-04;;Alemania;1
+x-old;Noah Wendland;PG;190;2007-12-03;;Alemania;1
+x-old;Ore Ewert;PG;183;2006-02-17;;Alemania;1
+x-lud;Ishmael Leggett;SG;187;2001-06-15;;Estados Unidos;0
+x-lud;Justin Kier;PG;193;1998-05-30;;Estados Unidos;0
+x-lud;Darius Perry;PG;188;1999-03-13;;Estados Unidos;0
+x-lud;Elijah Hughes;SF;196;1998-03-10;;Estados Unidos;0
+x-lud;Thomas Rutherford;C;203;1997-01-09;;Estados Unidos;0
+x-lud;Patrick Cartier;PF;202;2000-06-12;;Alemania;1
+x-lud;David Joplin;PF;203;2002-11-18;;Estados Unidos;0
+x-lud;Yorman Polas Bartolo;SF;192;1985-08-08;;Alemania;1
+x-lud;Julis Baumer;SG;196;2007-01-04;;Alemania;1
+x-lud;Jonas Wohlfarth-Bottermann;C;208;1990-02-20;;Alemania;1
+x-lud;Maxwell Dongmo Temoka;C;198;2003-06-27;;Alemania;1
+x-lud;Oshane Drews;SF;198;2001-04-01;;Alemania;1
+x-lud;Lars Danziger;PG;194;2008-01-11;;Alemania;1
+x-lud;Daniel Mack;C;205;2005-07-18;;Alemania;1
+x-lud;Lino Tomás Duarte;SG;196;2004-11-02;;Alemania;1
+x-lud;Lukas Modic;PF;203;2005-07-03;;Alemania;1
+x-lud;Max Riedel;SF;200;2006-11-16;;Alemania;1
+x-trr;Eli Brooks;PG;185;1998-10-14;;Estados Unidos;0
+x-trr;Jordan Roland;PG;185;1997-01-15;;Alemania;1
+x-trr;Justin Simon;SF;193;1996-05-06;;Estados Unidos;0
+x-trr;Moritz Krimmer;PF;202;2000-08-27;;Alemania;1
+x-trr;Ejiofor Onu;C;211;1999-07-31;;Estados Unidos;0
+x-trr;Austin Crowley;SF;196;2000-09-07;;Estados Unidos;0
+x-trr;Marco Hollersbacher;PF;202;2000-10-29;;Alemania;1
+x-trr;Marten Linßen;C;203;1998-08-30;;Alemania;1
+x-trr;Terrell Harris;SG;193;1993-08-25;;Estados Unidos;0
+x-trr;Behnam Yakhchali;SG;192;1995-07-12;;Irán;0
+x-trr;Evans Rapieque;SG;193;2002-03-05;;Alemania;1
+x-trr;Maik Zirbes;C;208;1990-01-29;;Alemania;1
+x-trr;Clay Guillozet;SG;193;1997-05-25;;Estados Unidos;0
+x-trr;Bennet Hundt;PG;180;1998-08-20;;Alemania;1
+x-trr;Emanuel Mpacko;PG;186;2005-04-01;;Alemania;1
+x-trr;Nils Piprek;SG;198;2004-07-27;;Alemania;1
+x-ham;David Muenkat;PF;201;2000-07-02;;Canadá;0
+x-ham;Mathys Kangudia;SG;190;2004-08-25;;Francia;0
+x-ham;Kenneth Ogbe;SF;198;1994-11-16;;Alemania;1
+x-ham;Osaro Rich Igbineweka;SG;189;1998-07-22;;Alemania;1
+x-ham;Martin Breunig;C;203;1992-02-18;;Alemania;1
+x-ham;Nicolas Pavrette;C;211;2002-08-06;;Francia;0
+x-ham;Zakai Zeigler;PG;175;2002-08-02;;Estados Unidos;0
+x-ham;Noah Thomasson;PG;190;2001-06-04;;Estados Unidos;0
+x-ham;Jahvon Henry-Blair;PG;193;1998-03-27;;Canadá;0
+x-ham;Trey Wade;SF;198;1998-07-28;;Estados Unidos;0
+x-ham;Sid-Marlon Theis;PF;204;1993-04-26;;Alemania;1
+x-ham;Jamil Muttilib;SG;198;2004-09-03;;Estados Unidos;0
+x-ham;Emil Marshall;SF;197;2000-04-20;;Alemania;1
+x-ham;Darren Egbe;PG;183;2007-02-07;;Alemania;1
+x-ham;Jayden Fatnassi;SG;192;2007-08-18;;Alemania;1
+x-ham;Nelson Martin;PG;186;2006-04-25;;Alemania;1
+x-ham;Niklas Krause;PG;197;2002-09-06;;Alemania;1
+x-bra;Ferdinand Zylka;SG;191;1998-04-11;;Alemania;1
+x-bra;Chip Flanigan;SF;198;1996-04-10;;Alemania;1
+x-bra;Sheldon Edwards;SG;191;2000-08-13;;Estados Unidos;0
+x-bra;Tajh Green;PF;203;1998-05-18;;Estados Unidos;0
+x-bra;Zaba Bangala;C;202;2001-11-13;;Suecia;0
+x-bra;Felipe Haase;PF;206;1998-03-19;;Chile;0
+x-bra;Gian Aydinoglu;PG;189;2003-05-31;;Alemania;1
+x-bra;Benjamin Schröder;SF;201;2003-08-28;;Alemania;1
+x-bra;Devin Askew;PG;192;2002-07-26;;Estados Unidos;0
+x-bra;Eddy Edigin Jr.;C;203;1995-10-17;;Alemania;1
+x-bra;Andre Fox;SG;193;1996-08-30;;Estados Unidos;0
+x-bra;Cavit Gürbüzer;C;205;2007-08-02;;Alemania;1
+x-bra;Christopher Wahren;PF;205;2007-06-25;;Alemania;1
+x-bra;Esli Edigin;SG;194;2005-04-11;;Alemania;1
+x-bra;Lennart Römer;PG;186;2007-04-04;;Alemania;1
+x-bra;Leonhard Laar;PF;206;2006-09-25;;Alemania;1
+x-bra;Luca Joe Ewelt;SF;200;2004-07-21;;Alemania;1
+x-bra;Romario Holloway;PF;204;2005-04-07;;Alemania;1
+x-mbc;Anthony Gaines;SF;193;1998-05-30;;Estados Unidos;0
+x-mbc;Jure Planinic;C;206;2000-03-18;;Croacia;0
+x-mbc;Borisa Simanic;PF;211;1998-03-20;;Serbia;0
+x-mbc;DeLonnie Hunt;PG;183;2001-10-26;;Estados Unidos;0
+x-mbc;Spencer Reaves;SG;191;1995-12-23;;Alemania;1
+x-mbc;Kostja Mushidi;SG;195;1998-06-18;;Alemania;1
+x-mbc;Collin Welp;PF;206;1998-12-15;;Alemania;1
+x-mbc;Vuk Radojicic;PG;185;2001-06-29;;Serbia;0
+x-mbc;Gabriel de Oliveira;PF;206;1998-03-03;;Alemania;1
+x-mbc;Kresimir Nikic;C;213;1999-04-16;;Croacia;1
+x-mbc;Petar Popovic;PG;194;1996-09-13;;Montenegro;0
+x-mbc;Mika Siegert;SG;194;2008-03-09;;Alemania;1
+x-hag;Trenton Gibson;SG;193;2000-04-19;;Estados Unidos;0
+x-hag;Bjarne Kraushaar;PG;190;1999-06-12;;Alemania;1
+x-hag;Cameron Krutwig;C;208;1998-12-21;;Estados Unidos;0
+x-hag;Patricio Garino;SF;201;1993-05-17;;Italia;0
+x-hag;Tyler Polley;SF;205;1999-04-07;;Estados Unidos;0
+x-hag;Adam Kunkel;SG;193;1999-12-09;;Estados Unidos;0
+x-hag;Fabian Bleck;C;201;1993-03-19;;Alemania;1
+x-hag;Tim Uhlemann;PF;203;1999-04-09;;Alemania;1
+x-hag;Marvin Omuvwie;PF;195;1997-07-11;;Alemania;1
+x-hag;Marcus Graves;PG;185;1996-06-09;;Estados Unidos;0
+x-hag;Anthony Polite;SF;198;1997-06-21;;Suiza;0
+x-hag;Cedric Anderson Jr.;SG;198;1996-05-10;;Estados Unidos;0
+x-hag;Nicola Schultze;SF;197;2006-11-01;;Alemania;1
+x-hag;Jan Razdevsek;PG;185;2000-12-16;;Eslovenia;0
+x-hag;Finn Drescher;SG;190;2007-04-17;;Alemania;1
+x-hag;Luis Ohrmann;PG;186;2008-04-14;;Alemania;1
+x-jen;Terrence Edwards Jr.;SF;198;2002-05-20;;Estados Unidos;0
+x-jen;Ira Lee;PF;203;1998-03-19;;Estados Unidos;0
+x-jen;Tanner Stuckman;PF;205;1997-05-12;;Estados Unidos;0
+x-jen;Alex Herrera;C;206;1992-08-15;;Alemania;1
+x-jen;Sacar Anim;SF;196;1997-09-19;;Estados Unidos;0
+x-jen;Raphael Falkenthal;PG;192;2005-06-17;;Alemania;1
+x-jen;London Perrantes;PG;187;1994-10-03;;Estados Unidos;0
+x-jen;Christian Skladanowski;PF;201;2004-04-19;;Alemania;1
+x-jen;Jemarl Baker Jr.;PG;195;1998-06-12;;Estados Unidos;0
+x-jen;Kristofer Krause;SG;190;2000-03-06;;Alemania;1
+x-jen;Lorenz Bank;SF;198;2001-04-06;;Alemania;1
+x-jen;Isaiah Moses;PG;182;2001-11-19;;Estados Unidos;0
+x-jen;Daniel Biel;PF;199;2007-09-14;;Alemania;1
+x-jen;Robin Christen;PF;202;1991-04-19;;Alemania;1
+x-jen;Maxim Bader;SG;192;2008-04-24;;Alemania;1
+x-sig;Jaylen Hands;PG;190;;28;Estados Unidos;0
+x-sig;Neftali Difuidi;SG;193;;25;Francia;1
+x-sig;Justin McKoy;PF;203;;26;Estados Unidos;0
+x-sig;Maxence Lemoine;PG;190;;19;Francia;1
+x-sig;Ben Gregg;PF;208;;24;Estados Unidos;0
+x-sig;Sam Alajiki;PF;201;;24;Irlanda;0
+x-sig;Abdoulaye N'Doye;PG;201;;28;Francia;1
+x-sig;Tymu Chenery;SF;198;;26;Estados Unidos;0
+x-sig;Bruno Cingala-Mata;C;201;;33;Francia;1
+x-sig;Cliff Omoruyi;C;211;;25;Nigeria;0
+x-sig;William Pfister;PF;208;;32;Francia;1
+x-sig;Miguell Nguidjol;SF;196;;20;Camerún;1
+x-sig;Ylan Lanza;SG;196;;18;Francia;1
+x-nan;Donta Scott;SF;203;;26;Estados Unidos;0
+x-nan;Len Schoormann;SG;196;;24;Alemania;0
+x-nan;Xavier Castaneda;PG;185;;26;Bosnia y Herzegovina;0
+x-nan;Hugo Yimga-Moukouri;PF;203;;18;Francia;1
+x-nan;Benjamin Sene;PG;185;;32;Francia;1
+x-nan;Devin McGlockton;PF;201;;23;Estados Unidos;0
+x-nan;Mitchell Saxen;C;208;;25;Estados Unidos;0
+x-nan;Lucas Dussoulier;SF;203;;30;Francia;1
+x-nan;Paul Lacombe;SG;193;;36;Francia;1
+x-nan;J'Wan Roberts;C;201;;25;Estados Unidos;0
+x-nan;Mathis Dossou-Yovo;C;206;;26;Francia;1
+x-nan;Mehdi Chouad;PF;203;;19;Francia;1
+x-cho;Mohamed Diarra;C;208;;27;Francia;1
+x-cho;Aaron Towo-Nansi;PG;175;;17;Francia;1
+x-cho;Noah Locke;SG;190;;27;Estados Unidos;0
+x-cho;Digué Diawara;PF;206;;28;Francia;1
+x-cho;Malcolm Cazalon;SG;198;;25;Francia;1
+x-cho;Lynn Kidd;C;208;;25;Estados Unidos;0
+x-cho;Tony Snell;SF;198;;35;Estados Unidos;0
+x-cho;Sitraka Raharimanantoanina;PF;208;;26;Madagascar;1
+x-cho;Miralem Halilovic;C;206;;35;Bosnia y Herzegovina;0
+x-cho;JeQuan Lewis;PG;183;;32;Estados Unidos;0
+x-cho;Jarrod West;PG;180;;27;Estados Unidos;0
+x-cho;Johnathan Williams;PF;206;;31;Estados Unidos;0
+x-cho;Nils Lobry-Pathout;SF;196;;20;Francia;1
+x-dij;Silas Melson;SG;193;;30;Estados Unidos;0
+x-dij;Kregor Hermet;PF;203;;29;Estonia;0
+x-dij;Kevion Taylor;SG;196;;28;Estados Unidos;0
+x-dij;Justin Bibbins;PG;173;;31;Estados Unidos;0
+x-dij;Shevon Thompson;C;213;;33;Jamaica;0
+x-dij;Elwin Ndjock;SF;201;;25;Francia;1
+x-dij;Williams Narace;PF;203;;29;Camerún;1
+x-dij;Quentin Losser;C;206;;27;Francia;1
+x-dij;Tom Audry;SG;198;;19;Francia;1
+x-dij;David Holston;PG;173;;41;Estados Unidos;0
+x-dij;Emrys Dadeke;PG;188;;19;Francia;1
+x-dij;Mervyn Muamba;SF;201;;21;Francia;1
+x-dij;Robin Ducoté;SG;193;;26;Francia;1
+x-lim;Hugo Invernizzi;SG;198;;34;Francia;1
+x-lim;Andrew Albicy;PG;178;;36;Francia;1
+x-lim;Louis Labeyrie;PF;208;;35;Francia;1
+x-lim;Mamadou Guisse;SF;196;;25;Francia;1
+x-lim;D.J. Horne;PG;185;;26;Estados Unidos;0
+x-lim;Gavin Ware;C;206;;33;Estados Unidos;0
+x-lim;Nicolas Lang;SG;196;;36;Francia;1
+x-lim;Tai Webster;PG;188;;31;Nueva Zelanda;0
+x-lim;Leon Stergar;SG;193;;26;Eslovenia;0
+x-lim;Jean-Fabrice Dossou;C;211;;26;Francia;1
+x-lim;Chris-Ebou Ndow;SF;198;;33;Noruega;0
+x-lim;Badr Moujib;PF;206;;25;Francia;1
+x-lim;Clément Dubos;SF;193;;19;Francia;1
+x-lim;Noam Masdieu-Reynaert;PG;185;;22;Francia;1
+x-lim;Sidy Sene;C;203;;20;Senegal;1
+x-cha;Jeremiah Hill;PG;188;;31;Camerún;0
+x-cha;Mathéo Leray;PG;178;;23;Francia;1
+x-cha;Aher Uguak;SF;201;;28;Canadá;0
+x-cha;Grant Golden;C;208;;29;Estados Unidos;0
+x-cha;Noa Kouakou-Heugue;C;208;;19;Francia;1
+x-cha;Jeriah Horne;SF;201;;28;Estados Unidos;0
+x-cha;Jacob Grandison;SF;198;;28;Finlandia;0
+x-cha;Damian Dunn;SG;196;;25;Estados Unidos;0
+x-cha;Carl Ponsar;SF;203;;29;Francia;1
+x-cha;Clarence Nadolny;PG;190;;26;Francia;1
+x-cha;Yanis Tonnellier;C;206;;23;Francia;1
+x-cha;Antoine Darsonville;C;208;;20;Francia;1
+x-cha;Sohann Mendy;C;208;;20;Francia;1
+x-cha;Théo Guedegbe;PG;190;;20;Francia;1
+x-ncy;Stéphane Gombauld;PF;206;;29;Francia;1
+x-ncy;Mohammad Amini;SF;201;;21;Irán;0
+x-ncy;Kevin Marsillon-Noleo;PF;201;;24;Francia;1
+x-ncy;Carlos Marshall;SG;198;;27;Estados Unidos;0
+x-ncy;Enzo Goudou-Sinha;PG;183;;28;Francia;1
+x-ncy;Michael Weathers;SG;190;;29;Estados Unidos;0
+x-ncy;Isaiah Cozart;C;201;;25;Estados Unidos;0
+x-ncy;Marcus Hammond;SG;190;;26;Estados Unidos;0
+x-ncy;Brice Eyaga Bidias;PF;203;;28;Camerún;1
+x-ncy;Abdoul Ba;SF;201;;19;Francia;1
+x-ncy;Marc-Owen Fodzo Dada;PG;178;;20;Francia;1
+x-ncy;Yaphet Moundi;PF;203;;25;Francia;1
+x-pau;Michael Flowers;PG;185;;28;Estados Unidos;0
+x-pau;Joshua Mballa;PF;201;;27;Francia;1
+x-pau;Gregor Hrovat;SG;196;;32;Eslovenia;0
+x-pau;Fabio Milanese;PG;188;;23;Francia;1
+x-pau;Thomas Cornely;PG;190;;35;Francia;1
+x-pau;Bastien Pinault;SG;196;;33;Francia;1
+x-pau;Justin Briggs;C;208;;29;Estados Unidos;0
+x-pau;Jayvon Maughmer;SF;198;;25;Estados Unidos;0
+x-pau;Ben Middlebrooks;C;208;;24;Estados Unidos;0
+x-pau;Gédéon Noël;SF;198;;34;Francia;1
+x-pau;Juwan Gary;SF;198;;26;Estados Unidos;0
+x-pau;Nathan Assira Engoute;SF;198;;18;Francia;1
+x-grv;Jaren Lewis;SF;198;;30;Estados Unidos;0
+x-grv;Jacob Gilyard;PG;173;;28;Estados Unidos;0
+x-grv;Aubrey Dawkins;SF;198;;31;Estados Unidos;0
+x-grv;Jahel Trefle;C;206;;19;Francia;1
+x-grv;Soren Bracq;PG;188;;20;Francia;1
+x-grv;Louka Letailleur;SF;198;;18;Francia;1
+x-grv;Mikael Hopkins;PF;206;;33;Hungría;0
+x-grv;Vafessa Fofana;SF;201;;34;Francia;1
+x-grv;Neal Quinn;C;213;;25;Irlanda;0
+x-grv;L.J. Thorpe;SG;196;;27;Estados Unidos;0
+x-grv;R.J. Nembhard;PG;193;;27;Estados Unidos;0
+x-grv;Tanguy Peyre;SF;201;;19;Francia;1
+x-stq;Erick Neal;PG;178;;31;Estados Unidos;0
+x-stq;Karvel Anderson;SG;188;;35;Estados Unidos;0
+x-stq;Ousman Krubally;C;198;;38;Estados Unidos;0
+x-stq;Jean-Philippe Dally;SF;198;;30;Francia;1
+x-stq;Taevion Kinsey;SG;193;;26;Estados Unidos;0
+x-stq;Matthew Cleveland;SF;201;;24;Estados Unidos;0
+x-stq;Axel Toupane;SF;201;;34;Francia;1
+x-stq;Shekinah Munanga;PF;201;;29;RD del Congo;1
+x-stq;Alex Gavrilovic;PF;206;;35;Francia;1
+x-stq;Paul Rigot;SF;201;;32;Francia;1
+x-stq;Hugo Boumpoutou;SF;201;;23;Francia;1
+x-stq;Naël Loubibet;SF;198;;21;Francia;1
+x-stq;Romain Berthelin;PG;190;;20;Francia;1
+x-roa;Aaron Levarity;PF;203;;29;Bahamas;0
+x-roa;Darius Johnson;PG;185;;25;Estados Unidos;0
+x-roa;Dylan Affo Mama;SF;198;;27;Francia;1
+x-roa;Travante Williams;SG;193;;33;Portugal;0
+x-roa;Derek Needham;PG;180;;36;Montenegro;0
+x-roa;Antoine Diot;PG;193;;38;Francia;1
+x-roa;Maxime Roos;SF;203;;31;Francia;1
+x-roa;Harvey Gauthier;PG;185;;25;Francia;1
+x-roa;Yvann Mbaya;C;208;;26;Francia;1
+x-roa;Adrien Moerman;PF;201;;38;Francia;1
+x-roa;Filip Stanic;PF;208;;29;Alemania;0
+x-roa;Shabazz Napier;PG;185;;35;Puerto Rico;0
+x-roa;Florian Léopold;PF;203;;26;Francia;1
+x-roa;Ludjian Monrazel;SF;196;;20;Francia;1
+x-bou;Antoine Eito;PG;185;;38;Francia;1
+x-bou;Josh Uduje;SG;196;;24;Reino Unido;0
+x-bou;Essomé Miyem;C;208;;25;Francia;1
+x-bou;J.T. Shumate;SF;201;;27;Estados Unidos;0
+x-bou;Thomas Ville;SG;188;;31;Francia;1
+x-bou;Cyrille Eliezer-Vanerot;SF;203;;30;Francia;1
+x-bou;Obinna Anochili-Killen;PF;203;;25;Nigeria;0
+x-bou;Aaron Estrada;SG;190;;26;Estados Unidos;0
+x-bou;Shannon Bogues;SG;190;;30;Estados Unidos;0
+x-bou;Patrick Beverley;PG;188;;38;Estados Unidos;0
+x-bou;Matthew-Alexander Moncrieffe;PF;203;;25;Canadá;0
+x-bou;Godwin Omenaka;C;206;;26;Nigeria;0
+x-bou;Hugo Lasalrary;PG;175;;19;Francia;1
+x-bou;Lorenzo Thirouard-Samson;SF;198;;26;Francia;1
+x-bou;Matthieu Missonnier;PG;188;;29;Francia;1
+x-aek;Frank Bartley;PG;190;;33;Estados Unidos;0
+x-aek;Nelly Junior Joseph;C;208;;25;Nigeria;0
+x-aek;Thomas Heurtel;PG;188;;37;Francia;0
+x-aek;Giannoulis Larentzakis;SG;196;;33;Grecia;1
+x-aek;Dimitris Flionis;SG;190;;29;Grecia;1
+x-aek;Landers Nolley II;SF;201;;26;Estados Unidos;0
+x-aek;Derrick Williams;PF;203;;35;Estados Unidos;0
+x-aek;Dimitrios Katsivelis;SF;196;;35;Grecia;1
+x-aek;Georgios Tsalmpouris;C;218;;30;Grecia;1
+x-aek;Rama Chavis;SF;198;;25;Estados Unidos;0
+x-aek;DeAndre Pinckney;PF;203;;27;Estados Unidos;0
+x-aek;Lukas Lekavicius;PG;183;;32;Lituania;0
+x-aek;Greg Brown III;SF;201;;25;Estados Unidos;0
+x-aek;Gaios Skordilis;PF;208;;39;Grecia;1
+x-aek;Vasileios Chartonas;SF;193;;18;Grecia;1
+x-per;Ty Nichols;SF;190;;30;Estados Unidos;0
+x-per;Jalen Finch;PG;185;;27;Estados Unidos;0
+x-per;Tytan Anderson;SF;198;;24;Estados Unidos;0
+x-per;Noah Freidel;SF;193;;26;Estados Unidos;0
+x-per;Omar Payne;C;208;;26;Estados Unidos;0
+x-per;Will Carius;SF;201;;28;Estados Unidos;0
+x-per;Alexandros Nikolaidis;PG;190;;24;Grecia;1
+x-per;Manos Chatzidakis;C;208;;26;Grecia;1
+x-per;Georgios Giouzelis;PF;206;;31;Grecia;1
+x-per;Konstantinos Papadakis;SG;190;;28;Grecia;1
+x-per;John Ittounas;SG;190;;24;Grecia;1
+x-per;Joe Petrakis;PF;211;;25;Grecia;1
+x-per;Athanasios Asimenios;SF;201;;19;Grecia;1
+x-per;Christoforos Gkolantas;SF;193;;21;Grecia;1
+x-per;Tasos Kamateros;PF;203;;26;Grecia;1
+x-pro;Arnoldas Kulboka;SF;208;;29;Lituania;0
+x-pro;New Williams;SG;185;;30;Estados Unidos;0
+x-pro;Nikos Diplaros;SG;188;;29;Grecia;1
+x-pro;Georgios Kalaitzakis;SF;201;;28;Grecia;1
+x-pro;Adonis Arms;SF;198;;28;Estados Unidos;0
+x-pro;Periklis Kouroupakis;C;206;;24;Grecia;1
+x-pro;Zac Cuthbertson;SF;201;;30;Estados Unidos;0
+x-pro;Charilaos Paraskevopoulos;SF;196;;22;Grecia;1
+x-pro;Deondre Burns;SG;190;;30;Estados Unidos;0
+x-pro;Chris Coffey;SF;201;;29;Estados Unidos;0
+x-pro;Apostolos Nikolaidis;PG;185;;20;Grecia;1
+x-pro;Alex Antetokounmpo;SF;203;;25;Grecia;1
+x-pro;Evdoxios Kapetakis;SF;201;;21;Grecia;1
+x-pro;Sotiris Billis;SG;201;;30;Grecia;1
+x-kol;Rocky Kreuser;PF;208;;27;Estados Unidos;0
+x-kol;Payton Willis;SG;193;;29;Estados Unidos;0
+x-kol;Devonte Upson;C;206;;33;Estados Unidos;0
+x-kol;Jordan Barnett;SF;201;;31;Estados Unidos;0
+x-kol;Ezra Manjon;PG;183;;26;Estados Unidos;0
+x-kol;Georgios Kamperidis;SG;203;;27;Grecia;1
+x-kol;C.J. Harris;PG;190;;36;Estados Unidos;0
+x-kol;Nikos Tsiakmas;PG;188;;27;Grecia;1
+x-kol;Zois Karampelas;PG;185;;25;Grecia;1
+x-kol;Vassilis Christidis;PF;206;;28;Grecia;1
+x-kol;Alexandros Kalaitzakis;SF;193;;23;Grecia;1
+x-kol;Tyler Stevenson;PF;203;;26;Estados Unidos;0
+x-kol;Ioannis Efstathiadis;SF;198;;23;Grecia;1
+x-kar;Justin Turner;SG;193;;28;Estados Unidos;0
+x-kar;Jordan McRae;SG;196;;35;Estados Unidos;0
+x-kar;Francis Okoro;PF;206;;27;Nigeria;0
+x-kar;Ja'Vier Francis;C;203;;23;Estados Unidos;0
+x-kar;Apostolos Roumoglou;SG;203;;23;Grecia;1
+x-kar;Andreas Petropoulos;SG;196;;30;Grecia;1
+x-kar;Nikos Gikas;PG;185;;36;Grecia;1
+x-kar;K.J. Jackson;SG;188;;28;Estados Unidos;0
+x-kar;Kostas Kampouridis;PF;206;;24;Grecia;1
+x-kar;Chris Smith;SF;206;;27;Estados Unidos;0
+x-kar;Konstantinos Bilalis;PG;185;;22;Grecia;1
+x-kar;Grigorios Prekas;SF;198;;22;Grecia;1
+x-kar;Manolis Pasagiannis;SF;193;;20;Grecia;1
+x-ira;Cleveland Melvin;PF;203;;35;Estados Unidos;0
+x-ira;Cole Syllas;SF;196;;26;Canadá;0
+x-ira;Jalen Lecque;SG;193;;26;Estados Unidos;0
+x-ira;Dontrez Styles;SF;198;;24;Estados Unidos;0
+x-ira;Hassan Diarra;SG;188;;25;Estados Unidos;0
+x-ira;Sarantis Mastrogiannopoulos;PG;188;;29;Grecia;1
+x-ira;Noah Horchler;PF;203;;29;Estados Unidos;0
+x-ira;Tasos Cook;PG;188;;24;Grecia;1
+x-ira;Jake Forrester;PF;206;;28;Estados Unidos;0
+x-ira;Jacob Hutson;C;211;;24;Estados Unidos;0
+x-ira;Georgios Arnokouros;SF;201;;26;Grecia;1
+x-ira;Diamantis Slaftsakis;PF;201;;32;Grecia;1
+x-ira;Marios Giannikos;SF;196;;20;Grecia;1
+x-ira;Sotiris Stavrakopoulos;SF;203;;22;Grecia;1
+x-ira;Vasilis Mouratos;SG;193;;29;Grecia;1
+x-mrs;Trey Drechsel;SF;198;;30;Estados Unidos;0
+x-mrs;Antonios Koniaris;PG;193;;29;Grecia;1
+x-mrs;Jordan Walker;PG;180;;27;Estados Unidos;0
+x-mrs;Michail Lountzis;PG;193;;28;Grecia;1
+x-mrs;Leonidas Kaselakis;PF;201;;36;Grecia;1
+x-mrs;Silvio De Sousa;C;206;;28;Angola;0
+x-mrs;Lance Ware;C;206;;26;Estados Unidos;0
+x-mrs;Nikos Touliatos;SF;196;;21;Grecia;1
+x-mrs;Jarrod Uthoff;PF;206;;33;Estados Unidos;0
+x-mrs;Zeb Jackson;SG;196;;25;Estados Unidos;0
+x-mrs;Maksim Salash;PF;206;;30;Bielorrusia;0
+x-mrs;Christos Iordanou;SG;193;;28;Grecia;1
+x-mrs;Christos Venetidis;SF;193;;18;Grecia;1
+x-mrs;Georgios Tsakiris;PG;188;;19;Grecia;1
+x-myk;Jermaine Love-Roberts;PG;188;;37;Estados Unidos;0
+x-myk;DJ Funderburk;C;208;;29;Estados Unidos;0
+x-myk;Tyree Appleby;PG;185;;28;Estados Unidos;0
+x-myk;Ronnie Harrell;SF;201;;30;Estados Unidos;0
+x-myk;Filippos Tigkas;PG;185;;24;Chipre;1
+x-myk;Devin Cannady;PG;188;;30;Estados Unidos;0
+x-myk;Dionysis Skoulidas;SF;201;;29;Grecia;1
+x-myk;Khalid Moore;SF;201;;26;Estados Unidos;0
+x-myk;Elijah Childs;SF;201;;28;Estados Unidos;0
+x-myk;Konstantinos Iatridis;C;208;;25;Grecia;1
+x-myk;Hason Ward;C;206;;26;Barbados;0
+x-myk;Vassilis Kavvadas;PF;203;;35;Grecia;1
+x-myk;Vangelis Mantzaris;SG;196;;36;Grecia;1
+x-myk;Kyriakos Petanidis;PF;206;;25;Grecia;1
+x-myk;Angelos Lagios;SF;201;;23;Grecia;1
+x-myk;Giannis Sidiroilias;SG;201;;25;Grecia;1
+x-dox;De'Vion Harmon;PG;188;;26;Estados Unidos;0
+x-dox;Trey Robinson;SF;198;;25;Estados Unidos;0
+x-dox;Jakeenan Gant;PF;203;;30;Estados Unidos;0
+x-dox;Joshua Sharma;C;213;;30;Estados Unidos;0
+x-dox;Denver Jones;SG;185;;26;Estados Unidos;0
+x-dox;Micah Parrish;SF;198;;26;Estados Unidos;0
+x-dox;Nikos Arsenopoulos;PG;196;;26;Grecia;1
+x-dox;Giannis Chatzinikolas;SG;193;;31;Grecia;1
+x-dox;Michalis Tsairelis;PF;208;;39;Grecia;1
+x-dox;Marios Poulianitis;PG;190;;27;Grecia;1
+x-dox;Giannis Sachpatzidis;C;211;;33;Grecia;1
+x-dox;Ioannis Fytros;SF;198;;23;Grecia;1
+x-dox;Tilemachos Vissariou;SG;198;;25;Grecia;1
+x-vik;Jordan Floyd;PG;188;;29;Estados Unidos;0
+x-vik;Ioannis Agravanis;SF;198;;28;Grecia;1
+x-vik;William McNair;C;211;;26;Estados Unidos;0
+x-vik;Giannis Karakostas;PG;193;;23;Grecia;1
+x-vik;Keshawn Justice;SF;201;;27;Estados Unidos;0
+x-vik;Allerik Freeman;SG;190;;32;Estados Unidos;0
+x-vik;Kostas Gontikas;C;206;;32;Grecia;1
+x-vik;Andreas Patrikis;SF;196;;20;Grecia;1
+x-vik;Aris Sotiriou;PF;203;;25;Grecia;1
+x-vik;Ansley Almonor;SF;201;;24;Estados Unidos;0
+x-vik;Kostas Chantzis;SG;193;;20;Grecia;1
+x-vik;Dimitrios Georgiou;SG;193;;27;Grecia;1
+x-vik;Vassilis Patras;SG;196;;29;Grecia;1
+x-gal;Şehmus Hazer;SG;193;1999;;Turquía;1
+x-gal;Chimezie Metu;PF;208;1997;;Nigeria;0
+x-gal;Aleksej Nikolić;PG;191;1995;;Eslovenia;0
+x-gal;Alen Smailagić;PF;208;2000;;Serbia;0
+x-gal;Oumar Ballo;C;211;2002;;Mali;0
+x-gal;KJ Simpson;PG;188;2002;;Estados Unidos;0
+x-gal;Dyshawn Pierre;SF;198;1993;;Canadá;0
+x-gal;Jerome Robinson;SG;198;1997;;Estados Unidos;0
+x-gal;Buğrahan Tuncer;SG;194;1993;;Turquía;1
+x-gal;Berkan Durmaz;PF;206;1997;;Turquía;1
+x-gal;Nikola Ivanović;PG;191;1994;;Montenegro;0
+x-gal;Can Korkmaz;PG;185;1992;;Turquía;1
+x-tra;Marcus Keene;PG;180;;31;Estados Unidos;0
+x-tra;Yiğit Arslan;SG;196;;30;Turquía;1
+x-tra;Brady Manek;PF;206;;28;Estados Unidos;0
+x-tra;Akwasi Yeboah;SF;198;;29;Reino Unido;0
+x-tra;Emanuel Terry;C;206;;30;Estados Unidos;0
+x-tra;Brandon Boston;SG;198;;25;Estados Unidos;0
+x-tra;Isaiah Canaan;PG;183;;35;Estados Unidos;0
+x-tra;Rıdvan Öncel;PG;190;;30;Turquía;1
+x-tra;Xavier Tillman;PF;203;;28;Estados Unidos;0
+x-tra;Royce Hamm Jr.;C;206;;27;Estados Unidos;0
+x-tra;Tolga Geçim;SF;203;;30;Turquía;1
+x-tra;Tyler Cook;C;203;;29;Estados Unidos;0
+x-tra;Ege Arar;C;208;;30;Turquía;1
+x-tra;Yiğit Hamza Mestoğlu;PF;201;;22;Turquía;1
+x-ksk;Ishmael El-Amin;PG;190;;28;Estados Unidos;0
+x-ksk;Rashard Kelly;SF;201;;31;Estados Unidos;0
+x-ksk;QJ Peterson;PG;183;;32;Estados Unidos;0
+x-ksk;Steven Enoch;C;208;;29;Armenia;0
+x-ksk;Briante Weber;PG;188;;34;Estados Unidos;0
+x-ksk;Yavuz Gültekin;SF;201;;26;Turquía;1
+x-ksk;Muhaymin Mustafa;PG;196;;28;Turquía;1
+x-ksk;Markel Starks;PG;185;;36;Estados Unidos;0
+x-ksk;Hakan Sayılı;SF;203;;27;Turquía;1
+x-ksk;Xavier Munford;SG;190;;34;Estados Unidos;0
+x-ksk;Yakuba Ouattara;SG;193;;35;Francia;0
+x-ksk;Kendall Munson;PF;203;;25;Estados Unidos;0
+x-ksk;Egemen Yapıcı;C;211;;22;Turquía;1
+x-ksk;Eylem Eminoğlu;SF;201;;21;Turquía;1
+x-ksk;Yalın Yıldız;SG;185;;19;Turquía;1
+x-pet;Khyri Thomas;SG;190;;30;Estados Unidos;0
+x-pet;Olivier Hanlan;PG;193;;34;Canadá;0
+x-pet;Max Abmas;PG;180;;25;Estados Unidos;0
+x-pet;Yiğit Onan;PF;208;;24;Turquía;1
+x-pet;Chris Horton;C;203;;32;Estados Unidos;0
+x-pet;Keandre Cook;SG;196;;29;Estados Unidos;0
+x-pet;Anžejs Pasečņiks;C;216;;31;Letonia;0
+x-pet;Tibet Görener;C;206;;24;Turquía;1
+x-pet;Thomas Akyazılı;SG;188;;30;Turquía;1
+x-pet;Vrenz Bleijenbergh;SF;208;;26;Bélgica;0
+x-pet;Ozan Yılmaz;SF;193;;24;Turquía;1
+x-pet;Yiğit Kaba;SF;198;;21;Turquía;1
+x-pet;Yusuf Gündüz;C;213;;22;Turquía;1
+x-krf;Boo Buie;PG;188;;27;Estados Unidos;0
+x-krf;Johnny Davis;SG;193;;25;Estados Unidos;0
+x-krf;Filip Barna;SF;201;;27;Serbia;0
+x-krf;Matt Mitchell;SF;198;;27;Estados Unidos;0
+x-krf;Oscar Cluff;C;211;;25;Australia;0
+x-krf;Alex Reese;PF;206;;27;Estados Unidos;0
+x-krf;Berk Akın;SG;193;;21;Turquía;1
+x-krf;Altan Çamoğlu;SF;198;;22;Turquía;1
+x-krf;Paulius Danusevicius;SF;201;;25;Lituania;0
+x-krf;Mert Akay;PG;198;;26;Turquía;1
+x-krf;Atahan Demirtaş;C;203;;26;Turquía;1
+x-krf;Efe Sarıca;SG;190;;24;Turquía;1
+x-krf;Mert Emre Ekşioğlu;PG;188;;25;Turquía;1
+x-den;John Meeks;SF;198;;27;Estados Unidos;0
+x-den;Brae Ivey;PG;190;;30;Estados Unidos;0
+x-den;Victor Bailey Jr.;SG;193;;28;Estados Unidos;0
+x-den;Mahir Ağva;C;206;;30;Turquía;1
+x-den;Marko Pecarski;C;208;;27;Serbia;0
+x-den;Egemen Güven;C;208;;30;Turquía;1
+x-den;Erten Gazi;SG;190;;29;Turquía;1
+x-den;Mustapha Amzil;PF;206;;25;Finlandia;0
+x-den;Jhonathan Dunn;SG;193;;29;Estados Unidos;0
+x-den;Ty Brewer;SF;201;;26;Estados Unidos;0
+x-den;Mustafa Sami Yılmaz;SG;190;;21;Turquía;1
+x-den;Yaman Alişan;SG;193;;20;Turquía;1
+x-ban;Ty Gordon;PG;185;;28;Estados Unidos;0
+x-ban;Peyton Aldridge;PF;203;;31;Estados Unidos;0
+x-ban;Zach Hankins;C;213;;30;Estados Unidos;0
+x-ban;Okben Ulubay;SF;201;;30;Turquía;1
+x-ban;Damien Jefferson;SF;196;;29;Estados Unidos;0
+x-ban;Boubacar Touré;C;211;;31;Senegal;0
+x-ban;Edon Maxhuni;PG;188;;28;Finlandia;0
+x-ban;Kadir Bayram;PG;193;;30;Turquía;1
+x-ban;Alex Perez;PG;190;;33;México;0
+x-ban;Berk Demir;PF;206;;31;Turquía;1
+x-ban;Mehmet Oğuzhan Kızıl;PF;203;;30;Turquía;1
+x-ban;Berkay Sınırlıoğlu;SG;193;;32;Turquía;1
+x-ban;Doğan Bozveli;PG;185;;21;Turquía;1
+x-ban;Özgür Şahin;PG;190;;34;Turquía;1
+x-ero;Mike Davis;SG;193;;30;Estados Unidos;0
+x-ero;Egehan Arna;PF;203;;30;Turquía;1
+x-ero;James Webb III;PF;206;;33;Estados Unidos;0
+x-ero;Kevin Yebo;PF;203;;30;Alemania;0
+x-ero;Errick McCollum;PG;188;;39;Estados Unidos;0
+x-ero;Amadou Sow;PF;206;;28;Estados Unidos;0
+x-ero;Keye van der Vuurst;PG;193;;25;Países Bajos;0
+x-ero;Dallas Moore;PG;185;;32;Estados Unidos;0
+x-ero;Jordan Usher;SF;201;;28;Estados Unidos;0
+x-ero;Emre Melih Tunca;SG;196;;21;Turquía;1
+x-ero;Muhsin Yaşar;C;206;;31;Turquía;1
+x-ero;Yunus Sonsırma;PG;190;;34;Turquía;1
+x-ero;Metehan Akyel;C;206;;30;Turquía;1
+x-ero;Berkay Büyükbayrak;SF;196;;26;Turquía;1
+x-ero;İsmail Cem Ulusoy;SG;190;;30;Turquía;1
+x-cay;Jordon Crawford;PG;168;;36;Estados Unidos;0
+x-cay;Fabian White Jr.;PF;203;;28;Estados Unidos;0
+x-cay;Jeremy Simmons;C;203;;37;Estados Unidos;0
+x-cay;Rasheed Sulaimon;SG;193;;32;Estados Unidos;0
+x-cay;Michał Sokołowski;SF;196;;34;Polonia;0
+x-cay;Enes Taşkıran;SG;193;;30;Turquía;1
+x-cay;Canberk Kuş;SF;198;;30;Turquía;1
+x-cay;Kartal Özmızrak;PG;188;;31;Turquía;1
+x-cay;Roberto Gallinat;SG;190;;30;Estados Unidos;0
+x-cay;Nysier Brooks;C;213;;30;Estados Unidos;0
+x-cay;Gani Erdi Gülaslan;SF;203;;32;Turquía;1
+x-cay;Berkay Candan;PF;203;;33;Turquía;1
+x-cay;Muhammed Emin Kara;C;208;;20;Turquía;1
+x-cay;Ömer Al;PG;183;;29;Turquía;1
+x-bsp;Brandon Taylor;PG;178;;33;Estados Unidos;0
+x-bsp;Leyton Hammonds;SF;203;;32;Estados Unidos;0
+x-bsp;Efe Tırpancı;SF;201;;27;Turquía;1
+x-bsp;Michael Moore;PF;203;;32;Estados Unidos;0
+x-bsp;Warren Washington;C;213;;26;Estados Unidos;0
+x-bsp;Bryce Brown;SG;190;;29;Estados Unidos;0
+x-bsp;Javon Freeman-Liberty;SG;193;;27;Estados Unidos;0
+x-bsp;Nate Watson;C;208;;28;Estados Unidos;0
+x-bsp;Ömer Can İlyasoğlu;PG;196;;26;Turquía;1
+x-bsp;Buğra Çal;PF;203;;22;Turquía;1
+x-bsp;Will Cummings;PG;188;;34;Estados Unidos;0
+x-bsp;Martynas Sajus;C;203;;31;Lituania;0
+x-bsp;Ahmet Türkoğlu;C;208;;19;Turquía;1
+x-bsp;Mete Paçacı;PG;190;;19;Turquía;1
+x-bsp;Tevfik Akdamar;SF;203;;32;Turquía;1

@@ -6,7 +6,8 @@ import { shortlistMoved } from './contracts.js';
 import { sellAbroad } from './transfers.js';
 import { addDays } from './dates.js';
 import { promote } from './youth.js';
-import { canInscribe, divisionBar, inscriptions, logMove, MAX_INSCRIPTIONS, maxNonEu, refusesDivision, rosterMax, windowClosed } from './moves.js';
+import { inSpain } from './countries.js';
+import { canInscribe, divisionBar, inscriptions, localsTight, logMove, MAX_INSCRIPTIONS, maxNonEu, refusesDivision, rosterMax, shortOfLocals, windowClosed } from './moves.js';
 import { activeLeagues, defOf, leagueClubs, leagueOf, stageOfClub } from './leagues.js';
 import { clubInfo } from './competitions.js';
 import { overall } from '../engine/engine.js';
@@ -33,7 +34,7 @@ export function waitingDiscount(w: World, p: PlayerRecord): number {
 /** Lo que pide un agente libre a un club concreto: más si el club tiene poco prestigio */
 export function askingSalary(w: World, p: PlayerRecord, clubId: string): number {
   const club = w.clubs[clubId];
-  const base = marketSalary(p);
+  const base = marketSalary(p, w);
   const prestigeFactor = 1.15 - club.prestige / 250;   // prestigio 90 → 0,79; prestigio 20 → 1,07
   const affinity = p.history.some(h => h.teamShort === club.short) ? 0.95 : 1; // afinidad: poco peso
   return roundMoney(Math.max(defOf(club).minSalary, base * prestigeFactor * affinity * waitingDiscount(w, p)));
@@ -84,7 +85,7 @@ export function sign(w: World, clubId: string, p: PlayerRecord, salary: number, 
   c.transferBudget = Math.max(0, c.transferBudget - bonus);
   shortlistMoved(w, p, c.name);
   setTeam(p, clubId);
-  p.contract = { salary, years, clause: defaultClause(p, salary, years), signedOn: w.date };
+  p.contract = { salary, years, clause: defaultClause(p, salary, years, w), signedOn: w.date };
   p.morale = 75;
   settle(w, p);
   inscriptions(w, clubId);
@@ -140,8 +141,8 @@ const appeal = (p: PlayerRecord) => overall(p) - Math.max(0, p.age - 31) * 1.1 +
 
 /**
  * Ficha agentes libres asequibles para los puestos más flojos hasta llegar a `target` jugadores. Devuelve los fichados.
- * Nadie gasta en uno solo lo que necesita para varios huecos. Con `spread` (el club del usuario) reparte aún más y busca antes
- * jugadores de formación si hay menos de cuatro.
+ * Nadie gasta en uno solo lo que necesita para varios huecos. Con `spread` (el club del usuario) reparte aún más. Si no llegan al cupo de
+ * formación (o de nacionales, fuera de España), se buscan antes: en España solo para el usuario, porque los demás suelen cumplir de sobra.
  */
 function fillSquad(w: World, clubId: string, target: number, rng: Rng, years: () => number, spread = false): PlayerRecord[] {
   const club = w.clubs[clubId], signed: PlayerRecord[] = [], bar = divisionBar(w, clubId);
@@ -158,7 +159,7 @@ function fillSquad(w: World, clubId: string, target: number, rng: Rng, years: ()
       .map(p => ({ p, ask: askingSalary(w, p, clubId) }))
       .filter(o => o.ask <= room * Math.min(1, (spread ? 1.6 : 2) / (target - players.length)))
       .sort((a, b) => appeal(b.p) - appeal(a.p));
-    const formed = spread && players.filter(p => p.homegrown).length < 4 ? options.find(o => o.p.homegrown) : undefined;
+    const formed = (spread || !inSpain(w)) && shortOfLocals(w, clubId) ? options.find(o => o.p.homegrown) : undefined;
     let pick = formed ?? options[0];
     // Sin dinero para nadie más y con la plantilla corta, los demás clubes completan con un canterano
     const kid = !pick && !spread && players.length < 12 ? youthSquad(w, clubId).filter(p => p.age >= 17).sort((a, b) => overall(b) - overall(a))[0] : undefined;
@@ -239,7 +240,10 @@ function squadUpkeep(w: World, clubId: string): void {
   if (!w.champions.length) return;
   // Como mucho 14: salen los peores que no sean promesas
   const list = roster(w, clubId).sort((a, b) => (overall(a) + (a.age <= 20 ? 6 : 0)) - (overall(b) + (b.age <= 20 ? 6 : 0)));
-  while (list.length > 14) letGo(w, clubId, list.shift()!);
+  while (list.length > 14) {
+    const keep = localsTight(w, clubId), i = Math.max(0, list.findIndex(p => !(keep && p.homegrown)));
+    letGo(w, clubId, list.splice(i, 1)[0]);
+  }
 }
 
 /**
@@ -268,17 +272,17 @@ export function refillFreeAgents(w: World, createFn: (pos: Position, ovr: number
 
 // ---------- Traspasos ----------
 /** Valor de traspaso estimado: depende del sueldo de mercado, la edad y los años de contrato */
-export function transferValue(p: PlayerRecord): number {
+export function transferValue(p: PlayerRecord, w?: World): number {
   const ageF = p.age <= 23 ? 2.2 : p.age <= 27 ? 1.8 : p.age <= 30 ? 1.3 : p.age <= 33 ? 0.8 : 0.4;
   const yearsF = 0.6 + 0.2 * Math.min(4, p.contract?.years ?? 1);
-  return roundMoney(marketSalary(p) * ageF * yearsF);
+  return roundMoney(marketSalary(p, w) * ageF * yearsF);
 }
 
-export function defaultClause(p: PlayerRecord, salary: number, years: number): number {
-  return roundMoney(Math.max(salary * (years + 1) * 1.5, marketSalary(p) * 3));
+export function defaultClause(p: PlayerRecord, salary: number, years: number, w?: World): number {
+  return roundMoney(Math.max(salary * (years + 1) * 1.5, marketSalary(p, w) * 3));
 }
 
-export const releaseClause = (p: PlayerRecord) => p.contract?.clause ?? defaultClause(p, p.contract?.salary ?? marketSalary(p), p.contract?.years ?? 1);
+export const releaseClause = (p: PlayerRecord, w?: World) => p.contract?.clause ?? defaultClause(p, p.contract?.salary ?? marketSalary(p, w), p.contract?.years ?? 1, w);
 
 /** Lo que pide el club vendedor: más cuanto más importante es el jugador en su plantilla */
 export function sellerAsk(w: World, p: PlayerRecord): number | null {
@@ -286,7 +290,7 @@ export function sellerAsk(w: World, p: PlayerRecord): number | null {
     // Club extranjero: vende si le pagan bien; por sus mejores pide más
     const mates = abroadRoster(w, p.abroad.clubId).sort((a, b) => overall(b) - overall(a));
     const rank = mates.findIndex(x => x.id === p.id);
-    return roundMoney(transferValue(p) * (rank < 3 ? 1.6 : rank < 7 ? 1.25 : 1));
+    return roundMoney(transferValue(p, w) * (rank < 3 ? 1.6 : rank < 7 ? 1.25 : 1));
   }
   if (!p.teamId) return null;
   const players = roster(w, p.teamId).sort((a, b) => overall(b) - overall(a));
@@ -294,8 +298,8 @@ export function sellerAsk(w: World, p: PlayerRecord): number | null {
   const rank = players.findIndex(x => x.id === p.id);
   const imp = rank < 3 ? 1.8 : rank < 6 ? 1.4 : 1.1;
   // Con la liga en marcha, por un titular piden casi la cláusula
-  if (w.phase !== 'preseason' && w.phase !== 'offseason' && stageOfClub(w, p.teamId) === 'regular' && rank < 5) return roundMoney(Math.max(transferValue(p) * imp * 1.4, releaseClause(p) * 0.8));
-  return roundMoney(transferValue(p) * imp);
+  if (w.phase !== 'preseason' && w.phase !== 'offseason' && stageOfClub(w, p.teamId) === 'regular' && rank < 5) return roundMoney(Math.max(transferValue(p, w) * imp * 1.4, releaseClause(p, w) * 0.8));
+  return roundMoney(transferValue(p, w) * imp);
 }
 
 /** Traspaso. `plazos`: en cuántos pagos (cada seis meses); el vendedor de la máquina lo cobra todo ya */
@@ -323,7 +327,7 @@ export function executeTransfer(w: World, buyerId: string, p: PlayerRecord, fee:
   logMove(w, p, { kind, from: fromAbroad?.id ?? sellerId, to: buyerId, fee, salary, years });
   setAbroad(p, undefined);
   setTeam(p, buyerId);
-  p.contract = { salary, years, clause: defaultClause(p, salary, years), signedOn: w.date };
+  p.contract = { salary, years, clause: defaultClause(p, salary, years, w), signedOn: w.date };
   p.morale = 75;
   settle(w, p);
   inscriptions(w, buyerId);
@@ -352,7 +356,7 @@ export function makeTransferOffer(w: World, buyerId: string, playerId: string, f
   if (blocked) return { ok: false, message: blocked };
   if (fee > buyer.transferBudget) return { ok: false, message: `El traspaso supera tu presupuesto de fichajes (${fmtMoney(buyer.transferBudget)}).` };
   if (payroll(w, buyerId) + salary > buyer.salaryBudget) return { ok: false, message: `El sueldo no cabe en la masa salarial que permite la junta (${fmtMoney(buyer.salaryBudget)}).` };
-  const clause = releaseClause(p);
+  const clause = releaseClause(p, w);
   const ask = sellerAsk(w, p);
   const seller = p.abroad ? { name: clubInfo(w, p.abroad.clubId).name, prestige: Math.round((w.foreign?.clubs[p.abroad.clubId]?.level ?? 60) * 1.2) } : w.clubs[p.teamId!];
   if (fee < clause) {
@@ -389,7 +393,7 @@ export function answerBid(w: World, offerId: string, accept: boolean): OfferResu
   p.listed = undefined;
   const shut = windowClosed(w, buyer.id, p);
   if (shut) return { ok: false, message: shut };
-  executeTransfer(w, buyer.id, p, o.fee, Math.max(p.contract?.salary ?? 0, marketSalary(p)), Math.max(2, p.contract?.years ?? 2));
+  executeTransfer(w, buyer.id, p, o.fee, Math.max(p.contract?.salary ?? 0, marketSalary(p, w)), Math.max(2, p.contract?.years ?? 2));
   return { ok: true, message: `${p.name} se marcha a ${buyer.name} por ${fmtMoney(o.fee)}.` };
 }
 
@@ -421,7 +425,9 @@ export function aiTransfers(w: World): void {
       const need = ([1, 2, 3, 4, 5] as Position[]).sort((a, b) => bestAt(mine, a) - bestAt(mine, b) + (count(a) - count(b)) * 2);
       const bar = overall(mine[Math.min(6, mine.length - 1)]) + 1;
       const extFull = nonEuCount(w, c.id) >= maxNonEu(w, c.id);
+      const tight = localsTight(w, c.id), locals = !inSpain(w) && shortOfLocals(w, c.id);
       const best = all
+        .filter(p => !locals || p.homegrown)
         .filter(p => p.teamId !== c.id && !moved.has(p.id) && overall(p) > bar && overall(p) <= tops.get(c.id)!)
         .filter(p => !(extFull && licenseOf(p) === 'EXT'))
         // Un jugador no baja de categoría porque sí
@@ -429,7 +435,7 @@ export function aiTransfers(w: World): void {
         .map(p => {
           const free = !p.teamId && !p.abroad;
           const ask = free ? 0 : askOf(p);
-          const salary = Math.max(free ? askingSalary(w, p, c.id) : (p.contract?.salary ?? 0) * 1.05, marketSalary(p) * (free ? 0.9 : 1) * scale);
+          const salary = Math.max(free ? askingSalary(w, p, c.id) : (p.contract?.salary ?? 0) * 1.05, marketSalary(p, w) * (free ? 0.9 : 1) * scale);
           return { p, free, ask, salary, score: overall(p) - need.indexOf(p.position) * 1.5 + (free ? 1.5 : 0) };
         })
         .filter(o => o.ask != null && o.ask <= c.transferBudget * 0.9 && o.salary <= room && o.salary <= c.salaryBudget * 0.22)
@@ -440,7 +446,7 @@ export function aiTransfers(w: World): void {
       const pick = best[Math.min(best.length - 1, rng.int(0, 2))];
       const from = pick.p.teamId ?? pick.p.abroad?.clubId;
       forget(from); forget(c.id);
-      if (mine.length >= rosterMax(w, c.id) - 2) letGo(w, c.id, mine.filter(p => !p.loan).at(-1)!);
+      if (mine.length >= rosterMax(w, c.id) - 2) letGo(w, c.id, mine.filter(p => !p.loan && !(tight && p.homegrown)).at(-1) ?? mine.at(-1)!);
       moved.add(pick.p.id);
       const years = 1 + (pick.p.age <= 28 ? 2 : pick.p.age <= 31 ? 1 : 0);
       if (pick.free) sign(w, c.id, pick.p, roundMoney(pick.salary), years, signingBonus(pick.salary) <= c.transferBudget ? undefined : 0);
@@ -452,7 +458,7 @@ export function aiTransfers(w: World): void {
 
 /** Los clubes con mucho margen pagan por encima de mercado (los más ricos, hasta un 75 % más); los justos, algo menos */
 export function payScale(w: World, clubId: string): number {
-  const worth = roster(w, clubId).map(p => marketSalary(p)).sort((a, b) => b - a).slice(0, 13).reduce((a, b) => a + b, 0);
+  const worth = roster(w, clubId).map(p => marketSalary(p, w)).sort((a, b) => b - a).slice(0, 13).reduce((a, b) => a + b, 0);
   const r = w.clubs[clubId].salaryBudget / Math.max(1, worth);
   return Math.max(0.85, Math.min(1.75, Math.pow(r, 0.8)));
 }

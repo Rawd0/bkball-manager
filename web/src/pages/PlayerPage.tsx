@@ -1,6 +1,6 @@
 import './Team.css';
 import { useState } from 'react';
-import { api, longDate, money, NAT, type PlayerDetail, metres } from '../api';
+import { api, LEAGUE_NAME, licenseName, longDate, money, NAT, type PlayerDetail, metres } from '../api';
 import { useGame } from '../App';
 import { Attr, Condition, Knowledge, Loading, Trend, useLoad, useSort } from './shared';
 import { NegotiationPanel, ShortlistButton } from './Negotiation';
@@ -48,7 +48,7 @@ export function PlayerPage({ id }: { id: string }) {
         )}
         <div className="row-between"><h1>{p.name}</h1><span className="head-actions"><button className="btn" onClick={() => addToCompare(p.id)}>Comparar</button>{!mine && <ShortlistButton playerId={p.id} on={p.shortlisted} onChange={reload} />}</span></div>
         <p className="muted">
-          {p.dorsal != null ? `#${p.dorsal}. ` : ''}{p.positionLong}, {p.age} años, {metres(p.heightCm)} m. {p.country ?? NAT[p.nationality]}{p.nationality !== 'ESP' ? ` (${NAT[p.nationality].toLowerCase()})` : ''}{p.homegrown ? ', jugador de formación' : ''}.
+          {p.dorsal != null ? `#${p.dorsal}. ` : ''}{p.positionLong}, {p.age} años, {metres(p.heightCm)} m. {p.country ?? NAT[p.nationality]}{state.country.id !== 'esp' ? ` (${licenseName(p.license, state.country).toLowerCase()})` : p.nationality !== 'ESP' ? ` (${NAT[p.nationality].toLowerCase()})` : ''}{p.homegrown ? ', jugador de formación' : ''}.
           {' '}{p.abroad ? <>{p.abroad.name} ({p.abroad.country})</> : p.teamShort ? <a href={mine && p.youth ? '#/cantera' : '#/club/' + p.teamId}>{p.youth && p.filial?.team ? p.filial.team : p.teamShort}</a> : 'Agente libre'}.
           {p.youth && p.linked && ' Entrena con el primer equipo.'}{p.filial?.debut && ` Debutó con el primer equipo el ${longDate(p.filial.debut)}.`}
         </p>
@@ -147,7 +147,7 @@ export function PlayerPage({ id }: { id: string }) {
             <SeasonTable rows={[
               { season: state.season, current: true, team: p.teamShort ?? '—', gp: p.gp, min: p.min, pts: p.pts, reb: p.reb, ast: p.ast, pir: p.pir, fg2: p.shooting.fg2, fg3: p.shooting.fg3, ft: p.shooting.ft },
               ...(p.filial?.season ? [{ ...p.filial.season, season: state.season, current: true, team: p.filial.team ?? 'Filial' }] : []),
-              ...p.history.slice().reverse().map(h => ({ season: h.season, current: false, team: h.teamShort === 'ACB' ? 'Liga Endesa' : h.teamShort + (h.league === 'feb' ? ' (Primera FEB)' : ''), gp: h.gp, min: h.min ?? null, pts: h.pts, reb: h.reb, ast: h.ast, pir: h.pir, fg2: h.fg2 ?? null, fg3: h.fg3 ?? null, ft: h.ft ?? null })),
+              ...p.history.slice().reverse().map(h => ({ season: h.season, current: false, team: h.teamShort === 'ACB' ? 'Liga Endesa' : h.teamShort + (h.league && h.league !== state.leagues[0].id ? ` (${LEAGUE_NAME[h.league] ?? h.league})` : ''), gp: h.gp, min: h.min ?? null, pts: h.pts, reb: h.reb, ast: h.ast, pir: h.pir, fg2: h.fg2 ?? null, fg3: h.fg3 ?? null, ft: h.ft ?? null })),
               ...(p.filial?.history ?? []).map(h => ({ ...h, current: false, team: h.team || 'Filial', fg2: null, fg3: null, ft: null })),
             ].filter(r => r.gp > 0 || !p.filial || r.team !== (p.teamShort ?? '—')).sort((a, b) => b.season - a.season)} />
           </div>

@@ -1,0 +1,63 @@
+league;id;name;short;city;color;level;arena;arenaName
+ita2;x-ssa;Dinamo Sassari;DSS;Sassari;#1f3f94;53;5000;PalaSerradimigni
+ita2;x-fob;Fortitudo Bolonia;FOR;Bolonia;#1b3f8b;52;5700;PalaDozza
+ita2;x-psr;Victoria Libertas Pesaro;VLP;Pesaro;#c8102e;51;10300;Vitrifrigo Arena
+ita2;x-rmn;Rinascita Rimini;RBR;Rímini;#d0021b;50;5000;Flaminio
+ita2;x-bri;New Basket Brindisi;BRI;Brindisi;#0057a8;50;3534;PalaPentassuglia
+ita2;x-trn;Basket Torino;BTO;Turín;#f2b200;50;4500;Pala Gianni Asti
+ita2;x-ura;Urania Milano;URA;Milán;#d0021b;49;3500;Allianz Cloud
+ita2;x-liv;Libertas Livorno;LIV;Livorno;#1c63b0;49;8033;PalaMacchia
+ita2;x-frl;Pallacanestro Forlì;FRL;Forlì;#b5121b;49;5600;Unieuro Arena
+ita2;x-rie;Real Sebastiani Rieti;RIE;Rieti;#7b1fa2;48;3500;PalaSojourner
+ita2;x-civ;UEB Cividale;CIV;Cividale del Friuli;#f2b200;48;2800;PalaGesteco
+ita2;x-ave;Avellino Basket;AVE;Avellino;#007a3d;48;5300;PalaDelMauro
+ita2;x-cen;Benedetto XIV Cento;CEN;Cento;#c8102e;47;3000;Baltur Arena
+ita2;x-mes;Basket Mestre;MES;Mestre;#d0021b;47;3500;Taliercio
+ger2;x-hei;Academics Heidelberg;HDB;Heidelberg;#1d6fb8;51;5000;SNP Dome
+ger2;x-got;BG Göttingen;BGG;Gotinga;#7b1fa2;50;3447;Sparkassen Arena
+ger2;x-cra;Crailsheim Merlins;HMC;Crailsheim;#0b6e4f;50;3000;Arena Hohenlohe
+ger2;x-tub;Tigers Tübingen;TUB;Tubinga;#e0a800;48;3132;Paul Horn-Arena
+ger2;x-gie;Gießen 46ers;GIE;Gießen;#c8102e;48;3752;Osthalle
+ger2;x-brh;Eisbären Bremerhaven;BRH;Bremerhaven;#1c63b0;48;4050;Stadthalle Bremerhaven
+ger2;x-art;Artland Dragons;ART;Quakenbrück;#b5121b;47;3000;Artland Arena
+ger2;x-kir;Kirchheim Knights;KIR;Kirchheim;#1b3f8b;47;1700;Sporthalle Stadtmitte
+ger2;x-kau;Karlsruhe Lions;KLI;Karlsruhe;#d0021b;47;3000;Lina-Radke-Halle
+ger2;x-nur;Nürnberg Falcons;NUE;Núremberg;#7b1e26;47;4000;KIA Metropol Arena
+ger2;x-byr;BBC Bayreuth;BYR;Bayreuth;#e67300;48;4000;Oberfrankenhalle
+ger2;x-koe;RheinStars Köln;KOE;Colonia;#1d1d1b;47;3000;ASV-Sporthalle
+fra2;x-lep;ESSM Le Portel;ESM;Le Portel;#00843d;51;3500;Le Chaudron
+fra2;x-blo;ADA Blois;BLO;Blois;#c8102e;50;2525;Le Jeu de Paume
+fra2;x-rou;Rouen Métropole Basket;ROU;Ruan;#0b3d91;50;5789;Kindarena
+fra2;x-orl;Orléans Loiret Basket;OLB;Orleans;#f2b200;50;3222;Palais des Sports d'Orléans
+fra2;x-anb;Antibes Sharks;ANB;Antibes;#0085c3;49;5249;Azur Arena
+fra2;x-nte;Nantes Basket Hermine;NBH;Nantes;#007a3d;49;4185;La Trocardière
+fra2;x-crb;Champagne Basket;CHB;Reims;#1d1d1b;49;3000;Complexe René-Tys
+fra2;x-hte;Hyères-Toulon;HTV;Tolón;#1c63b0;49;4700;Palais des Sports de Toulon
+fra2;x-ste;Saint-Étienne Métropole;SCB;Saint-Chamond;#00853f;49;4200;Arena Saint-Étienne Métropole
+fra2;x-lro;La Rochelle;LRO;La Rochelle;#e0a800;49;2000;Salle Gaston-Neveur
+fra2;x-poi;Poitiers Basket;PB8;Poitiers;#d0021b;48;2700;Saint-Éloi
+fra2;x-evr;ALM Évreux;EVR;Évreux;#0b6e4f;48;2500;Salle Jean Fourré
+fra2;x-vic;Vichy;JAV;Vichy;#1565c0;48;3200;Palais des Sports Pierre Coulon
+fra2;x-cae;Caen Basket Calvados;CAE;Caen;#b5121b;48;3000;Palais des Sports de Caen
+gre2;x-pns;Panionios;PNS;Nea Smyrni;#1f3f94;49;1700;Artaki
+gre2;x-lav;Lavrio;LAV;Laurio;#00695c;48;1700;Pabellón de Laurio
+gre2;x-psy;Psychiko;PSY;Psychiko;#7b1fa2;46;1000;Pabellón de Psychiko
+gre2;x-pap;Papagou;PPG;Papagou;#0085c3;46;1500;Pabellón de Papagou
+gre2;x-nem;Neaniki Estia Megaridas;NEM;Megara;#d0021b;46;1000;Pabellón de Megara
+gre2;x-prv;Proteas Voulas;PRV;Voula;#1c63b0;46;1000;Pabellón de Voula
+gre2;x-hal;AGEX Halkida;HAL;Calcis;#c8102e;45;1600;Tassos Kampouris
+gre2;x-krv;Koroivos Amaliadas;KRV;Amaliada;#5d4037;45;2020;Pabellón de Amaliada
+gre2;x-daf;Dafni;DAF;Dafni;#e0a800;45;1000;Pabellón de Dafni
+gre2;x-mpf;Machites Pefkon;MPF;Salónica;#1d1d1b;45;1000;Pabellón de Pefka
+tur2;x-kny;Konya Büyükşehir;KNY;Konya;#00733b;50;4200;Selçuklu
+tur2;x-dar;Darüşşafaka;DAR;Estambul;#00733b;50;3500;Ayhan Şahenk
+tur2;x-buy;Büyükçekmece;BUY;Estambul;#0b2a6f;50;3000;Gazanfer Bilge
+tur2;x-gaz;Gaziantep Basketbol;GAZ;Gaziantep;#c8102e;49;6400;Karataş Şahinbey
+tur2;x-goz;Göztepe;GOZ;Esmirna;#d9a900;48;1920;Altındağ Atatürk
+tur2;x-koc;Kocaeli Kağıtspor;KAG;Kocaeli;#007a3d;48;5000;Kocaeli Atatürk
+tur2;x-orm;OGM Ormanspor;ORM;Ankara;#2e7d32;48;2000;M. Sait Zarifoğlu
+tur2;x-ted;TED Ankara Kolejliler;TED;Ankara;#1c63b0;48;2000;Gölbaşı
+tur2;x-ank;Ankaragücü Basketbol;MKE;Ankara;#1f3f94;47;4200;Hidayet Türkoğlu
+tur2;x-mer;Mersin Spor;MER;Mersin;#b5121b;47;7500;Servet Tazegül
+tur2;x-yal;Yalovaspor;YAL;Yalova;#0085c3;47;2000;90. Yıl
+tur2;x-kec;Keçiören Bağlum;KEC;Ankara;#7b1fa2;46;2000;Pabellón de Keçiören

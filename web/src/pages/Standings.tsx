@@ -4,17 +4,17 @@ import { useEffect, useState } from 'react';
 import { useWidth } from './MatchCharts';
 import { Crest, Loading, useLoad, useSort } from './shared';
 
-type Zone = 'ascenso' | 'playoff' | 'descenso' | null;
+type Zone = 'ascenso' | 'playoff' | 'playin' | 'playout' | 'descenso' | null;
 interface Row { clubId: string; name: string; short: string; color: string; gp: number; w: number; l: number; pf: number; pa: number; diff: number; streak: string; last5: string; zone: Zone }
 interface SeriesV {
-  id: string; stage: 'QF' | 'SF' | 'F'; bestOf: number; winsHigh: number; winsLow: number; winner?: string; neutral?: boolean;
+  id: string; stage: 'PI' | 'QF' | 'SF' | 'F'; bestOf: number; winsHigh: number; winsLow: number; winner?: string; neutral?: boolean;
   high: { id: string; name: string; short: string }; low: { id: string; name: string; short: string };
 }
 interface Leader { id: string; name: string; team: string; value: number }
 
-const STAGE = { QF: 'Cuartos de final', SF: 'Semifinales', F: 'Final' };
+const STAGE = { PI: 'Play-in', QF: 'Cuartos de final', SF: 'Semifinales', F: 'Final' };
 
-interface Rules { playoffs: [number, number]; up: number; down: number; above: string | null; below: string | null }
+interface Rules { playoffs: [number, number]; playIn: boolean; playout: boolean; best: Record<'QF' | 'SF' | 'F', number>; up: number; down: number; above: string | null; below: string | null }
 interface SummerV { season: number; up: { clubId: string; name: string; how: string; arrives: boolean }[]; down: { clubId: string; name: string; arrives: boolean }[] }
 interface LeagueV {
   id: string; name: string; the: string; season: string; stage: 'regular' | 'playoffs' | 'done'; mine: boolean;
@@ -125,8 +125,8 @@ function QuickFeb() {
 export function Standings() {
   const { state } = useGame();
   const mine = state.club!.league.id;
-  // En las partidas de antes, la Primera FEB aún no es una liga entera
-  const quick = !state.leagues.some(l => l.id === 'feb') && mine === 'acb';
+  // En las partidas de España de antes, la Primera FEB aún no es una liga entera
+  const quick = state.country.id === 'esp' && !state.leagues.some(l => l.id === 'feb') && mine === 'acb';
   const tabs = [...state.leagues.map(l => ({ id: l.id, name: l.name })), ...(quick ? [{ id: 'feb', name: 'Primera FEB' }] : [])];
   const wanted = () => { const l = new URLSearchParams(location.hash.split('?')[1] ?? '').get('liga'); return l && tabs.some(t => t.id === l) ? l : mine; };
   const [league, setLeague] = useState(wanted);
@@ -192,7 +192,8 @@ function EvolutionChart({ data, mine, rules }: { data: Evolution; mine: string; 
             onKeyDown={e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setAt(v => Math.max(0, Math.min(last, (v ?? last) + (e.key === 'ArrowLeft' ? -1 : 1)))); } }}>
             {[1, 4, 8, 12, 16, n].filter((v, k, a) => v <= n && a.indexOf(v) === k).map(p => <g key={p}><line x1={L} x2={w - R} y1={Y(p)} y2={Y(p)} className="fc-grid" /><text x={L - 8} y={Y(p) + 4} textAnchor="end">{p}</text></g>)}
             {rules.playoffs[0] > 1 && <line x1={L} x2={w - R} y1={Y(1.5)} y2={Y(1.5)} className="evo-cut" />}
-            <line x1={L} x2={w - R} y1={Y(rules.playoffs[1] + 0.5)} y2={Y(rules.playoffs[1] + 0.5)} className="evo-cut" />{rules.down > 0 && <line x1={L} x2={w - R} y1={Y(n - rules.down + 0.5)} y2={Y(n - rules.down + 0.5)} className="evo-cut down" />}
+            <line x1={L} x2={w - R} y1={Y(rules.playoffs[1] + 0.5)} y2={Y(rules.playoffs[1] + 0.5)} className="evo-cut" />
+            {rules.playIn && <line x1={L} x2={w - R} y1={Y(10.5)} y2={Y(10.5)} className="evo-cut" />}{rules.down > 0 && <line x1={L} x2={w - R} y1={Y(n - rules.down + 0.5)} y2={Y(n - rules.down + 0.5)} className="evo-cut down" />}
             {data.rounds.map((r, k) => (k % every === 0 || k === last) && <text key={r} x={X(k)} y={H - 6} textAnchor="middle">{r}</text>)}
             {data.clubs.filter(c => c.id !== first && c.id !== other).map(c => <path key={c.id} d={path(c.places)} className="evo-bg" />)}
             {rival && <g><path d={path(rival.places)} className="evo-line alt" /><circle cx={X(last)} cy={Y(rival.places[last])} r={4.5} className="evo-dot alt" /><text x={X(last) + 9} y={Y(rival.places[last]) + 4} className="evo-name">{rival.short}</text></g>}
@@ -201,16 +202,19 @@ function EvolutionChart({ data, mine, rules }: { data: Evolution; mine: string; 
           </svg>
         )}
       </div>
-      <p className="muted small">{rules.playoffs[0] > 1 ? 'Las líneas separan el ascenso directo, los playoffs' : 'Las líneas separan los playoffs'}{rules.down > 0 ? ' y el descenso' : ''}.</p>
+      <p className="muted small">{rules.playoffs[0] > 1 ? 'Las líneas separan el ascenso directo, los playoffs' : rules.playIn ? 'Las líneas separan los playoffs, el play-in' : 'Las líneas separan los playoffs'}{rules.down > 0 ? ' y el descenso' : ''}.</p>
     </section>
   );
 }
 
 /** Lo que se juega en cada zona de la tabla, en una frase */
 function zonesText(r: Rules, n: number): string {
-  const down = r.down ? ` Los ${r.down} últimos ${r.below ? `bajan a la ${r.below}` : 'descienden'}.` : '';
-  return r.up ? `El primero sube directo a la ${r.above}; del ${r.playoffs[0]}.º al ${r.playoffs[1]}.º juegan los playoffs por la otra plaza.${down}`
-    : `Los ${r.playoffs[1]} primeros de ${n} juegan los playoffs.${down}`;
+  const to = r.below ? ` a la ${r.below}` : '';
+  const down = !r.down ? '' : r.playout ? ` El último baja${to} y el penúltimo se juega la plaza en los playoffs de ascenso de esa división.`
+    : r.down === 1 ? ` El último baja${to}.` : ` Los ${r.down} últimos bajan${to}.`;
+  if (r.up) return `El primero sube directo a la ${r.above}; del ${r.playoffs[0]}.º al ${r.playoffs[1]}.º juegan los playoffs por la otra plaza.${down}`;
+  if (r.playIn) return `Los ${r.playoffs[1]} primeros de ${n} van a los playoffs. Del 7.º al 10.º juegan el play-in, a partido único: el que gana entre el 7.º y el 8.º entra como séptimo; el que pierde se juega la última plaza con el ganador del 9.º contra el 10.º.${down}`;
+  return `Los ${r.playoffs[1]} primeros de ${n} juegan los playoffs.${down}`;
 }
 
 function Bracket({ data }: { data: LeagueV }) {
@@ -218,12 +222,12 @@ function Bracket({ data }: { data: LeagueV }) {
   return (
     <section className="panel bracket">
       <h2>{data.rules.up ? 'Playoffs de ascenso' : 'Playoffs'}</h2>
-      {(['QF', 'SF', 'F'] as const).map(st => {
+      {(['PI', 'QF', 'SF', 'F'] as const).map(st => {
         const list = data.series.filter(s => s.stage === st);
         if (!list.length) return null;
         return (
           <div key={st} className="bracket-stage">
-            <h3>{STAGE[st]} <small className="muted">{list[0].bestOf > 1 ? `al mejor de ${list[0].bestOf}` : four ? 'Final Four, a un partido' : 'a un partido'}</small></h3>
+            <h3>{STAGE[st]} <small className="muted">{list[0].bestOf > 1 ? `al mejor de ${list[0].bestOf}` : four && st !== 'PI' ? 'Final Four, a un partido' : 'a un partido'}</small></h3>
             {list.map(s => (
               <div key={s.id} className="series">
                 <span className={s.winner === s.high.id ? 'strong' : s.winner ? 'muted' : ''}>{s.high.name}</span><b>{s.winsHigh}</b>
@@ -262,7 +266,8 @@ function Past({ data }: { data: LeagueV }) {
   );
 }
 
-const ZONE_NAME: Record<string, string> = { ascenso: 'Ascenso directo', playoff: 'Playoffs', descenso: 'Descenso' };
+const ZONE_NAME: Record<string, string> = { ascenso: 'Ascenso directo', playoff: 'Playoffs', playin: 'Play-in', playout: 'Promoción por la permanencia', descenso: 'Descenso' };
+const ZONE_IN: Record<string, string> = { ascenso: 'puesto de ascenso directo', playoff: 'puesto de playoffs', playin: 'puesto de play-in', playout: 'puesto de promoción', descenso: 'puesto de descenso' };
 
 function League({ id }: { id: string }) {
   const { saveId, state } = useGame();
@@ -283,7 +288,7 @@ function League({ id }: { id: string }) {
         <div className="fixture-banner">
           <h2>{place + 1}.º {us.name}</h2>
           <strong>{us.w} {us.w === 1 ? 'victoria' : 'victorias'} y {us.l} {us.l === 1 ? 'derrota' : 'derrotas'}</strong>
-          <span>{us.zone && us.gp > 0 ? `En puesto de ${{ ascenso: 'ascenso directo', playoff: 'playoffs', descenso: 'descenso' }[us.zone]}. ` : ''}Últimos cinco en liga: {us.last5 || 'Sin partidos'}</span>
+          <span>{us.zone && us.gp > 0 ? `En ${ZONE_IN[us.zone]}. ` : ''}Últimos cinco en liga: {us.last5 || 'Sin partidos'}</span>
         </div>
       )}
       <div className="standings-grid">
@@ -295,7 +300,7 @@ function League({ id }: { id: string }) {
               </thead>
               <tbody>
                 {s.rows.map(r => (
-                  <tr key={r.clubId} className={[r.clubId === data.userClubId ? 'starter' : '', r.zone ? 'zn-' + r.zone : '', !s.sorted && cutAt(r.rank) ? (data.table[r.rank].zone === 'descenso' ? 'cut-down' : 'cut') : ''].join(' ')}>
+                  <tr key={r.clubId} className={[r.clubId === data.userClubId ? 'starter' : '', r.zone ? 'zn-' + r.zone : '', !s.sorted && cutAt(r.rank) ? (data.table[r.rank].zone === 'descenso' || data.table[r.rank].zone === 'playout' ? 'cut-down' : 'cut') : ''].join(' ')}>
                     <td className="r" title={r.zone ? ZONE_NAME[r.zone] : undefined}>{r.rank}</td>
                     <td className="l st-team"><Crest club={r} size="xs" /><a href={'#/club/' + r.clubId}>{r.name}</a><Move places={moves.get(r.clubId)} /></td>
                     <td className="r st-pj">{r.gp}</td>

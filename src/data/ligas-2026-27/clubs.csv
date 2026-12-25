@@ -1,0 +1,81 @@
+league;id;name;short;city;color;level;arena;arenaName;strength
+ita;x-mil;Olimpia Milano;MIL;Milán;#d6001c;67;12331;Unipol Forum;67.0
+ita;x-vir;Virtus Bolonia;VIR;Bolonia;#111111;65;11000;Unipol Hall;65.0
+ita;x-ven;Umana Reyer Venecia;VEN;Venecia;#8b1538;62;3506;Palasport Taliercio;62.0
+ita;x-tor;Baglietto Derthona Tortona;TOR;Tortona;#0b4ea2;61;4500;Nova Arena;61.0
+ita;x-tre;Dolomiti Energia Trento;TRE;Trento;#003e7e;61;4360;BTS Arena;61.0
+ita;x-nap;Napoli Basketball;NAP;Nápoles;#1aa0db;58;5500;PalaBarbuto;58.0
+ita;x-mrm;Maxima Roma;MRM;Roma;#5b2c83;60;11200;Palazzo dello Sport;60.0
+ita;x-rom;Roma Basketball;ROM;Roma;#7b1e26;58;3534;Palazzetto dello Sport;58.0
+ita;x-var;Pallacanestro Varese;VAR;Varese;#e30613;58;5107;Palasport Lino Oldrini;61.3
+ita;x-reg;Pallacanestro Reggiana;REG;Reggio Emilia;#d40000;59;4530;PalaBigi;57.0
+ita;x-trv;Treviso Basket;TVB;Treviso;#1b75bb;55;5134;PalaVerde;61.0
+ita;x-tst;Pallacanestro Trieste;PTS;Trieste;#c8102e;57;6943;PalaTrieste;58.2
+ita;x-udi;APU Udine;UDI;Údine;#1d1d1b;55;3850;PalaCarnera;58.4
+ita;x-ver;Scaligera Verona;SVR;Verona;#1f3f94;54;5043;PalaOlimpia;57.5
+ita;x-sca;Givova Scafati;SCA;Scafati;#0057a8;53;3500;PalaMangano;54.7
+ita;x-ctu;Pallacanestro Cantù;CTU;Cantù;#0b3d91;55;6700;PalaDesio;53.4
+ger;x-bay;Bayern Múnich;BAY;Múnich;#dc052d;66;6700;BMW Park;66.0
+ger;x-alb;ALBA Berlin;ALB;Berlín;#ffd800;61;14500;Uber Arena;60.0
+ger;x-ulm;ratiopharm Ulm;ULM;Ulm;#f28c00;60;6000;ratiopharm arena;60.0
+ger;x-bon;Telekom Baskets Bonn;BON;Bonn;#e20074;59;6000;Telekom Dome;61.1
+ger;x-che;NINERS Chemnitz;CHE;Chemnitz;#f39200;59;5200;Messe Chemnitz;59.0
+ger;x-ros;Rostock Seawolves;ROS;Rostock;#0a3a7a;58;4550;Stadthalle Rostock;58.0
+ger;x-fra;Skyliners Frankfurt;FRA;Fráncfort;#00579c;58;5002;Süwag Energie Arena;58.0
+ger;x-bam;Bamberg Baskets;BAM;Bamberg;#003a70;58;6150;Brose Arena;57.6
+ger;x-vec;RASTA Vechta;VEC;Vechta;#f39200;57;3140;Rasta Dome;53.7
+ger;x-wur;Würzburg Baskets;WUR;Wurzburgo;#d0021b;57;3140;Tectake Arena;55.9
+ger;x-old;EWE Baskets Oldenburg;OLD;Oldemburgo;#00539f;57;6069;Große EWE Arena;50.7
+ger;x-lud;MHP Riesen Ludwigsburg;LUD;Ludwigsburg;#e0a800;57;5300;MHP-Arena;58.5
+ger;x-trr;Gladiators Trier;TRR;Tréveris;#0a5c9e;55;5495;SWT-Arena;59.9
+ger;x-ham;Towers Hamburg;HAM;Hamburgo;#003a63;55;3400;Inselpark Arena;53.4
+ger;x-bra;Basketball Löwen Braunschweig;BRA;Brunswick;#c99700;54;6600;Volkswagen Halle;48.6
+ger;x-mbc;Mitteldeutscher BC;MBC;Weißenfels;#b5121b;53;3000;Stadthalle Weißenfels;54.6
+ger;x-hag;Phoenix Hagen;HAG;Hagen;#1c4fa0;52;3145;Krollmann Arena;52.4
+ger;x-jen;Science City Jena;JEN;Jena;#1c63b0;51;3000;Sparkassen-Arena;50.1
+fra;x-par;Paris Basketball;PAR;París;#e4002b;65;8000;Adidas Arena;65.0
+fra;x-asv;ASVEL Villeurbanne;ASV;Villeurbanne;#1a1a1a;63;5556;Astroballe;63.0
+fra;x-jlb;JL Bourg-en-Bresse;JLB;Bourg-en-Bresse;#e2001a;62;3548;Ekinox;62.0
+fra;x-lms;Le Mans Sarthe Basket;LMS;Le Mans;#e94e0f;59;6023;Antarès;59.0
+fra;x-sig;SIG Strasbourg;SIG;Estrasburgo;#d0021b;59;6200;Rhénus Sport;54.3
+fra;x-nan;Nanterre 92;NAN;Nanterre;#00539f;58;3000;Palais des Sports Maurice Thorez;62.0
+fra;x-cho;Cholet Basket;CHO;Cholet;#e30613;57;5191;La Meilleraie;56.6
+fra;x-dij;JDA Dijon;DIJ;Dijon;#1d4f91;57;5000;Palais des Sports Jean-Michel Geoffroy;63.0
+fra;x-lim;Limoges CSP;LIM;Limoges;#00853f;57;6506;Beaublanc;55.9
+fra;x-cha;Élan Chalon;ECS;Chalon-sur-Saône;#c8102e;55;4540;Le Colisée;58.4
+fra;x-ncy;SLUC Nancy;NCY;Nancy;#b5121b;55;6027;Palais des Sports Jean Weille;56.8
+fra;x-pau;Élan Béarnais Pau;PAU;Pau;#007a3d;55;7707;Palais des Sports de Pau;53.3
+fra;x-grv;Gravelines-Dunkerque;BCM;Gravelines;#e67300;53;2500;Stade des Flandres;51.3
+fra;x-stq;Saint-Quentin Basket-Ball;SQB;Saint-Quentin;#003b7a;53;3800;Palais des Sports Pierre Ratte;53.3
+fra;x-roa;Chorale de Roanne;ROA;Roanne;#00539f;53;5020;Halle André Vacheresse;56.2
+fra;x-bou;Boulazac Basket Dordogne;BBD;Boulazac;#2c2a86;52;5200;Le Palio;54.2
+gre;x-oly;Olympiacos;OLY;El Pireo;#c8102e;70;12300;Palacio de la Paz y la Amistad;70.0
+gre;x-pao;Panathinaikos;PAO;Atenas;#007841;70;18300;OAKA;70.0
+gre;x-ari;Aris Thessaloniki;ARI;Salónica;#d9a900;60;5138;Nick Galis Hall;60.0
+gre;x-pao2;PAOK Thessaloniki;PAK;Salónica;#111111;59;8142;PAOK Sports Arena;59.0
+gre;x-aek;AEK;AEK;Atenas;#e0b400;61;8025;SUNEL Arena;55.1
+gre;x-per;Peristeri;PER;Peristeri;#00329f;58;4000;Andreas Papandreou;56.8
+gre;x-pro;Promitheas Patras;PRP;Patras;#e67300;54;4150;Dimitris Tofalos;49.7
+gre;x-kol;Kolossos Rodas;KOL;Rodas;#0057a8;52;1400;Kallithea;57.8
+gre;x-kar;Karditsa;KAR;Karditsa;#1565c0;51;3000;Giannis Bourousis;56.4
+gre;x-ira;Iraklis;IRK;Salónica;#0b3d91;51;2443;Ivanofio;57.0
+gre;x-mrs;Maroussi;MRS;Marusi;#e0b000;50;1700;Agios Thomas;52.2
+gre;x-myk;Mykonos;MYK;Miconos;#0098b8;50;1200;Pabellón de Miconos;51.7
+gre;x-dox;Doxa Lefkadas;DOX;Léucade;#00695c;49;1100;Pabellón de Léucade;50.2
+gre;x-vik;Vikos Falcons;VIK;Ioánina;#4a148c;48;2000;Pabellón de Ioánina;50.1
+tur;x-fen;Fenerbahçe;FEN;Estambul;#1b2c5e;70;13800;Ülker Sports Arena;70.0
+tur;x-efs;Anadolu Efes;EFS;Estambul;#0b2a6f;67;10000;Basketbol Gelişim Merkezi;67.0
+tur;x-bjk;Besiktas;BJK;Estambul;#111111;63;3200;Akatlar Arena;63.0
+tur;x-bah;Bahçeşehir College;BAH;Estambul;#ea5b0c;61;16000;Sinan Erdem;61.0
+tur;x-ttk;Turk Telekom Ankara;TTK;Ankara;#0b2a6f;61;10400;Ankara Arena;61.0
+tur;x-tof;Tofas Bursa;TOF;Bursa;#003c7d;61;7500;Nilüfer;61.0
+tur;x-gal;Galatasaray;GAL;Estambul;#a6192e;61;16000;Sinan Erdem;63.9
+tur;x-tra;Trabzonspor;TRA;Trebisonda;#7a1631;58;7500;Hayri Gür;56.9
+tur;x-ksk;Karşıyaka;KSK;Esmirna;#00843d;57;5000;Karşıyaka Arena;56.2
+tur;x-pet;Petkimspor;PKM;Aliağa;#0085c3;56;3000;ENKA;57.5
+tur;x-krf;Körfez Basket;KRF;İzmit;#00838f;54;5000;Pabellón de Kocaeli;55.1
+tur;x-den;Denizli Basket;DNZ;Denizli;#008c45;54;3490;Pamukkale Üniversitesi;57.7
+tur;x-ban;Bandırma Bordo;BND;Bandırma;#7b1e3a;53;2000;Bandırma 17 Eylül;57.0
+tur;x-ero;Esenler Erokspor;ERO;Estambul;#c96a00;54;5000;Sinan Erdem;57.6
+tur;x-cay;Çayırova Belediyesi;CAY;Çayırova;#1e6fc0;52;1000;Çayırova;57.4
+tur;x-bsp;Bursaspor;BSP;Bursa;#00733b;54;7500;Nilüfer;56.7

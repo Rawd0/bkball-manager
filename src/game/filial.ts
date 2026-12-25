@@ -1,4 +1,5 @@
-// Filial: la Liga U (sub-22), que juegan los segundos equipos de los clubes de la Liga Endesa, con el formato de 2026-27.
+// Filial: la Liga U (sub-22), que juegan los segundos equipos de los clubes de la Liga Endesa, con el formato de 2026-27. En las partidas de
+// otros países hay una liga de filiales con el mismo formato (Liga U22).
 //  - Primera fase: dos grupos a doble vuelta, los viernes desde finales de septiembre hasta Navidad.
 //  - Cruces: el primero del B sube al grupo A y el último del A baja; las otras dos plazas se juegan a un partido.
 //  - Segunda fase, de enero a abril: otra liga a doble vuelta en cada grupo, desde cero.
@@ -15,7 +16,8 @@ import { Rng } from '../engine/rng.js';
 import { shapedAttributes } from '../engine/shape.js';
 import type { GameResult, Player, PlayerLine, Position, Team } from '../engine/types.js';
 import { staffQuality } from './club.js';
-import { addDays } from './dates.js';
+import { countryOfGame, reserveLeague } from './countries.js';
+import { addDays, onOrAfter, weekday } from './dates.js';
 import { injuriesAfterGame, injuryRisk } from './injuries.js';
 import { defOf, leagueClubs, mainLeague } from './leagues.js';
 import type { Decision, FilialRole, LigaU, LigaUStage, PlayerRecord, SeasonStats, UFixture, World } from './model.js';
@@ -43,8 +45,6 @@ const STAGE_NAME: Record<LigaUStage, string> = {
 export const stageName = (s: LigaUStage) => STAGE_NAME[s];
 
 // ---------- Fechas ----------
-const weekday = (d: string) => new Date(d + 'T12:00:00Z').getUTCDay();
-const onOrAfter = (d: string, wd: number) => addDays(d, (wd - weekday(d) + 7) % 7);
 const FRI = 5;
 
 /** Viernes desde finales de septiembre y una jornada más entre semana, la del puente de diciembre */
@@ -156,7 +156,7 @@ function fillFilials(w: World, ids: string[]): void {
     const have = youthSquad(w, id).length, made: PlayerRecord[] = [];
     for (let i = have; i < FILIAL_SIZE; i++) made.push(newYouth(w, id, true, rng, have < 5 ? [16, 20] : [16, 17]));
     if (made.length && id === w.userClubId) {
-      addNews(w, 'staff', 'El filial completa la plantilla', `Para jugar la Liga U suben de los equipos de formación ${list(made.map(p => `${p.name} (${p.age} años)`))}.`,
+      addNews(w, 'staff', 'El filial completa la plantilla', `Para jugar la ${reserveLeague(w)} suben de los equipos de formación ${list(made.map(p => `${p.name} (${p.age} años)`))}.`,
         { from: 'Director de cantera', important: false, links: [{ label: 'Ir a la cantera', to: 'cantera' }] });
     }
   }
@@ -327,7 +327,7 @@ function advance(w: World, u: LigaU, quiet = false): void {
   if (u.fixtures.some(f => f.stage === u.stage && !f.result)) return;
   const user = w.userClubId, mine = !!user && !!u.names[user] && !quiet;
   const done = u.fixtures.filter(f => f.stage === u.stage), order = (s: 1 | 3, g: 'A' | 'B') => groupTable(u, s, g).map(r => r.clubId);
-  const say = (title: string, body: string, important = false) => addNews(w, 'staff', title, body, { from: 'Director de cantera', important, links: [{ label: 'Ver la Liga U', to: 'cantera?tab=liga' }] });
+  const say = (title: string, body: string, important = false) => addNews(w, 'staff', title, body, { from: 'Director de cantera', important, links: [{ label: `Ver la ${reserveLeague(w)}`, to: 'cantera?tab=liga' }] });
   const last = done.reduce((d, f) => (f.date > d ? f.date : d), '');
   const inIt = (pairs: [string, string][]) => pairs.find(p => p.includes(user!));
   if (u.stage === 1) {
@@ -339,7 +339,7 @@ function advance(w: World, u: LigaU, quiet = false): void {
     if (mine) {
       const g = A.includes(user!) ? 'A' : 'B', place = (g === 'A' ? A : B).indexOf(user!) + 1, duel = inIt(pairs);
       say(`El filial acaba ${ord(place)} del grupo ${g}`, duel ? `Se juega una plaza en el grupo A contra ${filialName(w, duel.find(x => x !== user)!)}, a un partido, el ${day(date)}.`
-        : (g === 'A' && place < n) || (g === 'B' && place === 1) ? 'Jugará la segunda fase en el grupo A, con los mejores filiales de España.' : 'Jugará la segunda fase en el grupo B. Los dos primeros podrán llegar a la final a seis.');
+        : (g === 'A' && place < n) || (g === 'B' && place === 1) ? `Jugará la segunda fase en el grupo A, con los mejores filiales de ${countryOfGame(w).name}.` : 'Jugará la segunda fase en el grupo B. Los dos primeros podrán llegar a la final a seis.');
     }
   } else if (u.stage === 2) {
     const { A, B } = u.first!, n = A.length;
@@ -357,15 +357,15 @@ function advance(w: World, u: LigaU, quiet = false): void {
     knockout(u, 4, date, pairs);
     if (mine) {
       const top = A.indexOf(user!), duel = inIt(pairs), g = A.includes(user!) ? 'A' : 'B', place = (g === 'A' ? A : B).indexOf(user!) + 1;
-      if (top >= 0 && top < 4) say('El filial jugará la final a seis de la Liga U', `Acaba ${ord(place)} del grupo A y está entre los seis mejores filiales de España. Se juega a mediados de mayo.`, true);
+      if (top >= 0 && top < 4) say(`El filial jugará la final a seis de la ${reserveLeague(w)}`, `Acaba ${ord(place)} del grupo A y está entre los seis mejores filiales de ${countryOfGame(w).name}. Se juega a mediados de mayo.`, true);
       else if (duel) say('El filial, a un partido de la final a seis', `Acaba ${ord(place)} del grupo ${g} y se juega el pase contra ${filialName(w, duel.find(x => x !== user)!)} el ${day(date)}.`);
-      else say(`El filial termina la Liga U: ${ord(place)} del grupo ${g}`, 'Los partidos han acabado para los nuestros. Hasta el verano seguirán entrenando.');
+      else say(`El filial termina la ${reserveLeague(w)}: ${ord(place)} del grupo ${g}`, 'Los partidos han acabado para los nuestros. Hasta el verano seguirán entrenando.');
     }
   } else if (u.stage === 4) {
     const A = u.second!.A.slice(0, 4), win = done.map(winner), date = finalWeek(u.season);
     u.stage = 5;
     knockout(u, 5, date, [[A[2], win[1]], [A[3], win[0]]], true);
-    if (mine && win.includes(user!)) say('El filial jugará la final a seis de la Liga U', `Gana el cruce y está entre los seis mejores filiales de España. Empieza el ${day(date)}.`, true);
+    if (mine && win.includes(user!)) say(`El filial jugará la final a seis de la ${reserveLeague(w)}`, `Gana el cruce y está entre los seis mejores filiales de ${countryOfGame(w).name}. Empieza el ${day(date)}.`, true);
   } else if (u.stage === 5) {
     const A = u.second!.A, date = addDays(finalWeek(u.season), 2);
     u.stage = 6;
@@ -373,7 +373,7 @@ function advance(w: World, u: LigaU, quiet = false): void {
   } else if (u.stage === 6) {
     u.stage = 7;
     knockout(u, 7, addDays(finalWeek(u.season), 3), [[winner(done[0]), winner(done[1])]], true);
-    if (mine && done.some(f => winner(f) === user)) say('¡El filial jugará la final de la Liga U!', `Contra ${filialName(w, done.map(winner).find(x => x !== user)!)}, mañana.`, true);
+    if (mine && done.some(f => winner(f) === user)) say(`¡El filial jugará la final de la ${reserveLeague(w)}!`, `Contra ${filialName(w, done.map(winner).find(x => x !== user)!)}, mañana.`, true);
   } else if (u.stage === 7) {
     u.stage = 8;
     u.champion = winner(done[0]); u.runnerUp = loser(done[0]);
@@ -389,8 +389,8 @@ function advance(w: World, u: LigaU, quiet = false): void {
       c.boardConfidence = Math.min(100, c.boardConfidence + 4);
       c.fanMood = Math.min(1, (c.fanMood ?? 0.5) + 0.03);
       for (const p of youthSquad(w, user!)) p.morale = Math.min(100, p.morale + 8);
-      say('¡El filial, campeón de la Liga U!', `${filialName(w, user!)} gana la final y la cantera sale en todas las portadas. La junta está encantada con el trabajo de la casa.`, true);
-    } else if (mine) say(`${u.names[u.champion]}, campeón de la Liga U`, `Gana la final a ${u.names[u.runnerUp]} (${done[0].result!.home}-${done[0].result!.away}). ${filialName(w, user!)} acaba ${ord(place)}.`);
+      say(`¡El filial, campeón de la ${reserveLeague(w)}!`, `${filialName(w, user!)} gana la final y la cantera sale en todas las portadas. La junta está encantada con el trabajo de la casa.`, true);
+    } else if (mine) say(`${u.names[u.champion]}, campeón de la ${reserveLeague(w)}`, `Gana la final a ${u.names[u.runnerUp]} (${done[0].result!.home}-${done[0].result!.away}). ${filialName(w, user!)} acaba ${ord(place)}.`);
   }
 }
 
@@ -470,7 +470,7 @@ export function filialWeekly(w: World): void {
     ],
   };
   addNews(w, 'staff', `${p.name} pide paso`,
-    `Tiene ${p.age} años y promedia ${dec(s.pts / s.gp)} puntos, ${dec(s.reb / s.gp)} rebotes y ${dec(s.ast / s.gp)} ${dec(s.ast / s.gp) === '1' ? 'asistencia' : 'asistencias'} en la Liga U, con ${dec(form)} de valoración en los cuatro últimos partidos. Creo que está para probar con los mayores.`,
+    `Tiene ${p.age} años y promedia ${dec(s.pts / s.gp)} puntos, ${dec(s.reb / s.gp)} rebotes y ${dec(s.ast / s.gp)} ${dec(s.ast / s.gp) === '1' ? 'asistencia' : 'asistencias'} en la ${reserveLeague(w)}, con ${dec(form)} de valoración en los cuatro últimos partidos. Creo que está para probar con los mayores.`,
     { from: 'Director de cantera', important: true, decision, links: [{ label: `Ver la ficha de ${p.name}`, to: `jugador/${p.id}` }] });
 }
 
@@ -493,7 +493,7 @@ export function agingOut(w: World): void {
   const out = youthSquad(w, user).filter(p => p.age >= U22_MAX);
   if (!out.length) return;
   addNews(w, 'staff', out.length === 1 ? `${out[0].name} acaba su etapa en el filial` : `${out.length} jugadores acaban su etapa en el filial`,
-    `${list(out.map(p => p.name))} ${out.length === 1 ? 'cumple' : 'cumplen'} la edad y no ${out.length === 1 ? 'podrá' : 'podrán'} jugar la próxima Liga U. Si no ${out.length === 1 ? 'lo subes' : 'los subes'} al primer equipo antes de empezar la nueva temporada, ${out.length === 1 ? 'quedará libre' : 'quedarán libres'}.`,
+    `${list(out.map(p => p.name))} ${out.length === 1 ? 'cumple' : 'cumplen'} la edad y no ${out.length === 1 ? 'podrá' : 'podrán'} jugar la próxima ${reserveLeague(w)}. Si no ${out.length === 1 ? 'lo subes' : 'los subes'} al primer equipo antes de empezar la nueva temporada, ${out.length === 1 ? 'quedará libre' : 'quedarán libres'}.`,
     { from: 'Director de cantera', important: true, links: [{ label: 'Ir a la cantera', to: 'cantera' }, ...out.slice(0, 4).map(p => ({ label: `Ver la ficha de ${p.name}`, to: `jugador/${p.id}` }))] });
 }
 
@@ -528,10 +528,10 @@ export function installFilials(w: World): void {
   setupLigaU(w, true);
   if (!inLigaU(w, user)) return;
   const t = (['A', 'B'] as const).map(g => ({ g, rows: groupTable(w.ligaU!, w.ligaU!.stage >= 3 ? 3 : 1, g) })).find(x => x.rows.some(r => r.clubId === user)), i = t?.rows.findIndex(r => r.clubId === user) ?? -1;
-  addNews(w, 'staff', 'El filial compite en la Liga U',
+  addNews(w, 'staff', `El filial compite en la ${reserveLeague(w)}`,
     `${filialName(w, user)} juega desde ahora partidos de verdad, contra los filiales de los demás clubes. ${t && t.rows[i].gp ? `Va ${ord(i + 1)} del grupo ${t.g} (${t.rows[i].w}-${t.rows[i].l}). ` : ''}` +
     'Los minutos que jueguen los harán crecer. Puedes decidir quién es protagonista, hacer que entrenen con el primer equipo para convocarlos sin sacarlos del filial, y bajar a los jóvenes de arriba a coger ritmo.',
-    { from: 'Director de cantera', important: true, links: [{ label: 'Ver el filial', to: 'cantera' }, { label: 'Ver la Liga U', to: 'cantera?tab=liga' }] });
+    { from: 'Director de cantera', important: true, links: [{ label: 'Ver el filial', to: 'cantera' }, { label: `Ver la ${reserveLeague(w)}`, to: 'cantera?tab=liga' }] });
 }
 
 /** El club del usuario entra en la Liga U si no estaba y aún no se ha jugado; si ya ha empezado, le toca la temporada siguiente */

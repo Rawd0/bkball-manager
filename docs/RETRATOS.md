@@ -8,7 +8,8 @@ descargar, asignar y servir retratos; falta poner las imágenes, las fuentes y m
 
 Dos cosas independientes. Haz una rama y un pull request para cada una.
 
-1. **Fotos reales** de los jugadores reales de la base de datos (Liga Endesa, Primera y Segunda FEB y clubes europeos), como
+1. **Fotos reales** de los jugadores reales de la base de datos (Liga Endesa, Primera y Segunda FEB, las ligas de Italia, Alemania,
+   Francia, Grecia y Turquía y los demás clubes europeos), como
    **lista de URLs**, no como imágenes en el repositorio.
 2. **Un banco de retratos generados** por ti, de personas que no existen, para los jugadores que no tienen foto
    real: la base ficticia, los jugadores que se generan al randomizar plantillas o rellenar mercados y, sobre todo,
@@ -21,7 +22,7 @@ Además, si te da tiempo (tercer PR, en `web/`): mostrar los retratos en más si
 **Las fotos no se suben al repositorio.** El repositorio es público y las fotos oficiales tienen derechos de autor
 y de imagen. El juego es de uso privado: cada servidor las descarga para sí mismo.
 
-- Lista de jugadores: [docs/retratos/jugadores.csv](retratos/jugadores.csv) (1.960 jugadores: `key;name;club_id;club;competicion;posicion;edad;pais`).
+- Lista de jugadores: [docs/retratos/jugadores.csv](retratos/jugadores.csv) (2.512 jugadores: `key;name;club_id;club;competicion;posicion;edad;pais`).
   Se regenera con `npx tsx scripts/retratos-lista.ts` si cambia la base de datos.
 - Tu entrega: rellenar [src/data/photos/sources.csv](../src/data/photos/sources.csv), separado por `;`, con cabecera
   `key;name;club;url;source`:
@@ -33,7 +34,9 @@ y de imagen. El juego es de uso privado: cada servidor las descarga para sí mis
 - Fuentes preferidas: las fichas oficiales de cada competición (acb.com para la Liga Endesa,
   euroleaguebasketball.net para Euroliga y Eurocup, championsleague.basketball para la BCL, baloncestoenvivo.feb.es para la
   Primera y la Segunda FEB; esos 541 jugadores son nuevos en la 0.30 y los de los filiales, con competición `Liga U`,
-  en la 0.31; aún no tienen foto). Si un jugador no tiene
+  en la 0.31; aún no tienen foto). Los 545 de las ligas de fuera que no juegan en Europa son nuevos en la 0.32 (competición `Serie A`,
+  `Basketball Bundesliga`, `Betclic Élite`, `Greek Basketball League` y `Basketbol Süper Ligi`): sus fichas oficiales están en legabasket.it,
+  easycredit-bbl.de, lnb.fr, esake.gr y bsl.org.tr. Si un jugador no tiene
   foto clara, **no lo pongas**: el juego usará un retrato del banco. **No busques fotos de menores de 18 años**: por eso no
   salen en la lista; se quedan con el retrato generado de su club.
 - Comprueba cada URL (que responde 200 y es una imagen). Si una fuente bloquea descargas automáticas, no la uses.
@@ -80,7 +83,8 @@ assets/portraits/generated/
 - Banco genérico: **400 como mínimo**. Edades: 35 % jóvenes, 45 % adultos, 20 % veteranos. Físico: 40 % exteriores,
   25 % aleros, 35 % interiores.
 - Banco por club: los **18 clubes de la Liga Endesa** (`competicion = Liga Endesa` en `equipos.csv`), **16 por club**,
-  casi todos `joven` (son los canteranos que suben). Los clubes europeos, más adelante.
+  casi todos `joven` (son los canteranos que suben). Los de las demás ligas, después: ya se puede dirigir a cualquiera
+  (los juveniles inventados llevan nombre de su país).
 - Variedad realista del baloncesto europeo: españoles y del resto de Europa (Balcanes, Bálticos, Francia, Italia,
   Grecia, Turquía…), africanos, afroamericanos y latinoamericanos. Distintos peinados, barbas, rasgos y complexiones.
   Nada de caricaturas ni estereotipos. Sin duplicados ni casi duplicados.

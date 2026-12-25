@@ -28,6 +28,12 @@ export function census(w: World): number[] {
 
 const target = (w: World): number[] => (w.talent ??= w.database?.real ? [...REAL] : census(w));
 
+/** Han entrado de golpe más jugadores en el mundo (clubes nuevos): desde ahora también cuentan en el reparto que se mantiene */
+export function widen(w: World, before: number[]): void {
+  const now = census(w);
+  w.talent = target(w).map((t, i) => t + Math.max(0, now[i] - before[i]));
+}
+
 /** Tope de nivel para un jugador nuevo: si ya sobran figuras, no aparece otra de la nada */
 export function newcomerCap(w: World, now = census(w)): number {
   const t = target(w);

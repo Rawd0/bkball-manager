@@ -12,7 +12,7 @@ describe('ojeo por perfil y necesidades', () => {
     chooseClub(w, 'uni');
     ensureAbroad(w);
     const c = normalizeCriteria({ pos: 1, maxAge: 27, where: 'todo', license: 'sin-ext' });
-    expect(criteriaLabel(c)).toBe('Base, hasta 27 años, sin extracomunitarios, en cualquier sitio');
+    expect(criteriaLabel(w, c)).toBe('Base, hasta 27 años, sin extracomunitarios, en cualquier sitio');
     const pool = searchPool(w, c);
     expect(pool.length).toBeGreaterThan(5);
     for (const p of pool) {
@@ -76,7 +76,7 @@ describe('buzón con enlaces', () => {
     const w = createWorld(614, 'T', 'ib', realDatabase());
     chooseClub(w, 'uni');
     const c = normalizeCriteria({ pos: 5, maxAge: 30, style: 'protector', minHeight: 205 });
-    expect(criteriaLabel(c)).toBe('Pívot protector del aro, hasta 30 años, desde 2,05 m, en cualquier sitio');
+    expect(criteriaLabel(w, c)).toBe('Pívot protector del aro, hasta 30 años, desde 2,05 m, en cualquier sitio');
     for (const p of searchPool(w, c)) expect(p.heightCm).toBeGreaterThanOrEqual(205);
     const a = assignScout(w, undefined, 'search', '', c);
     scoutingDays(w, a.days);

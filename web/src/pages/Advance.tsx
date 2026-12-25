@@ -1,4 +1,5 @@
 import './Home.css';
+import { compShort } from '../api';
 import { useGame } from '../App';
 import { useLoad } from './shared';
 
@@ -9,10 +10,10 @@ export interface WeekDay {
 export interface WeekData { date: string; days: WeekDay[] }
 
 const DOW = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-const COMP: Record<string, string> = { liga: 'Liga', copa: 'Copa', super: 'Supercopa', EL: 'Euroliga', EC: 'Eurocup', BCL: 'BCL' };
 
 /** Una semana (lunes a domingo) con los eventos de cada día; el día actual resaltado */
 export function Week({ days, compact = false }: { days: WeekDay[]; compact?: boolean }) {
+  const { state } = useGame();
   const todayIdx = days.findIndex(d => d.today);
   const week = days.slice(todayIdx >= 7 ? 7 : 0, todayIdx >= 7 ? 14 : 7);
   return (
@@ -26,7 +27,7 @@ export function Week({ days, compact = false }: { days: WeekDay[]; compact?: boo
             <ul>
               {d.events.filter(e => !compact || e.kind !== 'month').map((e, j) => (
                 <li key={j} className={'wk-ev k-' + e.kind + (e.comp ? ' c-' + e.comp : '')}>
-                  {e.kind === 'match' && e.comp && <span className={'chip c-' + e.comp}>{COMP[e.comp] ?? e.comp}</span>}
+                  {e.kind === 'match' && e.comp && <span className={'chip c-' + e.comp}>{compShort(e.comp, state.country)}</span>}
                   {e.kind === 'match' ? <span className="wk-m">{e.label.split(' ').map((t, k) => <i key={k}>{k > 0 && ' '}{t}</i>)}</span> : <span>{e.label}</span>}
                 </li>
               ))}

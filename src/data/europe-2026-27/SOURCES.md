@@ -11,7 +11,8 @@ Datos recogidos el 18 de diciembre de 2026 para uso privado. Los atributos NO vi
   Faltan unos pocos jugadores que no se pudieron leer; sin estadísticas, sus atributos salen solo de posición, altura, edad y club.
 - `bcl.csv`: plantillas de la Basketball Champions League 2026-27 (páginas de equipo de scoutbasketball.com). Columnas: club,
   nombre, posición (PG/SG/G/SF/F/PF/C), altura y año de nacimiento. Esta fuente **no da la nacionalidad**: se aproxima
-  (estadounidense si el nombre de pila es típicamente estadounidense; si no, del país del club), así que puede haber errores.
+  (estadounidense si el nombre de pila es típicamente estadounidense; si no, del país del club), así que puede haber errores. Los clubes de Italia,
+  Alemania, Francia, Grecia y Turquía ya no la usan: su plantilla sale de su liga (`../ligas-2026-27/`), con nacionalidad y estadísticas.
 
 Notas:
 - Los clubes españoles se excluyen (ya están en la Liga Endesa). Un jugador que figura en dos competiciones se queda en la de

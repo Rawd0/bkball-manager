@@ -1,9 +1,10 @@
-// Campeonato de España Júnior (U18): en mayo juegan los equipos júnior de los clubes de las dos primeras divisiones
+// Campeonato de España Júnior (U18), o el del país de la partida: en mayo juegan los equipos júnior de los clubes de las dos primeras divisiones
 // (jugadores de 18 años o menos de la cantera y del primer equipo). Los 32 mejores, en ocho grupos de cuatro, y desde ahí
 // eliminatorias a un partido hasta la final (en las partidas con una sola división, cuatro grupos y cuartos).
 // Los que juegan con tu club ganan algo de progresión y moral; el campeón, más.
 import { overall } from '../engine/engine.js';
 import type { Attributes } from '../engine/types.js';
+import { countryOfGame } from './countries.js';
 import type { PlayerRecord, World } from './model.js';
 import { addNews, makeRng } from './world.js';
 
@@ -106,12 +107,13 @@ function playJunior(w: World): void {
       }
       p.morale = Math.min(100, p.morale + (result === 'Campeón' ? 8 : 3));
     }
+    const def = countryOfGame(w);
     if (mine.players.length) {
-      addNews(w, 'info', result === 'Campeón' ? '¡Campeones de España júnior!' : `Campeonato de España Júnior: ${result.toLowerCase()}`,
+      addNews(w, 'info', result === 'Campeón' ? def.juniorChamps : `${def.junior}: ${result.toLowerCase()}`,
         `${log.map(g => `${g.stage}: ${g.us > g.them ? 'victoria' : 'derrota'} ante ${g.opp} (${g.us}-${g.them})`).join('. ')}. ` +
         `Campeón: ${champ.name}${best ? `; MVP, ${best.name}` : ''}. Los que han jugado vuelven con algo más de nivel y moral.`, { important: result === 'Campeón' });
     } else {
-      addNews(w, 'info', 'Campeonato de España Júnior', `Tu club no tiene jugadores júnior (18 años o menos) y no participa. Campeón: ${champ.name}.`);
+      addNews(w, 'info', def.junior, `Tu club no tiene jugadores júnior (18 años o menos) y no participa. Campeón: ${champ.name}.`);
     }
   }
   w.junior = [ed, ...(w.junior ?? [])].slice(0, 10);

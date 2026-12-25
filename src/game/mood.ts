@@ -2,6 +2,7 @@
 // resultados, relación con el entrenador, vestuario, cansancio, contrato…) y de lo que ha pasado últimamente (charlas,
 // multas, capitanía). Cada causa se ve en su ficha y en Vestuario, con lo que suma o resta.
 import { overall } from '../engine/engine.js';
+import { countryOfGame } from './countries.js';
 import { expectedPlace, leagueIdOf } from './leagues.js';
 import type { PlayerRecord, World } from './model.js';
 import { ROLE_INFO } from './negotiation.js';
@@ -30,7 +31,7 @@ export function moodContext(w: World, clubId: string, locker = 66): MoodContext 
   const i = table.findIndex(r => r.clubId === clubId);
   const last = w.fixtures.filter(f => f.result && (f.homeId === clubId || f.awayId === clubId)).sort((a, b) => a.date.localeCompare(b.date)).slice(-5);
   const won = last.filter(f => (f.homeId === clubId) === (f.result!.home > f.result!.away)).length;
-  const ratios = list.filter(p => p.contract).map(p => p.contract!.salary / Math.max(1, marketSalary(p))).sort((a, b) => a - b);
+  const ratios = list.filter(p => p.contract).map(p => p.contract!.salary / Math.max(1, marketSalary(p, w))).sort((a, b) => a - b);
   return {
     clubId, user: clubId === w.userClubId, place: i + 1, expected: expectedPlace(c), gp: table[i]?.gp ?? 0,
     last5: last.length ? (2 * won - last.length) / last.length : 0, won5: won, n5: last.length, locker,
@@ -60,7 +61,7 @@ export function moodFactors(w: World, p: PlayerRecord, ctx: MoodContext): MoodFa
   else if (info.level > merit) add('papel', 'Papel en el equipo', Math.min(5, 3 * (info.level - merit)), 'Se siente valorado: tiene más peso del que esperaba.');
 
   if (p.contract && !p.loan && !p.contract.until && !p.youth) {
-    const r = p.contract.salary / Math.max(1, marketSalary(p)) / Math.max(0.1, ctx.payRatio);
+    const r = p.contract.salary / Math.max(1, marketSalary(p, w)) / Math.max(0.1, ctx.payRatio);
     if (r < 0.72 && rank < 10) add('sueldo', 'Sueldo', (r < 0.55 ? -8 : -4.5) * (amb ? 1.5 : has(p, 'leal') ? 0.5 : 1), 'Cobra menos que compañeros de su nivel.');
     else if (r > 1.35) add('sueldo', 'Sueldo', 3.5, 'Está muy bien pagado para lo que se paga en el vestuario.');
     if (ctx.user && p.contract.years === 1 && rank < 9 && w.date > `${w.season}-12-15` && w.phase !== 'offseason' && !(w.negotiations ?? []).some(n => n.playerId === p.id && n.status === 'open')) {
@@ -76,7 +77,7 @@ export function moodFactors(w: World, p: PlayerRecord, ctx: MoodContext): MoodFa
   add('vestuario', 'Ambiente', clamp((ctx.locker - 66) / 6, -5, 4), ctx.locker >= 66 ? 'Hay buen ambiente en el vestuario.' : 'El vestuario está revuelto.');
   if ((p.fatigue ?? 0) > 28) add('cansancio', 'Cansancio', (p.fatigue ?? 0) > 42 ? -5 : -2.5, 'Arrastra muchos partidos seguidos.');
   if (p.wantsOut) add('salida', 'Quiere marcharse', -9, 'Ha pedido salir del club.');
-  if (p.joined && daysBetween(p.joined, w.date) < 75 && p.country && p.country !== 'España' && ctx.countries.filter(x => x === p.country).length < 2) {
+  if (p.joined && daysBetween(p.joined, w.date) < 75 && p.country && p.country !== countryOfGame(w).name && ctx.countries.filter(x => x === p.country).length < 2) {
     add('adaptacion', 'Adaptación', ctx.glue ? -1.5 : -3.5, ctx.glue ? 'Es nuevo, pero hay compañeros que le ayudan.' : 'Es nuevo en el país y no tiene a nadie del suyo en el equipo.');
   }
   if (ctx.user) {

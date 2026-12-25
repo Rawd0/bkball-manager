@@ -19,7 +19,7 @@ interface CareerV {
   } | null;
   nationalTeams: { country: string; need: number }[];
   stints: { clubId: string; clubName: string; short: string; color: string; from: string; to?: string; reason?: string }[];
-  history: { season: number; clubName: string; league?: string; moved?: 'ascenso' | 'descenso'; place: number; won: number; lost: number; playoff: string; titles: string[]; objective: string; met: boolean; repDelta: number }[];
+  history: { season: number; clubName: string; league?: string; leagueName?: string; tier?: number; moved?: 'ascenso' | 'descenso'; place: number; won: number; lost: number; playoff: string; titles: string[]; objective: string; met: boolean; repDelta: number }[];
   titles: { season: number; title: string; club: string }[];
   awards: { season: number; label: string }[];
 }
@@ -157,9 +157,9 @@ export function Career() {
             <tbody>
               {data.history.map(h => (
                 <tr key={h.season + h.clubName}>
-                  <td className="l">{seasonLabel(h.season)}</td><td className="l">{h.clubName}{h.league === 'feb' && <small className="muted"> Primera FEB</small>}</td><td className="r">{h.place}.º</td>
+                  <td className="l">{seasonLabel(h.season)}</td><td className="l">{h.clubName}{h.league && h.leagueName && h.league !== state.leagues[0].id && <small className="muted"> {h.leagueName}</small>}</td><td className="r">{h.place}.º</td>
                   <td className="r">{h.won}-{h.lost}</td><td className="l">{h.playoff}</td><td className="l">{[...(h.moved === 'ascenso' ? ['Ascenso'] : []), ...h.titles].join(', ') || (h.moved === 'descenso' ? 'Descenso' : '—')}</td>
-                  <td className="l">{(h.league === 'feb' ? OBJ_FEB : OBJ)[h.objective] ?? h.objective}: {h.met ? 'cumplido' : 'no cumplido'}</td>
+                  <td className="l">{((h.tier ?? 1) > 1 ? OBJ_FEB : OBJ)[h.objective] ?? h.objective}: {h.met ? 'cumplido' : 'no cumplido'}</td>
                   <td className="r">{h.repDelta >= 0 ? '+' : ''}{String(h.repDelta).replace('.', ',')}</td>
                 </tr>
               ))}

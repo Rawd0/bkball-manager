@@ -2,11 +2,15 @@
 // cualquier archivo JSON con esta forma en DATA_DIR/databases/ aparece como base de datos seleccionable.
 import type { Attributes, Position, Tendencies } from '../engine/types.js';
 import type { Nationality } from '../game/model.js';
+import type { CountryId } from '../game/countries.js';
 import type { LeagueId, PoolId } from '../game/leagues.js';
 
 export interface DbClub {
   id: string;           // identificador corto y estable (3 letras en minúscula)
-  /** Liga del club: sin valor, la Liga Endesa; `feb2` son los clubes de Segunda FEB (no juegan liga, pero sí la copa y ascienden) */
+  /**
+   * Liga del club: sin valor, la Liga Endesa. Los de una división que no se juega (`feb2`, `ita2`…) solo sirven para los ascensos (los de
+   * Segunda FEB juegan además la Copa España)
+   */
   league?: LeagueId | PoolId;
   name: string;
   short: string;        // abreviatura de 3 letras
@@ -38,6 +42,8 @@ export interface DbPlayer {
   nationality: Nationality;
   country?: string;        // país tal como figura en la fuente
   homegrown: boolean;
+  /** País donde se formó, si no es el suyo (en la liga de ese país cuenta como nacional) */
+  formedIn?: string;
   /** Extracomunitario con pasaporte comunitario o Cotonou (opcional) */
   passport?: boolean;
   dorsal?: number;
@@ -59,6 +65,8 @@ export interface DatabaseFile {
   id: string;
   name: string;
   description: string;
+  /** País cuyas ligas trae (sin valor, España) */
+  country?: CountryId;
   season: number;          // año de inicio de la temporada (2026 = 2026-27)
   real: boolean;           // true si usa nombres reales
   clubs: DbClub[];
@@ -76,6 +84,9 @@ export interface DatabaseInfo {
   name: string;
   description: string;
   real: boolean;
+  country: CountryId;
+  /** Divisiones que se juegan y cuántos clubes tienen */
+  leagues: { id: string; name: string; clubs: number }[];
   clubs: number;
   players: number;
   source: 'incluida' | 'personalizada';

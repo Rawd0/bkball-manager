@@ -1,6 +1,7 @@
 // Base de datos ficticia (la de la versión 0.1) y regeneración de nombres para publicar sin derechos de imagen.
 import { overall } from '../engine/engine.js';
-import { generatePlayer, resetNames } from '../engine/generator.js';
+import { generatePlayer, localName, resetNames } from '../engine/generator.js';
+import { NAMES } from '../engine/names.js';
 import { Rng } from '../engine/rng.js';
 import type { Position } from '../engine/types.js';
 import type { Nationality } from '../game/model.js';
@@ -120,16 +121,20 @@ export function anonymizeDatabase(db: DatabaseFile, seed = 7): DatabaseFile {
   const out = structuredClone(db);
   const used = new Set<string>();
   const NICK = ['Basket', 'BC', 'Bàsquet', 'Club Baloncesto', 'Baloncesto'];
+  // En otros países hay ciudades con cinco o seis clubes (Estambul, Atenas): más fórmulas y ninguna en castellano
+  const ABROAD = ['Basket *', 'BC *', '* Basket', '* Stars', 'Racing *', '* United', 'Sporting *', '* Towers'];
   for (const c of out.clubs) {
-    let name = `${rng.pick(NICK)} ${c.city}`;
+    let name = db.country ? rng.pick(ABROAD).replace('*', c.city) : `${rng.pick(NICK)} ${c.city}`;
+    if (db.country && used.has(name)) name = ABROAD.map(x => x.replace('*', c.city)).find(x => !used.has(x)) ?? name;
     if (used.has(name)) name = `${c.city} Basket ${used.size}`;
     used.add(name);
     c.name = name;
     c.arenaName = undefined;
   }
   for (const p of out.players) {
-    p.name = generatePlayer(rng, p.position, 50).name;
-    p.country = undefined;
+    // En las ligas de otros países, con un nombre de donde es cada uno
+    if (db.country && p.country && NAMES[p.country]) p.name = localName(rng, p.country);
+    else { p.name = generatePlayer(rng, p.position, 50).name; if (!db.country) p.country = undefined; }
   }
   out.secondDivision = [];
   out.id = `${db.id}-anonima`;

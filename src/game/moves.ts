@@ -6,6 +6,7 @@
 //    libres y los que vienen de otra liga se pueden inscribir hasta los playoffs.
 //  - Primera FEB: el 28 de febrero se cierran todas las inscripciones.
 import { clubInfo } from './competitions.js';
+import { inSpain } from './countries.js';
 import { defOf, leagueIdOf, mainLeague, stageOfClub } from './leagues.js';
 import type { MarketMove, PlayerRecord, World } from './model.js';
 import { overall } from '../engine/engine.js';
@@ -16,6 +17,12 @@ export const MAX_INSCRIPTIONS = 20;
 /** Fichas de la plantilla y plazas de extracomunitario que permite la liga de un club */
 export const rosterMax = (w: World, clubId: string) => defOf(w.clubs[clubId]).rosterMax;
 export const maxNonEu = (w: World, clubId: string) => defOf(w.clubs[clubId]).maxNonEu;
+
+/** ¿Le faltan jugadores de formación (o nacionales, fuera de España) para llenar el cupo de la convocatoria? */
+export const shortOfLocals = (w: World, clubId: string, spare = 0) => roster(w, clubId).filter(p => p.homegrown).length < defOf(w.clubs[clubId]).minHomegrown + spare;
+
+/** Fuera de España los nacionales son el cupo: con los justos, un club de la máquina no deja salir a otro ni ficha a uno de fuera si le faltan */
+export const localsTight = (w: World, clubId: string) => !inSpain(w) && shortOfLocals(w, clubId, 1);
 
 export const signingDeadline = (w: World) => `${w.season + 1}-02-28`;
 export const DOMESTIC_CLOSED = 'Desde el 28 de febrero ya no se puede fichar a jugadores de otros clubes de la liga. Quedan los agentes libres y los que juegan en otras ligas.';

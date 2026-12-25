@@ -68,6 +68,9 @@ export function potentialFor(rng: Rng, ovr: number, age: number): number {
   return Math.min(92, Math.round(ovr + extra));
 }
 
+/** Nivel deportivo de los clubes de la Liga Endesa (por id): con el que se calculan los atributos de sus jugadores */
+export const acbStrength = (): Map<string, number> => new Map(csv('clubs.csv').map(r => [r.id, Number(r.strength) || Number(r.level)]));
+
 let cached: DatabaseFile | null = null;
 
 export function realDatabase(): DatabaseFile {

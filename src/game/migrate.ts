@@ -7,6 +7,7 @@ import { febOf } from './feb.js';
 import { makeSponsorOffers } from './sponsors.js';
 import { initFamiliarity } from './systems.js';
 import { ensureAbroad } from './abroad.js';
+import { worldClub } from '../data/worldClubs.js';
 import type { World } from './model.js';
 import { SCHEMA, addNews, capNonEu, facilityLevel, marketSalary, roundMoney } from './world.js';
 import { ST_SHARE, categoryOf, estimateSeasonTickets, initEconomy, projection, refPrice, syncSponsor } from './economy.js';
@@ -135,6 +136,13 @@ export function migrate(w: World): World {
   }
   // v18: el filial juega la Liga U
   if ((w.schema ?? 1) < 18) installFilials(w);
+  // v19: se sabe en qué liga juega cada club de fuera. Los que faltan de las otras cinco grandes ligas llegan en verano (abroad.ts)
+  if ((w.schema ?? 1) < 19) {
+    for (const c of Object.values(w.foreign?.clubs ?? {})) {
+      const d = worldClub(c.id);
+      if (d?.top && d.country !== 'España') Object.assign(c, { top: d.top, size: d.size, city: d.city, arenaCapacity: d.arenaCapacity, arenaName: d.arenaName });
+    }
+  }
   w.schema = SCHEMA;
   return w;
 }

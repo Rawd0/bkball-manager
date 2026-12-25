@@ -101,7 +101,7 @@ function baseAsk(w: World, p: PlayerRecord, clubId: string, kind: Negotiation['k
     const moraleFactor = 1.1 - p.morale / 500;
     const prestigeFactor = 1.1 - club.prestige / 300;
     const loyalty = Math.min(0.1, p.history.filter(h => h.teamShort === club.short).length * 0.02);
-    return marketSalary(p) * moraleFactor * prestigeFactor * (1 - loyalty) * (has(p, 'leal') ? 0.9 : has(p, 'ambicioso') ? 1.08 : 1);
+    return marketSalary(p, w) * moraleFactor * prestigeFactor * (1 - loyalty) * (has(p, 'leal') ? 0.9 : has(p, 'ambicioso') ? 1.08 : 1);
   }
   const ask = askingSalary(w, p, clubId) * (has(p, 'ambicioso') ? 1.08 : 1);
   if (kind === 'transfer') {
@@ -123,7 +123,7 @@ function demandFactor(w: World, p: PlayerRecord, clubId: string, t: Terms): { fa
   else f *= 1 + 0.04 * Math.abs(dy);
   if (t.option === 'club') f *= 1.06;
   if (t.option === 'player') f *= 0.95;
-  const r = t.clause / defaultClause(p, Math.max(t.salary, marketSalary(p)), t.years);
+  const r = t.clause / defaultClause(p, Math.max(t.salary, marketSalary(p, w)), t.years, w);
   f *= r < 0.8 ? 0.96 : r > 2 ? 1.12 : r > 1.3 ? 1.05 : 1;
   if (r > 3 && overall(p) >= levelIn(w, clubId, 65)) return { factor: f, refuse: 'Su agente no acepta una cláusula tan alta: no quiere atarlo de por vida.' };
   return { factor: f };
@@ -149,22 +149,22 @@ function openingTerms(w: World, p: PlayerRecord, clubId: string, kind: Negotiati
   const years = preferredYears(p);
   const base: Terms = {
     salary: 0, years, role, option: 'none', signingBonus: 0, bonusPlayoffs: 0, bonusTitle: 0,
-    clause: defaultClause(p, marketSalary(p), years),
+    clause: defaultClause(p, marketSalary(p, w), years, w),
   };
   const v = demandValue(w, p, clubId, kind, base).value;
   // Un agente libre pide su prima; el resto, sueldo
   const prima = kind === 'free' ? roundMoney(v * 0.15) : 0;
   const salary = roundMoney(v - prima / years);
-  return { ...base, salary, signingBonus: prima, clause: defaultClause(p, salary, years) };
+  return { ...base, salary, signingBonus: prima, clause: defaultClause(p, salary, years, w) };
 }
 
 // ---------- Validación y comprobaciones ----------
-export function cleanTerms(p: PlayerRecord, input: Partial<Terms>, kind: Negotiation['kind'], temp = false): Terms {
+export function cleanTerms(w: World, p: PlayerRecord, input: Partial<Terms>, kind: Negotiation['kind'], temp = false): Terms {
   const num = (v: unknown, d = 0) => (typeof v === 'number' && isFinite(v) ? Math.max(0, v) : d);
   const years = clamp(Math.round(num(input.years, 2)), 1, kind === 'renew' ? 5 : 4);
   const salary = roundMoney(num(input.salary));
   const months = temp && kind === 'free' ? clamp(Math.round(num(input.months, 0)), 0, 3) : 0;
-  if (months) return { salary, years: 1, months, role: 'suplente', option: 'none', signingBonus: roundMoney(num(input.signingBonus)), bonusPlayoffs: 0, bonusTitle: 0, clause: defaultClause(p, salary, 1) };
+  if (months) return { salary, years: 1, months, role: 'suplente', option: 'none', signingBonus: roundMoney(num(input.signingBonus)), bonusPlayoffs: 0, bonusTitle: 0, clause: defaultClause(p, salary, 1, w) };
   return {
     salary, years,
     role: ROLES.includes(input.role as Role) ? input.role as Role : 'rotacion',
@@ -172,7 +172,7 @@ export function cleanTerms(p: PlayerRecord, input: Partial<Terms>, kind: Negotia
     signingBonus: roundMoney(num(input.signingBonus)),
     bonusPlayoffs: roundMoney(num(input.bonusPlayoffs)),
     bonusTitle: roundMoney(num(input.bonusTitle)),
-    clause: Math.max(roundMoney(num(input.clause, defaultClause(p, salary, years))), roundMoney(Math.max(salary, marketSalary(p)) * 1.5)),
+    clause: Math.max(roundMoney(num(input.clause, defaultClause(p, salary, years, w))), roundMoney(Math.max(salary, marketSalary(p, w)) * 1.5)),
   };
 }
 
@@ -241,7 +241,7 @@ export function swapWorth(w: World, target: PlayerRecord, swap: PlayerRecord): {
   if (homePrestige(w, target) < (w.clubs[w.userClubId!]?.prestige ?? 50) - 28) return { value: 0, refuse: `${swap.name} no quiere irse a un club mucho más modesto.` };
   if (sellerId && licenseOf(swap) === 'EXT' && nonEuCount(w, sellerId) - (licenseOf(target) === 'EXT' ? 1 : 0) >= maxNonEu(w, sellerId)) return { value: 0, refuse: `En su plantilla no cabe otro extracomunitario.` };
   const useful = overall(swap) >= (list[7] ?? 0);
-  return { value: roundMoney(transferValue(swap) * (useful ? 0.9 : 0.45)) };
+  return { value: roundMoney(transferValue(swap, w) * (useful ? 0.9 : 0.45)) };
 }
 
 /** Disposición del club a vender (texto para la interfaz) */
@@ -286,7 +286,7 @@ export function startNegotiation(w: World, playerId: string, fee?: number, deal:
     plazos = clamp(Math.round(deal.plazos ?? 1), 1, 3);
     const now = roundMoney(fee / plazos);
     if (now > club.transferBudget) return { ok: false, message: `${plazos > 1 ? 'El primer plazo' : 'El traspaso'} (${fmtMoney(now)}) supera tu presupuesto de fichajes (${fmtMoney(club.transferBudget)}).` };
-    const clause = releaseClause(p);
+    const clause = releaseClause(p, w);
     // Con la liga empezada, los clubes de fuera venden más caro; a plazos, todos piden algo más
     const price = sellerAsk(w, p);
     let ask = price == null ? null : roundMoney(price * (p.abroad && w.phase === 'regular' ? 1.25 : 1) * (1 + 0.04 * (plazos - 1)));
@@ -334,7 +334,7 @@ export function sendOffer(w: World, negId: string, input: Partial<Terms>): { ok:
   if (!n || n.status !== 'open') return { ok: false, message: 'Esa negociación ya está cerrada.' };
   const p = w.players[n.playerId];
   const clubId = w.userClubId!;
-  const t = cleanTerms(p, input, n.kind, w.phase === 'regular');
+  const t = cleanTerms(w, p, input, n.kind, w.phase === 'regular');
   const problem = affordProblem(w, n, t);
   if (problem) return { ok: false, message: problem };
   n.rounds.push({ date: w.date, by: 'club', terms: t, note: '' });
@@ -374,7 +374,7 @@ function respond(w: World, n: Negotiation, p: PlayerRecord, t: Terms, demand: nu
   }
   const rest = offerValue(w, clubId, { ...counter, salary: 0 });
   counter.salary = roundMoney(Math.max(counter.salary, demand * 1.01 - rest));
-  counter.clause = Math.max(counter.clause, roundMoney(Math.max(counter.salary, marketSalary(p)) * 1.5));
+  counter.clause = Math.max(counter.clause, roundMoney(Math.max(counter.salary, marketSalary(p, w)) * 1.5));
   n.rounds.push({ date: w.date, by: 'agent', terms: counter, note });
   return { ok: true, message: `${note} Su agente pide ${fmtMoney(counter.salary)} por temporada con esas condiciones.` };
 }
@@ -466,7 +466,7 @@ export function negotiationView(w: World, playerId: string) {
     roles: ROLES.map(r => ({ key: r, ...ROLE_INFO[r] })),
     odds: { playoffs: Math.round(odds.playoffs * 100), title: Math.round(odds.title * 100) },
     budgets: { salary: w.clubs[clubId].salaryBudget, payroll: payroll(w, clubId), transfer: w.clubs[clubId].transferBudget },
-    minClause: roundMoney(marketSalary(p) * 1.5),
+    minClause: roundMoney(marketSalary(p, w) * 1.5),
     /** Se puede firmar por semanas (agente libre con la liga en marcha) */
     temporary: w.phase === 'regular' && !p.teamId && !p.abroad,
     /** Cómo está el club vendedor y qué jugadores tuyos podrían entrar en la operación */

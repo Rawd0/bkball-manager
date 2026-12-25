@@ -173,13 +173,14 @@ export function Scouting() {
               <select value={crit.where} onChange={e => setC('where', e.target.value)}>
                 <option value="todo">En cualquier sitio</option>
                 {state.leagues.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
-                {state.leagues.some(l => l.id === 'feb') && <option value="feb2">Segunda FEB</option>}
-                <option value="europa">Otras ligas europeas</option><option value="libres">Agentes libres</option>
+                {state.country.pool && <option value={state.country.pool.id}>{state.country.pool.name}</option>}
+                <option value="libres">Agentes libres</option><option value="europa">Todas las demás ligas europeas</option>
+                {state.abroadLeagues.length > 0 && <optgroup label="Una liga de otro país">{state.abroadLeagues.map(l => <option key={l.id} value={l.id}>{l.name} ({l.country})</option>)}</optgroup>}
               </select>
             </label>
             <label className="field"><span>Licencia</span>
               <select value={crit.license} onChange={e => setC('license', e.target.value as Criteria['license'])}>
-                <option value="todas">Todas</option><option value="jfl">De formación</option><option value="com">Comunitarios (europeos)</option>
+                <option value="todas">Todas</option><option value="jfl">{state.country.formed}</option><option value="com">{state.country.id === 'esp' ? 'Comunitarios (europeos)' : 'Extranjeros comunitarios'}</option>
                 <option value="ext">Extracomunitarios</option><option value="sin-ext">Todos menos extracomunitarios</option>
               </select>
             </label>

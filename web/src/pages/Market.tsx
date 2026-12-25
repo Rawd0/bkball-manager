@@ -16,6 +16,7 @@ type Row = PlayerRow & { transfer?: { clause: number; value: number | null; onLo
 
 export function Market() {
   const { saveId, state, notify, refresh } = useGame();
+  const ext = state.status?.quotas?.maxNonEu ?? 2;
   type Tab = 'news' | 'free' | 'contract' | 'watch' | 'deals';
   const tabFromHash = (): Tab | null => {
     const t = new URLSearchParams(location.hash.split('?')[1] ?? '').get('tab');
@@ -115,7 +116,7 @@ export function Market() {
             : tab === 'free'
             ? 'Sin traspaso: se negocia con su agente el sueldo, los años, el rol y una prima de fichaje que sale del presupuesto de fichajes. Abre su ficha para hablar con él.'
             : abroad
-              ? `Jugadores de ${countries?.filter(c => !country || c.country === country).reduce((a, c) => a + c.clubs, 0) ?? 'los'} clubes de ${country || 'otras ligas europeas'}. Su club pide traspaso (o su cláusula) y el jugador, sueldo. Fíjate en la licencia: los extracomunitarios ocupan una de tus dos plazas. Para conocerlos bien, manda un ojeador a ver a su club.`
+              ? `Jugadores de ${countries?.filter(c => !country || c.country === country).reduce((a, c) => a + c.clubs, 0) ?? 'los'} clubes de ${country || 'otras ligas europeas'}. Su club pide traspaso (o su cláusula) y el jugador, sueldo. ${ext < 99 ? `Fíjate en la licencia: los extracomunitarios ocupan una de tus ${ext === 2 ? 'dos' : ext} plazas` : `Fíjate en la licencia: necesitas al menos ${state.status?.quotas?.minHomegrown ?? 6} ${state.country.quota} en cada convocatoria`}. Para conocerlos bien, manda un ojeador a ver a su club.`
               : 'Hay que pagar traspaso a su club (o su cláusula) y convencer al jugador. Abre su ficha para hacer la oferta. Sin informe de ojeo no sabrás cuánto vale de verdad.'
                 + (where === 'feb2' ? ' La mayoría de la Segunda FEB aún no da el nivel: busca a los jóvenes y a los que destacan.' : club.league.tier === 2 && where === 'acb' ? ' Quien tiene sitio en la primera división no baja de categoría: tus opciones son los que apenas juegan y los veteranos.' : '')}</p>
           <div className="filters">
@@ -123,7 +124,7 @@ export function Market() {
               <label className="field inline"><span>Dónde juega</span>
                 <select value={where} onChange={e => setWhere(e.target.value)}>
                   {state.leagues.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
-                  {state.leagues.some(l => l.id === 'feb') && <option value="feb2">Segunda FEB</option>}
+                  {state.country.pool && <option value={state.country.pool.id}>{state.country.pool.name}</option>}
                   <option value="europa">Otras ligas europeas ({countries?.reduce((a, c) => a + c.players, 0) ?? 0} jugadores)</option>
                   {!!countries?.length && <optgroup label="Por país">{countries.map(c => <option key={c.country} value={'pais:' + c.country}>{c.country} ({c.clubs} {c.clubs === 1 ? 'club' : 'clubes'})</option>)}</optgroup>}
                 </select>
@@ -136,8 +137,8 @@ export function Market() {
             <label className="field inline"><span>Licencia</span>
               <select value={license} onChange={e => setLicense(e.target.value as typeof license)}>
                 <option value="todas">Todas</option>
-                <option value="JFL">De formación</option>
-                <option value="COM">Comunitarios (europeos)</option>
+                <option value="JFL">{state.country.formed}</option>
+                <option value="COM">{state.country.id === 'esp' ? 'Comunitarios (europeos)' : 'Extranjeros comunitarios'}</option>
                 <option value="EXT">Extracomunitarios</option>
                 <option value="sin-ext">Todos menos extracomunitarios</option>
               </select>

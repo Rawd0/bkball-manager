@@ -111,7 +111,7 @@ export function clubOptionDecisions(w: World): void {
 export function resolveOption(w: World, p: PlayerRecord): boolean {
   const c = p.contract;
   if (!c || !c.option || c.option === 'none') return false;
-  const stay = c.option === 'club' ? !!c.optionExercised : marketSalary(p) <= c.salary * 1.15;
+  const stay = c.option === 'club' ? !!c.optionExercised : marketSalary(p, w) <= c.salary * 1.15;
   if (p.teamId === w.userClubId && c.option === 'player') {
     addNews(w, 'transfer', stay ? `${p.name} ejerce su opción` : `${p.name} no ejerce su opción`,
       stay ? `Se queda una temporada más por ${fmtMoney(c.salary)}.` : 'Cree que puede ganar más en otro sitio y se marcha libre.');

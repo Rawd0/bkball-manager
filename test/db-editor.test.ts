@@ -17,7 +17,7 @@ describe('editor de bases de datos', () => {
     db.players[0].position = 9 as never;
     db.players[1].clubId = 'nope';
     const errs = validateDatabase(db);
-    expect(errs.some(e => e.includes('La Primera FEB: el número de clubes debe ser par'))).toBe(true);
+    expect(errs.some(e => e.includes('Primera FEB: el número de clubes debe ser par'))).toBe(true);
     expect(errs.some(e => e.includes('puesto no válido'))).toBe(true);
     expect(errs.some(e => e.includes('(nope) no existe'))).toBe(true);
   });

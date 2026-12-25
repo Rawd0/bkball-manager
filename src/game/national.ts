@@ -1,9 +1,11 @@
 // Ventanas FIBA: a finales de noviembre y de febrero la liga para y las selecciones juegan dos partidos de clasificación.
 // Los convocados vuelven con más moral pero más cansancio, y con algún riesgo de lesión.
 import { overall } from '../engine/engine.js';
+import { countryOfGame } from './countries.js';
 import type { PlayerRecord, World } from './model.js';
 import { addDays } from './season.js';
-import { copaThursday, onOrAfter } from './competitions.js';
+import { copaThursday } from './competitions.js';
+import { onOrAfter } from './dates.js';
 import { injuryRisk } from './injuries.js';
 import { addNews, makeRng } from './world.js';
 import { capNaturalized, careerOf, countryOf, nationalSquad, userWindow } from './career.js';
@@ -27,7 +29,7 @@ export function fibaWindowsBetween(w: World, from: string, to: string): void {
 }
 
 function playWindow(w: World, end: string): void {
-  const rng = makeRng(w);
+  const rng = makeRng(w), home = countryOfGame(w).name;
   const byCountry = new Map<string, PlayerRecord[]>();
   for (const p of Object.values(w.players)) {
     if (!p.teamId || p.youth) continue;
@@ -36,15 +38,15 @@ function playWindow(w: World, end: string): void {
     byCountry.set(c, [...(byCountry.get(c) ?? []), p]);
   }
   const mine: string[] = [];
-  // La selección que diriges: convocas tú (también jugadores que juegan fuera de España)
+  // La selección que diriges: convocas tú (también jugadores que juegan en otras ligas)
   const coached = careerOf(w).national?.country;
   const userSquad = coached ? nationalSquad(w) : [];
   if (coached) byCountry.set(coached, userSquad);
   for (const [country, list] of byCountry) {
     list.sort((a, b) => overall(b) - overall(a));
-    // España convoca a los 12 mejores de la liga; del resto, solo los que destacan (y como mucho 4 por país)
+    // La selección del país convoca a los 12 mejores de la liga; del resto, solo los que destacan (y como mucho 4 por país)
     const called = country === coached ? userSquad
-      : country === 'España' ? capNaturalized(list).slice(0, 12) : list.filter(p => overall(p) >= 72).slice(0, 4);
+      : country === home ? capNaturalized(list).slice(0, 12) : list.filter(p => overall(p) >= 72).slice(0, 4);
     called.forEach((p, i) => {
       const minutes = i < 8 ? rng.range(15, 28) : rng.range(0, 10);
       p.fatigue = Math.min(100, (p.fatigue ?? 0) + minutes * 0.5);
@@ -58,16 +60,16 @@ function playWindow(w: World, end: string): void {
     });
     if (country === coached) {
       userWindow(w, end);
-    } else if (country === 'España') {
+    } else if (country === home) {
       const level = called.slice(0, 8).reduce((s, p) => s + overall(p), 0) / Math.max(1, Math.min(8, called.length));
       const games = [0, 1].map(() => {
-        const opp = rng.pick(OPPONENTS);
+        const opp = rng.pick(OPPONENTS.filter(x => x !== home));
         const margin = Math.round((level - rng.range(64, 72)) * 1.6 + rng.normal(0, 10));
         const us = Math.round(rng.normal(80, 7));
         return { opp, us, them: Math.max(50, us - margin) };
       });
       const text = games.map(g => `${g.us > g.them ? 'Victoria' : 'Derrota'} ante ${g.opp} (${g.us}-${g.them})`).join('. ');
-      w.press.unshift({ id: `fiba-${end}`, date: end, tag: 'liga', headline: games.every(g => g.us > g.them) ? 'Pleno de España en la ventana FIBA' : 'España cierra la ventana FIBA', body: `${text}. Convocados: ${called.map(p => p.name).join(', ')}.` });
+      w.press.unshift({ id: `fiba-${end}`, date: end, tag: 'liga', headline: games.every(g => g.us > g.them) ? `Pleno de ${home} en la ventana FIBA` : `${home} cierra la ventana FIBA`, body: `${text}. Convocados: ${called.map(p => p.name).join(', ')}.` });
     }
   }
   if (mine.length) {

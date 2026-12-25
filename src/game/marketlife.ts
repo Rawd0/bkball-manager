@@ -14,7 +14,8 @@ import { shortlistMoved } from './contracts.js';
 import { addDays } from './dates.js';
 import { askingSalary, executeTransfer, homePrestige, letGo, payScale, releaseClause, sellerAsk, settle, sign, transferValue } from './market.js';
 import { type ClauseRaid, type ClubRecord, type PlayerRecord, type Pursuit, type World } from './model.js';
-import { canInscribe, canSign, divisionBar, inscriptions, logMove, maxNonEu, rosterMax, signingDeadline } from './moves.js';
+import { countryOfGame, inSpain } from './countries.js';
+import { canInscribe, canSign, divisionBar, inscriptions, localsTight, logMove, maxNonEu, rosterMax, shortOfLocals, signingDeadline } from './moves.js';
 import { defOf, expectedPlace, leagueIdOf, leagueOf, levelIn, stageOfClub, userLeague } from './leagues.js';
 import { activeNegotiation, type Negotiation } from './negotiation.js';
 import { has } from './personality.js';
@@ -89,8 +90,11 @@ function clubNeed(w: World, c: ClubRecord): Need | null {
   return null;
 }
 /** El que saldría para hacer sitio a un fichaje, y el sueldo que libera */
-const outgoing = (list: PlayerRecord[]) => [...list].reverse().find(q => !q.loan && q.age > 21 && !longOut(q) && q.contract && !q.contract.until);
-const spare = (w: World, c: ClubRecord, list: PlayerRecord[]) => (live(w, c.id) && list.length >= 12 ? (outgoing(list)?.contract?.salary ?? 0) * 0.9 : 0);
+const outgoing = (w: World, c: ClubRecord, list: PlayerRecord[]) => {
+  const keep = localsTight(w, c.id);
+  return [...list].reverse().find(q => !q.loan && q.age > 21 && !longOut(q) && q.contract && !q.contract.until && !(keep && q.homegrown));
+};
+const spare = (w: World, c: ClubRecord, list: PlayerRecord[]) => (live(w, c.id) && list.length >= 12 ? (outgoing(w, c, list)?.contract?.salary ?? 0) * 0.9 : 0);
 const overallAt = (l: PlayerRecord[]) => l.map(p => overall(p)).sort((a, b) => b - a)[0] ?? 0;
 
 interface Target { p: PlayerRecord; kind: Pursuit['kind']; fee: number; salary: number; score: number }
@@ -103,7 +107,7 @@ function targets(w: World, c: ClubRecord, need: Need): Target[] {
   // Para cubrir una lesión la junta deja pasarse un poco; para mejorar, sale el último de la rotación
   const room = c.salaryBudget - payroll(w, c.id) + (need.why === 'lesion' ? c.salaryBudget * 0.05 : c.salaryBudget * 0.02 + spare(w, c, byLevel(mine)));
   const busy = new Set((w.pursuits ?? []).map(x => x.playerId));
-  const inSeason = live(w, c.id), top = divisionBar(w, c.id);
+  const inSeason = live(w, c.id), top = divisionBar(w, c.id), locals = !inSpain(w) && shortOfLocals(w, c.id);
   const ranks = new Map<string, string[]>();
   const rankOf = (p: PlayerRecord) => {
     const at = whereIs(p)!;
@@ -113,6 +117,7 @@ function targets(w: World, c: ClubRecord, need: Need): Target[] {
   const out: Target[] = [];
   for (const p of Object.values(w.players)) {
     if (p.youth || p.loan || p.teamId === c.id || (p.teamId && p.teamId === w.userClubId) || busy.has(p.id) || (p.injury && p.injury.daysLeft > 14)) continue;
+    if (locals && !p.homegrown) continue;
     const off = Math.abs(p.position - need.pos);
     if (off > (need.why === 'oportunidad' ? 1 : need.why === 'lesion' ? 1 : 0)) continue;
     const q = overall(p);
@@ -133,9 +138,9 @@ function targets(w: World, c: ClubRecord, need: Need): Target[] {
     const rank = inSeason || c.prestige > 75 ? rankOf(p) : 9;
     if (inSeason && rank < (p.teamId ? 7 : 4)) continue;
     if (p.teamId && c.prestige > 75 && (w.clubs[p.teamId]?.prestige ?? 0) > 75 && rank < 9) continue;
-    const salary = roundMoney(Math.max(marketSalary(p), (p.contract?.salary ?? 0) * 1.05));
+    const salary = roundMoney(Math.max(marketSalary(p, w), (p.contract?.salary ?? 0) * 1.05));
     if (salary > room) continue;
-    const ask = sellerAsk(w, p), clause = releaseClause(p);
+    const ask = sellerAsk(w, p), clause = releaseClause(p, w);
     // Con la temporada empezada, los clubes de fuera venden más caro
     const price = ask == null ? Infinity : roundMoney(ask * (p.abroad && inSeason ? 1.25 : 1));
     const fee = Math.min(price, clause);
@@ -197,7 +202,7 @@ function complete(w: World, c: ClubRecord, p: PlayerRecord, x: Pursuit, rng: Rng
     list = byLevel(roster(w, c.id));
   }
   if (list.length >= Math.min(15, rosterMax(w, c.id)) || (x.kind !== 'temporal' && list.length >= 12 && payroll(w, c.id) + x.salary > c.salaryBudget * 1.02)) {
-    const out = outgoing(list);
+    const out = outgoing(w, c, list);
     if (out) letGo(w, c.id, out);
   }
   const from = x.from ? clubInfo(w, x.from).name : null;
@@ -249,7 +254,7 @@ function signAbroad(w: World, p: PlayerRecord, rng: Rng, clubId?: string): boole
   const id = clubId ?? Object.entries(w.foreign?.clubs ?? {}).filter(([, c]) => Math.abs((c.level ?? 55) - (q - 8)) <= 6).map(([k]) => k)
     .sort(() => rng.next() - 0.5).find(k => abroadRoster(w, k).length < 16);
   if (!id) return false;
-  const salary = roundMoney(marketSalary(p) * 0.9);
+  const salary = roundMoney(marketSalary(p, w) * 0.9);
   logMove(w, p, { kind: 'fichaje', from: null, to: id, salary, years: 1 });
   shortlistMoved(w, p, clubInfo(w, id).name);
   setAbroad(p, { clubId: id });
@@ -306,7 +311,7 @@ function rivals(w: World, rng: Rng): void {
       if (rng.chance(0.62) && (club ? canInscribe(w, club.id, p.id) && canSign(w, club.id, p) : !!w.foreign?.clubs[r.clubId])) {
         const free = !p.teamId && !p.abroad;
         if (club && free) sign(w, club.id, p, r.salary, 1 + rng.int(0, 1), 0);
-        else if (club) executeTransfer(w, club.id, p, n.fee ?? transferValue(p), r.salary, 2);
+        else if (club) executeTransfer(w, club.id, p, n.fee ?? transferValue(p, w), r.salary, 2);
         else if (free) signAbroad(w, p, rng, r.clubId);
         else { n.heat = Math.max(1, (n.heat ?? 1) * 0.97); continue; }
         addPress(w, { tag: 'mercado', clubId: club?.id, playerId: p.id, headline: `${r.name} se lleva a ${p.name}`, body: 'Había más de un club en la puja y han sido los más rápidos.' });
@@ -328,11 +333,10 @@ function rivals(w: World, rng: Rng): void {
 }
 
 // ---------- Rumores ----------
-const OUTLETS: [string, number][] = [['Diario del Parqué', 3], ['Canasta Exprés', 2], ['Radio Triple', 2], ['Rumores de Grada', 1], ['El Sexto Hombre', 1]];
-
 function rumours(w: World, rng: Rng): void {
+  const outlets = countryOfGame(w).outlets;
   const publish = (clubId: string | undefined, p: PlayerRecord, headline: string, body: string, real: boolean) => {
-    const [outlet, trust] = real ? OUTLETS[rng.int(0, 3)] : OUTLETS[rng.int(1, 4)];
+    const [outlet, trust] = real ? outlets[rng.int(0, 3)] : outlets[rng.int(1, 4)];
     addPress(w, { tag: 'mercado', clubId, playerId: p.id, headline, body, outlet, trust });
   };
   for (const x of w.pursuits ?? []) {
@@ -362,7 +366,7 @@ function aiRenewals(w: World, rng: Rng): void {
     const list = byLevel(roster(w, c.id)).slice(0, 8).filter(p => p.contract?.years === 1 && !p.contract.until && !p.loan && p.age <= 34);
     const p = list.length ? rng.pick(list) : null;
     if (!p || !rng.chance(p.morale / 100)) continue;
-    const salary = roundMoney(Math.max(p.contract!.salary * 0.95, marketSalary(p) * payScale(w, c.id)));
+    const salary = roundMoney(Math.max(p.contract!.salary * 0.95, marketSalary(p, w) * payScale(w, c.id)));
     if (payroll(w, c.id) - p.contract!.salary + salary > c.salaryBudget * 1.03) continue;
     const more = p.age >= 32 ? 1 : rng.int(1, 3);
     p.contract = { ...p.contract!, salary, years: 1 + more };
@@ -380,12 +384,12 @@ function clauseRaids(w: World, rng: Rng): void {
   if (!user || (w.raids ?? []).length || inUserTitleRun(w)) return;
   for (const p of byLevel(roster(w, user)).slice(0, 10)) {
     if (!p.contract || p.contract.until || p.loan || overall(p) < levelIn(w, user, 68)) continue;
-    const clause = releaseClause(p), value = transferValue(p);
+    const clause = releaseClause(p, w), value = transferValue(p, w);
     const cheap = clause / Math.max(1, value);
     if (cheap > 2.6 || !rng.chance((cheap < 1.2 ? 0.07 : cheap < 1.8 ? 0.035 : 0.018) * (p.wantsOut ? 2 : 1))) continue;
     const buyers = interestIn(w, p).filter(x => x.score >= 0.45 && (x.foreign ? foreignPurse(w.foreign.clubs[x.clubId]?.level ?? 55) >= clause : canSign(w, x.clubId, p) && w.clubs[x.clubId].transferBudget >= clause));
     if (!buyers.length) continue;
-    const b = buyers[0], salary = roundMoney(Math.max(marketSalary(p), p.contract.salary) * rng.range(1.1, 1.35));
+    const b = buyers[0], salary = roundMoney(Math.max(marketSalary(p, w), p.contract.salary) * rng.range(1.1, 1.35));
     const until = addDays(w.date, 3);
     const n = addNews(w, 'transfer', `${b.name} paga la cláusula de ${p.name}`,
       `Deposita los ${fmtMoney(clause)} y le ofrece ${fmtMoney(salary)} al año. Contra una cláusula no puedes negarte, pero la última palabra es del jugador: tienes hasta el ${dm(until)} para convencerle.`,

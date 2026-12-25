@@ -1,6 +1,7 @@
 import './Shared.css';
 import { useCallback, useEffect, useState } from 'react';
-import { api, attrClass, avg, LICENSE, money, type PlayerRow, type Shown, type TeamStatus, type Injury, metres } from '../api';
+import { useGame } from '../App';
+import { api, attrClass, avg, licenseName, licenseTag, money, quotaName, type PlayerRow, type Shown, type TeamStatus, type Injury, metres } from '../api';
 
 /** Carga datos de la API y los recarga cuando cambia la clave */
 export function useLoad<T>(url: string | null, deps: unknown[] = []) {
@@ -82,7 +83,7 @@ export function Gauge({ label, v, hint }: { label: string; v: number; hint: stri
 }
 
 export function TeamStatusPanel({ status }: { status: TeamStatus }) {
-  const q = status.quotas;
+  const q = status.quotas, { country } = useGame().state;
   return (
     <>
       <div className="status-row">
@@ -95,8 +96,8 @@ export function TeamStatusPanel({ status }: { status: TeamStatus }) {
       </div>
       {q && (
         <p className="quotas">
-          <span className={q.homegrown < q.minHomegrown ? 'neg' : ''}>Formación: {q.homegrown} (mínimo {q.minHomegrown} por convocatoria)</span>
-          <span className={q.nonEu > q.maxNonEu ? 'neg' : ''}>Extracomunitarios: {q.nonEu} de {q.maxNonEu}</span>
+          <span className={q.homegrown < q.minHomegrown ? 'neg' : ''}>{quotaName(country)}: {q.homegrown} (mínimo {q.minHomegrown} por convocatoria)</span>
+          {q.maxNonEu < 99 && <span className={q.nonEu > q.maxNonEu ? 'neg' : ''}>Extracomunitarios: {q.nonEu} de {q.maxNonEu}</span>}
         </p>
       )}
     </>
@@ -166,6 +167,7 @@ export function PlayerTable({ players, starters, extra, showTeam, lead }: {
   showTeam?: boolean;
 }) {
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 } | null>(null);
+  const { country, status } = useGame().state, maxExt = status?.quotas?.maxNonEu ?? 2;
   const rows = sort
     ? [...players].sort((a, b) => {
       const va = a[sort.key] ?? 0, vb = b[sort.key] ?? 0;
@@ -211,14 +213,14 @@ export function PlayerTable({ players, starters, extra, showTeam, lead }: {
               <td className="c"><span className="pos">{p.pos}</span></td>
               {lead && <td className="c lead">{lead(p)}</td>}
               <td className="l"><span className="player-label"><PlayerAvatar portrait={p.portrait} /><a className="strong" href={'#/jugador/' + p.id}>{p.name}</a></span>
-                {p.license === 'JFL' && <span className="tag" title="Jugador de formación: cuenta para el cupo de la convocatoria">F</span>}
-                {p.license === 'EXT' && <span className="tag ext" title="Extracomunitario: máximo 2 por plantilla">EXT</span>}
+                {p.license === 'JFL' && <span className="tag" title={`${country.license}: cuenta para el cupo de ${country.quota} de la convocatoria`}>{country.id === 'esp' ? 'F' : licenseTag('JFL', country)}</span>}
+                {p.license === 'EXT' && maxExt < 99 && <span className="tag ext" title={`Extracomunitario: máximo ${maxExt} por plantilla`}>EXT</span>}
                 {p.youth && <span className="tag" title="Es del filial">Filial</span>}
                 {p.listed && <span className="tag listed" title="En la lista de transferibles">En venta</span>}</td>
               {showTeam && <td className="l">{p.teamShort ?? 'Libre'}</td>}
               <td className="r">{p.age}</td>
               <td className="r">{metres(p.heightCm)}</td>
-              <td className="l" title={LICENSE[p.license]}>{p.nationality}</td>
+              <td className="l" title={licenseName(p.license, country)}>{p.origin}</td>
               <td className="r"><Attr v={p.rating} /></td>
               <td className="l"><Condition v={p.condition} fatigue={p.fatigue} label={p.fatigueLabel} injury={p.injury} /></td>
               <td className="l"><Trend v={p.form} label={p.formLabel} /></td>

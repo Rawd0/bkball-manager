@@ -9,12 +9,13 @@ import { pir, simulateGame } from '../engine/engine.js';
 import type { PlayerLine } from '../engine/types.js';
 import type { GameResult, Team } from '../engine/types.js';
 import { defaultTactic } from '../engine/generator.js';
-import { activeLeagues, fixtureLeague, leagueClubs, leagueIdOf, leagueIds, LEAGUES, type LeagueId, matchStyle, seriesLeague, stageOf, userLeague } from './leagues.js';
+import { COUNTRIES, countryOfLeague } from './countries.js';
+import { activeLeagues, fixtureLeague, leagueClubs, leagueIdOf, leagueIds, LEAGUES, type LeagueId, matchStyle, seriesLeague, stageOf, theDivision, userLeague } from './leagues.js';
 import type { CompId, Fixture, Series, World } from './model.js';
-import { afterGame, lockerRoom, matchTeamWithState, recover } from './dynamics.js';
+import { afterGame, lockerRoom, matchTeamWithState, recover, usualCohesion } from './dynamics.js';
 import { moodDaily } from './mood.js';
 import { pressAfterDay, pressCompetition } from './press.js';
-import { COMP_INFO, clubInfo, compGameMoney, competitionsAfterDay, copaThursday, isForeign, quickResult } from './competitions.js';
+import { clubInfo, compGameMoney, compInfo, competitionsAfterDay, copaThursday, isForeign, pokalWeekends, quickResult } from './competitions.js';
 import { addFinance, addNews, makeRng, nextId, roster } from './world.js';
 import type { BoardPlay } from '../engine/board.js';
 import { drawnPlays, rebuildLive } from './live.js';
@@ -29,18 +30,17 @@ import { fibaWindowsBetween } from './national.js';
 import { knowledgeFromGame, scoutingDays } from './scouting.js';
 
 // ---------- Fechas ----------
-import { addDays } from './dates.js';
+import { addDays, onOrAfter } from './dates.js';
+import { freeDay } from './calendar.js';
 import { resetTrainLogs, trainingDay } from './training.js';
 import { payPlayoffBonuses } from './contracts.js';
 import { assignPortraits } from './portraits.js';
 export { addDays };
 
 /** Primer sábado en o después de la fecha */
-const nextSaturday = (iso: string) => {
-  const d = new Date(iso + 'T12:00:00Z');
-  const add = (6 - d.getUTCDay() + 7) % 7;
-  return addDays(iso, add);
-};
+const nextSaturday = (iso: string) => onOrAfter(iso, 6);
+/** Primer sábado de liga */
+export const firstSaturday = (season: number, league: LeagueId) => nextSaturday(`${season}-${LEAGUES[league].start}`);
 
 // ---------- Calendario a doble vuelta (método del círculo) ----------
 export function buildSchedule(w: World): void {
@@ -73,7 +73,7 @@ function scheduleLeague(w: World, league: LeagueId): void {
   }
   const second = rounds.map(pairs => pairs.map(([h, a]) => [a, h] as [string, string]));
   const all = [...rounds, ...second];
-  const dates = league === 'feb' ? febDates(w.season, all.length) : saturdays(w.season, all.length);
+  const dates = league === 'feb' ? febDates(w.season, all.length) : saturdays(w.season, all.length, league);
   all.forEach((pairs, idx) => {
     for (const [h, a] of pairs) {
       w.fixtures.push({ id: nextId(w, 'f'), comp: 'liga', league, round: idx + 1, date: dates[idx], homeId: h, awayId: a, phase: 'regular' });
@@ -85,16 +85,19 @@ function scheduleLeague(w: World, league: LeagueId): void {
 /** Fines de semana (sábado) en los que paran las ligas: ventanas FIBA de noviembre y febrero */
 const fibaWeekends = (season: number) => [nextSaturday(`${season}-11-24`), addDays(copaThursday(season), 9)];
 
-/** Liga Endesa: los sábados desde finales de septiembre, sin las ventanas FIBA ni la Copa del Rey */
-function saturdays(season: number, n: number): string[] {
-  const blocked = new Set([...fibaWeekends(season), addDays(copaThursday(season), 2)]);
-  const out: string[] = [];
-  for (let d = nextSaturday(`${season}-09-26`); out.length < n; d = addDays(d, 7)) if (!blocked.has(d)) out.push(d);
-  return out;
+/**
+ * Primeras divisiones: los sábados desde finales de septiembre, sin las ventanas FIBA ni el fin de semana de la copa. En Alemania la copa se
+ * lleva otros dos y hay treinta y cuatro jornadas: cuatro se juegan en lunes, dos en otoño y dos en primavera.
+ */
+export function saturdays(season: number, n: number, league: LeagueId = 'acb'): string[] {
+  const pokal = COUNTRIES[countryOfLeague(league)].cup.kind === 'pokal';
+  const blocked = new Set([...fibaWeekends(season), addDays(copaThursday(season), 2), ...(pokal ? pokalWeekends(season).slice(1) : [])]);
+  const mondays = pokal ? [`${season}-11-07`, `${season}-12-26`, `${season + 1}-03-13`, `${season + 1}-04-10`].slice(0, Math.max(0, n - 30)).map(d => addDays(nextSaturday(d), 2)) : [];
+  const out = [...mondays];
+  for (let d = firstSaturday(season, league); out.length < n; d = addDays(d, 7)) if (!blocked.has(d)) out.push(d);
+  return out.sort();
 }
 
-const weekday = (d: string) => new Date(d + 'T12:00:00Z').getUTCDay();
-const onOrAfter = (d: string, wd: number) => addDays(d, (wd - weekday(d) + 7) % 7);
 /** Fin de semana de la Final Four de la Copa España FEB: el cuarto de enero (sábado) */
 export const copaFebWeekend = (season: number) => onOrAfter(`${season + 1}-01-21`, 6);
 
@@ -174,10 +177,11 @@ function gateIncome(w: World, f: Fixture) {
 /** Equipo de un club extranjero para el motor */
 export function foreignTeam(w: World, id: string): Team {
   const c = clubInfo(w, id);
+  const mods = { cohesion: usualCohesion(w) };
   const team = abroadTeam(w, id, c.name, c.short, defaultTactic());
-  if (team) return team;
+  if (team) return { ...team, mods };
   const players = w.foreign.rosters?.[id] ?? [];
-  return { id, name: c.name, short: c.short, players, starters: players.slice(0, 5).map(p => p.id), tactic: defaultTactic() };
+  return { id, name: c.name, short: c.short, players, starters: players.slice(0, 5).map(p => p.id), tactic: defaultTactic(), mods };
 }
 
 export const compOf = (f: Fixture): CompId => f.comp ?? 'liga';
@@ -318,7 +322,7 @@ export function playFixture(w: World, f: Fixture): GameResult | null {
     const opp = clubInfo(w, userHome ? f.awayId : f.homeId);
     const top = [...us.players].sort((a, b) => pir(b) - pir(a))[0];
     const where = f.neutral ? 'ante' : userHome ? 'ante' : 'en la pista de';
-    const compText = comp === 'liga' ? '' : ` (${f.label ?? COMP_INFO[comp].name})`;
+    const compText = comp === 'liga' ? '' : ` (${f.label ?? compInfo(w, comp).name})`;
     addNews(w, 'match', `${won ? 'Victoria' : 'Derrota'} ${where} ${opp.name} (${us.pts}-${them.pts})${compText}`,
       `${top.name} fue el mejor de tu equipo con ${top.pts} puntos y ${pir(top)} de valoración.`,
       { links: [{ label: 'Ver el partido', to: `partido/${gameId}` }] });
@@ -327,25 +331,25 @@ export function playFixture(w: World, f: Fixture): GameResult | null {
 }
 
 // ---------- Playoffs ----------
-// Liga Endesa: del 1.º al 8.º, cuartos al mejor de 3 y semifinales y final al mejor de 5.
-// Primera FEB: el 1.º sube directo; del 2.º al 9.º, cuartos al mejor de 5 y Final Four en sede única por la otra plaza.
-const FORMAT: Record<LeagueId, { pairs: [number, number][]; best: Record<Series['stage'], number>; finalFour: boolean; gaps: number[] }> = {
-  acb: { pairs: [[1, 8], [4, 5], [2, 7], [3, 6]], best: { QF: 3, SF: 5, F: 5 }, finalFour: false, gaps: [2, 2, 2, 2, 2] },
-  feb: { pairs: [[2, 9], [5, 6], [3, 8], [4, 7]], best: { QF: 5, SF: 1, F: 1 }, finalFour: true, gaps: [0, 2, 5, 2, 3] },
-};
-const STAGE_NAME: Record<Series['stage'], string> = { QF: 'cuartos de final', SF: 'semifinales', F: 'la final' };
+// El formato de cada liga está en leagues.ts. En la Liga Endesa, del 1.º al 8.º, cuartos al mejor de 3 y semifinales y final al mejor de 5. En la
+// Primera FEB, el 1.º sube directo; del 2.º al 9.º, cuartos al mejor de 5 y Final Four en sede única por la otra plaza. En Alemania y Francia,
+// los seis primeros y otros dos que salen del play-in: el que gana el 7.º-8.º es séptimo, y el que pierde se juega la última plaza con el
+// ganador del 9.º-10.º.
+const STAGE_NAME: Record<Series['stage'], string> = { PI: 'el play-in', QF: 'cuartos de final', SF: 'semifinales', F: 'la final' };
+/** «baja el último», «bajan los dos últimos» */
+const COUNT = ['', '', 'dos', 'tres', 'cuatro'];
+const whoGoesDown = (n: number, to: string) => (n === 1 ? `el último baja a ${to}` : `los ${COUNT[n] ?? n} últimos bajan a ${to}`);
 
 const seriesOf = (w: World, league: LeagueId, stage?: Series['stage']) => w.series.filter(s => seriesLeague(s) === league && (!stage || s.stage === stage));
 
 /** Acaba la liga regular de una liga: cruces, premios y avisos */
 export function startPlayoffs(w: World, league: LeagueId = userLeague(w)): void {
-  const def = LEAGUES[league], fmt = FORMAT[league];
+  const def = LEAGUES[league], fmt = def.format;
   const table = standings(w, league), ids = table.map(r => r.clubId);
   const at = (place: number) => ids[place - 1];
   w.stages = { ...w.stages, [league]: 'playoffs' };
-  w.series.push(...fmt.pairs.filter(([a, b]) => at(a) && at(b)).map(([a, b]): Series => ({
-    id: nextId(w, 's'), league, stage: 'QF', highSeed: at(a), lowSeed: at(b), bestOf: fmt.best.QF, winsHigh: 0, winsLow: 0,
-  })));
+  if (fmt.playIn) w.series.push(...([[7, 8], [9, 10]] as const).filter(([a, b]) => at(a) && at(b)).map(([a, b]) => newSeries(w, league, 'PI', at(a), at(b), 1)));
+  else w.series.push(...fmt.pairs.filter(([a, b]) => at(a) && at(b)).map(([a, b]) => newSeries(w, league, 'QF', at(a), at(b), fmt.best.QF)));
   const lastDate = w.fixtures.filter(f => f.phase === 'regular' && compOf(f) === 'liga' && fixtureLeague(f) === league).map(f => f.date).sort().at(-1)!;
   // Cuatro días después (Liga Endesa) o el viernes de la semana siguiente (Primera FEB)
   scheduleNextGames(w, league, league === 'feb' ? onOrAfter(addDays(lastDate, 4), 5) : addDays(lastDate, 4));
@@ -356,18 +360,31 @@ export function startPlayoffs(w: World, league: LeagueId = userLeague(w)): void 
     return;
   }
   w.phase = 'playoffs';
-  const place = ids.indexOf(user) + 1, inPo = place >= def.playoffs[0] && place <= def.playoffs[1];
+  const place = ids.indexOf(user) + 1, inPo = place >= def.playoffs[0] && place <= def.playoffs[1], inPi = !!fmt.playIn && place >= 7 && place <= 10;
   if (inPo || (def.up && place === 1)) payPlayoffBonuses(w);
   if (def.up) {
     const s = seriesOf(w, league, 'QF').find(x => x.highSeed === user || x.lowSeed === user);
     if (place === 1) addNews(w, 'season', `¡Campeones de ${def.the}! Subimos a ${LEAGUES[def.above!].the}`, `El primer puesto da el ascenso directo. Los demás se juegan la otra plaza en los playoffs; tú ya puedes pensar en la temporada que viene.`, { important: true, links: [{ label: 'Ver la clasificación', to: 'clasificacion' }] });
     else if (inPo) addNews(w, 'season', 'Clasificados para los playoffs de ascenso', `${place}.º en la liga regular. Cuartos de final al mejor de cinco contra ${w.clubs[s!.highSeed === user ? s!.lowSeed : s!.highSeed].name}, ${s!.highSeed === user ? 'con factor cancha a favor' : 'con factor cancha en contra'}. Los cuatro ganadores van a la Final Four, y solo sube uno.`, { important: true, links: [{ label: 'Ver los cruces', to: 'clasificacion' }] });
-    else addNews(w, 'season', place > table.length - def.down ? 'El equipo desciende' : 'Temporada terminada sin playoffs', place > table.length - def.down ? `Acabamos ${place}.º: los tres últimos bajan a Segunda FEB.` : `Acabamos ${place}.º. Los playoffs de ascenso son del 2.º al 9.º puesto.`);
+    else addNews(w, 'season', place > table.length - def.down ? 'El equipo desciende' : 'Temporada terminada sin playoffs', place > table.length - def.down ? `Acabamos ${place}.º: ${whoGoesDown(def.down, theDivision(def.below!))}.` : `Acabamos ${place}.º. Los playoffs de ascenso son del 2.º al 9.º puesto.`);
     return;
   }
-  addNews(w, 'season', inPo ? 'Clasificados para los playoffs' : place > table.length - def.down ? 'El equipo desciende' : 'Temporada terminada sin playoffs',
-    inPo ? `Tu equipo termina la liga regular en el puesto ${place}.` : place > table.length - def.down ? `Acabamos ${place}.º: los dos últimos bajan a ${def.below && def.below in LEAGUES ? LEAGUES[def.below as LeagueId].the : 'la división inferior'}.` : 'El equipo no ha entrado entre los ocho primeros.');
+  const again = def.playout && place === table.length - 1, down = place > table.length - def.down && !again;
+  if (inPi) {
+    const s = seriesOf(w, league, 'PI').find(x => x.highSeed === user || x.lowSeed === user)!;
+    const rival = w.clubs[s.highSeed === user ? s.lowSeed : s.highSeed].name, game = w.fixtures.find(f => f.seriesId === s.id)!;
+    addNews(w, 'season', 'Jugamos el play-in', `${place}.º en la liga regular. ${s.highSeed === user ? 'En casa' : 'Fuera'} contra ${rival}, a partido único, el ${game.date.slice(8, 10)}/${game.date.slice(5, 7)}. ` +
+      (place <= 8 ? 'Si ganas, entras en los playoffs como séptimo; si pierdes, te queda otro partido por la última plaza.' : 'Si pierdes, se acaba la temporada; si ganas, te juegas la última plaza de los playoffs.'),
+    { important: true, links: [{ label: 'Ver los cruces', to: 'clasificacion' }] });
+    return;
+  }
+  addNews(w, 'season', inPo ? 'Clasificados para los playoffs' : down ? 'El equipo desciende' : again ? 'La permanencia, en el aire' : 'Temporada terminada sin playoffs',
+    inPo ? `Tu equipo termina la liga regular en el puesto ${place}.` : down ? `Acabamos ${place}.º: ${whoGoesDown(def.playout ? 1 : def.down, theDivision(def.below!))}.`
+      : again ? `Acabamos ${place}.º: la plaza se decide en los playoffs de ascenso de ${theDivision(def.below!)}, este verano.` : `El equipo no ha entrado entre los ${fmt.playIn ? 'diez' : 'ocho'} primeros.`);
 }
+
+const newSeries = (w: World, league: LeagueId, stage: Series['stage'], high: string, low: string, bestOf: number, neutral = false): Series =>
+  ({ id: nextId(w, 's'), league, stage, highSeed: high, lowSeed: low, bestOf, winsHigh: 0, winsLow: 0, ...(neutral ? { neutral: true } : {}) });
 
 function seriesHome(s: Series, gameNumber: number): [string, string] {
   // 1-1-1 al mejor de tres, 2-2-1 al mejor de cinco; en la Final Four el campo es neutral
@@ -377,18 +394,19 @@ function seriesHome(s: Series, gameNumber: number): [string, string] {
 
 /** Pone fecha al siguiente partido de cada eliminatoria abierta. `first`: día del primer partido de una ronda nueva */
 function scheduleNextGames(w: World, league: LeagueId, first: string) {
-  const fmt = FORMAT[league];
+  const fmt = LEAGUES[league].format;
   for (const s of seriesOf(w, league)) {
     if (s.winner || w.fixtures.some(f => f.seriesId === s.id && !f.result)) continue;
     const n = s.winsHigh + s.winsLow + 1;
     const last = w.fixtures.filter(f => f.seriesId === s.id).map(f => f.date).sort().at(-1);
     const [h, a] = seriesHome(s, n);
-    w.fixtures.push({ id: nextId(w, 'f'), comp: 'liga', league, round: n, date: last ? addDays(last, fmt.gaps[n - 1] ?? 2) : first, homeId: h, awayId: a, phase: 'playoff', seriesId: s.id, ...(s.neutral ? { neutral: true } : {}) });
+    const date = freeDay(w, last ? addDays(last, fmt.gaps[n - 1] ?? 2) : first, [h, a]);
+    w.fixtures.push({ id: nextId(w, 'f'), comp: 'liga', league, round: n, date, homeId: h, awayId: a, phase: 'playoff', seriesId: s.id, ...(s.neutral ? { neutral: true } : {}) });
   }
 }
 
 function advanceSeries(w: World, league: LeagueId, day: string) {
-  const def = LEAGUES[league], fmt = FORMAT[league];
+  const def = LEAGUES[league], fmt = def.format;
   for (const s of seriesOf(w, league)) {
     if (s.winner) continue;
     const need = Math.ceil(s.bestOf / 2);
@@ -398,15 +416,19 @@ function advanceSeries(w: World, league: LeagueId, day: string) {
       const won = s.winner === w.userClubId;
       if (s.stage === 'F' && def.up) {
         addNews(w, 'season', won ? `¡Ascenso a ${LEAGUES[def.above!].the}!` : 'El ascenso se escapa en la final', won ? 'El equipo gana la Final Four y jugará en la primera división la temporada que viene.' : `${w.clubs[s.winner].name} gana la Final Four y sube.`, { important: true });
+      } else if (s.stage === 'PI') {
+        const last = seriesOf(w, league, 'PI').length === 3, high = seriesOf(w, league, 'PI')[0] === s;
+        addNews(w, 'season', won && (last || high) ? 'Estamos en los playoffs' : won || (high && !last) ? 'Un partido más por los playoffs' : 'Fuera en el play-in',
+          won && (last || high) ? `Ganamos el play-in y jugaremos los cuartos de final como ${high ? 'séptimos' : 'octavos'}.` : won || (high && !last) ? 'La última plaza se decide en otro partido único.' : 'La temporada acaba aquí.', { important: true });
       } else addNews(w, 'season', won ? `Superada la eliminatoria de ${STAGE_NAME[s.stage]}` : `Eliminados en ${STAGE_NAME[s.stage]}`,
         s.bestOf === 1 ? (won ? 'El domingo, la final por el ascenso.' : 'La temporada acaba aquí.') : `Serie ${Math.max(s.winsHigh, s.winsLow)}-${Math.min(s.winsHigh, s.winsLow)}.`);
     }
   }
-  const qf = seriesOf(w, league, 'QF'), sf = seriesOf(w, league, 'SF'), fin = seriesOf(w, league, 'F');
+  const pi = seriesOf(w, league, 'PI'), qf = seriesOf(w, league, 'QF'), sf = seriesOf(w, league, 'SF'), fin = seriesOf(w, league, 'F');
   const order = standings(w, league).map(r => r.clubId);
-  const mk = (stage: 'SF' | 'F', a: string, b: string): Series => {
+  const mk = (stage: Series['stage'], a: string, b: string): Series => {
     const [hi, lo] = order.indexOf(a) < order.indexOf(b) ? [a, b] : [b, a];
-    return { id: nextId(w, 's'), league, stage, highSeed: hi, lowSeed: lo, bestOf: fmt.best[stage], winsHigh: 0, winsLow: 0, ...(fmt.finalFour ? { neutral: true } : {}) };
+    return newSeries(w, league, stage, hi, lo, stage === 'PI' ? 1 : fmt.best[stage], !!fmt.finalFour);
   };
   let first = addDays(day, 2);
   if (fin[0]?.winner) {
@@ -417,7 +439,15 @@ function advanceSeries(w: World, league: LeagueId, day: string) {
     }
     return;
   }
-  if (!sf.length && qf.every(s => s.winner)) {
+  if (pi.length && !qf.length) {
+    const lost = (s: Series) => (s.winner === s.highSeed ? s.lowSeed : s.highSeed);
+    if (pi.length === 2 && pi.every(s => s.winner)) w.series.push(mk('PI', lost(pi[0]), pi[1].winner!));
+    else if (pi.length === 3 && pi[2].winner) {
+      const seeds = [...order.slice(0, 6), pi[0].winner!, pi[2].winner];
+      w.series.push(...fmt.pairs.map(([a, b]) => newSeries(w, league, 'QF', seeds[a - 1], seeds[b - 1], fmt.best.QF)));
+      if (seeds.slice(6).includes(w.userClubId ?? '')) payPlayoffBonuses(w);
+    }
+  } else if (!sf.length && qf.every(s => s.winner)) {
     w.series.push(mk('SF', qf[0].winner!, qf[1].winner!), mk('SF', qf[2].winner!, qf[3].winner!));
     // La Final Four se juega el primer fin de semana de junio (o el siguiente al de los cuartos, si acaban más tarde)
     if (fmt.finalFour) { const june = onOrAfter(`${w.season + 1}-06-01`, 6); first = june > addDays(day, 3) ? june : onOrAfter(addDays(day, 4), 6); }
@@ -435,8 +465,14 @@ export function champion(w: World, league: LeagueId = userLeague(w)): string | n
 }
 /** Ganador de los playoffs de una liga (en la Primera FEB, el segundo ascendido) */
 export const playoffWinner = (w: World, league: LeagueId): string | null => seriesOf(w, league, 'F')[0]?.winner ?? null;
-/** Todas las ligas que se juegan han terminado */
-export const seasonOver = (w: World): boolean => activeLeagues(w).every(id => !!playoffWinner(w, id));
+/** Todas las ligas que se juegan han terminado, y también Europa (la liga griega puede acabar antes que la Final Four) */
+export const seasonOver = (w: World): boolean => activeLeagues(w).every(id => !!playoffWinner(w, id)) && !w.fixtures.some(f => !f.result && compOf(f) !== 'liga');
+
+/** Partido de la jornada de liga que se juega hoy (los aplazados sueltos no son una jornada) */
+export function fullRound(w: World, today: Fixture[], league: LeagueId): Fixture | undefined {
+  const regular = today.filter(f => compOf(f) === 'liga' && f.phase === 'regular' && fixtureLeague(f) === league);
+  return regular.find(f => regular.filter(x => x.round === f.round).length * 4 >= leagueIds(w, league).length);
+}
 
 // ---------- Avanzar el juego ----------
 export interface AdvanceResult {
@@ -473,7 +509,7 @@ function playDate(w: World, weeklyHook: (w: World) => void): AdvanceResult {
   }
   pressAfterDay(w, played);
   // Partidas anteriores a la 0.30: la Primera FEB solo tiene resultados rápidos, una jornada por cada una de la Liga Endesa
-  const ligaRound = w.feb ? today.find(f => compOf(f) === 'liga' && f.phase === 'regular')?.round : undefined;
+  const ligaRound = w.feb ? fullRound(w, today, 'acb')?.round : undefined;
   if (ligaRound) febRound(w, ligaRound);
   if (compPlayed.length) pressCompetition(w, compPlayed);
   competitionsAfterDay(w, today.filter(f => compOf(f) !== 'liga'));

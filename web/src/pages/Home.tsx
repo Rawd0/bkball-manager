@@ -35,7 +35,7 @@ export function Home() {
           <li className="t-place">
             <span>Puesto en la liga</span>
             <a href="#/clasificacion">{state.places.length ? `${place}.º` : 'Aún no ha empezado'}</a>
-            {state.places.length > 1 && <PlaceSpark places={state.places} cut={club.league.id === 'feb' ? 9.5 : 8.5} />}
+            {state.places.length > 1 && <PlaceSpark places={state.places} cut={(club.league.cut ?? 8) + 0.5} />}
           </li>
           <li className={confidence < 30 ? 'lost' : ''}>
             <span>Confianza de la junta</span>

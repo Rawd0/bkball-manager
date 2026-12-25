@@ -158,6 +158,8 @@ export interface TeamMods {
   clutch?: Record<string, number>;
   /** Líderes: con ellos en pista el equipo está más cohesionado */
   leaders?: string[];
+  /** Cohesión ya calculada, 0–1, para los equipos de los que no se llevan los entrenamientos ni los minutos juntos. Manda sobre lo anterior */
+  cohesion?: number;
 }
 
 export interface Team {

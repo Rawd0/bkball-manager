@@ -1,5 +1,6 @@
 import { Crest } from './Crest';
 import { DbEditor } from './DbEditor';
+import { Flag } from './Flag';
 import './Lobby.css';
 import { useEffect, useState } from 'react';
 import { api, clubVars, longDate, PHASE, type DatabaseInfo } from '../api';
@@ -18,6 +19,11 @@ function ago(iso: string): string {
   return new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 const seasonLabel = (s: number) => `${s}-${String((s + 1) % 100).padStart(2, '0')}`;
+
+/** Países con liga, por el nivel de su primera división */
+const COUNTRIES: [string, string][] = [['esp', 'España'], ['ita', 'Italia'], ['tur', 'Turquía'], ['gre', 'Grecia'], ['fra', 'Francia'], ['ger', 'Alemania']];
+/** Qué clubes y jugadores trae cada base, dentro de un país */
+const variant = (d: DatabaseInfo) => (d.source !== 'incluida' ? `${d.name} (tuya)` : d.real ? 'Reales, temporada 2026-27' : d.id === 'ficticia' ? 'Ligas inventadas' : 'Con los nombres cambiados');
 
 /** Líneas de media pista: el fondo del lobby */
 function Court() {
@@ -66,6 +72,7 @@ export function Lobby({ onOpen, version, last }: { onOpen: (id: string) => void;
   const main = saves?.find(s => s.id === last) ?? saves?.[0] ?? null;
   const others = (saves ?? []).filter(s => s !== main);
   const showNew = creating || (saves !== null && saves.length === 0);
+  const chosen = dbs.find(d => d.id === db), country = chosen?.country ?? 'esp', variants = dbs.filter(d => d.country === country);
 
   return (
     <div className="lobby">
@@ -75,7 +82,7 @@ export function Lobby({ onOpen, version, last }: { onOpen: (id: string) => void;
           <img src="/icon.svg" alt="" width="76" height="76" />
           <div>
             <h1>BKBALL<br />MANAGER</h1>
-            <p>De la Primera FEB a la Liga Endesa y Europa. Tu banquillo, tu despacho, tus cuentas.</p>
+            <p>Las seis grandes ligas de Europa, la Primera FEB y la Euroliga. Tu banquillo, tu despacho, tus cuentas.</p>
           </div>
         </div>
         <span className="lobby-ver">Versión {version || '…'}</span>
@@ -126,21 +133,36 @@ export function Lobby({ onOpen, version, last }: { onOpen: (id: string) => void;
             <>
               <h2 id="lobby-new">Nueva partida</h2>
               <form onSubmit={e => { e.preventDefault(); void create(); }}>
-                <label>
+                <label className="lobby-name">
                   <span>Tu nombre como mánager</span>
                   <input value={name} onChange={e => setName(e.target.value)} placeholder="Antonio" maxLength={40} autoFocus={saves?.length === 0} />
                 </label>
                 {dbs.length > 0 && (
+                  <fieldset className="lobby-countries">
+                    <legend>Dónde quieres entrenar</legend>
+                    {COUNTRIES.map(([id, label]) => {
+                      const first = dbs.find(d => d.country === id);
+                      return first && (
+                        <label key={id} className={country === id ? 'on' : ''}>
+                          <input type="radio" name="pais" value={id} checked={country === id} onChange={() => setDb(first.id)} />
+                          <Flag id={id} />
+                          <span><strong>{label}</strong><small>{first.leagues.map(l => l.name).join(' y ')}</small></span>
+                        </label>
+                      );
+                    })}
+                  </fieldset>
+                )}
+                {dbs.length > 0 && (
                   <label>
-                    <span>Base de datos</span>
+                    <span>Clubes y jugadores</span>
                     <select value={db} onChange={e => setDb(e.target.value)}>
-                      {dbs.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                      {variants.map(d => <option key={d.id} value={d.id}>{variant(d)}</option>)}
                     </select>
                   </label>
                 )}
                 <button className="lobby-play" disabled={busy}>{busy ? 'Creando la liga…' : 'Crear partida'}</button>
               </form>
-              {dbs.find(d => d.id === db) && <p className="lobby-muted">{dbs.find(d => d.id === db)!.description}</p>}
+              {chosen && <p className="lobby-muted">{chosen.description}</p>}
               {error && <p className="lobby-error" role="alert">{error}</p>}
             </>
           ) : (

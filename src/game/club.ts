@@ -7,6 +7,8 @@
 // - Instalaciones (niveles 1–5): ciudad deportiva (progresión), cantera (juveniles), zona comercial (merchandising)
 //   y ampliación del pabellón (aforo). Las obras las aprueba la junta según la caja y su confianza.
 import type { Attributes } from '../engine/types.js';
+import { NAMES } from '../engine/names.js';
+import { countryOfGame, inSpain } from './countries.js';
 import { defOf, homeGames, LEAGUES, userLeague } from './leagues.js';
 import { scoutSalary } from './scouting.js';
 import { trainedMix } from './training.js';
@@ -32,7 +34,8 @@ function newStaff(w: World, role: StaffRole, quality: number): StaffMember {
   for (const ch of `${w.seed}:${id}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
   const taken = new Set([...(w.staff ?? []), ...(w.staffPool ?? [])].map(x => x.name));
   let name = '';
-  for (let k = 0; k < 20 && (!name || taken.has(name)); k++) name = `${FIRST[(h + k * 7) % FIRST.length]} ${LAST[Math.floor(h / 97 + k * 5) % LAST.length]}`;
+  const local = inSpain(w) ? null : NAMES[countryOfGame(w).name], first = local?.first ?? FIRST, last = local?.last ?? LAST;
+  for (let k = 0; k < 20 && (!name || taken.has(name)); k++) name = `${first[(h + k * 7) % first.length]} ${last[Math.floor(h / 97 + k * 5) % last.length]}`;
   return { id, name, age: rng.int(30, 64), role, quality, salary: roundMoney(staffSalary(role, quality) * staffScale(w)) };
 }
 

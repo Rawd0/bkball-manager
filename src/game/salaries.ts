@@ -28,13 +28,21 @@ export function salaryForLevel(ovr: number): number {
 }
 
 /**
+ * Cuánto se paga en una liga por un jugador de cierto nivel respecto a la Liga Endesa. A las figuras (80 o más) se las rifa media Europa y
+ * cobran lo mismo en todas partes; al resto se le paga según lo que mueven los clubes modestos del país.
+ */
+export const wageScale = (league: LeagueId, ovr: number): number => Math.pow(LEAGUES[league].wages, Math.max(0, Math.min(1, (80 - ovr) / 15)));
+
+/**
  * Masa salarial de jugadores según el prestigio: en la Liga Endesa, unos 38 M€ el Madrid, unos 15 M€ un equipo de BCL y unos 3 M€ los
- * modestos; en la Primera FEB, de 400.000 € a millón y medio (los presupuestos completos van de 1,1 a 3,3 M€ según Solobasket)
+ * modestos; en la Primera FEB, de 400.000 € a millón y medio (los presupuestos completos van de 1,1 a 3,3 M€ según Solobasket). En las
+ * demás ligas los grandes pagan lo mismo que un grande español y los modestos, menos (`payBase`): en Grecia, menos de un millón
  */
 export function targetPayroll(prestige: number, league: LeagueId = 'acb'): number {
-  if (LEAGUES[league].tier === 2) return roundMoney(380_000 + 1_050_000 * Math.pow(Math.max(0, Math.min(1.25, (prestige - 10) / 32)), 1.3));
+  const base = LEAGUES[league].payBase;
+  if (LEAGUES[league].tier === 2) return roundMoney(base + 1_050_000 * Math.pow(Math.max(0, Math.min(1.25, (prestige - 10) / 32)), 1.3));
   const x = Math.max(0, (prestige - 40) / 55);
-  return roundMoney(2_500_000 + 36_000_000 * Math.pow(x, 2.5));
+  return roundMoney(base + 36_000_000 * Math.pow(x, 2.5));
 }
 
 /** Contratos comprobados en prensa (temporadas que quedan contando la 2026-27) */
@@ -62,7 +70,8 @@ export function initialYears(rng: Rng, p: PlayerRecord): number {
 export function normalizeClubPayroll(w: World, clubId: string, target = targetPayroll(w.clubs[clubId].prestige, leagueIdOf(w, clubId)), min = LEAGUES[leagueIdOf(w, clubId)].minSalary): void {
   const ps = roster(w, clubId).filter(p => p.contract);
   if (!ps.length) return;
-  const raw = new Map(ps.map(p => [p.id, salaryForLevel(overall(p)) * (p.age <= 21 ? 0.7 : p.age >= 33 ? 0.85 : 1)]));
+  const league = leagueIdOf(w, clubId);
+  const raw = new Map(ps.map(p => [p.id, salaryForLevel(overall(p)) * wageScale(league, overall(p)) * (p.age <= 21 ? 0.7 : p.age >= 33 ? 0.85 : 1)]));
   // Nadie se lleva una parte desmesurada: en los grandes, como mucho el 16 %; en los modestos, el 22 %
   const cap = target * (target > 15_000_000 ? 0.16 : 0.22);
   const fixed = new Map<string, number>();

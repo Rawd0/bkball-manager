@@ -40,14 +40,19 @@ cd web && npm run build                # interfaz (incluye comprobación de tipo
 
 - **Plantillas:** cualquier cambio de equipo, filial o cesión en `src/game` pasa por `setTeam`, `setYouth` y `setAbroad` (`rosters.ts`), o llama
   después a `rosterChanged()`. Con `BKBALL_CHECK=1` se comprueba el índice en cada lectura.
-- **Ligas:** en `w.clubs` conviven dos divisiones (`club.league`; sin valor, la Liga Endesa). No trates `w.clubs` como una sola liga: usa
+- **Países:** cada partida se juega en uno (`w.country`; sin valor, España). Todo lo que cambia de un país a otro está en `src/game/countries.ts` (nombre del cupo,
+  copa, supercopa, júnior, medios) y en `LEAGUES` (formato, fechas, cupos, dinero, sueldos, estilo). No escribas «Liga Endesa», «Copa del Rey», «jugador de
+  formación» ni «España» en un texto o una condición: usa `countryOfGame(w)`, `mainLeague(w)`, `inSpain(w)` e `isLocal(w, p)`. En España hay dos divisiones; en los
+  demás, una, y los clubes de la segunda son solo un nombre (`bare`). Los clubes que existen salen de `worldClubs()`.
+- **Ligas:** en España conviven dos divisiones en `w.clubs` (`club.league`; sin valor, la Liga Endesa). No trates `w.clubs` como una sola liga: usa
   `leagueClubs`, `leagueIdOf`, `userLeague`, `stageOf` y las normas de `LEAGUES` (`src/game/leagues.ts`). Los niveles fijos se escriben en la escala de la
-  Liga Endesa y se convierten con `levelIn`. Los clubes de Segunda FEB son clubes de fuera (`x-es-…`) que suben y bajan en `divisions.ts`.
+  Liga Endesa y se convierten con `levelIn`; los sueldos de mercado, con `marketSalary(p, w)` (con la partida, a precios de su liga). Los clubes de Segunda FEB son clubes de fuera (`x-es-…`) que suben y bajan en `divisions.ts`.
 - **Filial:** los del filial son `p.youth` y no salen en `roster()`. Para saber con quién se puede contar en un partido o en una pantalla de equipo, usa
   `available()` (la plantilla y los vinculados del usuario). La Liga U vive en `w.ligaU` (`filial.ts`), con sus partidos aparte de `w.fixtures`; las actas del
   filial del usuario están en `w.games` con `filial: true`: tenlo en cuenta si recorres las actas.
 - **Motor:** si un cambio hace que el mismo partido (misma semilla) salga distinto, sube `ENGINE_VERSION` en `src/engine/params.ts`. Después,
-  `npm run calibrate -- 3` tiene que dar las 15 medias dentro de tolerancia, y `npm run calibrate -- 3 --liga=feb` las de la Primera FEB.
+  `npm run calibrate -- 3` tiene que dar las 15 medias dentro de tolerancia, y también con `--liga=feb`, `ita`, `ger`, `fra`, `gre` y `tur`.
+- **Calendario:** un partido aplazado o una eliminatoria nueva se coloca con `freeDay()` (`calendar.ts`), que mira los compromisos europeos de los dos.
 - **Partidas guardadas:** un campo nuevo es opcional o se rellena en `migrate.ts` subiendo `SCHEMA`.
 - **Pizarra:** `src/engine/board.ts` lo usan el motor, el servidor y la interfaz (`web/src/pages/board/`). Solo puede importar tipos: nada de Node ni del
   resto del motor. Si cambia cómo se lee una jugada, cambia en los tres sitios a la vez.

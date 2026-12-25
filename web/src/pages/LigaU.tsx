@@ -47,14 +47,14 @@ export function LigaU() {
   return (
     <>
       <div className="row-between">
-        <h2>Liga U {data.season}</h2>
+        <h2>{state.country.reserve} {data.season}</h2>
         {data.phases.length > 1 && (
           <div className="tabs" role="tablist" aria-label="Fase">
             {data.phases.map(p => <button key={p.id} role="tab" aria-selected={shown.id === p.id} className={shown.id === p.id ? 'on' : ''} onClick={() => setPhase(p.id)}>{p.label}</button>)}
           </div>
         )}
       </div>
-      <p className="muted">Los filiales sub-22 de los clubes de la Liga Endesa. Dos grupos a doble vuelta hasta Navidad, otros dos de enero a abril y una final a seis en mayo.</p>
+      <p className="muted">Los filiales sub-22 de los clubes de {state.leagues[0].the}. Dos grupos a doble vuelta hasta Navidad, otros dos de enero a abril y una final a seis en mayo.</p>
       <div className="lu-groups">
         {shown.groups.map(g => (
           <section key={g.name} className="panel">

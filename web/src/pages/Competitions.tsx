@@ -13,6 +13,7 @@ const CUTS: Record<string, Record<string, [number, number]>> = {
   BCL: { 'Fase regular': [1, 3], 'Octavos de final': [2, 2] },
 };
 
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const ORDER = ['EL', 'EC', 'BCL', 'copa', 'super', 'cfeb'];
 
 function GroupTable({ name, rows: base, cut, userId, single }: { name: string; rows: GroupRow[]; cut?: [number, number]; userId: string | null; single: boolean }) {
@@ -29,7 +30,7 @@ function GroupTable({ name, rows: base, cut, userId, single }: { name: string; r
             return (
               <tr key={r.clubId} className={[r.clubId === userId ? 'starter' : '', zone ? 'z-' + zone : '', !s.sorted && cut && (i === cut[0] - 1 || i === cut[1] - 1) ? 'cut' : ''].join(' ')}>
                 <td className="c">{r.rank}</td>
-                <td className="l"><Crest club={r} size="xs" /><a className={r.clubId.startsWith('x-') ? '' : 'strong'} href={'#/club/' + r.clubId}>{r.name}</a></td>
+                <td className="l"><Crest club={r} size="xs" /><a className={r.foreign ? '' : 'strong'} href={'#/club/' + r.clubId}>{r.name}</a></td>
                 <td className="r">{r.gp}</td><td className="r">{r.w}</td><td className="r">{r.l}</td>
                 <td className={'r ' + (r.diff < 0 ? 'neg' : '')}>{r.diff > 0 ? '+' : ''}{r.diff}</td>
               </tr>
@@ -153,12 +154,12 @@ export function Competitions({ id }: { id?: string }) {
       {comps.length === 0 && (
         <p className="panel muted">
           Esta temporada no hay competiciones europeas en tu partida (las partidas creadas antes de la versión 0.3 las estrenan la temporada que viene).
-          La Copa del Rey se sortea al terminar la primera vuelta.
+          {cap(state.country.cup.the)} se sortea al terminar la primera vuelta.
         </p>
       )}
       {current && <Detail key={current} id={current} />}
       {!comps.some(c => c.id === 'copa') && comps.length > 0 && (
-        <p className="muted legend">La Copa del Rey aparecerá al terminar la primera vuelta de la Liga Endesa: juegan los ocho primeros.</p>
+        <p className="muted legend">{cap(state.country.cup.the)} aparecerá al terminar la primera vuelta de {state.leagues[0].the}: juegan los ocho primeros.</p>
       )}
       {data.titles.length > 0 && (
         <section className="panel">

@@ -57,7 +57,7 @@ saca) no se calcula en la interfaz: sale de `src/engine/board.ts`, el mismo cód
 
 Partido en directo (`Live.tsx`: marcador, pista 2D animada con modo inmersivo (`LiveCourt.tsx`), jugada a jugada, quinteto y banquillo con cambios, tiempos muertos, táctica, velocidades y avisos del asistente), Buzón (próximo partido con los dos equipos, tu puesto jornada a jornada, mensajes por días con decisiones, prensa, semana, estado del equipo, Copa y Europa, junta), Previa del partido, avance de días (panel con calendario semanal), Cantera (`Youth.tsx`: plantilla del filial, Liga U en `LigaU.tsx` y júnior y cedidos; la pestaña va en la dirección, `#/cantera?tab=liga`), Copa y Europa (grupos, eliminatorias y palmarés), Plantilla (lista o por puestos), Vestuario, Jugador (con posiciones y partidos), Táctica (quinteto, convocatoria, pizarra, estilo; la pestaña va en la dirección: `#/tactica/pizarra?jugada=j3`),
 Entrenamiento (plan del equipo y planes individuales),
-Calendario (mes, lista o toda la liga, con las dos divisiones), Clasificación (una pestaña por liga: tabla con sus zonas, evolución, playoffs, líderes), Partido (marcador, mejores del partido, estadísticas, jugada a jugada), Mercado,
+Calendario (mes, lista o toda la liga), Clasificación (una pestaña por liga de la partida: tabla con sus zonas, evolución, playoffs, líderes), Partido (marcador, mejores del partido, estadísticas, jugada a jugada), Mercado,
 Finanzas, Club rival, Partidas guardadas y Elegir club. La navegación usa rutas con `#/` (por ejemplo `#/jugador/r12`).
 
 ## Reglas
@@ -74,6 +74,11 @@ Finanzas, Club rival, Partidas guardadas y Elegir club. La navegación usa rutas
 - Filial: a sus jugadores se les reconoce por la etiqueta «Filial» (`p.youth`) en la convocatoria, los roles y el buscador. En sus partidos, el nombre del
   equipo es el del filial (llega en la API); el escudo y el color, los del club.
 - Ligas: nunca escribas «la Liga Endesa» a mano. El nombre, el artículo y las normas llegan en `club.league`, `state.leagues` y `GET /standings` (`rules`).
+- Países: tampoco «Copa del Rey», «jugador de formación», «Liga U» ni «España». Llegan en `state.country`; `licenseName`, `licenseTag`, `quotaName` y `compShort`
+  (`web/src/api.ts`) dan la etiqueta de cada cupo y competición. En una partida fuera de España, el cupo se etiqueta «NAC» y su origen, con las siglas del país.
+- Al crear la partida se elige país con fichas de opción (`Lobby.tsx`): bandera dibujada (`Flag.tsx`), liga y número de clubes. Son botones de radio de verdad: se
+  recorren con las flechas del teclado.
+- Clasificación: cada zona tiene su color y su leyenda (playoffs, play-in, ascenso, descenso y la plaza que se juega el descenso).
 - Atributos de jugadores ajenos: `Attr` ya pinta horquillas (borde discontinuo) y desconocidos («?»). No muestres nunca
   la moral ni la relación con el entrenador de jugadores que no son del usuario.
 - Clubes extranjeros: se muestran con nombre y escudo genérico, y enlazan a su ficha como los de la liga (`ClubLink`).

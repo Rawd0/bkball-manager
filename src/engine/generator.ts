@@ -1,4 +1,5 @@
 // Generador procedural de jugadores y equipos ficticios.
+import { NAMES } from './names.js';
 import { Rng } from './rng.js';
 import { shapedAttributes } from './shape.js';
 import type { Player, Position, Tactic, Team } from './types.js';
@@ -48,8 +49,11 @@ const SURNAMES = ('García Martínez López Sánchez Pérez Gómez Martín Jimé
   + 'Benítez Arias Mora Vargas Carmona Crespo Román Pastor Soto Sáez Velasco Soler Moya Esteban Parra Bravo Gallardo Rojas Pardo Merino Franco Espinosa Lara Izquierdo Rivas Casado Arroyo '
   + 'Redondo Camacho Otero Luque Galán Montes Ríos Segura Sierra Carrillo Soriano Bernal Vila Robles Valero Palacios Guerra Varela Miranda Roldán Bueno Villar Escudero Casas Aparicio '
   + 'Menéndez Estévez Beltrán Plaza Quintana Roca Acosta Aguirre Bermúdez Etxeberria Aranburu Zabala Urrutia Garmendia Elorza Puig Serra Roig Riera Pujol Bosch Ribas Font Vives Seoane Lago').split(' ');
-/** Nombre de un juvenil español que no lleve nadie en la partida */
-export const youthName = (rng: Rng, taken?: (name: string) => boolean): string => uniqueName(rng, taken, KIDS, SURNAMES);
+/** Nombre de un juvenil español (o del país indicado) que no lleve nadie en la partida */
+export const youthName = (rng: Rng, taken?: (name: string) => boolean, country = 'España'): string =>
+  (country === 'España' ? uniqueName(rng, taken, KIDS, SURNAMES) : localName(rng, country, taken));
+/** Nombre propio de un país (si no hay lista, de la general) que no lleve nadie en la partida */
+export const localName = (rng: Rng, country: string, taken?: (name: string) => boolean): string => uniqueName(rng, taken, NAMES[country]?.first, NAMES[country]?.last);
 
 /** Vacía el registro de nombres usados (para empezar una base de datos nueva) */
 export function resetNames(): void { usedNames.clear(); counter = 0; }

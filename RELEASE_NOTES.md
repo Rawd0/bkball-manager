@@ -1,3 +1,15 @@
+Cinco ligas más: Italia, Alemania, Francia, Grecia y Turquía.
+
+- Al crear una partida eliges país. Además de en España, puedes dirigir en la Serie A, la Bundesliga, la Betclic Élite, la liga griega o la turca: 80 clubes con sus plantillas y estadísticas reales de 2026-27.
+- Cada liga con lo suyo: calendario, playoffs, play-in en Alemania y Francia, descensos, cupo de nacionales, copa y supercopa. En Alemania la copa va por eliminatorias desde septiembre y acaba en una Final Four en febrero.
+- Los clubes de la segunda división de cada país esperan su turno: suben cada verano los mejores, con el bloque que los ascendió. En Francia, el penúltimo se juega la plaza.
+- Europa, con los participantes reales de cada país. La Liga Endesa entera pasa al otro lado: la tienes de rival y en el mercado.
+- La cantera, el campeonato júnior, la prensa y los sueldos son los del país. En cada liga se paga lo que se paga allí: a las figuras se las rifa media Europa, pero un jugador modesto cuesta menos en Grecia que en España.
+- También en España: 40 clubes europeos más, con sus jugadores reales, a los que ojear y fichar. En el mercado y en el ojeo puedes buscar en cada liga por separado.
+- Europa es más justa. Los clubes de fuera jugaban siempre igual de conjuntados: ganaban de más en otoño y perdían de más en primavera. Ahora llevan el mismo ritmo que los de tu liga.
+- El editor tiene una base por país, con sus divisiones, y otra con los nombres cambiados.
+- Partidas ya empezadas: siguen como estaban, y en verano llegan los 40 clubes nuevos con los años que hayan pasado.
+
 El filial juega la Liga U.
 
 - Los segundos equipos de la Liga Endesa compiten toda la temporada con el formato real: dos grupos hasta Navidad, otros dos de enero a abril y final a seis en mayo. Están los jugadores de verdad de los 14 filiales (207 de 16 años o más). Si entrenas a un club sin filial en la Liga U, también tendrás el tuyo.

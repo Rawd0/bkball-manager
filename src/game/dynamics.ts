@@ -15,6 +15,7 @@ import { overall, pir } from '../engine/engine.js';
 import type { GameResult, Player, PlayerLine, Team } from '../engine/types.js';
 import { pairKey } from '../engine/types.js';
 import type { ClubRecord, PlayerRecord, World } from './model.js';
+import { leagueClubs, mainLeague } from './leagues.js';
 import { matchTeam, roster } from './world.js';
 import { loadOf, recoveryContext } from './club.js';
 import { clubLevel } from './competitions.js';
@@ -103,6 +104,30 @@ export function matchTeamWithState(w: World, clubId: string, quotas = false): Te
       leaders: players.filter(p => has(w.players[p.id], 'lider')).map(p => p.id),
     },
   };
+}
+
+const usual = new WeakMap<World, { date: string; cohesion: number }>();
+/**
+ * Cohesión con la que juegan los clubes de fuera: la media de los de la máquina ese día. De los de fuera no se llevan los entrenamientos ni
+ * los minutos juntos, y sin esto empezarían el curso mejor conjuntados que nadie y lo acabarían peor que todos.
+ */
+export function usualCohesion(w: World): number {
+  const hit = usual.get(w);
+  if (hit?.date === w.date) return hit.cohesion;
+  let sum = 0, n = 0;
+  for (const c of leagueClubs(w, mainLeague(w))) {
+    if (c.id === w.userClubId) continue;
+    // Las parejas que más coinciden en pista pesan más
+    const top = roster(w, c.id).map(p => ({ id: p.id, m: expectedMinutes(w, p) })).sort((a, b) => b.m - a.m).slice(0, 10);
+    let chem = 0, weight = 0;
+    for (let i = 0; i < top.length; i++) for (let j = i + 1; j < top.length; j++) { const k = top[i].m * top[j].m; chem += k * pairChemistry(c, top[i].id, top[j].id); weight += k; }
+    const prep = c.prep?.date === w.date ? c.prep.level : 0;
+    sum += 0.45 * (c.familiarity / 100) + 0.35 * (weight ? chem / weight : 0) + 0.2 * (lockerRoom(w, c.id) / 100) + 0.06 * prep + 0.01;
+    n++;
+  }
+  const cohesion = n ? sum / n : 0.6;
+  usual.set(w, { date: w.date, cohesion });
+  return cohesion;
 }
 
 /** Valoración en 30 minutos de un jugador de nivel 73 en cada puesto (medida con el simulador, que calca la de la liga real) */

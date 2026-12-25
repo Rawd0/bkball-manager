@@ -7,6 +7,7 @@ import { rosterChanged, setAbroad, setTeam, setYouth } from './rosters.js';
 import { overall } from '../engine/engine.js';
 import type { Rng } from '../engine/rng.js';
 import type { Position } from '../engine/types.js';
+import { countryOfGame, inSpain } from './countries.js';
 import type { PlayerRecord, World } from './model.js';
 import { activeLeagues, defOf, leagueOf, type LeagueId } from './leagues.js';
 import { staffQuality } from './club.js';
@@ -38,9 +39,11 @@ export function newYouth(w: World, clubId: string, filler = false, rng: Rng = ma
   const pos = (filler ? [1, 2, 3, 4, 5].sort((x, y) => count(x) - count(y))[0] : rng.int(1, 5)) as Position;
   const p = createPlayerRecord(w, rng, pos, (low ? rng.range(28, 38) : rng.range(34, 44)) + fac - (filler ? 7 : 0), clubId, ages);
   if (filler) for (const k of Object.keys(p.attrs) as (keyof typeof p.attrs)[]) p.attrs[k] = Math.min(99, p.attrs[k] + (p.age - 16) * 1.5);
-  p.name = youthName(rng, name => nameTaken(w, name));
-  p.nationality = 'ESP';
+  const home = countryOfGame(w);
+  p.name = youthName(rng, name => nameTaken(w, name), home.name);
+  p.nationality = home.nationality;
   p.homegrown = true;
+  if (!inSpain(w)) { p.country = home.name; delete p.passport; }
   setYouth(p, true);
   p.potential = Math.max(overall(p) + 3, youthPotential(rng, overall(p), fac, staffQuality(w, clubId, 'youth')) - (low ? 6 : 0) - (filler ? 9 : 0));
   p.contract = { salary: 15_000, years: 3 };

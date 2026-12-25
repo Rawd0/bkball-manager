@@ -1,4 +1,5 @@
-// Nacionalización de jugadores extracomunitarios del club del usuario.
+// Nacionalización de jugadores extracomunitarios del club del usuario. Solo en las partidas de España: en las demás ligas no hay límite de
+// extracomunitarios (o es amplio) y el pasaporte no cambia el cupo de nacionales.
 // Dos vías (simplificadas respecto a la ley):
 // - Residencia: 2 temporadas en España para iberoamericanos (y Filipinas, Guinea Ecuatorial, Andorra, Portugal);
 //   5 para el resto (la ley pide 10 años: se acorta para que tenga sentido en una partida). Casi siempre sale.
@@ -6,6 +7,7 @@
 // Al conseguirla, el jugador deja de ocupar plaza de extracomunitario y pasa a ser seleccionable por España
 // (como nacionalizado: FIBA solo admite uno por convocatoria).
 import { overall } from '../engine/engine.js';
+import { inSpain } from './countries.js';
 import type { PlayerRecord, World } from './model.js';
 import { addDays } from './dates.js';
 import { addFinance, addNews, makeRng } from './world.js';
@@ -49,6 +51,7 @@ export function natOptions(w: World, p: PlayerRecord) {
 export function startNaturalization(w: World, playerId: string, route: NatRoute): string {
   const p = w.players[playerId];
   if (!p || p.teamId !== w.userClubId) throw new Error('Ese jugador no es de tu club.');
+  if (!inSpain(w)) throw new Error('En esta liga la nacionalidad no libera ninguna plaza.');
   const o = natOptions(w, p).routes[route];
   if (!o) throw new Error('Vía no válida.');
   if (!o.ok) throw new Error(o.why || 'No se puede iniciar el trámite ahora.');

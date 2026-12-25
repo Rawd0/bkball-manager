@@ -1,7 +1,8 @@
 // Temporada de un jugador: valoración partido a partido, tabla con todos sus partidos y evolución de su media.
 import './PlayerGames.css';
 import { useState, type KeyboardEvent } from 'react';
-import { shortDate } from '../api';
+import { compShort, shortDate } from '../api';
+import { useGame } from '../App';
 import { monthLabel } from './FinanceCharts';
 import { useWidth } from './MatchCharts';
 import { Crest } from './shared';
@@ -10,9 +11,9 @@ export interface GameLine {
   gameId: string; date: string; comp: string; home: boolean; opp: { id: string; name: string; short: string; color: string }; won: boolean; score: string; starter: boolean;
   min: number; pts: number; reb: number; ast: number; stl: number; blk: number; tov: number; fg2: string; fg3: string; ft: string; pir: number;
 }
-const COMP: Record<string, string> = { liga: 'Liga', copa: 'Copa', super: 'Supercopa', cfeb: 'Copa', EL: 'Euroliga', EC: 'Eurocup', BCL: 'BCL', U: 'Liga U' };
 
 export function PlayerGames({ log: every }: { log: GameLine[] }) {
+  const { state } = useGame();
   // Quien juega con el primer equipo y con el filial tiene los partidos por separado: sus medias no se comparan
   const down = every.filter(g => g.comp === 'U'), up = every.filter(g => g.comp !== 'U'), both = down.length > 0 && up.length > 0;
   const [filial, setFilial] = useState(down.length > up.length);
@@ -56,7 +57,7 @@ export function PlayerGames({ log: every }: { log: GameLine[] }) {
         <table className="grid pg-table">
           <thead><tr><th className="l">Fecha</th><th className="l">Rival</th><th className="c">Resultado</th><th className="r">Min</th><th className="r">Pts</th><th className="r">Reb</th><th className="r">Ast</th><th className="r">Rob</th><th className="r">Tap</th><th className="r">Pér</th><th className="r">T2</th><th className="r">T3</th><th className="r">TL</th><th className="r">Val</th></tr></thead>
           <tbody>{rows.map(g => (
-            <tr key={g.gameId}><td className="l muted">{shortDate(g.date)}</td><td className="l"><Crest club={g.opp} size="xs" />{g.home ? '' : 'en '}{g.opp.short} <small className="muted">{COMP[g.comp]}</small></td>
+            <tr key={g.gameId}><td className="l muted">{shortDate(g.date)}</td><td className="l"><Crest club={g.opp} size="xs" />{g.home ? '' : 'en '}{g.opp.short} <small className="muted">{compShort(g.comp, state.country)}</small></td>
               <td className="c"><a href={'#/partido/' + g.gameId} className={'res ' + (g.won ? 'win' : 'loss')}>{g.score}</a></td><td className="r">{g.min}</td><td className="r strong">{g.pts}</td><td className="r">{g.reb}</td><td className="r">{g.ast}</td><td className="r">{g.stl}</td><td className="r">{g.blk}</td><td className="r">{g.tov}</td>
               <td className="r">{g.fg2}</td><td className="r">{g.fg3}</td><td className="r">{g.ft}</td><td className="r strong">{g.pir}</td></tr>
           ))}</tbody>

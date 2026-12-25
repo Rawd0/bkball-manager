@@ -4,7 +4,7 @@ import { repriceStaff } from './club.js';
 import { sponsorBonuses } from './sponsors.js';
 import { leaveClub, payTeamBonus } from './finance.js';
 import { overall } from '../engine/engine.js';
-import { COMP_INFO } from './competitions.js';
+import { compInfo } from './competitions.js';
 import { activeLeagues, defOf, expectedPlace, goalText, leagueIdOf, LEAGUES, type LeagueId, stageOfClub, userLeague } from './leagues.js';
 import type { ClubRecord, Objective, PlayerRecord, World } from './model.js';
 import { compOf, standings } from './season.js';
@@ -156,9 +156,10 @@ export function careerEndSeason(w: World, o: { place: number; champ: boolean; re
   const club = w.clubs[user];
   const c = careerOf(w);
   const row = standings(w).find(r => r.clubId === user);
-  const reached = (['F', 'SF', 'QF'] as const).find(st => w.series.some(s => s.stage === st && (s.highSeed === user || s.lowSeed === user)));
+  const reached = (['F', 'SF', 'QF', 'PI'] as const).find(st => w.series.some(s => s.stage === st && (s.highSeed === user || s.lowSeed === user)));
   const league = leagueIdOf(w, user), def = LEAGUES[league], tier2 = def.tier > 1;
-  const playoff = tier2 ? (o.champ ? 'Campeón' : o.promoted ? 'Ascenso' : reached === 'F' ? 'Final' : reached === 'SF' ? 'Final Four' : reached === 'QF' ? 'Cuartos' : '—') : o.champ ? 'Campeón' : reached === 'F' ? 'Final' : reached === 'SF' ? 'Semifinales' : reached === 'QF' ? 'Cuartos' : '—';
+  const playoff = tier2 ? (o.champ ? 'Campeón' : o.promoted ? 'Ascenso' : reached === 'F' ? 'Final' : reached === 'SF' ? 'Final Four' : reached === 'QF' ? 'Cuartos' : '—') : o.champ ? 'Campeón' : reached === 'F' ? 'Final' : reached === 'SF' ? 'Semifinales' : reached === 'QF' ? 'Cuartos' : reached === 'PI' ? 'Play-in' : '—';
+  const inPlayoffs = playoff !== '—' && playoff !== 'Play-in';
   const titles = (w.titles ?? []).filter(t => t.season === w.season && t.clubId === user).map(t => t.comp as string);
   if (o.champ) titles.unshift(tier2 ? 'feb' : 'liga');
   let rep = 0;
@@ -171,11 +172,11 @@ export function careerEndSeason(w: World, o: { place: number; champ: boolean; re
   if ((w.awards ?? []).some(a => a.season === w.season && a.key === 'entrenador' && a.clubId === user)) rep += 5;
   const repDelta = Math.round(adjustRep(w, rep) * 10) / 10;
   const final = playoff === 'Final' || playoff === 'Campeón' || playoff === 'Ascenso';
-  sponsorBonuses(w, { playoffs: playoff !== '—', final, champ: o.champ, cups: titles.filter(t => t !== 'liga' && t !== 'feb').length });
-  payTeamBonus(w, { place: o.place, playoffs: playoff !== '—', final, champ: o.champ, relegated: o.relegated, promoted: o.promoted });
+  sponsorBonuses(w, { playoffs: inPlayoffs, final, champ: o.champ, cups: titles.filter(t => t !== 'liga' && t !== 'feb').length });
+  payTeamBonus(w, { place: o.place, playoffs: inPlayoffs, final, champ: o.champ, relegated: o.relegated, promoted: o.promoted });
   c.history.push({
-    season: w.season, clubId: user, clubName: club.name, ...(tier2 ? { league } : {}), ...(o.promoted ? { moved: 'ascenso' as const } : o.relegated ? { moved: 'descenso' as const } : {}), place: o.place, won: row?.w ?? 0, lost: row?.l ?? 0,
-    playoff, titles: titles.map(t => t === 'liga' || t === 'feb' ? def.name : COMP_INFO[t as keyof typeof COMP_INFO]?.name ?? t),
+    season: w.season, clubId: user, clubName: club.name, ...(league !== 'acb' ? { league } : {}), ...(o.promoted ? { moved: 'ascenso' as const } : o.relegated ? { moved: 'descenso' as const } : {}), place: o.place, won: row?.w ?? 0, lost: row?.l ?? 0,
+    playoff, titles: titles.map(t => t === 'liga' || t === 'feb' ? def.name : compInfo(w, t as Parameters<typeof compInfo>[1])?.name ?? t),
     objective: club.objective, met: o.confDelta > 0, repDelta,
   });
   addNews(w, 'board', 'Tu reputación como entrenador',
@@ -391,7 +392,7 @@ export function applyMove(w: World): boolean {
   const to = c.moveTo;
   c.moveTo = undefined;
   expireJobOffers(w);
-  if (to && !w.clubs[to]) addNews(w, 'board', 'Tu nuevo club ya no te espera', 'El equipo con el que habías firmado ha descendido a Segunda FEB y el acuerdo queda sin efecto. Sigues donde estabas.', { important: true });
+  if (to && !w.clubs[to]) addNews(w, 'board', 'Tu nuevo club ya no te espera', 'El equipo con el que habías firmado ha bajado a una división que no se juega y el acuerdo queda sin efecto. Sigues donde estabas.', { important: true });
   if (!to || !w.clubs[to] || to === w.userClubId) return false;
   const from = w.userClubId!;
   closeStint(w, 'fichado por otro club');

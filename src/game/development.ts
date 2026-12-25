@@ -14,6 +14,17 @@ type AttrKey = keyof Attributes;
 const PHYSICAL: AttrKey[] = ['speed', 'jumping', 'stamina', 'strength'];
 const MENTAL: AttrKey[] = ['iq', 'clutch', 'vision'];
 
+/**
+ * Deja a un jugador de la base de datos, que ya trae la edad de ahora, como estaría pasados unos años: los jóvenes se acercan a su techo y
+ * los veteranos pierden algo
+ */
+export function passYears(p: PlayerRecord, years: number): void {
+  if (years <= 0) return;
+  const now = overall(p), to = p.age <= 27 ? now + (p.potential - now) * Math.min(0.9, years * 0.25) : now - Math.max(0, p.age - 31) * 0.8;
+  const k = Math.max(-12, Math.min(14, to - now));
+  for (const key of Object.keys(p.attrs) as AttrKey[]) p.attrs[key] = Math.max(1, Math.min(99, p.attrs[key] + k));
+}
+
 /** Ritmo de evolución según la edad: positivo = crece hacia su potencial, negativo = declive */
 export function ageCurve(age: number): number {
   if (age <= 19) return 1;

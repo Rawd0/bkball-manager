@@ -3,7 +3,7 @@ import { BoardTab } from './board/Board';
 import { playShare, type BoardData } from './board/data';
 import './Team.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, LICENSE, type PlanRule, type PlayerInstructions, type PlayerRow, type Tactic, type TacticData } from '../api';
+import { api, licenseName, licenseTag, quotaName, type PlanRule, type PlayerInstructions, type PlayerRow, type Tactic, type TacticData } from '../api';
 import { go, useGame } from '../App';
 import { Attr, Condition, Loading, PlayerAvatar, useLoad } from './shared';
 
@@ -171,7 +171,7 @@ export function LineupEditor({ d }: { d: TacticDraft }) {
 /** Convocatoria del próximo partido: automática o elegida a mano, con los cupos a la vista */
 export function SquadPanel({ d }: { d: TacticDraft }) {
   const data = d.data!, players = d.players!, starters = d.starters, sel = d.squadSel;
-  const manual = sel !== null;
+  const manual = sel !== null, { country } = useGame().state;
   const chosen = new Set(manual ? [...sel, ...starters] : data.matchSquad);
   const list = players.filter(p => chosen.has(p.id));
   const ext = list.filter(p => p.license === 'EXT').length;
@@ -200,8 +200,8 @@ export function SquadPanel({ d }: { d: TacticDraft }) {
       </p>
       <div className="quota">
         <span className={list.length > size || list.length < min ? 'bad' : ''}><b>{list.length}</b>/{size} convocados</span>
-        <span className={jfl < minHomegrown ? 'bad' : ''} title="Jugadores de formación: hacen falta al menos 4 si los tienes">Formación <b>{jfl}</b> (mín. {minHomegrown})</span>
-        <span className={ext > maxNonEu ? 'bad' : ''} title="Extracomunitarios sin pasaporte comunitario">Extracomunitarios <b>{ext}</b> (máx. {maxNonEu})</span>
+        <span className={jfl < minHomegrown ? 'bad' : ''} title={`En la convocatoria hacen falta al menos ${minHomegrown} ${country.quota}`}>{quotaName(country)} <b>{jfl}</b> (mín. {minHomegrown})</span>
+        {maxNonEu < 99 && <span className={ext > maxNonEu ? 'bad' : ''} title="Extracomunitarios sin pasaporte comunitario">Extracomunitarios <b>{ext}</b> (máx. {maxNonEu})</span>}
       </div>
       <ul className="squad-list">
         {order.map(p => {
@@ -213,7 +213,7 @@ export function SquadPanel({ d }: { d: TacticDraft }) {
                 <input type="checkbox" checked={on} disabled={!manual || isStarter} onChange={() => toggle(p.id)} />
                 <span className="pos">{p.pos}</span>
                 <span className="nm"><a href={'#/jugador/' + p.id}>{p.name}</a>{(isStarter || p.youth) && <small>{[isStarter && 'Titular', p.youth && 'Filial'].filter(Boolean).join(', ')}</small>}</span>
-                <span className={'lic lic-' + p.license} title={LICENSE[p.license]}>{p.license}</span>
+                <span className={'lic lic-' + p.license} title={licenseName(p.license, country)}>{licenseTag(p.license, country)}</span>
                 <Attr v={p.rating} />
                 <Condition v={p.condition} fatigue={p.fatigue} label={p.fatigueLabel} injury={p.injury} />
               </label>

@@ -2,6 +2,7 @@
 import type { Attributes, FinalDefense, FinalKind, OrderKind, Player, PlayerInstructions, Tactic, Team, TimeoutPlan } from '../engine/types.js';
 import type { OwnPlay } from '../engine/board.js';
 import type { PastSeason } from '../data/schema.js';
+import type { CountryId } from './countries.js';
 import type { LeagueId, LeagueStage, PoolId } from './leagues.js';
 
 export type Nationality = 'ESP' | 'UE' | 'EXT'; // español, comunitario, extracomunitario
@@ -68,7 +69,9 @@ export interface SeasonStats {
 export interface PlayerRecord extends Player {
   potential: number;          // techo (oculto en la interfaz)
   nationality: Nationality;
-  homegrown: boolean;         // jugador de formación
+  homegrown: boolean;         // jugador de formación (en España) o nacional (en las demás ligas): cuenta para el cupo
+  /** País donde se formó, si no es el suyo */
+  formedIn?: string;
   teamId: string | null;      // null = agente libre
   contract: Contract | null;
   morale: number;             // 0–100
@@ -305,7 +308,8 @@ export interface Fixture {
 export interface Series {
   id: string;
   league?: LeagueId;
-  stage: 'QF' | 'SF' | 'F';
+  /** PI: play-in (del 7.º al 10.º, por las dos últimas plazas de los playoffs) */
+  stage: 'PI' | 'QF' | 'SF' | 'F';
   highSeed: string;
   lowSeed: string;
   bestOf: number;
@@ -326,8 +330,12 @@ export interface ForeignClub {
   level: number;              // nivel deportivo (misma escala que los clubes de la liga)
   /** Ya recibió su plantilla real (solo una vez: luego evoluciona como el resto del mundo) */
   seeded?: boolean;
-  /** Clubes españoles por debajo de la Primera FEB: división y datos para cuando asciendan */
+  /** Clubes por debajo de las divisiones que se juegan: su división y sus datos para cuando asciendan */
   league?: PoolId;
+  /** Solo el nombre: no tiene jugadores (los de las segundas divisiones que no son la Segunda FEB) */
+  bare?: boolean;
+  /** Primera división en la que juega, si es una de las que se pueden jugar */
+  top?: LeagueId;
   size?: number;
   city?: string;
   arenaCapacity?: number;
@@ -483,6 +491,8 @@ export interface World {
   news: NewsItem[];
   press: PressItem[];
   database: { id: string; name: string; real: boolean };
+  /** País donde se juega la partida: sus clubes van en `clubs` (sin valor: España) */
+  country?: CountryId;
   finances: Record<string, FinanceEntry[]>; // solo se guarda el detalle del club del jugador
   games: Record<string, StoredGame>;
   /** Cuaderno de jugadas del entrenador (pizarra) */
@@ -552,8 +562,8 @@ export interface World {
   foreign: { clubs: Record<string, ForeignClub>; rosters: Record<string, Player[]> };
   /** Clubes españoles con licencia de Euroliga (se mantienen de una temporada a otra) */
   euroleagueLicenses: string[];
-  /** Palmarés de copa y Europa */
-  titles: { season: number; comp: CompId; clubId: string; name: string }[];
+  /** Palmarés de copa y Europa (`country`: en qué país, las copas que no son españolas) */
+  titles: { season: number; comp: CompId; clubId: string; name: string; country?: CountryId }[];
   /** Equipos de segunda división que pueden ascender (nombres para generar) */
   secondDivision: { city: string; name: string; short: string; color: string; level?: number }[];
   /** Primera FEB de las partidas anteriores a la 0.30 (solo resultados), hasta que acaba su temporada */

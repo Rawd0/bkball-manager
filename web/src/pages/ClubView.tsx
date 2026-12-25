@@ -6,7 +6,7 @@ import { Attr, Crest, Loading, PlayerAvatar, PlayerTable, useLoad, useSort } fro
 import { MoveList, type Move } from './MarketNews';
 
 interface ClubPage {
-  id: string; name: string; short: string; color: string; foreign: boolean; own: boolean; place: string; league: { id: string; name: string } | null;
+  id: string; name: string; short: string; color: string; foreign: boolean; own: boolean; place: string; bare: boolean; league: { id: string; name: string } | null;
   arena: { name: string | null; capacity: number } | null; position: number | null; record: string | null; prestige: number; payroll: number; objective: string | null;
   comps: { id: string; name: string; eliminated: string | null }[]; last: FixtureView[]; next: FixtureView[]; versus: FixtureView[];
   titles: { season: number; name: string }[]; starters: string[]; players: PlayerRow[]; moves: Move[];
@@ -35,12 +35,13 @@ function Games({ list, clubId, empty }: { list: FixtureView[]; clubId: string; e
   );
 }
 
-/** Los jóvenes de su filial, con lo que hacen en la Liga U */
+/** Los jóvenes de su filial, con lo que hacen en su liga */
 function Filial({ data, own }: { data: NonNullable<ClubPage['filial']>; own: boolean }) {
+  const { state } = useGame();
   const s = useSort(data.players), n1 = (v?: number) => (v == null ? '—' : v.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
   return (
     <section className="panel">
-      <div className="row-between"><h2>{data.name}</h2><a href={own ? '#/cantera' : '#/cantera?tab=liga'}>{own ? 'Ir a la cantera' : 'Ver la Liga U'}</a></div>
+      <div className="row-between"><h2>{data.name}</h2><a href={own ? '#/cantera' : '#/cantera?tab=liga'}>{own ? 'Ir a la cantera' : `Ver la ${state.country.reserve}`}</a></div>
       <div className="scroll">
         <table className="grid players">
           <thead><tr>{s.th('Pos', 'pos', p => p.position, 'c')}{s.th('Jugador', 'name', p => p.name, 'l')}{s.th('Edad', 'age', p => p.age)}{s.th('Media', 'rating', p => p.ratingRaw)}{s.th('PJ', 'gp', p => p.u?.gp ?? 0)}{s.th('Min', 'min', p => p.u?.min ?? null)}{s.th('Pts', 'pts', p => p.u?.pts ?? null)}{s.th('Reb', 'reb', p => p.u?.reb ?? null, 'r hide-sm')}{s.th('Val', 'pir', p => p.u?.pir ?? null)}</tr></thead>
@@ -64,7 +65,7 @@ export function ClubView({ id }: { id: string }) {
     ...(c.league ? [['Liga', c.league.name] as [string, string]] : []),
     ...(c.position ? [['Puesto', `${c.position}.º${c.record ? ` (${c.record})` : ''}`] as [string, string]] : []),
     ['Prestigio', `${c.prestige}/100`],
-    [c.foreign ? 'Sueldos (estimado)' : 'Masa salarial', money(c.payroll)],
+    ...(c.bare ? [] : [[c.foreign ? 'Sueldos (estimado)' : 'Masa salarial', money(c.payroll)] as [string, string]]),
     ...(c.arena ? [['Pabellón', `${c.arena.name ? c.arena.name + ', ' : ''}${c.arena.capacity.toLocaleString('es-ES')} asientos`] as [string, string]] : []),
     ...(c.objective ? [['Objetivo', c.objective] as [string, string]] : []),
   ];
@@ -78,13 +79,14 @@ export function ClubView({ id }: { id: string }) {
         </div>
       </div>
       <ClubSummaryBar items={facts} />
-      <div className="club-cols">
+      {c.bare && <p className="panel muted">Esa división no se juega en la partida, así que no hay plantilla ni resultados. Cada verano suben los mejores a {state.leagues[0].the}: si asciende, llegará con sus jugadores.</p>}
+      {!c.bare && <div className="club-cols">
         <section className="panel"><h2>Últimos partidos</h2><Games list={c.last} clubId={c.id} empty="Todavía no ha jugado." /></section>
         <section className="panel"><h2>Próximos partidos</h2><Games list={c.next} clubId={c.id} empty="Sin partidos pendientes." /></section>
         {!c.own && c.versus.length > 0 && <section className="panel"><h2>Contra tu equipo</h2><Games list={c.versus} clubId={c.id} empty="" /></section>}
         {c.titles.length > 0 && <section className="panel"><h2>Palmarés en la partida</h2><ul className="plain">{c.titles.map((t, i) => <li key={i}>{t.name}, {seasons(t.season)}</li>)}</ul></section>}
-      </div>
-      <section className="panel"><h2>Plantilla</h2><PlayerTable players={c.players} starters={c.starters} /></section>
+      </div>}
+      {!c.bare && <section className="panel"><h2>Plantilla</h2><PlayerTable players={c.players} starters={c.starters} /></section>}
       {c.filial && c.filial.players.length > 0 && <Filial data={c.filial} own={c.own} />}
       {c.moves.length > 0 && <section className="panel"><h2>Altas y bajas de la temporada</h2><MoveList moves={c.moves} clubId={c.id} /></section>}
     </div>

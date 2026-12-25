@@ -185,7 +185,7 @@ function courtFamiliarity(t: TState): number {
  */
 function cohesion(t: TState): number {
   const m = t.team.mods;
-  if (!m) return PARAMS.cohesionNeutral + (t.focus > 0 ? 0.08 : 0);
+  if (!m || m.cohesion !== undefined) return (m?.cohesion ?? PARAMS.cohesionNeutral) + (t.focus > 0 ? 0.08 : 0);
   const fam = courtFamiliarity(t);
   const room = m.lockerRoom ?? 0.5;
   let chem = PARAMS.cohesionNeutral;
