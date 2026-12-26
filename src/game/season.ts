@@ -260,6 +260,13 @@ function pruneBoxes(w: World, today: string): void {
   }
 }
 
+/** Competición y ronda de un partido, para los titulares: «Euroliga, jornada 22», «Copa del Rey, semifinal» */
+function roundText(w: World, comp: Exclude<CompId, 'liga'>, label = ''): string {
+  const { name, short } = compInfo(w, comp), t = label.replace(/^Fase regular, /, '').replace(/ \((.+)\)$/, ', $1');
+  if (!t || t.startsWith(name) || t.startsWith(short)) return t || short;
+  return `${short}, ${t.startsWith('Final Four') ? t : t.charAt(0).toLowerCase() + t.slice(1)}`;
+}
+
 export function playFixture(w: World, f: Fixture): GameResult | null {
   const comp = compOf(f);
   const isUser = f.homeId === w.userClubId || f.awayId === w.userClubId;
@@ -322,7 +329,7 @@ export function playFixture(w: World, f: Fixture): GameResult | null {
     const opp = clubInfo(w, userHome ? f.awayId : f.homeId);
     const top = [...us.players].sort((a, b) => pir(b) - pir(a))[0];
     const where = f.neutral ? 'ante' : userHome ? 'ante' : 'en la pista de';
-    const compText = comp === 'liga' ? '' : ` (${f.label ?? compInfo(w, comp).name})`;
+    const compText = comp === 'liga' ? '' : ` (${roundText(w, comp, f.label)})`;
     addNews(w, 'match', `${won ? 'Victoria' : 'Derrota'} ${where} ${opp.name} (${us.pts}-${them.pts})${compText}`,
       `${top.name} fue el mejor de tu equipo con ${top.pts} puntos y ${pir(top)} de valoración.`,
       { links: [{ label: 'Ver el partido', to: `partido/${gameId}` }] });

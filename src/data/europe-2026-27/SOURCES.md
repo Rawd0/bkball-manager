@@ -22,3 +22,32 @@ Notas:
   se completa con jugadores generados.
 - AS Monaco no está en las competiciones de 2026-27: su plantilla sigue siendo generada.
 - Solo la base de datos real usa estas plantillas; la ficticia sigue generando a los jugadores de los clubes extranjeros.
+
+## Euroliga desde 2027-28 (`EL_2027` en `src/data/europe.ts`)
+
+Consultado el 26 de diciembre de 2026.
+
+**Oficial** (junta de la ECA del 14 de diciembre de 2026): 24 equipos en dos conferencias; ida y vuelta con los rivales de la propia y un partido con cada
+uno de la otra (34 jornadas); play-in de seis, del 7.º al 12.º, por las dos últimas plazas de los playoffs; empieza el 23 de septiembre de 2027 y la Final Four es el
+19 y el 21 de mayo de 2028. La Eurocup empieza el 28 de septiembre y acaba el 28 de abril. Los clubes se deciden a principios de 2027.
+
+- https://www.eurohoops.net/en/euroleague/2049732/euroleague-confirms-24-team-format-for-2027-28-eyes-january-return-to-israel/
+- https://www.gigantes.com/euroliga/junta-directiva-aprueba-formato-competicion-para-la-temporada-2027-28/
+- https://www.talkbasket.net/234063-euroleague-approves-24-team-expansion-for-2027-28-season
+- https://basketnews.com/news-261241-euroleague-confirms-new-format-for-2027-28-makes-major-decision-on-israel.html
+
+**Según la prensa, sin confirmar:** la clasificación única, el cuadro del play-in (7.º-8.º; 9.º-12.º y 10.º-11.º), el reparto geográfico de las conferencias, las plazas para los
+dos finalistas de la Eurocup y las invitaciones, y los clubes: los doce accionistas (Efes, Barça, Baskonia, Bayern, Fenerbahçe, ASVEL, Maccabi, Milano, Olympiacos, Panathinaikos,
+Real Madrid y Žalgiris), las franquicias nuevas (Valencia, Paris y Dubai como favoritas; Hapoel Tel Aviv, PAOK y Maxima Roma, sin acuerdo cerrado) y las licencias de varios
+años (Partizan, Estrella Roja y Virtus). Cuando la ECA los apruebe, basta con cambiar las listas de `EL_2027`.
+
+- https://www.eurohoops.net/en/euroleague/2043071/euroleague-outlines-new-24-team-format-for-2027-28/
+- https://basketnews.com/news-260526-euroleague-2027-28-teams-conferences-new-format-explained.html
+- https://www.talkbasket.net/231065-euroleague-plans-24-team-two-conference-format-for-2027-28
+- https://www.talkbasket.net/234192-euroleague-franchise-status-three-frontrunners
+- https://www.eurohoops.net/en/euroleague/2001586/euroleague-expanding-to-24-teams-with-21-franchises/
+- https://www.gasteizhoy.com/nuevo-formato-euroliga-2027-2028-baskonia/
+
+**Decisiones del juego**, donde no hay nada publicado: las licencias duran tres temporadas y las siguientes son para los tres mejores clasificados sin franquicia; un invitado
+repite si acaba entre los doce primeros y es el mejor de los que no tienen plaza fija; el pabellón de menos de 10.000 asientos necesita una exención, más fácil cuanto
+más grande es el club; y las conferencias se cortan de oeste a este sin separar a dos clubes de la misma ciudad.

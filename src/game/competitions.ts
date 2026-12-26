@@ -4,7 +4,8 @@
 // - Los partidos con algún club español se simulan con el motor completo; los partidos entre dos clubes
 //   extranjeros se resuelven con un modelo rápido según el nivel de cada club.
 // - Formatos (2026-27):
-//   Euroliga: 20 equipos a doble vuelta (38 jornadas), play-in 7.º–10.º, cuartos al mejor de 5 y Final Four.
+//   Euroliga: 20 equipos a doble vuelta (38 jornadas), play-in 7.º–10.º, cuartos al mejor de 5 y Final Four. Desde 2027-28, 24 equipos en
+//        dos conferencias (34 jornadas) y play-in 7.º–12.º: quién la juega y sus jornadas están en euroleague.ts.
 //   Eurocup: 4 grupos de 8 a doble vuelta, los 4 primeros a octavos; todas las eliminatorias al mejor de 3.
 //   BCL: 8 grupos de 4; primeros a octavos, 2.º y 3.º a un play-in al mejor de 3; octavos en 4 grupos de 4;
 //        cuartos al mejor de 3 y Final Four.
@@ -14,11 +15,11 @@
 import { payTitleBonuses } from './contracts.js';
 import { ensureAbroad } from './abroad.js';
 import { Rng } from '../engine/rng.js';
-import { EUROPE_2026 } from '../data/europe.js';
+import { bigEuroleague, EUROPE_2026 } from '../data/europe.js';
 import { worldClub } from '../data/worldClubs.js';
 import { countryOfGame } from './countries.js';
 import { divisionName, fixtureLeague, hasLeague, leagueIdOf, leagueIds, mainLeague, stageOf } from './leagues.js';
-import { otherCountries } from './otherLeagues.js';
+import { announceEurope, conferencesOf, elDates, elRounds, settleEurope } from './euroleague.js';
 import { poolClubs } from './divisions.js';
 import type { CompGroup, CompId, CompSeries, Competition, Fixture, World } from './model.js';
 import { finalFourDay, postponeLeague } from './calendar.js';
@@ -27,7 +28,7 @@ import { copaFebWeekend, firstSaturday, standings } from './season.js';
 import { addFinance, addNews, makeRng, nextId, squadStrength } from './world.js';
 import { homeGate } from './economy.js';
 
-type EuroId = 'EL' | 'EC' | 'BCL';
+export type EuroId = 'EL' | 'EC' | 'BCL';
 
 export interface CompDef { name: string; the: string; short: string; prestige: number }
 const EURO_INFO: Record<EuroId | 'cfeb', CompDef> = {
@@ -69,7 +70,7 @@ const purse = (w: World, amount: number) => (w.country ? Math.round((amount * 0.
 /** Club que no juega una liga de esta partida (los de otros países y los del país por debajo de las divisiones que se juegan) */
 export const isForeign = (w: World, id: string) => !w.clubs[id];
 /** País de un club de los grupos reales de Europa: los ids sin «x-» son los de la Liga Endesa */
-const nationOf = (id: string) => (id.startsWith('x-') ? worldClub(id)?.country : 'España');
+export const nationOf = (id: string) => (id.startsWith('x-') ? worldClub(id)?.country : 'España');
 /** ¿Es del país de la partida? */
 const native = (w: World, id: string) => nationOf(id) === countryOfGame(w).name;
 
@@ -81,14 +82,16 @@ export function clubInfo(w: World, id: string): { id: string; name: string; shor
   // Cambió de división desde entonces: mismo club, otro identificador
   const other = id.startsWith('x-es-') ? w.clubs[id.slice(5)] : w.foreign?.clubs['x-es-' + id];
   if (other) return { id: other.id, name: other.name, short: other.short, color: other.color, foreign: !w.clubs[other.id], ...(w.clubs[other.id] ? {} : { country: 'Segunda FEB' }) };
+  const d = worldClub(id);
+  if (d) return { id, name: d.name, short: d.short, color: d.color, foreign: true, country: d.country };
   return { id, name: id.toUpperCase(), short: id.toUpperCase(), color: '#5a6675', foreign: true };
 }
 
 const name = (w: World, id: string) => clubInfo(w, id).name;
 
-/** Nivel deportivo comparable entre clubes españoles (fuerza de plantilla) y extranjeros (nivel fijo) */
+/** Nivel deportivo, en la escala de los clubes de fuera. El de los de la partida sale de su plantilla: la media de los mejores va 12,5 puntos por encima */
 export function clubLevel(w: World, id: string): number {
-  if (w.clubs[id]) return squadStrength(w, id);
+  if (w.clubs[id]) return squadStrength(w, id) - 12.5;
   return w.foreign.clubs[id]?.level ?? 55;
 }
 
@@ -108,7 +111,7 @@ function blockedWeeks(season: number): Set<string> {
 }
 
 /** Fechas candidatas entre dos días para los días de la semana dados, sin las semanas bloqueadas */
-function candidateDates(season: number, from: string, to: string, weekdays: number[]): string[] {
+export function candidateDates(season: number, from: string, to: string, weekdays: number[]): string[] {
   const blocked = blockedWeeks(season);
   const out: string[] = [];
   for (let d = from; d <= to; d = addDays(d, 1)) {
@@ -120,7 +123,7 @@ function candidateDates(season: number, from: string, to: string, weekdays: numb
 }
 
 /** Elige n fechas repartidas de forma uniforme */
-function spread(dates: string[], n: number): string[] {
+export function spread(dates: string[], n: number): string[] {
   if (dates.length < n) {
     // No caben: se añaden semanas al final
     const out = [...dates];
@@ -153,7 +156,7 @@ function prepareForeign(w: World, ids: string[]): void {
 /** Plazas del país en cada competición: las que tiene en 2026-27 */
 const slots = (w: World, comp: EuroId) => EUROPE_2026[comp].flatMap(g => g.clubs).filter(id => native(w, id)).length;
 
-/** Clubes del país de la partida que juegan cada competición europea */
+/** Clubes del país de la partida que juegan cada competición europea. Desde 2027-28 lo decide euroleague.ts */
 function homeParticipants(w: World): Record<EuroId, string[]> {
   const top = mainLeague(w), inLeague = (id: string) => !!w.clubs[id] && leagueIdOf(w, id) === top;
   // Base real, temporada 2026-27: los clubes que juegan de verdad cada competición
@@ -168,47 +171,13 @@ function homeParticipants(w: World): Record<EuroId, string[]> {
   // Sin clasificación previa (primera temporada de una liga ficticia): por fuerza de plantilla
   const ranked = order.length >= 12 ? order : leagueIds(w, top).sort((a, b) => squadStrength(w, b) - squadStrength(w, a));
   if (!w.euroleagueLicenses?.length) w.euroleagueLicenses = ranked.slice(0, slots(w, 'EL'));
-  const el = w.euroleagueLicenses.filter(inLeague);
-  // Invitación del campeón de la Eurocup (si es del país y cumple los requisitos)
-  const ecChamp = w.titles?.filter(t => t.comp === 'EC' && t.season === w.season - 1).at(-1)?.clubId;
-  if (ecChamp && inLeague(ecChamp) && !el.includes(ecChamp)) {
-    const club = w.clubs[ecChamp];
-    const rng = makeRng(w);
-    const ok = club.arenaCapacity >= 10_000 || rng.chance(club.prestige / 100);
-    if (ok) el.push(ecChamp);
-    if (ecChamp === w.userClubId) {
-      addNews(w, 'board', ok ? 'Plaza en la Euroliga' : 'Sin plaza en la Euroliga',
-        ok ? 'El título de la Eurocup da acceso a la Euroliga y la junta ha aceptado la invitación.'
-          : `El pabellón (${club.arenaCapacity.toLocaleString('es-ES')} asientos) no cumple el mínimo de la Euroliga y no se ha concedido la exención.`);
-    }
-  }
-  const rest = ranked.filter(id => !el.includes(id));
-  const ec = slots(w, 'EC');
+  const el = w.euroleagueLicenses.filter(inLeague), rest = ranked.filter(id => !el.includes(id)), ec = slots(w, 'EC');
   return { EL: el, EC: rest.slice(0, ec), BCL: rest.slice(ec, ec + slots(w, 'BCL')) };
 }
 
-/** Clubes de un país que juegan cada competición europea de verdad en 2026-27: marcan cuántas plazas tiene */
-const realSlots = (name: string, comp: EuroId) => EUROPE_2026[comp].flatMap(g => g.clubs).filter(id => nationOf(id) === name);
-
-/**
- * Participantes de los demás países. Los de Italia, Alemania, Francia, Grecia, Turquía y España (si se dirige fuera) salen de cómo quedó su
- * liga: a la Euroliga van los que tienen licencia y a las otras dos, los siguientes clasificados. Los del resto de Europa son siempre los mismos.
- */
-function foreignParticipants(w: World): Record<EuroId, string[]> {
-  const out: Record<EuroId, string[]> = { EL: [], EC: [], BCL: [] }, others = otherCountries(w), ids = ['EL', 'EC', 'BCL'] as const;
-  const playable = new Set(others.map(c => c.name));
-  for (const k of ids) out[k].push(...EUROPE_2026[k].flatMap(g => g.clubs).filter(id => !native(w, id) && !playable.has(nationOf(id) ?? '')));
-  for (const c of others) {
-    const n = Object.fromEntries(ids.map(k => [k, realSlots(c.name, k)])) as Record<EuroId, string[]>;
-    const table = (w.foreignTables?.[c.league] ?? []).filter(id => w.foreign.clubs[id]?.top === c.league);
-    if (w.season === 2026 || table.length < 8) { for (const k of ids) out[k].push(...n[k]); continue; }
-    const el = (w.licenses?.[c.id] ?? n.EL).filter(id => table.includes(id)).slice(0, n.EL.length);
-    for (const id of table) { if (el.length >= n.EL.length) break; if (!el.includes(id)) el.push(id); }
-    const rest = table.filter(id => !el.includes(id));
-    out.EL.push(...el); out.EC.push(...rest.slice(0, n.EC.length)); out.BCL.push(...rest.slice(n.EC.length, n.EC.length + n.BCL.length));
-  }
-  return out;
-}
+/** Participantes de los demás países en 2026-27 */
+const foreignParticipants = (w: World): Record<EuroId, string[]> =>
+  Object.fromEntries((['EL', 'EC', 'BCL'] as const).map(k => [k, EUROPE_2026[k].flatMap(g => g.clubs).filter(id => !native(w, id))])) as Record<EuroId, string[]>;
 
 /** Grupos de una competición: los reales en 2026-27 con la base real; si no, sorteo con los de fuera */
 function drawGroups(w: World, comp: EuroId, mine: string[], foreign: string[]): CompGroup[] {
@@ -242,7 +211,7 @@ function drawGroups(w: World, comp: EuroId, mine: string[], foreign: string[]): 
 }
 
 // ---------- Calendario de grupos ----------
-function roundRobin(ids: string[]): [string, string][][] {
+export function roundRobin(ids: string[]): [string, string][][] {
   const list = [...ids];
   if (list.length % 2) list.push('');
   const n = list.length;
@@ -260,9 +229,10 @@ function roundRobin(ids: string[]): [string, string][][] {
   return [...rounds, ...rounds.map(p => p.map(([h, a]) => [a, h] as [string, string]))];
 }
 
-function scheduleGroups(w: World, comp: Competition, dates: string[], label: string): void {
+/** `rounds`: las jornadas ya hechas, cuando no son una doble vuelta */
+function scheduleGroups(w: World, comp: Competition, dates: string[], label: string, rounds?: [string, string][][]): void {
   comp.groups.forEach(g => {
-    roundRobin(g.clubIds).forEach((pairs, r) => {
+    (rounds ?? roundRobin(g.clubIds)).forEach((pairs, r) => {
       for (const [h, a] of pairs) {
         w.fixtures.push({
           id: nextId(w, 'f'), comp: comp.id, phase: 'group', round: r + 1, date: dates[Math.min(r, dates.length - 1)],
@@ -308,8 +278,9 @@ function mkSeries(w: World, round: string, a: string, b: string, bestOf: number,
   return { id: nextId(w, 'cs'), round, a, b, bestOf, winsA: 0, winsB: 0, neutral };
 }
 
-/** Orden de "cabeza de serie" para decidir el factor cancha: victorias y diferencia en la competición */
+/** Orden de "cabeza de serie" para decidir el factor cancha: la clasificación de la fase regular o, sin ella, victorias y diferencia en la competición */
 function seedScore(w: World, comp: Competition, id: string): number {
+  if (comp.table) return -comp.table.indexOf(id);
   const games = w.fixtures.filter(f => f.comp === comp.id && f.result && (f.homeId === id || f.awayId === id));
   let wins = 0, diff = 0;
   for (const f of games) {
@@ -349,7 +320,29 @@ function scheduleSeriesGames(w: World, comp: Competition): void {
   }
 }
 
+const dayMonth = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+const seeComp = (w: World, comp: Competition) => [{ label: `Ver ${compInfo(w, comp.id).the}`, to: `competiciones/${comp.id}` }];
+/** En qué puesto ha acabado el club del usuario la fase de grupos que termina */
+function groupPlace(w: World, comp: Competition): string {
+  const g = comp.groups.find(x => x.clubIds.includes(w.userClubId ?? ''));
+  if (!g) return '';
+  const place = groupTable(w, comp, g.name).findIndex(r => r.clubId === w.userClubId) + 1;
+  return `Acabamos ${place}.º ${comp.groups.length > 1 ? `del grupo ${g.name}` : 'en la fase regular'}`;
+}
+
+/** La siguiente eliminatoria del club del usuario, en el buzón: rival, campo y día */
+function tellDraw(w: World, comp: Competition, lead = ''): void {
+  const user = w.userClubId, s = comp.series.find(x => !x.winner && (x.a === user || x.b === user)), f = s && w.fixtures.find(x => x.seriesId === s.id && !x.result);
+  if (!s || !f) return;
+  const home = s.a === user, round = s.round.replace(/^Final Four, /, '').replace(/ \(.*\)$/, ''), four = s.round.startsWith('Final Four'), day = dayMonth(f.date);
+  const how = s.bestOf === 1 ? `${four ? 'En la Final Four, a' : 'A'} partido único, ${s.neutral ? 'en sede neutral' : home ? 'en casa' : 'fuera'}, el ${day}.`
+    : `Al mejor de ${s.bestOf === 5 ? 'cinco' : 'tres'}, con el factor cancha ${home ? 'a favor' : 'en contra'}. El primer partido es ${home ? 'en casa' : 'fuera'}, el ${day}.`;
+  const note = comp.id !== 'EL' || comp.stage !== 'Play-in' ? '' : s.round.includes('7.º') ? ' Quien gana es séptimo; quien pierde juega otro partido por la octava plaza.' : ' Quien pierde queda eliminado.';
+  addNews(w, 'season', `${round.charAt(0).toUpperCase() + round.slice(1)} de ${compInfo(w, comp.id).the}: ${name(w, home ? s.b : s.a)}`, `${lead}${how}${note}`, { links: seeComp(w, comp) });
+}
+
 function startKnockout(w: World, comp: Competition, stage: string, series: CompSeries[], dates: string[]): void {
+  const place = groupPlace(w, comp);
   comp.stage = stage;
   comp.stageIndex++;
   if (comp.groups.length) comp.pastGroups.push({ stage: String(comp.stageIndex - 1), groups: comp.groups });
@@ -357,15 +350,16 @@ function startKnockout(w: World, comp: Competition, stage: string, series: CompS
   comp.series = series.map(s => (s.neutral ? s : orient(w, comp, s)));
   comp.koDates = dates;
   scheduleSeriesGames(w, comp);
+  tellDraw(w, comp, place && `${place}. `);
 }
 
-function startGroupStage(w: World, comp: Competition, stage: string, groups: CompGroup[], dates: string[]): void {
+function startGroupStage(w: World, comp: Competition, stage: string, groups: CompGroup[], dates: string[], rounds?: [string, string][][]): void {
   if (comp.groups.length) comp.pastGroups.push({ stage: String(comp.stageIndex), groups: comp.groups });
   comp.stage = stage;
   comp.stageIndex++;
   comp.groups = groups;
   comp.series = [];
-  scheduleGroups(w, comp, dates, stage);
+  scheduleGroups(w, comp, dates, stage, rounds);
 }
 
 const winnerOf = (s: CompSeries) => s.winner!;
@@ -384,10 +378,16 @@ function prizes(w: World, comp: Competition, ids: string[], key: string): void {
   for (const id of ids) pay(w, id, `Premio ${comp.short}: ${label[key]}`, amount);
 }
 
-function eliminate(w: World, comp: Competition, ids: string[], round: string): void {
+const IN_ROUND: Record<string, string> = { 'Play-in': 'el play-in', 'Primera ronda': 'la primera ronda', 'Final Four': 'la Final Four' };
+/** Fuera de la competición. `cut`: en una fase de grupos, cuántos siguen */
+function eliminate(w: World, comp: Competition, ids: string[], round: string, cut?: number): void {
   for (const id of ids) {
     comp.eliminated[id] = round;
-    if (id === w.userClubId) addNews(w, 'season', `Eliminados de la ${comp.name}`, `El equipo cae en ${round.toLowerCase()}.`);
+    if (id !== w.userClubId) continue;
+    const s = cut ? undefined : comp.series.filter(x => x.winner && (x.a === id || x.b === id)).at(-1);
+    addNews(w, 'season', `Eliminados de ${compInfo(w, comp.id).the}`, cut ? `${groupPlace(w, comp)}, y solo siguen los ${cut} primeros.`
+      : s ? `${name(w, s.winner!)} nos elimina en ${IN_ROUND[round] ?? round.toLowerCase()}${s.bestOf > 1 ? `, ${Math.max(s.winsA, s.winsB)}-${Math.min(s.winsA, s.winsB)}` : ''}.` : `El equipo cae en ${IN_ROUND[round] ?? round.toLowerCase()}.`,
+    { links: seeComp(w, comp) });
   }
 }
 
@@ -404,11 +404,12 @@ function crown(w: World, comp: Competition, champion: string, runnerUp: string):
   }
   if (w.clubs[runnerUp]) w.clubs[runnerUp].prestige = Math.min(98, w.clubs[runnerUp].prestige + Math.round(bonus / 3));
   payTitleBonuses(w, champion, comp.name);
+  const finalist = comp.id === 'EC' && bigEuroleague(w.season + 1) ? ' Los dos finalistas tienen plaza en la próxima Euroliga, si el pabellón cumple o conceden la exención.' : '';
   if (champion === w.userClubId) {
-    addNews(w, 'season', `¡Campeones de la ${comp.name}!`, `El equipo gana la final ante ${name(w, runnerUp)}.`);
+    addNews(w, 'season', `¡Campeones de ${compInfo(w, comp.id).the}!`, `El equipo gana la final ante ${name(w, runnerUp)}.${finalist}`);
     w.clubs[champion].boardConfidence = Math.min(100, w.clubs[champion].boardConfidence + (comp.id === 'EL' ? 25 : 12));
   } else if (runnerUp === w.userClubId) {
-    addNews(w, 'season', `Subcampeones de la ${comp.name}`, `${name(w, champion)} gana la final.`);
+    addNews(w, 'season', `Subcampeones de ${compInfo(w, comp.id).the}`, `${name(w, champion)} gana la final.${finalist}`);
   } else if (w.clubs[champion]) {
     addNews(w, 'info', `${name(w, champion)} gana la ${comp.name}`, `Vence en la final a ${name(w, runnerUp)}.`);
   }
@@ -422,17 +423,24 @@ function newComp(w: World, id: Exclude<CompId, 'liga'>): Competition {
 
 /** Prepara las competiciones europeas de la temporada (la Copa se crea al terminar la primera vuelta) */
 export function setupCompetitions(w: World): void {
+  // Desde 2027-28, las plazas repartidas al acabar la temporada anterior
+  const plan = bigEuroleague(w.season) ? settleEurope(w) : null, mine = plan ? null : homeParticipants(w), away = plan ? null : foreignParticipants(w);
   w.comps = [];
   w.titles ??= [];
-  const mine = homeParticipants(w), away = foreignParticipants(w);
   const y = w.season;
   setupSupercopa(w);
-  const all = (['EL', 'EC', 'BCL'] as const).map(id => ({ id, groups: drawGroups(w, id, mine[id], away[id]) }));
+  const all = (['EL', 'EC', 'BCL'] as const).map(id => ({ id, groups: plan
+    ? id === 'EL' ? [{ name: EUROPE_2026.EL[0].name, clubIds: plan.EL }] : drawGroups(w, id, plan[id].filter(c => w.clubs[c]), plan[id].filter(c => !w.clubs[c]))
+    : drawGroups(w, id, mine![id], away![id]) }));
   prepareForeign(w, all.flatMap(c => c.groups.flatMap(g => g.clubIds)));
   for (const { id, groups } of all) {
     const comp = newComp(w, id);
     comp.stageIndex = -1;
-    if (id === 'EL') {
+    if (id === 'EL' && plan) {
+      comp.conferences = conferencesOf(w, plan.EL);
+      comp.ways = plan.ways;
+      startGroupStage(w, comp, 'Fase regular', groups, elDates(y), elRounds(w, comp.conferences));
+    } else if (id === 'EL') {
       startGroupStage(w, comp, 'Fase regular', groups, spread(candidateDates(y, iso(y, 9, 22), iso(y + 1, 4, 16), [2, 4]), 38));
     } else if (id === 'EC') {
       startGroupStage(w, comp, 'Fase regular', groups, spread(candidateDates(y, iso(y, 9, 29), iso(y + 1, 1, 13), [3]), 14));
@@ -450,9 +458,11 @@ export function setupCompetitions(w: World): void {
       pay(w, clubId, `${comp.short}: reparto comercial`, commercial);
       if (clubId === w.userClubId) {
         const g = groups.find(x => x.clubIds.includes(clubId))!;
-        const rivals = g.clubIds.filter(c => c !== clubId).map(c => name(w, c));
+        const conf = comp.conferences?.find(x => x.clubIds.includes(clubId)), rivals = (conf ?? g).clubIds.filter(c => c !== clubId).map(c => name(w, c));
         addNews(w, 'season', `Esta temporada jugamos la ${comp.name}`,
-          groups.length > 1 ? `Grupo ${g.name}: ${rivals.join(', ')}.` : `Liga de ${g.clubIds.length} equipos a doble vuelta (${(g.clubIds.length - 1) * 2} jornadas).`);
+          conf ? `Estamos en la conferencia ${conf.name}, con ${rivals.slice(0, -1).join(', ')} y ${rivals.at(-1)}. Son 34 jornadas: ida y vuelta con ellos y un partido con cada uno de los doce de la otra conferencia. La clasificación es única: los seis primeros van a cuartos y del 7.º al 12.º juegan el play-in.`
+            : groups.length > 1 ? `Grupo ${g.name}: ${rivals.join(', ')}.${id === 'EC' && bigEuroleague(y + 1) ? ' Los dos finalistas tendrán plaza en la próxima Euroliga.' : ''}` : `Liga de ${g.clubIds.length} equipos a doble vuelta (${(g.clubIds.length - 1) * 2} jornadas).`,
+          { links: [{ label: `Ver la ${comp.short}`, to: `competiciones/${id}` }] });
       }
     }
   }
@@ -535,8 +545,8 @@ function setupCopa(w: World): void {
   w.comps.push(comp);
   for (const id of table) pay(w, id, `${cup.name}: participación`, purse(w, MONEY.copa.entry));
   if (w.userClubId && table.includes(w.userClubId)) {
-    const s = comp.series.find(x => x.a === w.userClubId || x.b === w.userClubId)!;
-    addNews(w, 'season', `Clasificados para ${cup.the}`, `Cuartos de final ante ${name(w, s.a === w.userClubId ? s.b : s.a)} el ${th.slice(8, 10)}/${th.slice(5, 7)}.`);
+    const s = comp.series.find(x => x.a === w.userClubId || x.b === w.userClubId)!, f = w.fixtures.find(x => x.seriesId === s.id)!;
+    addNews(w, 'season', `Clasificados para ${cup.the}`, `Cuartos de final ante ${name(w, s.a === w.userClubId ? s.b : s.a)} el ${dayMonth(f.date)}.`, { links: seeComp(w, comp) });
   } else if (w.userClubId && leagueIdOf(w, w.userClubId) === mainLeague(w)) {
     addNews(w, 'info', `Sin ${cup.name}`, 'El equipo no ha terminado la primera vuelta entre los ocho primeros.');
   }
@@ -586,7 +596,7 @@ function advancePokal(w: World, comp: Competition): void {
     if (at === 2) prizes(w, comp, wn, 'SF');
     const next = at === 0 ? [...(extra.byes ?? []), ...wn] : wn;
     delete extra.byes;
-    if (at < 2) { drawPokal(w, comp, next, at + 1); return; }
+    if (at < 2) { drawPokal(w, comp, next, at + 1); tellDraw(w, comp); return; }
     const l = shuffle(makeRng(w), next);
     startKnockout(w, comp, 'Final Four: semifinales', [[l[0], l[1]], [l[2], l[3]]].map(([a, b]) => mkSeries(w, 'Final Four, semifinal', a, b, 1, true)), [addDays(copaThursday(w.season), 2)]);
   } else if (comp.stage === 'Final Four: semifinales') {
@@ -648,7 +658,7 @@ function advanceCopaFeb(w: World, comp: Competition): void {
     const wn = comp.series.map(winnerOf), next: [string, string][] = [];
     for (let i = 0; i < wn.length; i += 2) next.push([wn[i], wn[i + 1]]);
     comp.stageIndex++;
-    if (at < 2) { comp.stage = CFEB_ROUND[at + 1]; drawCfeb(w, comp, next, at + 1); return; }
+    if (at < 2) { comp.stage = CFEB_ROUND[at + 1]; drawCfeb(w, comp, next, at + 1); tellDraw(w, comp); return; }
     startKnockout(w, comp, 'Final Four: semifinales', next.map(([a, b]) => mkSeries(w, 'Final Four, semifinal', a, b, 1, true)), [copaFebWeekend(w.season)]);
   } else if (comp.stage === 'Final Four: semifinales') {
     eliminate(w, comp, comp.series.map(loserOf), 'Final Four');
@@ -669,30 +679,30 @@ const groupDone = (w: World, comp: Competition) =>
 const seriesDone = (comp: Competition) => comp.series.length > 0 && comp.series.every(s => s.winner);
 
 function advanceEL(w: World, comp: Competition): void {
-  const y = w.season;
+  // Con 24 equipos el play-in es de seis (del 7.º al 12.º) y tiene una ronda más
+  const y = w.season, big = !!comp.conferences, quarters = onOrAfter(iso(y + 1, 4, big ? 25 : 27), 2);
   if (comp.stage === 'Fase regular' && groupDone(w, comp)) {
-    const t = groupTable(w, comp, comp.groups[0].name).map(r => r.clubId);
-    eliminate(w, comp, t.slice(10), 'Fase regular');
-    (comp as Competition & { seeds?: string[] }).seeds = t.slice(0, 6);
-    startKnockout(w, comp, 'Play-in', [
-      mkSeries(w, 'Play-in (7.º contra 8.º)', t[6], t[7], 1),
-      mkSeries(w, 'Play-in (9.º contra 10.º)', t[8], t[9], 1),
-    ], [onOrAfter(iso(y + 1, 4, 20), 2)]);
+    const t = (comp.table = groupTable(w, comp, comp.groups[0].name).map(r => r.clubId));
+    eliminate(w, comp, t.slice(big ? 12 : 10), 'Fase regular', big ? 12 : 10);
+    const place = t.indexOf(w.userClubId ?? '') + 1, rival = place > 2 && place <= 6 ? t[8 - place] : null;
+    if (place && place <= 6) addNews(w, 'season', `En cuartos de ${compInfo(w, 'EL').the}`, `Acabamos ${place}.º en la fase regular y nos ahorramos el play-in. ${rival ? `Nos toca ${name(w, rival)}, que ha quedado ${9 - place}.º` : 'El rival sale del play-in'}, y la eliminatoria empieza el ${dayMonth(quarters)}.`, { links: seeComp(w, comp) });
+    startKnockout(w, comp, 'Play-in', (big ? [[6, 7], [8, 11], [9, 10]] : [[6, 7], [8, 9]]).map(([a, b]) => mkSeries(w, `Play-in (${a + 1}.º contra ${b + 1}.º)`, t[a], t[b], 1)),
+      [onOrAfter(iso(y + 1, 4, big ? 11 : 20), 2)]);
   } else if (comp.stage === 'Play-in' && seriesDone(comp)) {
-    const [s78, s910] = comp.series;
-    if (comp.series.length === 2) {
-      eliminate(w, comp, [loserOf(s910)], 'Play-in');
-      const decider = mkSeries(w, 'Play-in (plaza 8)', loserOf(s78), winnerOf(s910), 1);
-      comp.series.push(orient(w, comp, decider));
-      comp.koDates = [onOrAfter(iso(y + 1, 4, 22), 4)];
+    // El que gana el primer partido es séptimo. El que lo pierde recibe, por la otra plaza, al que sale de los demás
+    const l = comp.series, last = l.at(-1)!;
+    const next = (round: string, a: string, b: string, day: number) => {
+      l.push(orient(w, comp, mkSeries(w, round, a, b, 1)));
+      comp.koDates = [onOrAfter(addDays(comp.koDates[0], 1), day)];
       scheduleSeriesGames(w, comp);
-      return;
-    }
-    const seeds = [...((comp as Competition & { seeds?: string[] }).seeds ?? []), winnerOf(s78), winnerOf(comp.series[2])];
-    eliminate(w, comp, [loserOf(comp.series[2])], 'Play-in');
+      tellDraw(w, comp);
+    };
+    eliminate(w, comp, big && l.length === 3 ? [loserOf(l[1]), loserOf(l[2])] : [loserOf(last)], 'Play-in');
+    if (big && l.length === 3) return next('Play-in (segunda ronda)', winnerOf(l[1]), winnerOf(l[2]), 4);
+    if (l.length === (big ? 4 : 2)) return next('Play-in (plaza 8)', loserOf(l[0]), winnerOf(last), big ? 2 : 4);
+    const seeds = [...(comp.table ?? (comp as Competition & { seeds?: string[] }).seeds ?? []).slice(0, 6), winnerOf(l[0]), winnerOf(last)];
     const qf = [[0, 7], [3, 4], [1, 6], [2, 5]].map(([a, b]) => mkSeries(w, 'Cuartos de final', seeds[a], seeds[b], 5));
-    const d = onOrAfter(iso(y + 1, 4, 27), 2);
-    startKnockout(w, comp, 'Cuartos de final', qf, [d, addDays(d, 2), addDays(d, 7), addDays(d, 9), addDays(d, 14)]);
+    startKnockout(w, comp, 'Cuartos de final', qf, [0, 2, 7, 9, 14].map(k => addDays(quarters, k)));
   } else if (comp.stage === 'Cuartos de final' && seriesDone(comp)) {
     eliminate(w, comp, comp.series.map(loserOf), 'Cuartos de final');
     prizes(w, comp, comp.series.map(loserOf), 'QF');
@@ -717,25 +727,27 @@ function advanceEC(w: World, comp: Competition): void {
   const bo3 = (start: string) => [start, addDays(start, 7), addDays(start, 14)];
   if (comp.stage === 'Fase regular' && groupDone(w, comp)) {
     const t = Object.fromEntries(comp.groups.map(g => [g.name, groupTable(w, comp, g.name).map(r => r.clubId)]));
-    for (const g of comp.groups) eliminate(w, comp, t[g.name].slice(4), 'Fase regular');
+    for (const g of comp.groups) eliminate(w, comp, t[g.name].slice(4), 'Fase regular', 4);
     const [A, B, C, D] = comp.groups.map(g => t[g.name]);
     const pairs: [string, string][] = [[A[0], B[3]], [B[1], A[2]], [B[0], A[3]], [A[1], B[2]], [C[0], D[3]], [D[1], C[2]], [D[0], C[3]], [C[1], D[2]]];
     startKnockout(w, comp, 'Octavos de final', pairs.map(([a, b]) => mkSeries(w, 'Octavos de final', a, b, 3)), bo3(onOrAfter(iso(y + 1, 2, 2), 3)));
     return;
   }
-  const next: Record<string, [string, string, string, string]> = {
-    'Octavos de final': ['Cuartos de final', 'R16', 'Octavos de final', iso(y + 1, 3, 9)],
-    'Cuartos de final': ['Semifinales', 'QF', 'Cuartos de final', iso(y + 1, 3, 30)],
-    'Semifinales': ['Final', 'SF', 'Semifinales', iso(y + 1, 4, 20)],
+  // Una ronda cada tres semanas. Desde 2027-28 empiezan antes, para acabar en abril
+  const next: Record<string, [string, string, string]> = {
+    'Octavos de final': ['Cuartos de final', 'R16', 'Octavos de final'],
+    'Cuartos de final': ['Semifinales', 'QF', 'Cuartos de final'],
+    'Semifinales': ['Final', 'SF', 'Semifinales'],
   };
   if (comp.stage in next && seriesDone(comp)) {
-    const [stage, prizeKey, round, start] = next[comp.stage];
+    const [stage, prizeKey, round] = next[comp.stage], first = onOrAfter(bigEuroleague(y) ? iso(y + 1, 2, 28) : iso(y + 1, 3, 9), 3);
+    const start = [addDays(first, 21 * Object.keys(next).indexOf(comp.stage)), onOrAfter(addDays(w.date, 1), 3)].sort().at(-1)!;
     eliminate(w, comp, comp.series.map(loserOf), round);
     prizes(w, comp, comp.series.map(loserOf), prizeKey);
     const wn = comp.series.map(winnerOf);
     const series: CompSeries[] = [];
     for (let i = 0; i < wn.length; i += 2) series.push(mkSeries(w, stage, wn[i], wn[i + 1], 3));
-    startKnockout(w, comp, stage, series, bo3(onOrAfter(start, 3)));
+    startKnockout(w, comp, stage, series, bo3(start));
   } else if (comp.stage === 'Final' && seriesDone(comp)) {
     const s = comp.series[0];
     prizes(w, comp, [winnerOf(s)], 'W');
@@ -748,7 +760,8 @@ function advanceBCL(w: World, comp: Competition): void {
   const y = w.season;
   if (comp.stage === 'Fase regular' && groupDone(w, comp)) {
     const t = Object.fromEntries(comp.groups.map(g => [g.name, groupTable(w, comp, g.name).map(r => r.clubId)]));
-    for (const g of comp.groups) eliminate(w, comp, [t[g.name][3]], 'Fase regular');
+    for (const g of comp.groups) eliminate(w, comp, [t[g.name][3]], 'Fase regular', 3);
+    if (comp.groups.some(g => t[g.name][0] === w.userClubId)) addNews(w, 'season', `Directos a octavos de ${compInfo(w, 'BCL').the}`, `${groupPlace(w, comp)} y nos ahorramos el play-in. Los octavos, en grupos de cuatro, empiezan a finales de enero.`, { links: seeComp(w, comp) });
     (comp as Competition & { leaders?: Record<string, string> }).leaders = Object.fromEntries(comp.groups.map(g => [g.name, t[g.name][0]]));
     const pairs: [string, string][] = [];
     for (const [g1, g2] of [['A', 'B'], ['C', 'D'], ['E', 'F'], ['G', 'H']]) {
@@ -767,10 +780,12 @@ function advanceBCL(w: World, comp: Competition): void {
       { name: 'L', clubIds: [L.F, L.H, pi[1], pi[2]] },
     ];
     startGroupStage(w, comp, 'Octavos de final', groups, spread(candidateDates(y, iso(y + 1, 1, 26), iso(y + 1, 3, 10), [2]), 6));
+    const mine = groups.find(g => g.clubIds.includes(w.userClubId ?? ''));
+    if (mine) addNews(w, 'season', `Octavos de final de ${compInfo(w, 'BCL').the}`, `Grupo ${mine.name}, con ${mine.clubIds.filter(id => id !== w.userClubId).map(id => name(w, id)).join(', ')}. Son seis jornadas y pasan a cuartos los dos primeros.`, { links: seeComp(w, comp) });
   } else if (comp.stage === 'Octavos de final' && groupDone(w, comp)) {
     const t = Object.fromEntries(comp.groups.map(g => [g.name, groupTable(w, comp, g.name).map(r => r.clubId)]));
     const out = comp.groups.flatMap(g => t[g.name].slice(2));
-    eliminate(w, comp, out, 'Octavos de final');
+    eliminate(w, comp, out, 'Octavos de final', 2);
     prizes(w, comp, out, 'R16');
     const pairs: [string, string][] = [[t.I[0], t.J[1]], [t.J[0], t.I[1]], [t.K[0], t.L[1]], [t.L[0], t.K[1]]];
     const d = onOrAfter(iso(y + 1, 3, 23), 2);
@@ -847,6 +862,7 @@ export function competitionsAfterDay(w: World, played: Fixture[]): void {
     const firstHalf = w.fixtures.filter(f => (f.comp ?? 'liga') === 'liga' && fixtureLeague(f) === top && f.phase === 'regular' && f.round <= half);
     if (firstHalf.length && firstHalf.every(f => f.result)) setupCopa(w);
   }
+  announceEurope(w);
 }
 
 // ---------- Ingresos y gastos de un partido de competición ----------

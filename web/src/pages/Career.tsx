@@ -1,7 +1,7 @@
 import './Management.css';
 import './career/Career.css';
 import { useRef, useState } from 'react';
-import { api, clubVars } from '../api';
+import { api, clubVars, seasonText } from '../api';
 import { useGame } from '../App';
 import { type CountryRow, Listen, type OfferRow, Offers, type Opening, Openings } from './career/Benches';
 import { Attr, Loading, useLoad } from './shared';
@@ -26,7 +26,6 @@ interface CareerV {
   awards: { season: number; label: string }[];
 }
 
-const seasonLabel = (s: number) => `${s}-${String((s + 1) % 100).padStart(2, '0')}`;
 const tone = (v: number) => (v >= 60 ? 'good' : v >= 35 ? 'mid' : 'bad');
 const OBJ: Record<string, string> = { title: 'Título', playoffs: 'Playoffs', midtable: 'Zona media', avoidRelegation: 'Permanencia' };
 const OBJ_FEB: Record<string, string> = { ...OBJ, title: 'Ascenso', playoffs: 'Playoffs de ascenso' };
@@ -117,7 +116,7 @@ export function Career() {
         <h2>{nat ? `Selección de ${nat.country}` : 'Selecciones'}</h2>
         {nat ? (
           <>
-            <p className="small">Seleccionador desde {seasonLabel(nat.since)}. {nat.country} es la {nat.rank}.ª de {nat.teams} selecciones de la base de datos. Diriges las ventanas FIBA (finales de noviembre y de febrero) y el torneo de verano.</p>
+            <p className="small">Seleccionador desde {seasonText(nat.since)}. {nat.country} es la {nat.rank}.ª de {nat.teams} selecciones de la base de datos. Diriges las ventanas FIBA (finales de noviembre y de febrero) y el torneo de verano.</p>
             {nat.log.length > 0 && (
               <>
                 <h3 className="sub">Últimos partidos</h3>
@@ -167,7 +166,7 @@ export function Career() {
             <tbody>
               {data.history.map(h => (
                 <tr key={h.season + h.clubName}>
-                  <td className="l">{seasonLabel(h.season)}</td><td className="l">{h.clubName}{h.league && h.leagueName && h.league !== state.leagues[0].id && <small className="muted"> {h.leagueName}</small>}</td><td className="r">{h.place}.º</td>
+                  <td className="l">{seasonText(h.season)}</td><td className="l">{h.clubName}{h.league && h.leagueName && h.league !== state.leagues[0].id && <small className="muted"> {h.leagueName}</small>}</td><td className="r">{h.place}.º</td>
                   <td className="r">{h.won}-{h.lost}</td><td className="l">{h.playoff}</td><td className="l">{[...(h.moved === 'ascenso' ? ['Ascenso'] : []), ...h.titles].join(', ') || (h.moved === 'descenso' ? 'Descenso' : '—')}</td>
                   <td className="l">{((h.tier ?? 1) > 1 ? OBJ_FEB : OBJ)[h.objective] ?? h.objective}: {h.met ? 'cumplido' : 'no cumplido'}</td>
                   <td className="r">{h.repDelta >= 0 ? '+' : ''}{String(h.repDelta).replace('.', ',')}</td>
@@ -187,8 +186,8 @@ export function Career() {
           <>
             <h3 className="sub">Palmarés</h3>
             <ul className="plain">
-              {data.titles.map((t, i) => <li key={i}>{t.title} {seasonLabel(t.season)} ({t.club})</li>)}
-              {data.awards.map((a, i) => <li key={'a' + i}>{a.label} {seasonLabel(a.season)}</li>)}
+              {data.titles.map((t, i) => <li key={i}>{t.title} {seasonText(t.season)} ({t.club})</li>)}
+              {data.awards.map((a, i) => <li key={'a' + i}>{a.label} {seasonText(a.season)}</li>)}
             </ul>
           </>
         )}

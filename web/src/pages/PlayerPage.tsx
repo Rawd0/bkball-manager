@@ -1,5 +1,5 @@
 import './Team.css';
-import { api, LEAGUE_NAME, licenseName, longDate, money, NAT, type PlayerDetail, metres } from '../api';
+import { api, LEAGUE_NAME, licenseName, longDate, money, NAT, type PlayerDetail, metres, seasonText } from '../api';
 import { useGame } from '../App';
 import { Attr, Condition, Knowledge, Loading, Trend, useLoad, useSort } from './shared';
 import { NegotiationPanel, ShortlistButton } from './Negotiation';
@@ -155,7 +155,7 @@ export function PlayerPage({ id }: { id: string }) {
           <section className="panel">
             <h2>Premios</h2>
             <ul className="plain">
-              {p.awards.map((a, i) => <li key={i}><strong>{a.label}</strong> {a.season}-{String((a.season + 1) % 100).padStart(2, '0')}<br /><small className="muted">{a.detail}</small></li>)}
+              {p.awards.map((a, i) => <li key={i}><strong>{a.label}</strong> {seasonText(a.season)}<br /><small className="muted">{a.detail}</small></li>)}
             </ul>
           </section>
         )}

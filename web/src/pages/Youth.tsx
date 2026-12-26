@@ -1,7 +1,7 @@
 import './Competition.css';
 import './Youth.css';
 import { useEffect, useState } from 'react';
-import { avg, api, shortDate } from '../api';
+import { avg, api, shortDate, seasonText } from '../api';
 import { useGame } from '../App';
 import { Attr, Loading, PlayerAvatar, useLoad, useSort } from './shared';
 import type { PlayerRow } from '../api';
@@ -194,7 +194,7 @@ export function Youth() {
             <tbody>
               {data.junior.editions.map(e => (
                 <tr key={e.season}>
-                  <td className="l">{e.season}-{String((e.season + 1) % 100).padStart(2, '0')}</td><td className="l strong">{e.champion}</td><td className="l">{e.runnerUp}</td>
+                  <td className="l">{seasonText(e.season)}</td><td className="l strong">{e.champion}</td><td className="l">{e.runnerUp}</td>
                   <td className="l">{e.mvp ? <a href={'#/jugador/' + e.mvp.id}>{e.mvp.name}</a> : '—'}</td>
                   <td className="l" title={e.user?.games.map(g => `${g.stage}: ${g.opp} ${g.us}-${g.them}`).join('\n')}>{e.user?.result ?? '—'}</td>
                 </tr>

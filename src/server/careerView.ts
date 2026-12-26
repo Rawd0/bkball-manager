@@ -4,6 +4,7 @@ import { canChoose, careerOf, nationalPools, nationalRanking, nationalReach, nat
 import { clubInfo } from '../game/competitions.js';
 import { COUNTRIES, countryIdOf, countryOfGame } from '../game/countries.js';
 import { askChance, type Bench, benchOf, chanceLabel, listensTo, MAX_ASKS } from '../game/jobs.js';
+import { euroOfPlan } from '../game/euroleague.js';
 import { defOf, expectedPlace, goalFor, goalText, LEAGUES } from '../game/leagues.js';
 import type { PlayerRecord, World } from '../game/model.js';
 import { foreignLeague, otherCountries } from '../game/otherLeagues.js';
@@ -23,6 +24,8 @@ const leagueRef = (b: Bench) => { const d = LEAGUES[b.league]; return { id: d.id
 function benchView(w: World, b: Bench) {
   const c = w.clubs[b.id];
   return { id: b.id, name: b.name, short: b.short, color: b.color, city: b.city, league: leagueRef(b), foreign: b.foreign, prestige: b.prestige, place: b.place || null, teams: b.teams,
+    /** Competición europea que va a jugar, en cuanto se reparten las plazas */
+    europe: w.europe ? euroOfPlan(w.europe, b.id) : null, europeKnown: !!w.europe,
     salaryBudget: b.salaryBudget, strength: strengthOf(w, b.id), objective: c ? goalText(c) : LEAGUES[b.league].goalText[goalFor(b.expected, b.league)] };
 }
 

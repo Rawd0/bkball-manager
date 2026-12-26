@@ -2,7 +2,7 @@ import './pages/Navigation.css';
 import { Crest } from './pages/Crest';
 import { Icon } from './pages/icons';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { api, clubVars, longDate, money, PHASE, type ClubSummary, type State } from './api';
+import { api, clubVars, longDate, money, PHASE, type ClubSummary, type State, seasonText } from './api';
 import { Calendar } from './pages/Calendar';
 import { Competitions } from './pages/Competitions';
 import { Live } from './pages/Live';
@@ -250,7 +250,7 @@ function Shell({ onExit }: { onExit: () => void }) {
           <Crest club={club} />
           <div>
             <strong>{club.name}</strong>
-            <span>{state.managerName}, temporada {state.season}-{String((state.season + 1) % 100).padStart(2, '0')}</span>
+            <span>{state.managerName}, temporada {seasonText(state.season)}</span>
           </div>
         </div>
         {state.live && <a href="#/directo" className={'live-link' + (page === 'directo' ? ' on' : '')}><Icon name="directo" /><span>Partido en directo</span><em>●</em></a>}

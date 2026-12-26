@@ -62,6 +62,8 @@ section > button.link { margin-bottom: 10px; } .comp .comp-head { border-left: 5
 .club-games .cg-n { display: flex; flex-direction: column; font-weight: 600; min-width: 0; }
 .club-games small { font-weight: 400; color: var(--ink-2); }
 .club-games b { font-family: var(--cond); font-size: 19px; }
+.club-games b small { font: 400 12px var(--text); }
+.comp-games .club-games { columns: 2 330px; column-gap: 36px; } .comp-games li { break-inside: avoid; } .comp-games li + li { border-top: 0; } .comp-games li { border-bottom: 1px solid var(--line); }
 .club-games b.win { color: var(--win); } .club-games b.loss { color: var(--loss); }
 
 /* Calendario por meses */
@@ -117,3 +119,17 @@ section > button.link { margin-bottom: 10px; } .comp .comp-head { border-left: 5
 .evo-picks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .st-past dl { margin: 0; padding: 8px 0; } .st-past dl + dl { border-top: 1px solid var(--line); }
 .st-past dt { font-weight: 600; } .st-past dd { margin: 2px 0 0; font-size: 14px; color: var(--ink-2); } .st-past dd strong { color: var(--ink); }
+
+/* Euroliga de 24 equipos: tabla a la izquierda y, al lado, cómo se juega y quién */
+.euro-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 16px; align-items: start; }
+.euro-page .groups.one { grid-template-columns: minmax(0, 1fr); }
+.comp-table .bench-filter { margin-top: 0; } .euro-page .panel { margin-bottom: 0; }
+.euro-side h2:not(:first-child) { margin-top: 20px; } .euro-side p { margin: 0 0 8px; font-size: 14.5px; }
+.euro-list { margin: 0; } .euro-list > div { padding: 7px 0; } .euro-list > div + div { border-top: 1px solid var(--line); }
+.euro-list dt { font-weight: 600; font-size: 14px; } .euro-list dd { margin: 1px 0 0; font-size: 14.5px; line-height: 1.5; }
+.euro-next > p { margin: 0 0 10px; }
+.euro-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 8px 28px; }
+.euro-cols h3 { margin: 0 0 2px; padding-left: 9px; border-left: 4px solid var(--club); font-family: var(--cond); font-size: 19px; } .euro-cols h3 small { font: 400 13.5px var(--text); color: var(--ink-2); margin-left: 4px; }
+.series .series-note { grid-area: 1 / 1 / 2 / -1; color: var(--ink-2); font-size: 12.5px; } .series .series-note ~ b { grid-row: 2 / span 2; }
+.series span small { font-weight: 400; font-size: 12.5px; color: var(--ink-2); }
+@media (max-width: 1080px) { .euro-page { grid-template-columns: minmax(0, 1fr); } }

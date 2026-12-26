@@ -23,6 +23,7 @@ import { boardBudgets, summerCommercial } from './economy.js';
 import { aiYouth, returnLoans, youthIntake } from './youth.js';
 import { refreshStaffPool } from './club.js';
 import { agingOut, archiveFilial, setupLigaU, U22_MAX } from './filial.js';
+import { closeEurope } from './euroleague.js';
 import { clubNameOf } from './jobs.js';
 import { closeForeignLeagues } from './otherLeagues.js';
 import { arrivalGuide, destinationOf, relocate } from './relocate.js';
@@ -68,6 +69,12 @@ function objectiveMet(o: Objective, v: Verdict): number {
   }
 }
 
+/** Los que bajan según la clasificación. Donde el penúltimo se juega la plaza, solo es seguro el último */
+const goingDown = (league: LeagueId, table: string[]): string[] => {
+  const def = LEAGUES[league];
+  return def.down ? table.slice(-def.down).filter(id => !def.playout || id === table.at(-1)) : [];
+};
+
 /** Se llama cuando terminan todas las ligas */
 export function endSeason(w: World): void {
   w.phase = 'offseason';
@@ -78,7 +85,7 @@ export function endSeason(w: World): void {
     const def = LEAGUES[league], table = standings(w, league).map(r => r.clubId), champ = champion(w, league) ?? table[0];
     w.champions.push({ season: w.season, clubId: champ, name: w.clubs[champ].name, ...(league === 'acb' ? {} : { league }) });
     const second = playoffWinner(w, league);
-    outcome.set(league, { champ, table, up: def.up ? [table[0], second && second !== table[0] ? second : table[1]] : [], down: def.down ? table.slice(-def.down).filter(id => !def.playout || id === table.at(-1)) : [] });
+    outcome.set(league, { champ, table, up: def.up ? [table[0], second && second !== table[0] ? second : table[1]] : [], down: goingDown(league, table) });
     w.lastTables[league] = table;
     if (def.tier === 1) w.lastTable = table;
     // Efecto de la temporada en patrocinio, afición y prestigio
@@ -97,6 +104,7 @@ export function endSeason(w: World): void {
   const delta = objectiveMet(uClub.objective, verdict);
   uClub.boardConfidence = Math.max(0, Math.min(100, uClub.boardConfidence + delta));
   closeForeignLeagues(w);
+  closeEurope(w, new Set(goingDown(mainLeague(w), w.lastTable ?? [])));
   careerEndSeason(w, { ...verdict, confDelta: delta });
   const years = `${w.season}-${(w.season + 1) % 100}`;
   for (const [league, r] of outcome) {
@@ -241,6 +249,8 @@ export interface NewSeasonOutcome {
 export function startNewSeason(w: World): NewSeasonOutcome {
   const user = w.userClubId!, to = careerOf(w).moveTo, abroad = to ? destinationOf(w, to) : null;
   const userConfidence = w.clubs[user]?.boardConfidence ?? 0, leaving = !!to || userConfidence < 25;
+  // Partidas que ya estaban en verano cuando llegó la Euroliga de 24 equipos: el reparto de plazas se hace ahora
+  closeEurope(w, new Set(goingDown(mainLeague(w), w.lastTable ?? [])));
   closeSeason(w);
   summerTournament(w);
   archiveStats(w);

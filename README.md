@@ -22,8 +22,11 @@ Grecia o Turquía como entrenador y director deportivo a la vez. Se juega en el 
   Endesa entera pasa a estar al otro lado, en Europa y en el mercado (ver `src/data/ligas-2026-27/SOURCES.md`).
 - **Copa del Rey** (los 8 primeros de la primera vuelta, en febrero) y **competiciones europeas** entre semana: Euroliga,
   Eurocup y Basketball Champions League, con los participantes y grupos reales de 2026-27 y sus formatos (play-in, playoffs,
-  Final Four). Los clubes extranjeros llevan nombre y plantilla reales de 2026-27. Las plazas de las temporadas siguientes
-  salen de la clasificación de liga y de las licencias de Euroliga (el campeón de la Eurocup puede subir).
+  Final Four). Los clubes extranjeros llevan nombre y plantilla reales de 2026-27. Las plazas de la Eurocup y la BCL en las
+  temporadas siguientes salen de cómo acaba cada liga.
+- **Euroliga de 24 equipos** desde 2027-28, con el formato aprobado: dos conferencias, 34 jornadas y play-in del 7.º al 12.º. La juegan 18 clubes con
+  franquicia, tres con licencia de tres años, los dos finalistas de la Eurocup y un invitado, y en junio ya sabes qué te toca. Los clubes y las vías de
+  entrada aún no son oficiales: se han seguido las previsiones de la prensa (ver `src/data/europe-2026-27/SOURCES.md`).
 - **Doble calendario**: el cansancio acumulado limita el estado físico de quien juega mucho y seguido; rotación automática opcional.
 - **Cupos** de cada liga: en España, mínimo de 4 jugadores de formación por convocatoria y máximo de 2 extracomunitarios; en las demás, un mínimo de nacionales.
 - **Mercado de tus jugadores**: transferibles con interés realista (si nadie los quiere, solo queda rescindir) y ofertas por
@@ -150,6 +153,5 @@ npm run demo             # partida de ejemplo con 12 jornadas jugadas
 
 ## Pendiente (próximas versiones)
 
-- Euroliga de 24 equipos a partir de 2027-28, con el formato que se apruebe.
 - Segundas divisiones de Italia, Alemania, Francia, Grecia y Turquía jugables, como la Primera FEB.
 - Tema oscuro y equipaciones de cada club.

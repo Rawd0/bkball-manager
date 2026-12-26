@@ -1,6 +1,6 @@
 import './Finances.css';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { api, money, shortDate, type ClubSummary } from '../api';
+import { api, money, shortDate, type ClubSummary, seasonText } from '../api';
 import { useGame } from '../App';
 import { ClubSummaryBar } from './ClubSummary';
 import { CashChart, MonthBars, PriceCurve, atPrice, monthLabel, type MonthPoint, type PricePoint } from './FinanceCharts';
@@ -51,7 +51,6 @@ const fromHash = (): Tab | null => {
   const t = new URLSearchParams(location.hash.split('?')[1] ?? '').get('ver');
   return TABS.some(([k]) => k === (t === 'precios' ? 'entradas' : t)) ? ((t === 'precios' ? 'entradas' : t) as Tab) : null;
 };
-const seasonName = (s: number) => `${s}-${String((s + 1) % 100).padStart(2, '0')}`;
 const n = (v: number) => v.toLocaleString('es-ES');
 const signed = (v: number) => `${v >= 0 ? '+' : '−'}${money(Math.abs(v))}`;
 
@@ -231,7 +230,7 @@ function Accounts({ d }: Acts) {
           <div className="scroll"><table className="grid">
             <thead><tr><th className="l">Temporada</th><th className="r">Puesto</th><th className="r">Ingresos</th><th className="r">Gastos</th><th className="r">Resultado</th><th className="r">Masa salarial</th><th className="r">Asistencia</th><th className="r">Caja al cierre</th></tr></thead>
             <tbody>{d.closed.map(s => (
-              <tr key={s.season}><td className="l">{seasonName(s.season)}</td><td className="r">{s.place ? `${s.place}.º` : '—'}</td><td className="r">{money(s.income)}</td><td className="r">{money(Math.abs(s.expense))}</td>
+              <tr key={s.season}><td className="l">{seasonText(s.season)}</td><td className="r">{s.place ? `${s.place}.º` : '—'}</td><td className="r">{money(s.income)}</td><td className="r">{money(Math.abs(s.expense))}</td>
                 <td className={'r ' + (s.income + s.expense < 0 ? 'neg' : 'pos-n')}>{signed(s.income + s.expense)}</td><td className="r">{money(s.payroll)}</td><td className="r">{s.attendance ? n(s.attendance) : '—'}</td><td className="r">{money(s.balance)}</td></tr>
             ))}</tbody>
           </table></div>
@@ -262,7 +261,7 @@ function Wages({ d }: Acts) {
           <h2>Sueldos ya comprometidos</h2>
           <ul className="fin-commit">
             {d.commitments.map(c => (
-              <li key={c.season}><span>{seasonName(c.season)}</span>
+              <li key={c.season}><span>{seasonText(c.season)}</span>
                 <div title={`${c.players} jugadores con contrato`}><i style={{ width: (100 * c.amount) / max + '%' }} />{c.optional > 0 && <u style={{ width: (100 * c.optional) / max + '%' }} />}</div>
                 <b>{money(c.amount)}<small>{c.players} {c.players === 1 ? 'jugador' : 'jugadores'}{c.options > 0 ? `, y ${money(c.optional)} en opciones` : ''}</small></b></li>
             ))}

@@ -1,16 +1,15 @@
 import './career/Career.css';
 import { useState } from 'react';
+import { EUROPE, seasonText } from '../api';
 import { useGame } from '../App';
 import { Flag } from './Flag';
 import { Crest, Loading, useLoad, useSort } from './shared';
 
 interface OtherClub { id: string; name: string; short: string; color: string; city: string; place: number | null; prestige: number; strength: number; comp: string | null }
 interface OtherLeague { id: string; country: string; countryName: string; name: string; the: string; playoffs: number; season: number | null; clubs: OtherClub[]; champions: { season: number; clubId: string; name: string }[] }
-const COMP: Record<string, string> = { EL: 'Euroliga', EC: 'Eurocup', BCL: 'BCL' };
-const seasonText = (s: number) => `${s}-${String((s + 1) % 100).padStart(2, '0')}`;
 
 /** Una liga de fuera: cómo acabó y los clubes que tiene */
-function Table({ l }: { l: OtherLeague }) {
+function Table({ l, europe }: { l: OtherLeague; europe: number | null }) {
   const s = useSort(l.clubs.map((c, i) => ({ ...c, rank: i + 1 })));
   return (
     <div className="standings-grid">
@@ -24,13 +23,13 @@ function Table({ l }: { l: OtherLeague }) {
                   <td className="r">{r.rank}</td>
                   <td className="l st-team"><Crest club={r} size="xs" /><a href={'#/club/' + r.id}>{r.name}</a></td>
                   <td className="r strong">{r.strength}</td><td className="r ol-pres">{r.prestige}</td>
-                  <td className="l">{r.comp ? <a href={'#/competiciones/' + r.comp}>{COMP[r.comp]}</a> : <span className="muted">No juega</span>}</td>
+                  <td className="l">{r.comp ? <a href={'#/competiciones/' + r.comp}>{EUROPE[r.comp]}</a> : <span className="muted">No juega</span>}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="muted legend">{l.season != null ? `Clasificación final de ${l.the} ${seasonText(l.season)}, con las plantillas y las competiciones europeas de ahora.` : `Ordenados por prestigio. En junio se sabrá cómo acaba ${l.the}.`}</p>
+        <p className="muted legend">{l.season != null ? `Clasificación final de ${l.the} ${seasonText(l.season)}, con las plantillas de ahora y la competición europea ${europe ? `que jugará cada uno en ${seasonText(europe)}` : 'de esta temporada'}.` : `Ordenados por prestigio. En junio se sabrá cómo acaba ${l.the}.`}</p>
       </section>
       <aside>
         <section className="panel st-past">
@@ -47,7 +46,7 @@ function Table({ l }: { l: OtherLeague }) {
 /** Las ligas de los demás países de la partida. `first`: la que se abre al entrar */
 export function OtherLeagues({ first }: { first: string }) {
   const { saveId, state } = useGame();
-  const { data, error } = useLoad<{ here: string; leagues: OtherLeague[] }>(`/api/saves/${saveId}/leagues/others`, [state.date]);
+  const { data, error } = useLoad<{ here: string; europeSeason: number | null; leagues: OtherLeague[] }>(`/api/saves/${saveId}/leagues/others`, [state.date]);
   const [picked, setPicked] = useState(first);
   if (!data) return <Loading error={error} />;
   const cur = data.leagues.find(l => l.id === picked) ?? data.leagues[0];
@@ -58,7 +57,7 @@ export function OtherLeagues({ first }: { first: string }) {
       <div className="bench-filter" role="group" aria-label="País">
         {data.leagues.map(l => <button key={l.id} aria-pressed={l.id === cur.id} className={l.id === cur.id ? 'on' : ''} onClick={() => setPicked(l.id)}><Flag id={l.country} />{l.name}</button>)}
       </div>
-      <Table key={cur.id} l={cur} />
+      <Table key={cur.id} l={cur} europe={data.europeSeason} />
     </div>
   );
 }

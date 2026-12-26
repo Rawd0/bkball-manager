@@ -1,4 +1,5 @@
 // Conversión del estado interno a lo que ve la interfaz (escala 1–20, sin datos ocultos).
+import { entryView, nextEurope } from './europeView.js';
 import { filialLine, uLabel } from './filialView.js';
 import { filialName, inLigaU } from '../game/filial.js';
 import { clubDorsals, dorsalsOf } from '../game/dorsals.js';
@@ -30,6 +31,7 @@ import { fibaWindows } from '../game/national.js';
 import { userFixtureOn } from '../game/game.js';
 import { fatigueLabel, formLabel, lockerRoom, starterChemistry } from '../game/dynamics.js';
 import { clubComps, clubInfo, compInfo, groupTable } from '../game/competitions.js';
+import { euroOfPlan } from '../game/euroleague.js';
 import { countryOfGame, inSpain, reserveLeague } from '../game/countries.js';
 import { available, freeAgents, licenseOf, marketSalary, matchTeam, payroll, roster, youthSquad } from '../game/world.js';
 import { ROLES, LOAD_LABEL, focusAttrs, staffQuality as sq, ARENA_MAX_EXTRA, FACILITY_NAME, FOCUS_LABEL, INTENSITY_LABEL, ROLE_NAME, facilityOptions, staffQuality, trainingOf } from '../game/club.js';
@@ -318,6 +320,8 @@ export function clubPageView(w: World, id: string) {
     payroll: c ? payroll(w, id) : people.reduce((s, p) => s + (p.contract?.salary ?? 0), 0),
     objective: c ? goalText(c) : null,
     comps: clubComps(w, id).map(k => ({ id: k.id, name: k.name, eliminated: k.eliminated[id] ?? null })),
+    /** Con la temporada acabada, qué competición europea le toca en la siguiente (null: ninguna) */
+    nextEurope: w.europe && w.europe.season > w.season ? { season: w.europe.season, comp: euroOfPlan(w.europe, id) } : null,
     last: played.slice(-5).reverse().map(f => fixtureView(w, f)), next: next.slice(0, 4).map(f => fixtureView(w, f)),
     versus: user && user !== id ? mine.filter(f => f.homeId === user || f.awayId === user).map(f => fixtureView(w, f)) : [],
     titles, starters: c?.starters ?? [], players: rows,
@@ -415,6 +419,8 @@ export function competitionsView(w: World) {
     season: w.season,
     comps: (w.comps ?? []).map(c => ({ ...compSummary(w, c, w.userClubId ?? undefined), mine: !!w.userClubId && clubComps(w, w.userClubId).includes(c) })),
     titles: (w.titles ?? []).slice().reverse().map(t => ({ ...t, compName: titleName(t) })),
+    /** Plazas de la temporada que viene, mientras no empieza */
+    next: nextEurope(w),
   };
 }
 
@@ -425,7 +431,7 @@ export function competitionView(w: World, id: string) {
   const series = (w.fixtures.filter(f => f.comp === id && f.seriesId));
   const seriesIds = new Set(series.map(f => f.seriesId));
   // Eliminatorias jugadas (de todas las rondas): se reconstruyen a partir de los partidos
-  const rounds = new Map<string, { round: string; a: ReturnType<typeof clubInfo>; b: ReturnType<typeof clubInfo>; winsA: number; winsB: number; bestOf: number; winner: string | null; score: [number, number] | null }[]>();
+  const rounds = new Map<string, { round: string; note: string | null; a: ReturnType<typeof clubInfo>; b: ReturnType<typeof clubInfo>; seeds: [number, number] | null; winsA: number; winsB: number; bestOf: number; winner: string | null; score: [number, number] | null }[]>();
   const known = new Map(c.series.map(s => [s.id, s]));
   for (const sid of seriesIds) {
     const games = series.filter(f => f.seriesId === sid).sort((a, b) => a.date.localeCompare(b.date));
@@ -434,7 +440,8 @@ export function competitionView(w: World, id: string) {
     const a = cur?.a ?? first.homeId, b = cur?.b ?? first.awayId;
     const winsA = games.filter(f => f.result && (f.result.home > f.result.away ? f.homeId : f.awayId) === a).length;
     const winsB = games.filter(f => f.result).length - winsA;
-    const roundName = (first.label ?? '').replace(/, partido \d+$/, '').replace(new RegExp(`^(${c.name}|${c.short}), `), '').replace(/^./, x => x.toUpperCase());
+    // «Play-in (7.º contra 8.º)»: los partidos del play-in van juntos, cada uno con su nota
+    const [, roundName, note = null] = (first.label ?? '').replace(/, partido \d+$/, '').replace(new RegExp(`^(${c.name}|${c.short}), `), '').replace(/^./, x => x.toUpperCase()).match(/^(.*?)(?: \((.+)\))?$/)!;
     const bestOf = cur?.bestOf ?? (games.length > 1 ? (id === 'EL' ? 5 : 3) : 1);
     const need = Math.ceil(bestOf / 2);
     const winner = cur?.winner ?? (winsA >= need ? a : winsB >= need ? b : null);
@@ -442,7 +449,8 @@ export function competitionView(w: World, id: string) {
     // A partido único se enseña el resultado
     const only = bestOf === 1 ? games.find(f => f.result) : undefined;
     const score: [number, number] | null = only ? (only.homeId === a ? [only.result!.home, only.result!.away] : [only.result!.away, only.result!.home]) : null;
-    list.push({ round: roundName, a: clubInfo(w, a), b: clubInfo(w, b), winsA, winsB, bestOf, winner, score });
+    const seeds: [number, number] | null = c.table ? [c.table.indexOf(a) + 1, c.table.indexOf(b) + 1] : null;
+    list.push({ round: roundName, note: note === 'plaza 8' ? 'Por la octava plaza' : note && note.charAt(0).toUpperCase() + note.slice(1), a: clubInfo(w, a), b: clubInfo(w, b), seeds, winsA, winsB, bestOf, winner, score });
     rounds.set(roundName, list);
   }
   return {
@@ -450,6 +458,9 @@ export function competitionView(w: World, id: string) {
     groups: groupsOf(c.groups, c.stageIndex),
     pastGroups: c.pastGroups.map(p => ({ stage: Number(p.stage) === 0 ? 'Fase regular' : 'Octavos de final', groups: groupsOf(p.groups, Number(p.stage)) })),
     rounds: [...rounds.entries()].map(([name, list]) => ({ name, series: list })),
+    /** Euroliga desde 2027-28: conferencias y, durante la temporada, cómo ha entrado cada club */
+    conferences: c.conferences ?? null,
+    entry: c.ways && w.europe?.season === w.season ? entryView(w, w.europe.EL, c.ways, w.europe.licences.until) : null,
     fixtures: fixturesView(w, undefined, id).filter(f => f.home.foreign === false || f.away.foreign === false || f.phase === 'ko'),
     userClubId: w.userClubId,
   };

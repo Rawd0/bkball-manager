@@ -220,6 +220,8 @@ export interface ClubRecord {
   fanMood?: number;           // ánimo de la afición, 0–1
   ownerSupport?: number;      // aportación anual de la entidad o del propietario
   ambition?: number;          // gasto en plantilla al que aspira el club (la entidad lo cubre si faltan ingresos)
+  /** Cuánto se multiplica ese gasto el próximo verano: los que estrenan la Euroliga invierten para competir */
+  investment?: number;
   /** Jugadores inscritos en la temporada (máximo 20) */
   inscribed?: { season: number; ids: string[] };
   ledger?: { season: number; items: Partial<Record<import('./economy.js').FinCat, number>> };
@@ -363,6 +365,18 @@ export interface CompSeries {
   neutral?: boolean;
 }
 
+/** Cómo entra un club en la Euroliga desde 2027-28: con franquicia, con licencia de varios años, como finalista de la Eurocup o invitado */
+export type ElWay = 'franquicia' | 'licencia' | 'eurocup' | 'invitacion';
+/** Quién juega cada competición europea en una temporada. Se decide al acabar la anterior (euroleague.ts) */
+export interface EuropePlan {
+  season: number; EL: string[]; EC: string[]; BCL: string[];
+  ways: Record<string, ElWay>;
+  /** Los que se han quedado a las puertas, por orden: cubren las vacantes del verano */
+  spare: string[];
+  /** Clubes con franquicia en la Euroliga y con licencia hasta la temporada `until`: pasan de un reparto al siguiente */
+  franchises: string[]; licences: { clubs: string[]; until: number };
+}
+
 export interface Competition {
   id: Exclude<CompId, 'liga'>;
   name: string;
@@ -378,6 +392,12 @@ export interface Competition {
   champion?: string;
   runnerUp?: string;
   eliminated: Record<string, string>; // club → ronda en la que cayó
+  /** Euroliga: clasificación final de la fase regular (decide el factor cancha) y, desde 2027-28, las conferencias y cómo entró cada club */
+  table?: string[];
+  conferences?: CompGroup[];
+  ways?: Record<string, ElWay>;
+  /** Ya se ha contado en el buzón el formato que llega la temporada siguiente */
+  announced?: boolean;
 }
 
 /** Decisión tomada durante un partido en directo, en el momento (tick) en que se tomó */
@@ -563,6 +583,8 @@ export interface World {
   /** Cómo quedaron la temporada pasada las ligas de los demás países, y sus campeones (otherLeagues.ts) */
   foreignTables?: Partial<Record<LeagueId, string[]>>;
   abroadChampions?: { season: number; league: LeagueId; clubId: string; name: string }[];
+  /** Quién juega en Europa la temporada que viene (o la actual, una vez empezada): desde 2027-28 */
+  europe?: EuropePlan;
   /** Clubes con licencia de Euroliga de los países en los que ya se ha dirigido */
   licenses?: Partial<Record<CountryId, string[]>>;
   /** Copa del Rey y competiciones europeas de la temporada en curso */

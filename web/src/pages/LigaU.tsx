@@ -1,6 +1,6 @@
 // Liga U: la competición sub-22 del filial. Grupos de cada fase, cruces, partidos del equipo y líderes.
 import { useState } from 'react';
-import { shortDate } from '../api';
+import { shortDate, seasonText } from '../api';
 import { useGame } from '../App';
 import { Crest, Loading, useLoad } from './shared';
 
@@ -122,7 +122,7 @@ export function LigaU() {
             <h2>Ediciones anteriores</h2>
             {data.past.map(p => (
               <dl key={p.season}>
-                <dt>{p.season}-{String((p.season + 1) % 100).padStart(2, '0')}</dt>
+                <dt>{seasonText(p.season)}</dt>
                 <dd>Campeón: <strong>{p.champion.name}</strong>. Finalista: {p.runnerUp.name}</dd>
                 {p.user && <dd>{p.user.name}: {p.user.place}.º, con {p.user.won} {p.user.won === 1 ? 'victoria' : 'victorias'} y {p.user.lost} {p.user.lost === 1 ? 'derrota' : 'derrotas'}</dd>}
               </dl>

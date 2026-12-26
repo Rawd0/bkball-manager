@@ -1,10 +1,12 @@
 // Días libres de un club. La liga, las copas y Europa se reparten la semana, pero en primavera se juntan los playoffs de cada país con las
 // eliminatorias europeas: aquí se busca un día en el que puedan jugar los dos equipos y se aplaza el partido de liga que coincide.
+import { bigEuroleague } from '../data/europe.js';
 import { addDays, onOrAfter } from './dates.js';
 import type { Fixture, World } from './model.js';
 
-/** Fin de semana de la Final Four de la Euroliga y de la Champions (viernes) */
-export const finalFourDay = (season: number, comp: 'EL' | 'BCL'): string => onOrAfter(`${season + 1}-${comp === 'EL' ? '05-26' : '05-13'}`, 5);
+/** Fin de semana de la Final Four de la Euroliga y de la Champions (viernes). Desde 2027-28 las dos se adelantan una semana */
+export const finalFourDay = (season: number, comp: 'EL' | 'BCL'): string =>
+  onOrAfter(`${season + 1}-${bigEuroleague(season) ? (comp === 'EL' ? '05-18' : '05-10') : comp === 'EL' ? '05-26' : '05-13'}`, 5);
 
 const alive = (w: World, comp: 'EL' | 'BCL' | 'EC' | 'copa' | 'super' | 'cfeb', id: string) => {
   const c = w.comps?.find(x => x.id === comp);

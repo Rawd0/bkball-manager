@@ -56,6 +56,9 @@ cd web && npm run build                # interfaz (incluye comprobación de tipo
 - **Motor:** si un cambio hace que el mismo partido (misma semilla) salga distinto, sube `ENGINE_VERSION` en `src/engine/params.ts`. Después,
   `npm run calibrate -- 3` tiene que dar las 15 medias dentro de tolerancia, y también con `--liga=feb`, `ita`, `ger`, `fra`, `gre` y `tur`.
 - **Calendario:** un partido aplazado o una eliminatoria nueva se coloca con `freeDay()` (`calendar.ts`), que mira los compromisos europeos de los dos.
+- **Europa:** quién juega cada competición se decide en junio y vive en `w.europe` (`euroleague.ts`: `closeEurope` reparte las plazas y avisa, `settleEurope` cubre
+  en agosto las vacantes). Desde 2027-28 la Euroliga tiene 24 equipos en dos conferencias; la que ya estaba en marcha con 20 acaba con su formato, así que mira
+  `comp.conferences` y no el año. Para comparar un club de `w.clubs` con uno de fuera usa `clubLevel`: `squadStrength` va en otra escala.
 - **Partidas guardadas:** un campo nuevo es opcional o se rellena en `migrate.ts` subiendo `SCHEMA`.
 - **Pizarra:** `src/engine/board.ts` lo usan el motor, el servidor y la interfaz (`web/src/pages/board/`). Solo puede importar tipos: nada de Node ni del
   resto del motor. Si cambia cómo se lee una jugada, cambia en los tres sitios a la vez.

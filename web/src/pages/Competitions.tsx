@@ -1,10 +1,13 @@
 import './Competition.css';
+import './career/Career.css';
 import { useState } from 'react';
-import { inStage, shortDate, fixtureLabel, type CompDetail, type CompSummary, type GroupRow } from '../api';
+import { inStage, seasonText, type CompDetail, type CompSummary, type GroupRow } from '../api';
 import { useGame } from '../App';
-import { ClubLink, Crest, Loading, useLoad, useSort } from './shared';
+import { ClubGames } from './ClubGames';
+import { EuroFormat, NextEurope, type NextPlaces } from './Europe';
+import { Crest, Loading, useLoad, useSort } from './shared';
 
-interface CompList { season: number; comps: (CompSummary & { mine: boolean })[]; titles: { season: number; comp: string; compName: string; clubId: string; name: string }[] }
+interface CompList { season: number; comps: (CompSummary & { mine: boolean })[]; titles: { season: number; comp: string; compName: string; clubId: string; name: string }[]; next: NextPlaces | null }
 
 /** Corte de clasificación de cada fase: [puestos que pasan directos, puestos que van al play-in] */
 const CUTS: Record<string, Record<string, [number, number]>> = {
@@ -16,21 +19,31 @@ const CUTS: Record<string, Record<string, [number, number]>> = {
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const ORDER = ['EL', 'EC', 'BCL', 'copa', 'super', 'cfeb'];
 
-function GroupTable({ name, rows: base, cut, userId, single }: { name: string; rows: GroupRow[]; cut?: [number, number]; userId: string | null; single: boolean }) {
-  const s = useSort(base.map((r, i) => ({ ...r, rank: i + 1 })));
+type Conferences = CompDetail['conferences'];
+
+/** Clasificación de un grupo. En la Euroliga de 24 equipos, con la conferencia de cada uno y un filtro para ver solo una */
+function GroupTable({ name, rows: base, cut, userId, single, conferences }: { name: string; rows: GroupRow[]; cut?: [number, number]; userId: string | null; single: boolean; conferences?: Conferences }) {
+  const [only, setOnly] = useState('');
+  const s = useSort(base.map((r, i) => ({ ...r, rank: i + 1, conf: conferences?.find(c => c.clubIds.includes(r.clubId))?.name ?? '' })));
+  const rows = only ? s.rows.filter(r => r.conf === only) : s.rows, zone = (rank: number) => (!cut ? '' : rank <= cut[0] ? 'q' : rank <= cut[1] ? 'pi' : '');
   return (
     <section className={'panel group' + (single ? ' wide' : '')}>
       {!single && <h3>Grupo {name}</h3>}
+      {conferences && (
+        <div className="bench-filter" role="group" aria-label="Conferencia">
+          {['', ...conferences.map(c => c.name)].map(k => <button key={k} aria-pressed={only === k} className={only === k ? 'on' : ''} onClick={() => setOnly(k)}>{k || 'Todos'}</button>)}
+        </div>
+      )}
       <table className="grid standings">
-        <thead><tr>{s.th('#', 'rank', r => -r.rank, 'c')}{s.th('Equipo', 'name', r => r.name, 'l')}{s.th('PJ', 'gp', r => r.gp)}{s.th('V', 'w', r => r.w)}{s.th('D', 'l', r => r.l)}{s.th('+/−', 'diff', r => r.diff)}</tr></thead>
+        <thead><tr>{s.th('#', 'rank', r => -r.rank, 'c')}{s.th('Equipo', 'name', r => r.name, 'l')}{conferences && s.th('Conferencia', 'conf', r => r.conf, 'l hide-sm')}{s.th('PJ', 'gp', r => r.gp)}{s.th('V', 'w', r => r.w)}{s.th('D', 'l', r => r.l)}{s.th('+/−', 'diff', r => r.diff)}</tr></thead>
         <tbody>
-          {s.rows.map(r => {
-            const i = r.rank - 1;
-            const zone = cut ? (i < cut[0] ? 'q' : i < cut[1] ? 'pi' : '') : '';
+          {rows.map((r, i) => {
+            const z = zone(r.rank), last = !s.sorted && z && i < rows.length - 1 && zone(rows[i + 1].rank) !== z;
             return (
-              <tr key={r.clubId} className={[r.clubId === userId ? 'starter' : '', zone ? 'z-' + zone : '', !s.sorted && cut && (i === cut[0] - 1 || i === cut[1] - 1) ? 'cut' : ''].join(' ')}>
+              <tr key={r.clubId} className={[r.clubId === userId ? 'starter' : '', z ? 'z-' + z : '', last ? 'cut' : ''].join(' ')}>
                 <td className="c">{r.rank}</td>
                 <td className="l"><Crest club={r} size="xs" /><a className={r.foreign ? '' : 'strong'} href={'#/club/' + r.clubId}>{r.name}</a></td>
+                {conferences && <td className="l hide-sm">{r.conf}</td>}
                 <td className="r">{r.gp}</td><td className="r">{r.w}</td><td className="r">{r.l}</td>
                 <td className={'r ' + (r.diff < 0 ? 'neg' : '')}>{r.diff > 0 ? '+' : ''}{r.diff}</td>
               </tr>
@@ -49,7 +62,23 @@ function Detail({ id }: { id: string }) {
   if (!data) return <Loading error={error} />;
   const user = data.userClubId;
   const mine = data.fixtures.filter(f => f.home.id === user || f.away.id === user);
-  const cut = CUTS[data.id]?.[data.stage];
+  const phase = (stage: string, groups: CompDetail['groups']) => {
+    // La Euroliga de 24 equipos lleva a doce más allá de la fase regular
+    const cut: [number, number] | undefined = data.conferences && stage === 'Fase regular' ? [6, 12] : CUTS[data.id]?.[stage], one = groups.length === 1;
+    const tables = (
+      <div className="comp-table">
+        <div className={'groups' + (one ? ' one' : '')}>
+          {groups.map(g => <GroupTable key={g.name} name={g.name} rows={g.table} cut={cut} userId={user} single={one} conferences={data.conferences} />)}
+        </div>
+        {cut && (
+          <p className="muted legend">
+            <span className="key q" /> Pasan a la siguiente fase{cut[1] > cut[0] && <> <span className="key pi" /> Play-in</>}
+          </p>
+        )}
+      </div>
+    );
+    return data.entry ? <div className="euro-page">{tables}<EuroFormat entry={data.entry} userId={user} /></div> : tables;
+  };
   return (
     <div className="comp">
       <div className="comp-head">
@@ -69,9 +98,10 @@ function Detail({ id }: { id: string }) {
               <h3>{r.name}</h3>
               {r.series.map((s, i) => (
                 <div key={i} className={'series' + (s.a.id === user || s.b.id === user ? ' mine' : '')}>
-                  <span className={s.winner === s.a.id ? 'w' : s.winner ? 'l' : ''}><Crest club={s.a} size="sm" />{s.a.name}</span>
+                  {s.note && <small className="series-note">{s.note}</small>}
+                  <span className={s.winner === s.a.id ? 'w' : s.winner ? 'l' : ''}><Crest club={s.a} size="sm" />{s.a.name}{s.seeds && <small>{s.seeds[0]}.º</small>}</span>
                   {s.score ? <b className="series-score"><span className={s.winner === s.a.id ? '' : 'l'}>{s.score[0]}</span><span className={s.winner === s.b.id ? '' : 'l'}>{s.score[1]}</span></b> : <b>{s.bestOf > 1 ? `${s.winsA}–${s.winsB}` : s.winner ? (s.winner === s.a.id ? 'V' : 'D') : 'vs'}</b>}
-                  <span className={s.winner === s.b.id ? 'w' : s.winner ? 'l' : ''}><Crest club={s.b} size="sm" />{s.b.name}</span>
+                  <span className={s.winner === s.b.id ? 'w' : s.winner ? 'l' : ''}><Crest club={s.b} size="sm" />{s.b.name}{s.seeds && <small>{s.seeds[1]}.º</small>}</span>
                 </div>
               ))}
             </div>
@@ -79,54 +109,16 @@ function Detail({ id }: { id: string }) {
         </section>
       )}
 
-      {data.groups.length > 0 && (
-        <div className={'groups' + (data.groups.length === 1 ? ' one' : '')}>
-          {data.groups.map(g => <GroupTable key={g.name} name={g.name} rows={g.table} cut={cut} userId={user} single={data.groups.length === 1} />)}
-        </div>
-      )}
-      {cut && data.groups.length > 0 && (
-        <p className="muted legend">
-          <span className="key q" /> Pasan a la siguiente fase{cut[1] > cut[0] && <> <span className="key pi" /> Play-in</>}
-        </p>
-      )}
+      {data.groups.length > 0 && phase(data.stage, data.groups)}
 
       {data.pastGroups.length > 0 && (
         <section>
-          <button className="link" onClick={() => setShowPast(v => !v)}>{showPast ? 'Ocultar' : 'Ver'} fases de grupos anteriores</button>
-          {showPast && data.pastGroups.map(p => (
-            <div key={p.stage}>
-              <h3 className="sub">{p.stage}</h3>
-              <div className={'groups' + (p.groups.length === 1 ? ' one' : '')}>
-                {p.groups.map(g => <GroupTable key={g.name} name={g.name} rows={g.table} userId={user} single={p.groups.length === 1} />)}
-              </div>
-            </div>
-          ))}
+          <button className="link" onClick={() => setShowPast(v => !v)}>{showPast ? 'Ocultar' : 'Ver'} {data.pastGroups.length === 1 ? 'la fase regular' : 'las fases de grupos'}</button>
+          {showPast && data.pastGroups.map(p => <div key={p.stage}><h3 className="sub">{p.stage}</h3>{phase(p.stage, p.groups)}</div>)}
         </section>
       )}
 
-      {mine.length > 0 && (
-        <section className="panel">
-          <h2>Partidos de tu equipo</h2>
-          <div className="scroll"><table className="grid fx mine">
-            <tbody>
-              {mine.map(f => {
-                const r = f.result;
-                const us = r ? (f.home.id === user ? r.home : r.away) : 0;
-                const them = r ? (f.home.id === user ? r.away : r.home) : 0;
-                return (
-                  <tr key={f.id}>
-                    <td className="l muted">{shortDate(f.date)}</td>
-                    <td className="l muted small hide-sm">{fixtureLabel(f).replace(data.name + ', ', '')}</td>
-                    <td className="r"><ClubLink club={f.home} /></td>
-                    <td className="c score">{r ? <a href={'#/partido/' + r.gameId} className={'res ' + (us > them ? 'win' : 'loss')}>{r.home} – {r.away}{r.ot ? ' (pr.)' : ''}</a> : <span className="muted">vs</span>}</td>
-                    <td className="l"><ClubLink club={f.away} /></td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table></div>
-        </section>
-      )}
+      {user && mine.length > 0 && <section className="panel comp-games"><h2>Partidos de tu equipo</h2><ClubGames list={mine} clubId={user} /></section>}
     </div>
   );
 }
@@ -151,6 +143,7 @@ export function Competitions({ id }: { id?: string }) {
           </div>
         )}
       </div>
+      {data.next && <NextEurope next={data.next} userId={state.club?.id ?? null} />}
       {comps.length === 0 && (
         <p className="panel muted">
           Esta temporada no hay competiciones europeas en tu partida (las partidas creadas antes de la versión 0.3 las estrenan la temporada que viene).
@@ -167,7 +160,7 @@ export function Competitions({ id }: { id?: string }) {
           <table className="grid wrap">
             <tbody>
               {data.titles.map((t, i) => (
-                <tr key={i}><td className="l">{t.season}-{String((t.season + 1) % 100).padStart(2, '0')}</td><td className="l">{t.compName}</td><td className="l strong">{t.name}</td></tr>
+                <tr key={i}><td className="l">{seasonText(t.season)}</td><td className="l">{t.compName}</td><td className="l strong">{t.name}</td></tr>
               ))}
             </tbody>
           </table>

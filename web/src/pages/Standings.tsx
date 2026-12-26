@@ -1,4 +1,5 @@
 import './Competition.css';
+import { seasonText } from '../api';
 import { useGame } from '../App';
 import { useEffect, useState } from 'react';
 import { useWidth } from './MatchCharts';
@@ -22,7 +23,6 @@ interface LeagueV {
   table: Row[]; evolution: Evolution; series: SeriesV[]; userClubId: string; champion: string | null; playoffWinner: string | null; rules: Rules;
   champions: { season: number; clubId: string; name: string }[]; moves: SummerV[];
 }
-const seasonText = (s: number) => `${s}-${String((s + 1) % 100).padStart(2, '0')}`;
 const join = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l.at(-1)}` : l[0] ?? '');
 
 interface AwardV { key: string; label: string; league: string; playerId: string | null; name: string; detail: string; club: { id: string; short: string; color: string }; mine: boolean }
@@ -114,7 +114,7 @@ function QuickFeb() {
           {data.past.length > 0 && (
             <>
               <h3 className="sub">Ascensos anteriores</h3>
-              <ul className="plain">{data.past.map(p => <li key={p.season}>{p.season}-{String((p.season + 1) % 100).padStart(2, '0')}: {p.promoted.join(' y ')}</li>)}</ul>
+              <ul className="plain">{data.past.map(p => <li key={p.season}>{seasonText(p.season)}: {p.promoted.join(' y ')}</li>)}</ul>
             </>
           )}
         </section>

@@ -7,6 +7,8 @@
 // Cifras de referencia (temporada 2025-26): 107.460 abonados entre los 18 clubes (5.970 de media) y 6.936 espectadores por
 // partido. Reparto de los ingresos propios según el informe del CSD: taquilla y abonos una cuarta parte, publicidad y
 // patrocinio alrededor del 40 %. Los tres grandes pierden dinero y lo cubre su entidad.
+import { bigEuroleague } from '../data/europe.js';
+import { euroOfPlan } from './euroleague.js';
 import { normalizeClubPayroll } from './salaries.js';
 import { defOf, homeGames } from './leagues.js';
 import type { ClubRecord, Fixture, World } from './model.js';
@@ -296,11 +298,15 @@ export function monthlyEconomy(w: World, months: number): void {
 // ---------- Previsión y presupuestos ----------
 export interface Projection { income: number; fixed: number; items: Partial<Record<FinCat, number>> }
 
-/** Competición europea del club esta temporada, si juega alguna */
+/** Competición europea del club esta temporada, si juega alguna. En verano, con las plazas ya repartidas, la que va a jugar */
 export function euroComp(w: World, clubId: string): 'EL' | 'EC' | 'BCL' | null {
+  const plan = w.europe?.season === w.season ? w.europe : null;
+  if (plan) return euroOfPlan(plan, clubId);
   const comp = (w.comps ?? []).find(x => x.id !== 'copa' && x.id !== 'super' && x.groups.concat(...x.pastGroups.map(p => p.groups)).some(g => g.clubIds.includes(clubId)));
   return (comp?.id as 'EL' | 'EC' | 'BCL' | undefined) ?? null;
 }
+/** Partidos en casa, interés y viajes de cada competición. La Euroliga de 24 equipos tiene dos partidos menos en casa y dos menos fuera */
+const euroOf = (comp: 'EL' | 'EC' | 'BCL', season: number) => (comp === 'EL' && bigEuroleague(season) ? { games: 17, interest: 0.55, travel: 1_020_000 } : EURO[comp]);
 const EURO = { EL: { games: 19, interest: 0.55, travel: 1_140_000 }, EC: { games: 7, interest: 0.44, travel: 420_000 }, BCL: { games: 4, interest: 0.42, travel: 240_000 } };
 
 /** Previsión de ingresos y gastos fijos de una temporada completa */
@@ -309,7 +315,7 @@ export function projection(w: World, c: ClubRecord, fresh = false): Projection {
   const mood = ((c.fanMood ?? 0.5) - 0.5) * 0.3;
   const walk = Math.min(Math.max(0, c.arenaCapacity - tickets), c.fanBase * WALK * (0.46 + mood) * priceFactor(c.ticketPrice, refPrice(c)));
   const comp = euroComp(w, c.id);
-  const e = comp ? EURO[comp] : null;
+  const e = comp ? euroOf(comp, w.season) : null;
   const euroPrice = comp ? priceFor(c, 'europa', comp) : 0;
   const euroAtt = e ? Math.min(c.arenaCapacity, c.fanBase * 1.24 * (e.interest + mood) * priceFactor(euroPrice, refFor(c, 'europa', comp!))) : 0;
   const items: Partial<Record<FinCat, number>> = {
@@ -422,8 +428,10 @@ export function summerCommercial(w: World, c: ClubRecord, resultBonus: number, s
   const own = projection(w, c, true).income - (c.ownerSupport ?? 0);
   if (c.ownIncome != null) c.ambition = roundMoney(c.ambition + clamp((own - c.ownIncome) * 0.5, -c.ambition * 0.06, c.ambition * 0.1));
   c.ownIncome = Math.round(own);
-  // La entidad no pone dinero que el equipo no llega a gastar
-  c.ambition = Math.max(roundMoney(floor), Math.min(c.ambition, roundMoney(spent * (c.id === w.userClubId ? 1.35 : 1.22))));
+  // La entidad no pone dinero que el equipo no llega a gastar. Quien estrena la Euroliga da un salto
+  const push = c.investment ?? 1;
+  delete c.investment;
+  c.ambition = Math.max(roundMoney(floor), roundMoney(Math.min(c.ambition, spent * (c.id === w.userClubId ? 1.35 : 1.22)) * push));
   c.ownerSupport = supportFor(w, c, spent);
   if (resultBonus > 0.05) c.fanBase = Math.round(c.fanBase * (1 + resultBonus / 2));
 }

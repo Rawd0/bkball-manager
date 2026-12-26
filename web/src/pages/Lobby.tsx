@@ -3,7 +3,7 @@ import { DbEditor } from './DbEditor';
 import { Flag } from './Flag';
 import './Lobby.css';
 import { useEffect, useState } from 'react';
-import { api, clubVars, longDate, PHASE, type DatabaseInfo } from '../api';
+import { api, clubVars, longDate, PHASE, type DatabaseInfo, seasonText } from '../api';
 import { PortraitSettings } from './PortraitSettings';
 
 interface SaveMeta { clubShort: string | null; clubColor: string | null; phase: string; database: string | null; reputation: number | null; seasons: number }
@@ -18,7 +18,6 @@ function ago(iso: string): string {
   const d = Math.round(h / 24); if (d < 30) return `hace ${d} ${d === 1 ? 'día' : 'días'}`;
   return new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
 }
-const seasonLabel = (s: number) => `${s}-${String((s + 1) % 100).padStart(2, '0')}`;
 
 /** Países con liga, por el nivel de su primera división */
 const COUNTRIES: [string, string][] = [['esp', 'España'], ['ita', 'Italia'], ['tur', 'Turquía'], ['gre', 'Grecia'], ['fra', 'Francia'], ['ger', 'Alemania']];
@@ -95,7 +94,7 @@ export function Lobby({ onOpen, version, last }: { onOpen: (id: string) => void;
             <Crest size="xl" club={{ short: main.meta?.clubShort ?? (main.clubName ?? '?').slice(0, 3).toUpperCase(), color: main.meta?.clubColor ?? '#5a6675' }} />
             <div className="lobby-main-text">
               <h2 id="lobby-continue">{main.clubName ?? 'Sin club'}</h2>
-              <p>{main.managerName}, temporada {seasonLabel(main.season)}</p>
+              <p>{main.managerName}, temporada {seasonText(main.season)}</p>
               <dl>
                 <div><dt>Fecha de juego</dt><dd>{longDate(main.date)}</dd></div>
                 {main.meta && <div><dt>Momento</dt><dd>{PHASE[main.meta.phase as keyof typeof PHASE] ?? main.meta.phase}</dd></div>}
@@ -117,7 +116,7 @@ export function Lobby({ onOpen, version, last }: { onOpen: (id: string) => void;
                     <Crest club={{ short: s.meta?.clubShort ?? (s.clubName ?? '?').slice(0, 3).toUpperCase(), color: s.meta?.clubColor ?? '#5a6675' }} />
                     <span className="lobby-save-text">
                       <strong>{s.clubName ?? 'Sin club'}</strong>
-                      <small>{s.managerName}, {seasonLabel(s.season)}, {longDate(s.date)}</small>
+                      <small>{s.managerName}, {seasonText(s.season)}, {longDate(s.date)}</small>
                     </span>
                     <span className="lobby-ago">{ago(s.updatedAt)}</span>
                   </button>

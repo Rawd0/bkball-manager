@@ -31,6 +31,8 @@ noviembre de 2026, según Diario de Avisos) y aparece en Dubai Basketball.
 
 ## Competiciones europeas 2026-27 (`src/data/europe.ts`)
 
+El formato de la Euroliga desde 2027-28 está en `../europe-2026-27/SOURCES.md`.
+
 - Euroliga: 20 participantes según Flashscore («Todo lo que tienes que saber sobre la Euroliga 2026-2027») y calendario oficial
   (fase regular del 24 de septiembre al 16 de abril, play-in, cuartos al mejor de 5 y Final Four en Abu Dabi del 28 al 30 de mayo).
 - Eurocup: grupos del sorteo de julio de 2026 (Eurohoops, «EuroCup draw sets the 2026-27 regular season groups»).

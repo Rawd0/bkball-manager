@@ -112,5 +112,33 @@ export const EUROPE_2026: Record<'EL' | 'EC' | 'BCL', { name: string; clubs: str
   ],
 };
 
-/** Plazas españolas por competición cuando no se usan los datos reales (ligas ficticias o temporadas siguientes) */
-export const SPANISH_SLOTS = { EL: 4, EC: 3, BCL: 4 } as const;
+/**
+ * Euroliga desde 2027-28: 24 equipos en dos conferencias, formato aprobado por la ECA el 14 de diciembre de 2026. Los clubes aún no son
+ * oficiales (la ECA los decide a principios de 2027): son los doce accionistas, las seis franquicias nuevas y las tres licencias de varios años
+ * que da la prensa. Las otras tres plazas son para los dos finalistas de la Eurocup y un invitado. Fuentes en europe-2026-27/SOURCES.md. Lo que
+ * pasa cuando acaban las licencias tampoco está decidido: en el juego se reparten otras tres (euroleague.ts).
+ */
+export const EL_2027 = {
+  since: 2027, size: 24,
+  franchises: ['rma', 'bar', 'bkn', 'val', ...['oly', 'pao', 'pao2', 'efs', 'fen', 'mil', 'mrm', 'bay', 'asv', 'par', 'zal', 'mta', 'hta', 'dub'].map(x)],
+  /** Licencias de tres años: hasta la temporada 2029-30 */
+  licences: { clubs: ['ptz', 'czv', 'vir'].map(x), until: 2029, years: 3 },
+  /** Llegan desde la Eurocup con una franquicia, y con el dinero para sostenerla */
+  newcomers: ['pao2', 'mrm'].map(x),
+};
+/** ¿Se juega ya la Euroliga de 24 equipos esa temporada? */
+export const bigEuroleague = (season: number): boolean => season >= EL_2027.since;
+
+/** Longitud de cada país y, donde hace falta afinar, de la ciudad: de oeste a este se reparten las dos conferencias */
+const LON: Record<string, number> = {
+  Portugal: -9, España: -3, 'Reino Unido': 0, Francia: 3, Bélgica: 4, Mónaco: 7, Alemania: 8.5, Italia: 12, Chequia: 14.4, Eslovenia: 14.5, Croacia: 16, Hungría: 16.6,
+  'Bosnia y Herzegovina': 18, Montenegro: 19.3, Polonia: 19, Serbia: 20.5, Grecia: 23.7, Bulgaria: 23.8, Lituania: 23.9, Letonia: 24.1, Rumanía: 23.6, Finlandia: 24.9, Turquía: 29,
+  Israel: 34.8, Azerbaiyán: 49.9, 'Emiratos Árabes': 55.3,
+  Milán: 9.2, Cantù: 9.1, Varese: 8.8, Tortona: 8.9, 'Reggio Emilia': 10.6, Verona: 11, Trento: 11.1, Bolonia: 11.3, Treviso: 12.2, Venecia: 12.3, Roma: 12.5, Údine: 13.2, Trieste: 13.8, Nápoles: 14.3, Scafati: 14.5,
+  Salónica: 22.9, Ankara: 32.9, Bursa: 29.1, Esmirna: 27.1, Trabzon: 39.7,
+};
+/** Ciudad de los que no la traen en su ficha y comparten vecino en la Euroliga */
+const CITY: Record<string, string> = { 'x-ptz': 'Belgrado', 'x-czv': 'Belgrado', 'x-mta': 'Tel Aviv', 'x-hta': 'Tel Aviv' };
+/** Dónde está un club: su ciudad, si se sabe, y su longitud */
+export const placeOf = (id: string, country: string | undefined, city: string | undefined): { city: string | null; lon: number } =>
+  ({ city: city || CITY[id] || null, lon: LON[city ?? ''] ?? LON[country ?? ''] ?? 15 });

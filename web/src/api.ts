@@ -78,10 +78,20 @@ export interface CompSummary {
   champion: { id: string; name: string; short: string; color: string } | null; eliminatedIn: string | null; mine?: boolean;
 }
 export interface GroupRow { clubId: string; name: string; short: string; color: string; foreign: boolean; gp: number; w: number; l: number; pf: number; pa: number; diff: number }
+/** Un club en la lista de los que juegan en Europa, y los de la Euroliga según cómo entran (`until`: última temporada de las licencias) */
+export interface EuroClub { id: string; name: string; short: string; color: string; country: string }
+export interface EuroEntry { until: number; playIn: number; groups: { way: 'franquicia' | 'licencia' | 'eurocup' | 'invitacion'; clubs: EuroClub[] }[] }
+/** «2027-28» */
+export const seasonText = (s: number) => `${s}-${String((s + 1) % 100).padStart(2, '0')}`;
+/** Nombre corto de las competiciones europeas */
+export const EUROPE: Record<string, string> = { EL: 'Euroliga', EC: 'Eurocup', BCL: 'BCL' };
 export interface CompDetail extends CompSummary {
   groups: { name: string; table: GroupRow[] }[];
   pastGroups: { stage: string; groups: { name: string; table: GroupRow[] }[] }[];
-  rounds: { name: string; series: { round: string; a: FixtureSide; b: FixtureSide; winsA: number; winsB: number; bestOf: number; winner: string | null; score?: [number, number] | null }[] }[];
+  /** `note`: qué se juega en un partido del play-in; `seeds`: puesto de cada uno en la fase regular */
+  rounds: { name: string; series: { round: string; note: string | null; seeds: [number, number] | null; a: FixtureSide; b: FixtureSide; winsA: number; winsB: number; bestOf: number; winner: string | null; score?: [number, number] | null }[] }[];
+  conferences: { name: string; clubIds: string[] }[] | null;
+  entry: EuroEntry | null;
   fixtures: FixtureView[];
   userClubId: string | null;
 }
@@ -100,7 +110,7 @@ export const licenseTag = (l: 'JFL' | 'COM' | 'EXT', c: CountryRef): string => (
 export const quotaName = (c: CountryRef): string => (c.id === 'esp' ? 'Formación' : c.formed);
 /** Nombre corto de una competición, para las etiquetas del calendario */
 export const compShort = (comp: string, c: CountryRef): string =>
-  ({ liga: 'Liga', copa: c.cup.short, super: c.superCup.short, cfeb: 'Copa', EL: 'Euroliga', EC: 'Eurocup', BCL: 'BCL', U: c.reserve } as Record<string, string>)[comp] ?? comp;
+  ({ ...EUROPE, liga: 'Liga', copa: c.cup.short, super: c.superCup.short, cfeb: 'Copa', U: c.reserve } as Record<string, string>)[comp] ?? comp;
 export interface State {
   id: string; managerName: string; season: number; date: string; phase: string;
   club: ClubSummary | null; status: TeamStatus | null; database: { id: string; name: string; real: boolean };

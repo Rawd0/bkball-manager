@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { clubVars, type LeagueRef, money } from '../../api';
+import { clubVars, EUROPE, type LeagueRef, money } from '../../api';
 import { Crest } from '../Crest';
 import { Flag } from '../Flag';
 
 export interface Bench {
   id: string; name: string; short: string; color: string; city: string; league: LeagueRef & { country: string }; foreign: boolean;
   prestige: number; place: number | null; teams: number; salaryBudget: number; strength: number; objective: string;
+  /** Competición europea que va a jugar; `europeKnown`: ya se han repartido las plazas */
+  europe: string | null; europeKnown: boolean;
 }
 export interface Opening extends Bench { expected: number; chance: string; possible: boolean; asked: 'si' | 'no' | null; offered: boolean }
 export interface CountryRow { id: string; name: string; league: string; here: boolean; on: boolean }
@@ -22,6 +24,7 @@ const Facts = ({ b }: { b: Bench }) => (
     <div><dt>Plantilla</dt><dd>{b.strength}/20</dd></div>
     <div><dt>Masa salarial</dt><dd>{money(b.salaryBudget)}</dd></div>
     <div><dt>Último curso</dt><dd>{b.place ? `${b.place}.º de ${b.teams}` : '—'}</dd></div>
+    {b.europeKnown && <div><dt>Europa</dt><dd>{b.europe ? EUROPE[b.europe] : 'No juega'}</dd></div>}
   </dl>
 );
 const Who = ({ b }: { b: Bench }) => (

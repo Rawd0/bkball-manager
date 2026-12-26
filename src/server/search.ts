@@ -72,6 +72,8 @@ const GLOSSARY: [string, string, string][] = [
   ['Tendencias', 'Cómo juega cada uno: cuánto tira, cuántos triples y cuántas faltas saca. No es calidad, es estilo.', 'estilo'],
   ['Cambiar de país', 'En verano puedes firmar por un club de otra de las seis ligas, y la partida se muda contigo: cambian la liga, la copa y el cupo, y los clubes que dejas siguen en Europa y en el mercado.', 'mudarse extranjero liga ofertas banquillo'],
   ['Opción de contrato', 'Un año más al terminar, a elección del club o del jugador (2+1).', 'opcion 2+1'],
+  ['Conferencias de la Euroliga', 'Oeste y Este, desde 2027-28: ida y vuelta con los once rivales de la tuya y un partido con cada uno de la otra. La clasificación es única.', 'oeste este euroliga formato 24 equipos'],
+  ['Plaza en la Euroliga', 'Desde 2027-28 la juegan 18 clubes con franquicia, tres con licencia de tres años, los dos finalistas de la Eurocup y un invitado: el mejor de los demás, si acabó entre los doce primeros.', 'franquicia licencia invitacion invitado wild card eurocup clasificarse'],
 ];
 
 /** Las secciones y conceptos que dependen del país y de las ligas de la partida */

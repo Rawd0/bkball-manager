@@ -133,7 +133,7 @@ describe('de Málaga a Atenas y vuelta', { timeout: 240_000 }, () => {
     expect(w.fixtures.filter(f => (f.comp ?? 'liga') === 'liga')).toHaveLength(14 * 26 / 2);
     expect(w.fixtures.every(f => f.date > w.date)).toBe(true);
     const el = w.comps.find(k => k.id === 'EL')!.groups[0].clubIds, ec = w.comps.find(k => k.id === 'EC')!.groups.flatMap(g => g.clubIds), bcl = w.comps.find(k => k.id === 'BCL')!.groups.flatMap(g => g.clubIds);
-    expect(el).toHaveLength(20);
+    expect(el).toHaveLength(24);
     for (const id of licences) expect(el, id).toContain(id);
     expect(new Set([...el, ...ec, ...bcl]).size).toBe(el.length + ec.length + bcl.length);
     const spain = [...ec, ...bcl].filter(id => w.foreign.clubs[id]?.top === 'acb');
