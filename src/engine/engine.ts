@@ -224,7 +224,7 @@ const PLAIN: LeagueStyle = { two: 0, three: 0, ft: 0, pace: 1, ast: 1, blk: 1, t
 export type Side = 0 | 1;
 
 /** Estado visible de un jugador durante el partido */
-export interface LivePlayer { id: string; energy: number; fouls: number; onCourt: boolean; hurt: boolean; line: PlayerLine; protectedTicks: number; slot: Position | null; fit: number | null; target: number }
+export interface LivePlayer { id: string; energy: number; fouls: number; onCourt: boolean; hurt: boolean; line: PlayerLine; protectedTicks: number; slot: Position | null; fit: number | null }
 
 /** Partido que avanza posesión a posesión y admite decisiones de los entrenadores */
 export interface Match {
@@ -1142,7 +1142,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
         const slot = t.onCourt.indexOf(p.id);
         return {
           id: p.id, energy: st.energy, fouls: st.fouls, onCourt: slot >= 0, hurt: st.hurt, line: st.line, protectedTicks: Math.max(0, (t.protect.get(p.id) ?? 0) - ticks),
-          slot: slot >= 0 ? (slot + 1) as Position : null, fit: slot >= 0 ? Math.round(fitIn(p, (slot + 1) as Position) * 100) : null, target: st.target,
+          slot: slot >= 0 ? (slot + 1) as Position : null, fit: slot >= 0 ? Math.round(fitIn(p, (slot + 1) as Position) * 100) : null,
         };
       });
     },

@@ -248,7 +248,7 @@ export function liveView(w: World, m?: Match) {
       players: m!.players(s).map(p => {
         const pl = byId.get(p.id)!;
         return {
-          dorsal: dorsal.get(p.id) ?? pl.dorsal ?? null, hurt: p.hurt, target: Math.round(p.target),
+          dorsal: dorsal.get(p.id) ?? pl.dorsal ?? null, hurt: p.hurt,
           id: p.id, name: pl.name, pos: POS[pl.position], position: pl.position, onCourt: p.onCourt, slot: p.slot, fit: p.fit,
           posFit: pl.posFit ?? null,
           energy: Math.round(p.energy * 100), fouls: p.fouls, starter: team.starters.includes(p.id),

@@ -115,7 +115,7 @@ export function LockerRoom() {
               <li key={p.id} className={on ? 'open' : ''}>
                 <div className="lk-row">
                   <span className="pos">{p.pos}</span>
-                  <span className="lk-name"><PlayerAvatar portrait={p.portrait} /><span><a href={'#/jugador/' + p.id}>{p.name}</a>{p.captain && <b className="lk-c" title="Capitán">C</b>}<small>{p.role}{p.recent != null ? `, ${p.recent} de ${p.minutes} min` : ''}</small></span></span>
+                  <span className="lk-name"><PlayerAvatar portrait={p.portrait} /><span><a href={'#/jugador/' + p.id}>{p.name}</a>{p.captain && <b className="lk-c" title="Capitán">C</b>}<small>{p.role}{p.recent != null ? `: juega ${p.recent} min y espera ${p.minutes}` : ''}</small></span></span>
                   <MoodBar mood={p.mood} />
                   <span className="lk-why">
                     {p.wantsOut && <span className="chip-f down">Quiere irse</span>}

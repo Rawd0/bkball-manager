@@ -12,7 +12,7 @@ import './Live.css';
 interface Instructions { shots?: -1 | 0 | 1; zone?: 'auto' | 'dentro' | 'triple'; creator?: boolean; crash?: boolean; defense?: 'conservadora' | 'normal' | 'agresiva'; mark?: string | null }
 interface LivePlayer {
   id: string; name: string; portrait?: string | null; pos: string; position: number; onCourt: boolean; energy: number; fouls: number; starter: boolean;
-  dorsal: number | null; hurt: boolean; target: number;
+  dorsal: number | null; hurt: boolean;
   /** Puesto que ocupa en pista (1–5) y comodidad en él (0–100) */
   slot: number | null; fit: number | null;
   /** Comodidad 0–100 en cada puesto (1–5) */
@@ -573,6 +573,7 @@ export function Live() {
             <p className="lv-instruction" role="status">{selected
               ? `Elige un compañero para intercambiar puestos con ${selected.name} o un suplente para sustituirlo.`
               : 'Toca a un jugador para cambiarlo o moverlo de puesto.'}</p>
+            <div className="lv-cols" aria-hidden="true"><span>Faltas</span><span>Energía</span></div>
             <ul className="lv-five" aria-label="Quinteto en pista">
               {onCourt.map(p => (
                 <li key={p.id}>
@@ -586,7 +587,7 @@ export function Live() {
                     setOutSel(outSel === p.id ? null : p.id);
                   }} disabled={v.done}>
                     <span className="pos" title={p.slot && p.slot !== p.position ? `Juega de ${SLOT_NAME[p.slot]} (su puesto: ${p.pos})` : undefined}>{p.slot ? SLOT_SHORT[p.slot] : p.pos}</span>
-                    <span className="lv-player-name"><PlayerAvatar portrait={p.portrait ?? portraits.get(p.id)} /><span className="nm">{p.name}<small>{p.slot && p.slot !== p.position ? <b className={'lv-oop' + ((p.fit ?? 100) < 70 ? ' bad' : '')}>Fuera de puesto. </b> : null}{p.hurt ? <b className="lv-oop bad">Lesionado. </b> : null}{p.pts} pts, {p.reb} reb, {p.ast} ast, {p.min} de {p.target} min</small></span></span>
+                    <span className="lv-player-name"><PlayerAvatar portrait={p.portrait ?? portraits.get(p.id)} /><span className="nm">{p.name}<small>{p.slot && p.slot !== p.position ? <b className={'lv-oop' + ((p.fit ?? 100) < 70 ? ' bad' : '')}>Fuera de puesto. </b> : null}{p.hurt ? <b className="lv-oop bad">Lesionado. </b> : null}{p.pts} pts, {p.reb} reb, {p.ast} ast, {p.min} min</small></span></span>
                     <Fouls n={p.fouls} />
                     <Energy v={p.energy} />
                   </button>
@@ -618,7 +619,7 @@ export function Live() {
             </ul>
             <label className="check">
               <input type="checkbox" checked={v.autoSubs} onChange={e => act({ type: 'auto', on: e.target.checked })} disabled={v.done} />
-              <span><strong>Cambios automáticos del asistente</strong><small>Sienta a los cansados y a los cargados de faltas. Los jugadores que metes tú se respetan unos minutos.</small></span>
+              <span><strong>Cambios automáticos del asistente</strong><small>Reparte los minutos según el rol de cada uno, y sienta a los cansados y a los cargados de faltas. Los jugadores que metes tú se respetan unos minutos.</small></span>
             </label>
             <label className="check">
               <input type="checkbox" checked={pauseOnAdvice} onChange={e => setPauseOnAdvice(e.target.checked)} />

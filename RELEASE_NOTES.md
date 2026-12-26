@@ -1,3 +1,9 @@
+Los minutos del directo, claros.
+
+- Durante el partido, cada jugador enseña solo los minutos que lleva. Antes ponía «14 de 22 min»: el segundo número eran los que le tocan por su rol, los que usa el asistente para los cambios automáticos.
+- Encima de los puntos y de la barra pone lo que son: faltas y energía.
+- En el Vestuario pasaba lo mismo. Ahora dice cuántos minutos juega cada uno y cuántos espera.
+
 La Euroliga de 24 equipos.
 
 - Desde la temporada 2027-28, el formato que ha aprobado la Euroliga: dos conferencias, Oeste y Este, y 34 jornadas. Juegas ida y vuelta con los once rivales de la tuya y un partido con cada uno de la otra, con una clasificación única.

@@ -125,7 +125,7 @@ Escalas que conviene conocer:
 done, between (entre periodos), home, away, tactic, autoSubs, run { side, pts } | null, advice: string[], halftime { available, done { tone, reactions } | null, tones }, events`
 (los 60 últimos, del más reciente al más antiguo). Cada lado: `id, name, short, color, foreign, pts, quarters,
 teamFouls, timeoutsLeft, players[]` con `id, name, pos, position, onCourt, energy (0–100), fouls, starter, min, pts,
-reb, ast, pir, rating (1–20), dorsal, hurt (lesionado en el partido), target (minutos previstos), line { fg2m, fg2a, fg3m, fg3a, ftm, fta, oreb, dreb, stl, blk, tov, pf, plusMinus, started, seconds }`
+reb, ast, pir, rating (1–20), dorsal, hurt (lesionado en el partido), line { fg2m, fg2a, fg3m, fg3a, ftm, fta, oreb, dreb, stl, blk, tov, pf, plusMinus, started, seconds }`
 (la línea completa alimenta el cuadro de estadísticas del directo).
 
 Además: `momentum` (−100 visitante a 100 local), `ball` (lado que tiene la próxima posesión), `winProb` (% del local), `crowd { edge, attendance,
