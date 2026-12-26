@@ -4,7 +4,7 @@ name: BKBALL MANAGER
 tagline: Juego de gestión de baloncesto europeo, en tu propio servidor
 icon: https://raw.githubusercontent.com/Rawd0/bkball-manager/main/web/public/icon.svg
 category: Gaming
-version: "0.33.0"
+version: "0.34.0"
 port: 8742
 description: >-
   Dirige un club de la Liga Endesa, la Primera FEB o las ligas de Italia, Alemania, Francia,
@@ -24,6 +24,20 @@ repo: https://github.com/Rawd0/bkball-manager
 support: https://github.com/Rawd0/bkball-manager/issues
 gallery: []
 releaseNotes: >-
+  La Euroliga de 24 equipos.
+
+  - Desde la temporada 2027-28, el formato que ha aprobado la Euroliga: dos conferencias, Oeste y Este, y 34 jornadas. Juegas ida y vuelta con los once rivales de la tuya y un partido con cada uno de la otra, con una clasificación única.
+  - Los seis primeros van a cuartos. Del 7.º al 12.º hay un play-in de tres rondas por las otras dos plazas. La Final Four se adelanta una semana.
+  - Se puede entrar en la Euroliga desde abajo: la juegan 18 clubes con franquicia, tres con licencia de tres años, los dos finalistas de la Eurocup y un invitado. Llegar a la final de la Eurocup ya vale una plaza, si tu pabellón cumple o te conceden la exención, y tu club pone más dinero para reforzarte.
+  - Las licencias acaban en 2030, y las siguientes son para los tres mejores clasificados sin franquicia.
+  - En junio ya sabes qué vas a jugar: Copa y Europa enseña quién estará en cada competición el curso siguiente, y también lo dicen la ficha de cada club, los banquillos libres y las ligas de los demás países. Patrocinadores y presupuesto cuentan con ello.
+  - El buzón te avisa de cada eliminatoria en cuanto se conoce: rival, si tienes el factor cancha y qué día empieza. Y si te quedas fuera, por qué.
+  - En los partidos europeos el vestuario y la prensa medían mal al rival: tu equipo parecía siempre muy superior. Ahora ganar en la pista de Olympiacos se celebra como toca, y perder allí no es un drama.
+  - Los titulares de tus partidos dicen de qué competición son, el aviso de la Copa ya no se equivoca de día si juegas el viernes, y en el play-in recibe siempre el que acabó mejor.
+  - En el móvil, la lista de partidos de cada competición se lee entera, y los banquillos libres se ven bien en pantallas medianas.
+  - El formato es oficial, pero los clubes y las vías de entrada no: la Euroliga los decide a principios de 2027. Mientras tanto se han seguido las previsiones de la prensa.
+  - Partidas ya empezadas: la Euroliga en marcha acaba con 20 equipos y el cambio llega en verano, sin hacer nada.
+
   Carrera por Europa.
 
   - Al acabar la temporada también te llaman clubes de otros países. Si firmas en Italia, Alemania, Francia, Grecia o Turquía, la partida se muda contigo: cambian la liga, la copa, el cupo y la cantera, y tu carrera, tu reputación y tu cuerpo técnico siguen.
