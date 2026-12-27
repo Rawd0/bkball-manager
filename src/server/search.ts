@@ -41,7 +41,7 @@ const SECTIONS: { title: string; sub: string; to: string; words: string }[] = [
   { title: 'Calendario', sub: 'Tus partidos y los de la liga', to: 'calendario', words: 'partidos jornada fechas resultados' },
   { title: 'Mercado', sub: 'Agentes libres, jugadores con contrato y Europa', to: 'mercado', words: 'fichajes fichar agentes libres traspasos comprar' },
   { title: 'Actualidad del mercado', sub: 'Rumores y movimientos de todos los clubes', to: 'mercado?tab=news', words: 'rumores fichajes movimientos altas bajas traspasos noticias' },
-  { title: 'Negociaciones y ofertas', sub: 'Con quién estás hablando y lo que ofrecen por los tuyos', to: 'mercado?tab=deals', words: 'vender ofertas venta traspaso negociar agente' },
+  { title: 'Tus operaciones', sub: 'Negociaciones, ofertas, cesiones y fichajes para la próxima temporada', to: 'mercado?tab=deals', words: 'negociaciones ofertas cesiones cedidos proxima temporada precontrato presion interes publico vender ofertas venta traspaso negociar agente' },
   { title: 'Lista de seguimiento', sub: 'Los jugadores que vigilas', to: 'mercado?tab=watch', words: 'seguimiento favoritos estrella vigilados' },
   { title: 'Ojeo', sub: 'Ojeadores, encargos e informes', to: 'ojeo', words: 'ojeadores informes scouting busqueda' },
   { title: 'Instalaciones', sub: 'Pabellón, entrenamiento, cantera y zona comercial', to: 'instalaciones', words: 'pabellon obras aforo gimnasio ampliar' },

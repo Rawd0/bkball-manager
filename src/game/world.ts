@@ -15,7 +15,7 @@ import type { DatabaseFile, DbClub, DbPlayer } from '../data/schema.js';
 import { Rng } from '../engine/rng.js';
 import { initialKnowledge, initialScouts } from './scouting.js';
 import { initEconomy, ledgerAdd } from './economy.js';
-import { roster, rosterChanged, youthSquad } from './rosters.js';
+import { lentBy, roster, rosterChanged, youthSquad } from './rosters.js';
 import { initialStaff } from './club.js';
 import { initFamiliarity } from './systems.js';
 import { assignPortraits } from './portraits.js';
@@ -270,7 +270,7 @@ export function setObjectives(w: World): void {
 }
 
 /** Primer equipo (sin la cantera ni el filial) */
-export { freeAgents, roster, youthSquad } from './rosters.js';
+export { freeAgents, lentBy, roster, youthSquad } from './rosters.js';
 
 /** Con quién se puede contar para un partido: la plantilla y, en el club del usuario, los del filial que entrenan con ella */
 export function available(w: World, clubId: string): PlayerRecord[] {
@@ -278,8 +278,17 @@ export function available(w: World, clubId: string): PlayerRecord[] {
   return clubId === w.userClubId ? [...first, ...youthSquad(w, clubId).filter(p => p.linked)] : first;
 }
 
+/** Parte del sueldo de un jugador que paga un club: de un cedido, lo pactado entre los dos */
+export function salaryShare(p: PlayerRecord, clubId: string): number {
+  const all = p.contract?.salary ?? 0;
+  if (!p.loan) return p.teamId === clubId ? all : 0;
+  const mine = (p.loan.deal?.share ?? 100) / 100;
+  return p.teamId === clubId ? all * mine : p.loan.from === clubId ? all * (1 - mine) : 0;
+}
+
+/** Masa salarial: los sueldos de la plantilla, la parte pactada de los que tiene cedidos y lo que sigue pagando de los suyos en otros clubes */
 export function payroll(w: World, clubId: string): number {
-  return roster(w, clubId).reduce((s, p) => s + (p.contract?.salary ?? 0), 0);
+  return Math.round(roster(w, clubId).reduce((s, p) => s + salaryShare(p, clubId), 0) + lentBy(w, clubId).reduce((s, p) => s + salaryShare(p, clubId), 0));
 }
 
 export function squadStrength(w: World, clubId: string): number {

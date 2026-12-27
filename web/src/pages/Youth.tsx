@@ -1,5 +1,6 @@
 import './Competition.css';
 import './Youth.css';
+import { LendPanel } from './Approach';
 import { useEffect, useState } from 'react';
 import { avg, api, shortDate, seasonText } from '../api';
 import { useGame } from '../App';
@@ -79,17 +80,13 @@ export function Youth() {
   }, []);
   const { data, error, reload } = useLoad<YouthView>(`/api/saves/${saveId}/youth`, [state.date]);
   const [loanFor, setLoanFor] = useState<Row | null>(null);
-  const [targets, setTargets] = useState<{ id: string; name: string; league: string; accepts: boolean; minutes: number }[]>([]);
   if (!data) return <Loading error={error} />;
   const act = async (action: string, p: Row, extra: { clubId?: string; role?: FilialRole } = {}, ask?: string) => {
     if (ask && !confirm(ask)) return;
     try { const r = await api.post<{ message: string }>(`/api/saves/${saveId}/youth/action`, { action, playerId: p.id, ...extra }); notify(r.message); setLoanFor(null); reload(); refresh(); }
     catch (e) { notify((e as Error).message); reload(); }
   };
-  const openLoan = async (p: Row) => {
-    setLoanFor(p);
-    setTargets(await api.get(`/api/saves/${saveId}/youth/loan-targets/${p.id}`));
-  };
+  const openLoan = (p: Row) => { setLoanFor(p); window.scrollTo({ top: 0 }); };
   const loanBtn = (p: Row) => p.age <= data.loanMaxAge && <button className="link" onClick={() => openLoan(p)}>Ceder</button>;
   const minutes = (p: Kid) => (
     <label className="yl-min"><span>Minutos</span>
@@ -120,13 +117,7 @@ export function Youth() {
       {loanFor && (
         <section className="panel loan-box">
           <div className="row-between"><h2>Ceder a {loanFor.name}</h2><button className="link" onClick={() => setLoanFor(null)}>Cerrar</button></div>
-          <p className="muted">Se va hasta final de temporada y su sueldo lo paga el otro club. Solo aceptan los clubes que le ven sitio en su rotación; cuantos más minutos juegue, más crecerá.</p>
-          {targets.some(x => x.accepts) ? (
-            <div className="loan-list">
-              {targets.filter(x => x.accepts).map(x => <button key={x.id} className="btn" onClick={() => act('loan', loanFor, { clubId: x.id })}><strong>{x.name}</strong><small>{x.league}, unos {x.minutes} minutos</small></button>)}
-            </div>
-          ) : targets.length > 0 && <p>Ahora mismo ningún club le ve sitio.</p>}
-          {targets.some(x => x.accepts) && targets.some(x => !x.accepts) && <p className="muted small">No le ven sitio: {targets.filter(x => !x.accepts).map(x => x.name).join(', ')}.</p>}
+          <LendPanel key={loanFor.id} playerId={loanFor.id} name={loanFor.name} onDone={() => { setLoanFor(null); reload(); }} />
         </section>
       )}
       {tab === 'liga' && t && <LigaU />}
@@ -180,7 +171,7 @@ export function Youth() {
       {tab === 'jovenes' && <>
       <section className="panel">
         <h2>Cedidos</h2>
-        {data.loans.length === 0 ? <p className="muted">No tienes jugadores cedidos.</p> : <YTable rows={data.loans} actions={() => null} />}
+        {data.loans.length === 0 ? <p className="muted">No tienes jugadores cedidos.</p> : <><p className="muted small">Lo que pactaste y si lo están cumpliendo, en <a href="#/mercado?tab=deals">tus operaciones</a>.</p><YTable rows={data.loans} actions={() => null} /></>}
       </section>
       <section className="panel">
         <h2>{state.country.junior}</h2>

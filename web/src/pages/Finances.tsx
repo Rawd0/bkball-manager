@@ -15,7 +15,7 @@ interface Partner {
   deal: { name: string; amount: number; years: number; yearsLeft: number } | null;
   offer: { id: string; name: string; amount: number; years: number; expires: string; pushed?: boolean; renewal?: boolean } | null;
 }
-interface Contract { id: string; name: string; pos: string; age: number; license: string; rating: number; salary: number; share: number; years: number; option: string | null; fair: number; loan: boolean; until: string | null }
+interface Contract { id: string; name: string; pos: string; age: number; license: string; rating: number; salary: number; share: number; years: number; option: string | null; fair: number; loan: boolean; away?: boolean; until: string | null }
 interface Soon { date: string; text: string; amount: number; home?: { opp: string; kind: string; price: number; people: number; capacity: number } }
 interface LeagueRow { id: string; name: string; short: string; color: string; own: number; support: number; payroll: number; ratio: number; seasonTickets: number; attendance: number | null; capacity: number; ticket: number; balance: number }
 interface Fin {
@@ -29,7 +29,7 @@ interface Fin {
   labels: Record<string, string>;
   totals: { income: number; expense: number; forecastIncome: number };
   closed: { season: number; clubName: string; income: number; expense: number; balance: number; payroll: number; place: number | null; attendance: number | null }[];
-  commitments: { season: number; amount: number; players: number; optional: number; options: number }[]; staffCost: number; contracts: Contract[];
+  commitments: { season: number; amount: number; players: number; signed: number; optional: number; options: number }[]; staffCost: number; contracts: Contract[];
   payables: { concept: string; amount: number; due: string }[];
   fans: { fanBase: number; seasonTickets: number; capacity: number; arenaName: string | null; mood: number; avgAttendance: number | null };
   prices: { reference: number; kinds: Kind[]; seasonTicket: { price: number; reference: number; locked: boolean; estimate: number; curve: PricePoint[] } };
@@ -263,7 +263,7 @@ function Wages({ d }: Acts) {
             {d.commitments.map(c => (
               <li key={c.season}><span>{seasonText(c.season)}</span>
                 <div title={`${c.players} jugadores con contrato`}><i style={{ width: (100 * c.amount) / max + '%' }} />{c.optional > 0 && <u style={{ width: (100 * c.optional) / max + '%' }} />}</div>
-                <b>{money(c.amount)}<small>{c.players} {c.players === 1 ? 'jugador' : 'jugadores'}{c.options > 0 ? `, y ${money(c.optional)} en opciones` : ''}</small></b></li>
+                <b>{money(c.amount)}<small>{c.players} {c.players === 1 ? 'jugador' : 'jugadores'}{c.signed > 0 ? ` (${c.signed} ya ${c.signed === 1 ? 'fichado' : 'fichados'})` : ''}{c.options > 0 ? `, y ${money(c.optional)} en opciones` : ''}</small></b></li>
             ))}
           </ul>
           <p className="muted small">Con el límite de este año ({money(d.board.salaryBudget)}), para la temporada que viene quedarían libres {money(Math.max(0, d.board.salaryBudget - (d.commitments[1]?.amount ?? 0)))}.</p>
@@ -277,7 +277,7 @@ function Wages({ d }: Acts) {
           <tbody>{s.rows.map(c => {
             const diff = c.salary - c.fair, off = Math.abs(diff) > c.fair * 0.25 && Math.abs(diff) >= 50_000;
             return (
-              <tr key={c.id}><td className="l"><a href={'#/jugador/' + c.id}>{c.name}</a>{c.loan && <small className="muted"> cedido</small>}</td><td className="c">{c.pos}</td><td className="r">{c.age}</td><td className="r">{c.rating}</td><td className="r"><strong>{money(c.salary)}</strong></td>
+              <tr key={c.id}><td className="l"><a href={'#/jugador/' + c.id}>{c.name}</a>{c.loan ? <small className="muted"> cedido, tu parte</small> : c.away && <small className="muted"> en otro club, tu parte</small>}</td><td className="c">{c.pos}</td><td className="r">{c.age}</td><td className="r">{c.rating}</td><td className="r"><strong>{money(c.salary)}</strong></td>
                 <td className="l fin-barcol"><span className="fin-share"><i style={{ width: (100 * c.salary) / top + '%' }} /></span>{c.share.toLocaleString('es-ES')} %</td>
                 <td className="r">{money(c.fair)}</td><td className={'r ' + (off ? (diff > 0 ? 'neg' : 'pos-n') : 'muted')}>{signed(diff)}</td>
                 <td className="r">{c.until ? shortDate(c.until) : `jun ${d.commitments[0].season + c.years}`}{c.option && <small className="muted"> +1</small>}</td></tr>

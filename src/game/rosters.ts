@@ -3,7 +3,7 @@
 // equipo, de cantera a primer equipo, de club extranjero o de la lista de jugadores pasa por los ayudantes de aquí.
 import type { PlayerRecord, World } from './model.js';
 
-interface Index { first: Map<string, PlayerRecord[]>; youth: Map<string, PlayerRecord[]>; abroad: Map<string, PlayerRecord[]>; free: PlayerRecord[] }
+interface Index { first: Map<string, PlayerRecord[]>; youth: Map<string, PlayerRecord[]>; abroad: Map<string, PlayerRecord[]>; free: PlayerRecord[]; lent: Map<string, PlayerRecord[]> }
 let active: World | null = null;
 let index: Index | null = null;
 
@@ -14,6 +14,11 @@ export function setTeam(p: PlayerRecord, teamId: string | null): void { p.teamId
 export function setYouth(p: PlayerRecord, youth: boolean): void { p.youth = youth; index = null; }
 export function setAbroad(p: PlayerRecord, abroad: PlayerRecord['abroad'] | undefined): void {
   if (abroad) p.abroad = abroad; else delete p.abroad;
+  index = null;
+}
+
+export function setLoan(p: PlayerRecord, loan: PlayerRecord['loan'] | undefined): void {
+  if (loan) p.loan = loan; else delete p.loan;
   index = null;
 }
 
@@ -28,13 +33,14 @@ export function withRosters<T>(w: World, fn: () => T): T {
 function current(w: World): Index | null {
   if (active !== w) return null;
   if (index) return index;
-  const first = new Map<string, PlayerRecord[]>(), youth = new Map<string, PlayerRecord[]>(), abroad = new Map<string, PlayerRecord[]>(), free: PlayerRecord[] = [];
+  const first = new Map<string, PlayerRecord[]>(), youth = new Map<string, PlayerRecord[]>(), abroad = new Map<string, PlayerRecord[]>(), free: PlayerRecord[] = [], lent = new Map<string, PlayerRecord[]>();
   for (const p of Object.values(w.players)) {
+    if (p.loan) { const l = lent.get(p.loan.from); if (l) l.push(p); else lent.set(p.loan.from, [p]); }
     if (p.abroad) { const l = abroad.get(p.abroad.clubId); if (l) l.push(p); else abroad.set(p.abroad.clubId, [p]); }
     if (p.teamId) { const m = p.youth ? youth : first, l = m.get(p.teamId); if (l) l.push(p); else m.set(p.teamId, [p]); }
     else if (p.teamId === null && !p.abroad) free.push(p);
   }
-  return (index = { first, youth, abroad, free });
+  return (index = { first, youth, abroad, free, lent });
 }
 
 /** Con BKBALL_CHECK=1 se comprueba en cada lectura que el índice coincide con el mundo (para las auditorías) */
@@ -69,6 +75,14 @@ export function abroadRoster(w: World, clubId: string): PlayerRecord[] {
   if (!i) return slowAbroad(w, clubId);
   const list = i.abroad.get(clubId)?.slice() ?? [];
   return CHECK ? same(list, slowAbroad(w, clubId), clubId + ' fuera') : list;
+}
+const slowLent = (w: World, id: string) => Object.values(w.players).filter(p => p.loan?.from === id);
+/** Jugadores de un club que están cedidos en otro */
+export function lentBy(w: World, clubId: string): PlayerRecord[] {
+  const i = current(w);
+  if (!i) return slowLent(w, clubId);
+  const list = i.lent.get(clubId)?.slice() ?? [];
+  return CHECK ? same(list, slowLent(w, clubId), clubId + ' cedidos') : list;
 }
 export function freeAgents(w: World): PlayerRecord[] {
   const i = current(w);

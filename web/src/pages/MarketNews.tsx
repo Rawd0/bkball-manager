@@ -1,8 +1,9 @@
 import './MarketNews.css';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { api, money, shortDate } from '../api';
 import { useGame } from '../App';
 import { Crest, Loading, PlayerAvatar, useLoad } from './shared';
+import type { Court } from './Approach';
 
 interface Side { id: string; name: string; short: string; color: string; foreign: boolean }
 export interface Move {
@@ -16,10 +17,24 @@ export interface MarketLive {
   inscriptions: { used: number; max: number };
   rumours: { id: string; date: string; headline: string; body: string; outlet: string; trust: number; club: Side | null; player: Mini & { team: string | null; own: boolean } }[];
   moves: Move[];
-  negotiations: { id: string; kind: 'free' | 'transfer' | 'renew'; expires: string; patience: number; fee: number | null; salary: number | null; years: number | null; rival: { name: string; salary: number; until: string } | null; player: Mini }[];
+  negotiations: { id: string; kind: 'free' | 'transfer' | 'renew'; next: 'libre' | 'traspaso' | null; expires: string; patience: number; fee: number | null; salary: number | null; years: number | null; rival: { name: string; salary: number; until: string } | null; player: Mini }[];
   offers: { id: string; fee: number; value: number; expires: string; countered?: boolean; club: Side; player: { id: string; name: string; pos: string; age: number; salary: number | null; portrait?: string | null } }[];
   payables: { concept: string; amount: number; due: string }[];
+  desk: Desk;
 }
+interface LoanRow { player: Mini & { team: string | null }; club: string; text: string; minutes: number | null; promised: number | null; broken: number; recall: string | null }
+interface Desk {
+  courtships: (Court & { player: Mini & { team: string | null }; club: string; pull: string })[];
+  futures: { id: string; player: Mini & { team: string | null }; salary: number; years: number; fee: number; pending: number; breakCost: number }[];
+  leaving: { player: Mini; club: string }[];
+  poaches: { player: Mini; club: string; salary: number; until: string }[];
+  interest: { player: Mini & { team: string | null }; ready: boolean; why: string | null; pull: string }[];
+  loansOut: LoanRow[]; loansIn: LoanRow[];
+  relations: { club: string; label: string; value: number }[];
+  next: { season: string; players: number; wages: number; ext: number };
+}
+/** Cosas en marcha que esperan algo de ti */
+export const deskCount = (d: Desk) => d.courtships.filter(c => c.stage === 'vendible' || c.stage === 'halagado').length + d.poaches.length + d.interest.filter(i => i.ready).length;
 const TRUST = ['', 'Poco fiable', 'A medias', 'Fiable'];
 const KIND: Record<Move['kind'], string> = { fichaje: 'Fichaje', traspaso: 'Traspaso', clausula: 'Cláusula', cesion: 'Cesión', temporal: 'Temporal', baja: 'Baja', renovacion: 'Renovación' };
 const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
@@ -94,7 +109,7 @@ export function MarketDeals() {
     catch (e) { notify((e as Error).message); }
   };
   return (
-    <div className="mk-deals">
+    <div className="mk-deals mk-desk">
       <section className="panel">
         <h2>Tus negociaciones</h2>
         {d.negotiations.length === 0 ? <p className="muted">No estás negociando con nadie. Abre la ficha de un jugador para hablar con su agente.</p> : (
@@ -104,7 +119,7 @@ export function MarketDeals() {
                 <PlayerAvatar portrait={n.player.portrait} />
                 <div>
                   <a href={'#/jugador/' + n.player.id}><strong>{n.player.name}</strong></a>
-                  <small>{n.player.pos}, {n.player.age} años. {n.kind === 'renew' ? 'Renovación' : n.kind === 'free' ? 'Agente libre' : `Traspaso de ${money(n.fee)}`}{n.salary ? `. Pide ${money(n.salary)} al año, ${n.years} ${n.years === 1 ? 'temporada' : 'temporadas'}` : ''}.</small>
+                  <small>{n.player.pos}, {n.player.age} años. {n.next ? `Para la próxima temporada${n.fee ? `, con traspaso de ${money(n.fee)}` : ', sin traspaso'}` : n.kind === 'renew' ? 'Renovación' : n.kind === 'free' ? 'Agente libre' : `Traspaso de ${money(n.fee)}`}{n.salary ? `. Pide ${money(n.salary)} al año, ${n.years} ${n.years === 1 ? 'temporada' : 'temporadas'}` : ''}.</small>
                   {n.rival && <p className="deal-rival">{n.rival.name} ofrece unos {money(n.rival.salary)} al año. Responde antes del {dm(n.rival.until)}.</p>}
                 </div>
                 <span className="deal-side"><span className={'know-bar' + (n.patience < 35 ? ' low' : '')} title="Paciencia del agente"><i style={{ width: Math.max(0, Math.min(100, n.patience)) + '%' }} /></span><small>Hasta el {dm(n.expires)}</small></span>
@@ -135,6 +150,7 @@ export function MarketDeals() {
           </ul>
         )}
       </section>
+      <DeskPanels d={d.desk} act={act} />
       {d.payables.length > 0 && (
         <section className="panel">
           <h2>Pagos aplazados</h2>
@@ -142,5 +158,58 @@ export function MarketDeals() {
         </section>
       )}
     </div>
+  );
+}
+
+const Row = ({ p, children, side }: { p: Mini; children: ReactNode; side?: ReactNode }) => (
+  <li><PlayerAvatar portrait={p.portrait} /><div><a href={'#/jugador/' + p.id}><strong>{p.name}</strong></a>{children}</div>{side && <span className="deal-actions">{side}</span>}</li>
+);
+const num = (v: number) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+
+/** Presión, próxima temporada y cesiones */
+function DeskPanels({ d, act }: { d: Desk; act: (url: string, body?: unknown) => void }) {
+  const loan = (l: LoanRow, out: boolean) => (
+    <Row key={l.player.id} p={l.player} side={out && !l.recall ? <button className="btn" onClick={() => { if (confirm(`¿Recuperar ya a ${l.player.name}?`)) act('market/loan/recall', { playerId: l.player.id }); }}>Recuperarlo</button> : undefined}>
+      <small>{out ? 'En' : 'De'} {l.club}. {l.text}</small>
+      <small className={l.promised != null && l.minutes != null && l.minutes < l.promised - 4 ? 'neg' : ''}>{l.minutes != null ? `Juega ${num(l.minutes)} minutos${l.promised != null ? ` de los ${l.promised} pactados` : ''}.` : `Aún no ha jugado ${out ? 'con ellos' : 'contigo'}.`}</small>
+    </Row>
+  );
+  return (
+    <>
+      {d.courtships.length > 0 && (
+        <section className="panel">
+          <h2>Jugadores que has pedido en público</h2>
+          <ul className="deal-list simple">{d.courtships.map(c => (
+            <Row key={c.player.id} p={c.player} side={<a className={'btn' + (c.stage === 'vendible' ? ' primary' : '')} href={'#/jugador/' + c.player.id}>{c.stage === 'vendible' ? 'Hacer la oferta' : 'Ver'}</a>}>
+              <small>{c.club}. {c.label}{c.stage === 'vendible' ? ` por ${money(c.price)}, hasta el ${dm(c.next)}` : `. Novedades hacia el ${dm(c.next)}`}.</small>
+            </Row>
+          ))}</ul>
+        </section>
+      )}
+      <section className="panel">
+        <h2>Temporada {d.next.season}</h2>
+        <p className="muted small">Tienes {d.next.players} {d.next.players === 1 ? 'jugador comprometido' : 'jugadores comprometidos'} y {money(d.next.wages)} en sueldos. Desde el 1 de enero puedes firmar, sin traspaso, a quien acaba contrato en junio; y los demás clubes, a los tuyos.</p>
+        {d.futures.length + d.leaving.length + d.poaches.length + d.interest.length === 0 && <p className="muted">Todavía no has cerrado ni preguntado por nadie. Busca <a href="#/mercado?tab=contract&fin=1">jugadores que acaban contrato</a>.</p>}
+        <ul className="deal-list simple">
+          {d.futures.map(f => (
+            <Row key={f.id} p={f.player} side={<button className="btn" onClick={() => { if (confirm(`¿Romper el acuerdo con ${f.player.name}? Le pagarás ${money(f.breakCost)}.`)) act(`market/future/${f.id}/break`); }}>Romper el acuerdo</button>}>
+              <small>Fichado. Llega en verano desde {f.player.team ?? 'su club'}: {f.years} {f.years === 1 ? 'temporada' : 'temporadas'} a {money(f.salary)} al año{f.pending ? `. Quedan por pagar ${money(f.pending)} en agosto` : ''}.</small>
+            </Row>
+          ))}
+          {d.poaches.map(x => <Row key={x.player.id + 'p'} p={x.player} side={<a className="btn primary" href={'#/jugador/' + x.player.id}>Renovarle</a>}><small className="neg">{x.club} negocia con él para el verano: le ofrece unos {money(x.salary)} al año. Puede firmar hacia el {dm(x.until)}.</small></Row>)}
+          {d.interest.map(i => <Row key={i.player.id + 'i'} p={i.player} side={<a className={'btn' + (i.ready ? ' primary' : '')} href={'#/jugador/' + i.player.id}>{i.ready ? 'Negociar' : 'Ver'}</a>}><small>{i.player.team ?? 'Libre'}. Sabe que te interesa. {i.pull}. {i.why ?? 'Ya puedes negociar con él.'}</small></Row>)}
+          {d.leaving.map(l => <Row key={l.player.id + 'l'} p={l.player}><small>Se va libre en verano a {l.club}.</small></Row>)}
+        </ul>
+      </section>
+      {d.loansOut.length > 0 && <section className="panel"><h2>Tus cedidos</h2><ul className="deal-list simple">{d.loansOut.map(l => loan(l, true))}</ul></section>}
+      {d.loansIn.length > 0 && <section className="panel"><h2>Cedidos en tu equipo</h2><ul className="deal-list simple">{d.loansIn.map(l => loan(l, false))}</ul></section>}
+      {d.relations.length > 0 && (
+        <section className="panel">
+          <h2>Clubes molestos contigo</h2>
+          <p className="muted small">Piden más por sus jugadores y, si la relación se rompe, no negocian. Se les va pasando.</p>
+          <ul className="plain">{d.relations.map(r => <li key={r.club}><strong>{r.club}</strong>: relación {r.label.toLowerCase()}</li>)}</ul>
+        </section>
+      )}
+    </>
   );
 }

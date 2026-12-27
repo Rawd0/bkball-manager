@@ -3,7 +3,7 @@
 // - La cantera y el filial no cuentan en la plantilla del primer equipo; sus jugadores progresan jugando en el filial (filial.ts).
 // - Los jóvenes se pueden ceder a otro club de la liga para que jueguen minutos; vuelven al terminar la temporada.
 import { youthName } from '../engine/generator.js';
-import { rosterChanged, setAbroad, setTeam, setYouth } from './rosters.js';
+import { rosterChanged, setAbroad, setLoan, setTeam, setYouth } from './rosters.js';
 import { overall } from '../engine/engine.js';
 import type { Rng } from '../engine/rng.js';
 import type { Position } from '../engine/types.js';
@@ -11,7 +11,7 @@ import { countryOfGame, inSpain } from './countries.js';
 import type { PlayerRecord, World } from './model.js';
 import { activeLeagues, defOf, leagueOf, type LeagueId } from './leagues.js';
 import { staffQuality } from './club.js';
-import { canSign, logMove, rosterMax } from './moves.js';
+import { rosterMax } from './moves.js';
 import { addNews, autoStarters, createPlayerRecord, leagueMedian, licenseOf, makeRng, nameTaken, nonEuCount, roster, youthSquad } from './world.js';
 
 export const YOUTH_MAX = 20;
@@ -136,39 +136,7 @@ export function releaseYouth(w: World, playerId: string): string {
   return `${p.name} deja la cantera.`;
 }
 
-/** Clubes que aceptarían una cesión: necesitan sitio y que el jugador pueda jugar algo */
-export function loanTargets(w: World, p: PlayerRecord): { id: string; name: string; league: string; accepts: boolean; minutes: number }[] {
-  return Object.values(w.clubs).filter(c => c.id !== w.userClubId).map(c => {
-    const list = roster(w, c.id).sort((a, b) => overall(b) - overall(a));
-    const twelfth = list[Math.min(11, list.length - 1)];
-    const accepts = list.length < Math.min(16, rosterMax(w, c.id)) && canSign(w, c.id, p) && (!twelfth || overall(p) >= overall(twelfth) - 4);
-    // Minutos que se le ven: los que tienen por delante en su puesto
-    const ahead = list.filter(x => overall(x) > overall(p)).length;
-    return { id: c.id, name: c.name, league: defOf(c).name, accepts, minutes: Math.max(4, Math.round(30 - ahead * 2.4)) };
-  }).sort((a, b) => Number(b.accepts) - Number(a.accepts) || b.minutes - a.minutes || a.name.localeCompare(b.name));
-}
-
-export function loanOut(w: World, playerId: string, clubId: string): string {
-  const p = own(w, playerId);
-  if (p.age > LOAN_MAX_AGE) throw new Error(`Solo se ceden jugadores de ${LOAN_MAX_AGE} años o menos.`);
-  if (w.phase === 'playoffs') throw new Error('No se puede ceder durante los playoffs.');
-  const dest = w.clubs[clubId];
-  if (!dest) throw new Error('Club no encontrado.');
-  const t = loanTargets(w, p).find(x => x.id === clubId);
-  if (!t?.accepts) throw new Error(`${dest.name} no le ve sitio en su rotación.`);
-  const from = w.userClubId!;
-  const c = w.clubs[from];
-  c.starters = c.starters.filter(id => id !== p.id);
-  if (c.starters.length < 5) c.starters = autoStarters(w, from);
-  logMove(w, p, { kind: 'cesion', from, to: clubId });
-  p.loan = { from, until: w.season };
-  delete p.linked; delete p.withFilial; delete p.filialRole;
-  if (c.squad) c.squad = c.squad.filter(id => id !== p.id);
-  setYouth(p, false);
-  setTeam(p, clubId);
-  (w.knowledge ??= {})[p.id] = 100;
-  return `${p.name} se va cedido a ${dest.name} hasta final de temporada. Su sueldo lo paga ${dest.short}.`;
-}
+export { loanOut, loanTargets } from './loans.js';
 
 /** Verano: vuelven los cedidos (a la cantera si tienen 21 años o menos) */
 export function returnLoans(w: World): void {
@@ -191,7 +159,7 @@ export function returnLoans(w: World): void {
       setTeam(p, null);
       setAbroad(p, { clubId: p.loan.from });
     }
-    delete p.loan;
+    setLoan(p, undefined);
   }
 }
 

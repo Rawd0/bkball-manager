@@ -1,3 +1,16 @@
+Más mercado: presión, fichajes para el año que viene y cesiones con condiciones.
+
+- Si un club no vende a un jugador, puedes hacer público que lo quieres. Él lo valora según el prestigio de los dos clubes, los minutos que tendría, Europa, su sueldo, cómo está y su carácter: lo ves todo en su ficha. Puede cerrar la puerta, dejarse querer, pedir salir o, en casos extremos, plantarse y no entrenar hasta que le vendan.
+- Presionar tiene coste: ese club se enfada, pide más y puede dejar de negociar contigo, y los tuyos que juegan en ese puesto toman nota. Si rechazas ofertas, otros clubes te lo pueden hacer a ti.
+- Algunas estrellas ya no están en venta a ningún precio, salvo por la cláusula.
+- Desde el 1 de enero puedes firmar para la próxima temporada a quien acaba contrato en junio, sin traspaso. Antes puedes decirle que te interesa para que espere tu oferta. También puedes pactar ahora un traspaso para el verano.
+- Los demás clubes también negocian con los tuyos que acaban contrato. El buzón te avisa con unos días para renovarles.
+- Las cesiones se negocian: quién paga el sueldo, los minutos prometidos, un pago, una opción u obligación de compra y si se le puede recuperar. El otro club y el jugador contestan, y pueden decir que no.
+- Cada mes se mira si se cumplen los minutos, los tuyos fuera y los que tienes cedidos. Si no, hay quejas, compensaciones o el jugador vuelve. Otros clubes te piden cedidos a los que apenas juegan, y ya no solo se ceden jóvenes.
+- En Mercado, la pestaña «Operaciones» reúne todo lo que tienes en marcha.
+- La energía se recupera mucho más despacio en el banquillo y, con muchos minutos en las piernas, ya no se vuelve al máximo. Los quintetos llegan cansados al final y el fondo de banquillo cuenta más.
+- Los clubes valoran el sueldo de tus jugadores según lo que paga cada uno: los buenos despiertan más interés que antes.
+
 La carta de tiro cuadra con las estadísticas.
 
 - Se ven todos los tiros. Los que caían en el mismo sitio se tapaban unos a otros, sobre todo bajo el aro, y en la pista se contaban menos canastas de las que hubo.

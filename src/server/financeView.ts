@@ -9,7 +9,7 @@ import {
 import type { World } from '../game/model.js';
 import { KIND_TEXT, SLOTS, mainValue, slotValue, type PartnerSlot } from '../game/sponsors.js';
 import { payScale } from '../game/market.js';
-import { licenseOf, marketSalary, payroll, roster, roundMoney } from '../game/world.js';
+import { licenseOf, marketSalary, payroll, lentBy, roster, salaryShare, roundMoney } from '../game/world.js';
 import { portraitUrl } from '../game/portraits.js';
 import { clubSummary } from './views.js';
 
@@ -44,10 +44,11 @@ export function financesView(w: World, id: string) {
     closed: [...(c.closedSeasons ?? [])].reverse(),
     // Sueldos
     commitments: commitments(w, id), staffCost: staff,
-    contracts: roster(w, id).filter(p => p.contract).sort((a, b) => b.contract!.salary - a.contract!.salary).map(p => ({
+    contracts: [...roster(w, id), ...lentBy(w, id).filter(p => salaryShare(p, id) > 0)].filter(p => p.contract).sort((a, b) => salaryShare(b, id) - salaryShare(a, id)).map(p => ({
       id: p.id, name: p.name, pos: POS[p.position], age: p.age, portrait: portraitUrl(w, p), license: licenseOf(p), rating: Math.round(overall(p) / 5),
-      salary: p.contract!.salary, share: Math.round((1000 * p.contract!.salary) / Math.max(1, pay)) / 10, years: p.contract!.years, option: p.contract!.option && p.contract!.option !== 'none' ? p.contract!.option : null,
-      fair: roundMoney(marketSalary(p, w) * scale), loan: !!p.loan, until: p.contract!.until ?? null,
+      // De los cedidos, solo la parte de su sueldo que paga el club
+      salary: Math.round(salaryShare(p, id)), share: Math.round((1000 * salaryShare(p, id)) / Math.max(1, pay)) / 10, years: p.contract!.years, option: p.contract!.option && p.contract!.option !== 'none' ? p.contract!.option : null,
+      fair: roundMoney(marketSalary(p, w) * scale * salaryShare(p, id) / Math.max(1, p.contract!.salary)), loan: !!p.loan && p.teamId === id, away: p.teamId !== id, until: p.contract!.until ?? null,
     })),
     payables: (w.payables ?? []).filter(x => x.clubId === id).sort((a, b) => a.due.localeCompare(b.due)).map(x => ({ concept: x.concept, amount: x.amount, due: x.due })),
     // Afición y precios

@@ -169,7 +169,8 @@ export interface PlayerDetail extends PlayerRow {
     history: { season: number; team: string; gp: number; min: number; pts: number; reb: number; ast: number; pir: number }[]; linked: boolean; debut: string | null;
   } | null;
   /** Pedirlo cedido, fin de su contrato temporal y si ha pedido salir (los tuyos) */
-  loanOffer: { ok: boolean; why?: string; fee: number; salary: number } | null; temporary: string | null; wantsOut: string | null;
+  /** Club con el que ya ha firmado para la próxima temporada (de los tuyos) */
+  nextClub: string | null; temporary: string | null; wantsOut: string | null;
   log: import('./pages/PlayerGames').GameLine[]; track: { ym: string; v: number }[];
   mood: import('./pages/LockerRoom').Mood | null; talk: import('./pages/LockerRoom').Talk | null;
   /** Estilo, tendencias y perfil en seis ejes (si se le conoce algo) */

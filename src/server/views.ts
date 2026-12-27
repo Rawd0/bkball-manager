@@ -39,7 +39,7 @@ import { positionFit } from '../game/positions.js';
 import { abroadByClub, abroadRoster } from '../game/abroad.js';
 import { releaseClause, releaseCost, transferValue } from '../game/market.js';
 import { canSign, inscriptions, MAX_INSCRIPTIONS, signingDeadline, windowClosed } from '../game/moves.js';
-import { loanQuote } from '../game/loans.js';
+import { deskView } from './marketView.js';
 import { captainOf, influence, influenceLabel, moodContext, moodFactors, moodTarget } from '../game/mood.js';
 import { ACTION_LABEL, ACTIVITIES, ACTIVITY_DAYS, canMentor, MEETING, MEETING_DAYS, peopleOf, talkOptions } from '../game/people.js';
 import { inWhere, MAX_SCOUTS, VISIBLE, criteriaLabel, knowledgeOf, normalizeCriteria, overallShown, potentialKnown, shownValue, type ScoutKind, type SearchCriteria, type Shown } from '../game/scouting.js';
@@ -232,8 +232,7 @@ export function playerDetail(w: World, p: PlayerRecord) {
     seasonChange: devKnown && p.ovrSeasonStart != null ? Math.round((overall(p) - p.ovrSeasonStart) / 5 * 10) / 10 : null,
     scouting: assignment ? { kind: assignment.kind, queued: !assignment.scoutId, daysLeft: Math.max(0, assignment.days - assignment.done) } : null,
     transfer: transferInfo(w, p),
-    /** Pedirlo cedido hasta final de temporada (jugadores de otros clubes) */
-    loanOffer: p.teamId !== w.userClubId && (p.teamId || p.abroad) && w.userClubId ? loanQuote(w, p) : null,
+    nextClub: (() => { const f = (w.futures ?? []).find(x => x.playerId === p.id); return f && p.teamId === w.userClubId && f.clubId !== w.userClubId ? clubInfo(w, f.clubId).name : null; })(),
     temporary: p.contract?.until ?? null,
     wantsOut: p.teamId === w.userClubId ? p.wantsOut ?? null : null,
     /** Ánimo y charla a solas (solo los tuyos del primer equipo) */
@@ -736,10 +735,11 @@ export function marketLiveView(w: World) {
     moves: movesView(w, { limit: 110 }),
     negotiations: (w.negotiations ?? []).filter(n => n.status === 'open' && w.players[n.playerId]).map(n => {
       const pl = w.players[n.playerId], ask = [...n.rounds].reverse().find(r => r.by === 'agent')?.terms;
-      return { id: n.id, kind: n.kind, expires: n.expires, patience: n.patience, fee: n.fee ?? null, rival: n.rival ?? null, salary: ask?.salary ?? null, years: ask?.years ?? null,
+      return { id: n.id, kind: n.kind, expires: n.expires, patience: n.patience, fee: n.fee ?? null, next: n.next ?? null, rival: n.rival ?? null, salary: ask?.salary ?? null, years: ask?.years ?? null,
         player: { id: pl.id, name: pl.name, pos: POS[pl.position], age: pl.age, portrait: portraitUrl(w, pl) } };
     }),
     offers: offersView(w),
+    desk: deskView(w),
     payables: (w.payables ?? []).filter(x => x.clubId === user).sort((a, b) => a.due.localeCompare(b.due)).map(x => ({ concept: x.concept, amount: x.amount, due: x.due })),
   };
 }

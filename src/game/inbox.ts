@@ -1,5 +1,7 @@
 // Buzón: mensajes del club con decisiones (ofertas, descansos, quejas por minutos, contratos que acaban)
 // y los avisos diarios del cuerpo técnico. Las decisiones se responden desde el buzón.
+import { answerLoan, answerLoanAsk, answerLoanBuy } from './loans.js';
+import { answerStrike } from './pressure.js';
 import { releasePlayer } from './market.js';
 import { linkPlayer } from './filial.js';
 import { promote } from './youth.js';
@@ -225,8 +227,32 @@ export function decide(w: World, newsId: string, option: string): { ok: boolean;
     }
     case 'leave':
       if (!p || p.teamId !== w.userClubId) return { ok: false, message: 'Ese jugador ya no está en el club.' };
-      message = answerWantOut(w, p, option);
+      message = answerWantOut(w, p, option, d.payload);
       break;
+    case 'strike':
+      if (!p || p.teamId !== w.userClubId) return { ok: false, message: 'Ese jugador ya no está en el club.' };
+      message = answerStrike(w, p, option);
+      break;
+    case 'loan': {
+      if (!p?.loan) return { ok: false, message: 'Esa cesión ya ha terminado.' };
+      const r = answerLoan(w, p, option);
+      if (!r.ok) return r;
+      message = r.message;
+      break;
+    }
+    case 'loanask': {
+      const r = answerLoanAsk(w, d.payload!, option);
+      if (!r.ok) return r;
+      message = r.message;
+      break;
+    }
+    case 'loanbuy': {
+      if (!p) return { ok: false, message: 'Ese jugador ya no está.' };
+      const r = answerLoanBuy(w, p, option);
+      if (!r.ok) return r;
+      message = r.message;
+      break;
+    }
     case 'temp':
       if (!p?.contract || p.teamId !== w.userClubId) return { ok: false, message: 'Ese jugador ya no está en el club.' };
       if (option === 'extend') { delete p.contract.until; delete p.contract.forId; message = `${p.name} sigue hasta final de temporada.`; }

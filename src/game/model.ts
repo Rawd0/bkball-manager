@@ -66,6 +66,54 @@ export interface SeasonStats {
   pir: number;
 }
 
+/** Lo que se pacta en una cesión */
+export interface LoanDeal {
+  since: string;
+  /** Parte del sueldo (0–100) que paga el club que lo recibe; el resto, su dueño */
+  share: number;
+  /** Papel (y minutos) que le promete el club que lo recibe */
+  role: ContractRole;
+  fee: number;
+  /** Compra al acabar: opción del que lo recibe u obligación, y por cuánto */
+  buy?: { kind: 'opcion' | 'obligacion'; price: number };
+  /** Su dueño lo puede recuperar durante la temporada */
+  recall: boolean;
+  /** Meses en los que no se han cumplido los minutos y si ya se ha avisado este mes */
+  broken?: number;
+}
+
+/** Interés público por un jugador de otro club y cómo va la presión para que le dejen salir (pressure.ts) */
+export interface Courtship {
+  id: string; playerId: string; clubId: string; since: string;
+  stage: 'anunciado' | 'halagado' | 'presiona' | 'rebelde' | 'vendible';
+  /** Día en el que pasa algo */
+  next: string;
+  /** Presión sobre su club, 0–100, y negativas que ya ha dado */
+  heat: number; refusals: number;
+  /** Reuniones tuyas con su agente */
+  pushes: number; pushed?: string;
+  /** Se ha llegado a plantar */
+  rebel?: boolean;
+  /** Precio en el que se planta el club cuando abre la puerta */
+  price?: number;
+  log: { date: string; text: string }[];
+}
+/** Otro club que ha dicho en público que quiere a uno de tus jugadores */
+export interface Suitor { playerId: string; clubId: string; on: string; pull: number; fee: number }
+
+/** Fichaje cerrado ahora para la temporada siguiente (futures.ts) */
+export interface FutureDeal {
+  id: string; playerId: string; clubId: string; from: string | null; signed: string; season: number;
+  kind: 'libre' | 'traspaso';
+  salary: number; years: number; role?: ContractRole; option?: 'none' | 'club' | 'player';
+  bonusPlayoffs?: number; bonusTitle?: number; clause?: number;
+  fee?: number; signingBonus?: number;
+  /** Pago pendiente para cuando llegue */
+  payId?: string;
+}
+/** Un club que negocia para el verano con un jugador tuyo que acaba contrato */
+export interface Poach { playerId: string; clubId: string; until: string; salary: number }
+
 export interface PlayerRecord extends Player {
   potential: number;          // techo (oculto en la interfaz)
   nationality: Nationality;
@@ -93,7 +141,8 @@ export interface PlayerRecord extends Player {
   plan?: { focus?: TrainingFocus; load?: TrainingLoad; restUntil?: string };
   /** Último aviso del cuerpo técnico sobre este jugador (para no repetirlo) */
   lastNotice?: string;
-  loan?: { from: string; until: number }; // cedido por otro club (también extranjero) hasta el final de esa temporada
+  /** Cedido por otro club (también extranjero) hasta el final de esa temporada, y lo que se pactó */
+  loan?: { from: string; until: number; deal?: LoanDeal };
   /** Llegó al club ese día (para la adaptación) */
   joined?: string;
   /** Lo que le ha pasado últimamente y aún pesa en su ánimo (mood.ts) */
@@ -455,7 +504,7 @@ export interface NewsItem {
 export interface NewsLink { label: string; to: string }
 
 export interface Decision {
-  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national' | 'listing' | 'clause' | 'leave' | 'temp' | 'discipline' | 'press' | 'restall' | 'partner' | 'crisis' | 'primas' | 'abonos' | 'filial';
+  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national' | 'listing' | 'clause' | 'leave' | 'temp' | 'discipline' | 'press' | 'restall' | 'partner' | 'crisis' | 'primas' | 'abonos' | 'filial' | 'strike' | 'loan' | 'loanbuy' | 'loanask';
   options: { key: string; label: string; hint?: string; link?: string }[];
   payload?: Record<string, string>;
   /** Opción elegida (o 'expired' si caducó) */
@@ -545,6 +594,17 @@ export interface World {
   moves?: MarketMove[];
   raids?: ClauseRaid[];
   payables?: Payable[];
+  /** Intereses hechos públicos, relación con los demás clubes (−100 a 0) y clubes que han dicho en público que quieren a uno tuyo */
+  courtships?: Courtship[];
+  courtshipCooldown?: Record<string, string>;
+  clubRelations?: Record<string, number>;
+  suitors?: Suitor[];
+  /** Fichajes cerrados para la temporada siguiente, clubes que negocian para el verano con los tuyos y jugadores a los que has dicho que te interesan */
+  futures?: FutureDeal[];
+  poaches?: Poach[];
+  summerInterest?: Record<string, string>;
+  /** Negativas a tus peticiones de cesión: cuántas y hasta cuándo no quieren volver a hablar */
+  loanTalks?: Record<string, { tries: number; until?: string }>;
   /** Partido del jugador que se está jugando en directo */
   live?: LiveState;
   /** Último día para el que ya se aplicaron recuperación y pagos, y en el que se limpiaron las fichas de partidos antiguos */

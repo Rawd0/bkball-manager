@@ -5,7 +5,7 @@
  * Versión del motor. Súbela si un cambio hace que el mismo partido (misma semilla) salga distinto: los directos a medias se
  * reconstruyen repitiéndolos desde el principio, y con otro motor cambiaría el marcador, así que se vuelven a empezar.
  */
-export const ENGINE_VERSION = 28;
+export const ENGINE_VERSION = 29;
 
 export const PARAMS = {
   // Ritmo
@@ -30,7 +30,7 @@ export const PARAMS = {
   attrSlope: { rim: 0.24, post: 0.22, mid: 0.24, three: 0.26 }, // efecto de (ataque − defensa)/100
   transitionRimBonus: 0.08,
   sizeFinish: 0.27,            // cuánto ayuda acabar por encima del aro
-  fatiguePenalty: 0.12,        // pérdida de acierto con energía 0
+  fatiguePenalty: 0.12,        // acierto que se pierde al bajar de fresco a agotado (0.965: lo normal al entrar en pista)
   blockRate: { rim: 0.088, post: 0.075, mid: 0.026, three: 0.007 },
   assistRate: { rim: 0.555, post: 0.39, mid: 0.44, three: 0.78 },
 
@@ -65,9 +65,8 @@ export const PARAMS = {
 
   // Cansancio (energía 1 = fresco, 0 = agotado)
   drainPerSecond: 0.00085,
-  recoverPerSecond: 0.0016,
-  subOutEnergy: 0.76,
-  subInEnergy: 0.88,
+  recoverPerSecond: 0.0009,    // en el banquillo: de 60 a 80 en unos cuatro minutos
+  wearPerMinute: 0.006,        // cada minuto jugado baja el tope al que se puede volver: con 25, nadie está fresco del todo
 
   // Cohesión del equipo (sistema + química + vestuario): efecto máximo con cohesión 0 o 1
   cohesionNeutral: 0.6,         // cohesión de un equipo normal a mitad de temporada (sin efecto)

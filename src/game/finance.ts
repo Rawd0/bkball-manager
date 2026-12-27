@@ -7,12 +7,12 @@ import {
   ST_SHARE, arenaMonth, estimateSeasonTickets, euroComp, expectedGate, gateKind, ledgerTotals, loanMonth, merchMonth, partnerIncome, projection, refFor, refPrice,
   type FinCat, type GateKind,
 } from './economy.js';
-import type { ClubRecord, Objective, World } from './model.js';
+import type { ClubRecord, Objective, PlayerRecord, World } from './model.js';
 import { moodEvent } from './mood.js';
 import { activeLeagues, defOf, expectedPlace, fixtureLeague, homeGames, leagueClubs, type LeagueId, leagueIdOf, userLeague } from './leagues.js';
 import { compOf, standings } from './season.js';
 import { leaveSponsors } from './sponsors.js';
-import { addFinance, addNews, fmtMoney, makeRng, nextId, payroll, roster, roundMoney } from './world.js';
+import { addFinance, addNews, fmtMoney, lentBy, makeRng, nextId, payroll, roster, roundMoney } from './world.js';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
@@ -96,12 +96,15 @@ export function cashForecast(w: World, c: ClubRecord): { points: CashPoint[]; en
 
 /** Sueldos ya comprometidos para esta temporada y las tres siguientes */
 export function commitments(w: World, clubId: string) {
-  const list = roster(w, clubId).filter(p => p.contract);
+  const list = roster(w, clubId).filter(p => p.contract), out = lentBy(w, clubId).filter(p => p.contract), futures = w.futures ?? [];
+  // Los cedidos fuera vuelven en verano; los que han firmado con otro club, no siguen
+  const leaves = (p: PlayerRecord) => futures.some(f => f.playerId === p.id && f.clubId !== clubId);
   return [0, 1, 2, 3].map(i => {
-    const on = list.filter(p => !p.loan && p.contract!.years > i || (i === 0 && p.loan));
+    const on = [...list.filter(p => (!p.loan && p.contract!.years > i && !(i > 0 && leaves(p))) || (i === 0 && p.loan)), ...(i ? out.filter(p => p.contract!.years > i && !leaves(p)) : [])];
+    const come = i ? futures.filter(f => f.clubId === clubId && f.years >= i) : [];
     const opt = list.filter(p => !p.loan && p.contract!.years === i && p.contract!.option && p.contract!.option !== 'none');
     return {
-      season: w.season + i, amount: on.reduce((s, p) => s + p.contract!.salary, 0), players: on.length,
+      season: w.season + i, amount: Math.round(i ? on.reduce((s, p) => s + p.contract!.salary, 0) + come.reduce((s, f) => s + f.salary, 0) : payroll(w, clubId)), players: on.length + come.length, signed: come.length,
       optional: opt.reduce((s, p) => s + p.contract!.salary, 0), options: opt.length,
     };
   });

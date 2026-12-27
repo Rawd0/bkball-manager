@@ -9,8 +9,8 @@ import { overall } from '../engine/engine.js';
 import { abroadRoster } from './abroad.js';
 import { clubInfo } from './competitions.js';
 import { has } from './personality.js';
-import { settle, transferValue } from './market.js';
-import { canSign, logMove, maxNonEu, rosterMax } from './moves.js';
+import { homePrestige, payScale, settle, transferValue } from './market.js';
+import { canSign, logMove, maxNonEu, refusesDivision, rosterMax } from './moves.js';
 import type { PlayerRecord, World } from './model.js';
 import { addFinance, addNews, autoStarters, fmtMoney, licenseOf, makeRng, marketSalary, nextId, payroll, roster, roundMoney } from './world.js';
 
@@ -18,24 +18,26 @@ export interface Interest { clubId: string; name: string; foreign: boolean; scor
 
 const fifthBest = (ovrs: number[]) => [...ovrs].sort((a, b) => b - a)[4] ?? 0;
 
-/** Clubes a los que les interesaría el jugador ahora mismo (de más a menos interés) */
-export function interestIn(w: World, p: PlayerRecord): Interest[] {
-  if (!p.contract || (p.injury && p.injury.daysLeft > 30) || p.youth || p.loan) return [];
+/** Clubes a los que les interesaría el jugador ahora mismo o, con `summer`, para la próxima temporada (de más a menos interés) */
+export function interestIn(w: World, p: PlayerRecord, summer = false): Interest[] {
+  if (!p.contract || (p.injury && p.injury.daysLeft > 30) || p.youth || p.loan || (w.futures ?? []).some(f => f.playerId === p.id)) return [];
   const q = overall(p);
   const market = marketSalary(p, w);
-  const overpaid = p.contract.salary / Math.max(1, market);
-  const payF = overpaid > 1.6 ? 0.2 : overpaid > 1.3 ? 0.55 : 1;
+  // Caro o barato según lo que paga cada club: un grande paga más que uno modesto por el mismo jugador. Libre en verano, negocia de cero
+  const payF = (scale: number) => { const over = summer ? 1 : p.contract!.salary / Math.max(1, market * scale); return over > 1.6 ? 0.2 : over > 1.3 ? 0.55 : 1; };
   const ageF = p.age <= 23 ? 1.2 : p.age <= 29 ? 1 : p.age <= 31 ? 0.8 : p.age <= 33 ? 0.45 : 0.15;
   const potF = p.age <= 23 && p.potential >= q + 6 ? 1.25 : 1;
   const out: Interest[] = [];
-  const score = (gain: number) => Math.max(0, Math.min(1, (gain + 4) / 10)) * ageF * payF * potF;
+  const score = (gain: number, scale: number) => Math.max(0, Math.min(1, (gain + 4) / 10)) * ageF * payF(scale) * potF;
   for (const c of Object.values(w.clubs)) {
-    if (c.id === p.teamId || !canSign(w, c.id, p)) continue;
-    const r = roster(w, c.id);
+    // Libre en verano, nadie se va a un club mucho más modesto que el suyo
+    if (c.id === p.teamId || (summer ? c.prestige < homePrestige(w, p) - 18 || !!refusesDivision(w, p, c.id) : !canSign(w, c.id, p))) continue;
+    const r = summer ? roster(w, c.id).filter(x => x.contract && x.contract.years > 1 && !x.loan) : roster(w, c.id);
     if (r.length >= rosterMax(w, c.id)) continue;
-    if (c.salaryBudget - payroll(w, c.id) < Math.min(p.contract.salary, market) * 0.8) continue;
+    const scale = Math.max(1, payScale(w, c.id));
+    if (c.salaryBudget - (summer ? r.reduce((t, x) => t + x.contract!.salary, 0) : payroll(w, c.id)) < Math.min(p.contract.salary, market * scale) * 0.8) continue;
     if (licenseOf(p) === 'EXT' && r.filter(x => licenseOf(x) === 'EXT').length >= maxNonEu(w, c.id)) continue;
-    const s = score(q - fifthBest(r.map(x => overall(x))));
+    const s = score(q - fifthBest(roster(w, c.id).map(x => overall(x))), scale);
     if (s >= 0.25) out.push({ clubId: c.id, name: c.name, foreign: false, score: s });
   }
   // Clubes europeos: solo se fijan en jugadores de nivel
@@ -43,7 +45,7 @@ export function interestIn(w: World, p: PlayerRecord): Interest[] {
     for (const [id, fc] of Object.entries(w.foreign?.clubs ?? {})) {
       if ((fc.level ?? 55) < 60) continue;
       const r = abroadRoster(w, id);
-      const s = score(q - fifthBest(r.map(x => overall(x)))) * 0.9;
+      const s = score(q - fifthBest(r.map(x => overall(x))), 1.25) * 0.9;
       if (s >= 0.3) out.push({ clubId: id, name: clubInfo(w, id).name, foreign: true, score: s });
     }
   }

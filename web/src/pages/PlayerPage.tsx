@@ -1,14 +1,20 @@
+import { useEffect, useState } from 'react';
 import './Team.css';
 import { api, LEAGUE_NAME, licenseName, longDate, money, NAT, type PlayerDetail, metres, seasonText } from '../api';
 import { useGame } from '../App';
 import { Attr, Condition, Knowledge, Loading, Trend, useLoad, useSort } from './shared';
 import { NegotiationPanel, ShortlistButton } from './Negotiation';
+import { ApproachPanel, LendPanel, LoanStatus } from './Approach';
 import { addToCompare } from './Compare';
 import { Radar } from './Radar';
 import { PlayerGames, RatingTrack } from './PlayerGames';
 import { MoodBar, MoodFactors, TalkPanel } from './LockerRoom';
 
 export function PlayerPage({ id }: { id: string }) {
+  // Desde el buzón se llega con el club que lo pide cedido (#/jugador/ID?ceder=CLUB)
+  const wanted = new URLSearchParams(location.hash.split('?')[1] ?? '').get('ceder') ?? undefined;
+  const [lend, setLend] = useState(false);
+  useEffect(() => { setLend(false); if (wanted) setTimeout(() => document.getElementById('ceder')?.scrollIntoView({ block: 'start' }), 400); }, [id, wanted]);
   const { saveId, state, refresh, notify } = useGame();
   const { data: p, error, reload } = useLoad<PlayerDetail>(`/api/saves/${saveId}/players/${id}`, [state.date]);
   const naturalize = async (route: 'residencia' | 'carta') => {
@@ -165,15 +171,14 @@ export function PlayerPage({ id }: { id: string }) {
           {p.wantsOut && <p className="tr-explain warn"><strong>Quiere marcharse</strong> desde el {new Date(p.wantsOut).toLocaleDateString('es-ES')}. Si recupera la moral, cambiará de idea.</p>}
           {mine && p.youth && <p className="tr-explain">Juega en el filial. En la <a href="#/cantera">cantera</a> decides sus minutos y si entrena con el primer equipo o sube ya.</p>}
           {p.temporary && <p className="tr-explain">Contrato temporal hasta el {new Date(p.temporary).toLocaleDateString('es-ES')}.</p>}
-          {p.own && p.loan && <p className="tr-explain">{p.teamId === state.club!.id ? `Cedido por ${p.loan.fromShort} hasta final de temporada.` : 'Está cedido en otro club hasta final de temporada.'}</p>}
-          {(free || (mine && p.years === 1 && !p.youth && !p.loan && !p.temporary) || p.negotiating) && (
+          {p.own && p.loan && <LoanStatus playerId={p.id} onDone={reload} />}
+          {(free || (mine && p.years === 1 && !p.youth && !p.loan && !p.temporary && !p.nextClub)) && (
             <NegotiationPanel key={p.id + (mine ? 'r' : 'f')} playerId={p.id} name={p.name} mode={mine ? 'renew' : free ? 'free' : 'transfer'} transfer={p.transfer} onDone={reload} />
           )}
           {!mine && !free && p.youth && <section className="panel"><h2>Fichar</h2><p className="muted">Es del filial de su club y no está en venta. Si no le suben al primer equipo, quedará libre al cumplir la edad.</p></section>}
-          {!mine && !free && !p.youth && !p.negotiating && p.transfer && (
-            p.transfer.onLoan
-              ? <section className="panel"><h2>Fichar</h2><p className="muted">Está cedido: no se puede traspasar ahora.</p></section>
-              : <NegotiationPanel key={p.id + 't'} playerId={p.id} name={p.name} mode="transfer" transfer={p.transfer} onDone={reload} />
+          {mine && p.nextClub && <section className="panel"><h2>Se va en verano</h2><p>Ha firmado con {p.nextClub} para la próxima temporada. Hasta junio sigue a tus órdenes.</p></section>}
+          {!mine && !free && !p.youth && !(p.own && p.loan) && p.transfer && (
+            <ApproachPanel key={p.id + 'a'} playerId={p.id} name={p.name} transfer={p.transfer} negotiating={!!p.negotiating} next={false} onDone={reload} />
           )}
           </div>
           <section className="panel pl-summary">
@@ -218,13 +223,6 @@ export function PlayerPage({ id }: { id: string }) {
               <p className="muted small">Al conseguirla deja de ser extracomunitario y puede jugar con España como nacionalizado (solo uno por convocatoria).</p>
             </section>
           )}
-          {p.loanOffer?.ok && !p.negotiating && (
-            <section className="panel">
-              <h2>Pedirlo cedido</h2>
-              <p className="muted small">Hasta final de temporada. Pagas {money(p.loanOffer.fee)} por la cesión y su sueldo ({money(p.loanOffer.salary)} al año) mientras esté contigo.</p>
-              <button className="btn" onClick={() => { if (confirm(`¿Traer cedido a ${p.name} por ${money(p.loanOffer!.fee)} y su sueldo?`)) act(`/api/saves/${saveId}/market/loan`, { playerId: p.id }); }}>Pedir la cesión</button>
-            </section>
-          )}
           {mine && p.market && !p.loan && (
             <section className="panel">
               <h2>Mercado</h2>
@@ -240,6 +238,13 @@ export function PlayerPage({ id }: { id: string }) {
               <button className="btn" onClick={() => act(`/api/saves/${saveId}/players/${p.id}/listed`, { on: !p.market!.listed })}>
                 {p.market.listed ? 'Quitar de transferibles' : 'Poner como transferible'}
               </button>
+            </section>
+          )}
+          {mine && !p.loan && !p.temporary && (
+            <section className="panel" id="ceder">
+              <h2>Cederlo</h2>
+              {lend || wanted ? <LendPanel playerId={p.id} name={p.name} initial={wanted} onDone={reload} />
+                : <><p className="muted small">Para que juegue en otro club hasta final de temporada. Se negocian los minutos, quién paga su sueldo, una compra al acabar y si lo puedes recuperar.</p><button className="btn" onClick={() => setLend(true)}>Buscar club</button></>}
             </section>
           )}
           {mine && !p.loan && !p.youth && (

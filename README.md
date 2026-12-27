@@ -85,6 +85,13 @@ Grecia o Turquía como entrenador y director deportivo a la vez. Se juega en el 
 - **Instalaciones**: ciudad deportiva, cantera, zona comercial y ampliación del pabellón, con obras que aprueba la junta.
 - **Filial en la Liga U**: los segundos equipos de la Liga Endesa juegan la temporada entera (dos fases y final a seis) con sus jugadores reales. Los
   minutos los hacen crecer; hasta cuatro pueden entrenar con el primer equipo e ir convocados sin dejar el filial, y los jóvenes de arriba bajan a coger ritmo.
+- **Presión para fichar** (`pressure.ts`): si un club no vende, puedes hacer público tu interés. El jugador compara prestigio, minutos,
+  Europa, sueldo y cómo está; puede cerrar la puerta, dejarse querer, pedir salir o plantarse, y su club acaba cediendo o no. Enfría tu
+  relación con ese club. Los demás te lo pueden hacer a ti.
+- **Fichajes para la próxima temporada** (`futures.ts`): desde enero, sin traspaso con quien acaba contrato; con el resto, traspaso pactado
+  para el verano. Los otros clubes también firman a los tuyos que acaban contrato.
+- **Cesiones con condiciones** (`loans.ts`): reparto del sueldo, minutos prometidos, pago, opción u obligación de compra y derecho a
+  recuperarlo, con seguimiento cada mes y clubes que te piden jugadores.
 - **Cantera y cesiones**: juveniles cada verano, Campeonato de España Júnior, subir jugadores al primer equipo y ceder jóvenes.
 - Fin de temporada: retiradas, contratos, ascensos y descensos.
 - Partidas guardadas en el servidor (SQLite en `/data`).

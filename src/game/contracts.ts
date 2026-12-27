@@ -16,7 +16,8 @@ export function contractsDaily(w: World): void {
   tidyNegotiations(w);
   if (!w.date.endsWith('-01') || w.phase === 'offseason') return;
   for (const p of roster(w, user)) {
-    if (p.youth || p.injury || p.stats.gp < 6) continue;
+    // Los minutos de los cedidos se miran aparte (loans.ts)
+    if (p.youth || p.injury || p.stats.gp < 6 || p.loan?.deal) continue;
     const promised = p.contract?.role;
     const role = promised ?? roleOf(w, p);
     const info = ROLE_INFO[role];

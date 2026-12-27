@@ -1,5 +1,6 @@
 // Modo carrera: reputación del entrenador, valoración de la junta durante la temporada (con destitución),
 // ofertas de otros clubes, selecciones nacionales e historial.
+import { clearPressure } from './pressure.js';
 import { repriceStaff } from './club.js';
 import { sponsorBonuses } from './sponsors.js';
 import { leaveClub, payTeamBonus } from './finance.js';
@@ -113,7 +114,7 @@ function becomeUnemployed(w: World, why: string): void {
   w.userClubId = null;
   w.phase = 'chooseClub';
   w.live = undefined; w.prematch = undefined; w.talk = undefined;
-  w.negotiations = []; w.offers = []; w.promises = []; w.raids = [];
+  w.negotiations = []; w.offers = []; w.promises = []; w.raids = []; clearPressure(w);
   const c = careerOf(w);
   c.jobOffers = unemployedOffers(w, [old]);
   addNews(w, 'board', 'Has sido destituido', `${why} Te llaman ${c.jobOffers.map(id => clubNameOf(w, id)).join(', ')}: elige tu nuevo banquillo.`, { important: true });
@@ -395,7 +396,7 @@ export function applyMove(w: World): boolean {
     w.clubs[from].boardConfidence = 70;
     w.clubs[from].starters = autoStarters(w, from);
   }
-  w.negotiations = []; w.offers = []; w.promises = []; w.raids = [];
+  w.negotiations = []; w.offers = []; w.promises = []; w.raids = []; clearPressure(w);
   w.userClubId = to;
   repriceStaff(w);
   w.clubs[to].boardConfidence = 60;

@@ -21,7 +21,10 @@ import { careerView, clubsForChoice } from './careerView.js';
 import { otherLeaguesView } from './otherLeaguesView.js';
 import { signSponsor } from '../game/sponsors.js';
 import { counterBid, setTransferListed } from '../game/transfers.js';
-import { loanIn } from '../game/loans.js';
+import { askLoan, offerLoan, recallLoan, type LoanTerms } from '../game/loans.js';
+import { breakFuture, markInterest } from '../game/futures.js';
+import { dropCourtship, goPublic, pushAgent } from '../game/pressure.js';
+import { approachView } from './marketView.js';
 import { setCaptain, setMentor, talkTo, teamActivity, teamMeeting, type Activity, type MeetingTone, type Topic } from '../game/people.js';
 import { startNaturalization, type NatRoute } from '../game/naturalization.js';
 import { preMatchTalk, type HalfTone, type PreTone } from '../game/talks.js';
@@ -605,10 +608,10 @@ export function buildServer(dataDir = DATA_DIR) {
   app.get<{ Params: { id: string; pid: string } }>('/api/saves/:id/negotiation/:pid', async (req, reply) =>
     withWorld(req.params.id, reply, w => { userClub(w); return negotiationView(w, req.params.pid); }));
 
-  app.post<{ Params: { id: string }; Body: { playerId: string; fee?: number; plazos?: number; swapId?: string } }>('/api/saves/:id/negotiation', async (req, reply) =>
+  app.post<{ Params: { id: string }; Body: { playerId: string; fee?: number; plazos?: number; swapId?: string; next?: boolean } }>('/api/saves/:id/negotiation', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
       userClub(w);
-      const r = startNegotiation(w, String(req.body?.playerId), req.body?.fee, { plazos: Number(req.body?.plazos) || 1, swapId: req.body?.swapId || undefined });
+      const r = startNegotiation(w, String(req.body?.playerId), req.body?.fee, { plazos: Number(req.body?.plazos) || 1, swapId: req.body?.swapId || undefined, next: !!req.body?.next });
       return { ok: r.ok, message: r.message, view: negotiationView(w, String(req.body?.playerId)) };
     }, true));
 
@@ -655,8 +658,31 @@ export function buildServer(dataDir = DATA_DIR) {
   // Actualidad del mercado y cesiones de jugadores de otros clubes
   app.get<{ Params: { id: string } }>('/api/saves/:id/market/live', async (req, reply) =>
     withWorld(req.params.id, reply, w => { userClub(w); return marketLiveView(w); }));
-  app.post<{ Params: { id: string }; Body: { playerId: string } }>('/api/saves/:id/market/loan', async (req, reply) =>
-    withWorld(req.params.id, reply, w => { userClub(w); return loanIn(w, String(req.body?.playerId)); }, true));
+  app.post<{ Params: { id: string }; Body: { playerId: string; clubId?: string; terms?: Partial<LoanTerms> } }>('/api/saves/:id/market/loan', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      userClub(w);
+      const b = req.body ?? ({} as never), id = String(b.playerId), p = w.players[id];
+      if (!p) throw new Error('Jugador no encontrado.');
+      return p.teamId === w.userClubId ? offerLoan(w, id, String(b.clubId), b.terms) : askLoan(w, id, b.terms);
+    }, true));
+  app.post<{ Params: { id: string }; Body: { playerId: string } }>('/api/saves/:id/market/loan/recall', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); return recallLoan(w, String(req.body?.playerId)); }, true));
+  // Lo que rodea a un fichaje: interés público, próxima temporada y cesiones
+  app.get<{ Params: { id: string; pid: string } }>('/api/saves/:id/market/player/:pid', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); const p = w.players[req.params.pid]; if (!p) throw new Error('Jugador no encontrado.'); return approachView(w, p); }));
+  app.post<{ Params: { id: string }; Body: { playerId: string; action: 'public' | 'push' | 'drop' } }>('/api/saves/:id/market/court', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      userClub(w);
+      const id = String(req.body?.playerId), a = req.body?.action;
+      if (a === 'public') return goPublic(w, id);
+      if (a === 'push') return pushAgent(w, id);
+      if (a === 'drop') return dropCourtship(w, id);
+      throw new Error('Acción no válida.');
+    }, true));
+  app.post<{ Params: { id: string }; Body: { playerId: string; on: boolean } }>('/api/saves/:id/market/interest', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); return markInterest(w, String(req.body?.playerId), !!req.body?.on); }, true));
+  app.post<{ Params: { id: string; fid: string } }>('/api/saves/:id/market/future/:fid/break', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { userClub(w); return breakFuture(w, req.params.fid); }, true));
   app.post<{ Params: { id: string; oid: string } }>('/api/saves/:id/offers/:oid/counter', async (req, reply) =>
     withWorld(req.params.id, reply, w => { userClub(w); return counterBid(w, req.params.oid); }, true));
 

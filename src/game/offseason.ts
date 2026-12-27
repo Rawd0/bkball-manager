@@ -7,6 +7,8 @@ import { activeLeagues, defOf, goalText, hasLeague, leagueClubs, leagueIdOf, lea
 import { installDivisions, promotionRelegation } from './divisions.js';
 import { closeQuickFeb } from './feb.js';
 import { applyMove, careerEndSeason, careerOf, firedInSummer, summerTournament } from './career.js';
+import { futureOf, joinFutures, relegationBreak } from './futures.js';
+import { loanPurchases } from './loans.js';
 import { clubOptionDecisions, payTitleBonuses, resolveOption, shortlistMoved, tidyShortlist } from './contracts.js';
 import { abroadOffseason, completeWorld } from './abroad.js';
 import { overall } from '../engine/engine.js';
@@ -120,7 +122,8 @@ export function endSeason(w: World): void {
   payTitleBonuses(w, o.champ, def.name);
   if (verdict.promoted && !verdict.champ) payTitleBonuses(w, user, 'promoción a la primera división');
   clubOptionDecisions(w);
-  const expiring = roster(w, user).filter(p => p.contract && p.contract.years <= 1 && !(p.contract.option && p.contract.option !== 'none'));
+  loanPurchases(w);
+  const expiring = roster(w, user).filter(p => p.contract && p.contract.years <= 1 && !p.loan && !futureOf(w, p.id) && !(p.contract.option && p.contract.option !== 'none'));
   if (expiring.length) {
     addNews(w, 'transfer', 'Contratos que terminan',
       `Terminan contrato: ${expiring.map(p => p.name).join(', ')}. Renueva desde la ficha de cada jugador antes de pulsar Continuar o se irán libres.`);
@@ -178,7 +181,7 @@ function retirements(w: World) {
 function contracts(w: World, leaving: boolean) {
   const rng = makeRng(w);
   for (const p of Object.values(w.players)) {
-    if (!p.contract || !p.teamId) continue;
+    if (!p.contract || !p.teamId || futureOf(w, p.id)) continue;
     p.contract.years--;
     // Contratos de formación: se renuevan solos mientras tienen edad de filial; al pasarla, se acaban (los de los demás clubes, en aiYouth)
     if (p.youth && (p.age <= U22_MAX || p.teamId !== w.userClubId)) { if (p.contract.years < 1) p.contract = { salary: 15_000, years: 2 }; continue; }
@@ -264,6 +267,8 @@ export function startNewSeason(w: World): NewSeasonOutcome {
   const bottom = leagueIds(w, activeLeagues(w)[0]).map(id => squadLevel(w, id)).sort((a, b) => a - b).slice(0, 5);
   const spent = new Map(Object.keys(w.clubs).map(id => [id, payroll(w, id)]));
   contracts(w, leaving);
+  const joining = new Set((w.futures ?? []).filter(f => f.clubId === user).map(f => f.playerId));
+  joinFutures(w);
   completeWorld(w);
   abroadOffseason(w);
   const floor = bottom.reduce((s, x) => s + x, 0) / bottom.length;
@@ -274,6 +279,7 @@ export function startNewSeason(w: World): NewSeasonOutcome {
   const relegatedUser = !w.clubs[user], below = [...activeLeagues(w)].reverse().map(id => LEAGUES[id].below).find(x => x);
   w.season++;
   w.date = `${w.season}-08-20`;
+  if (!relegatedUser) relegationBreak(w, joining);
   // El club que dejas pasa el verano en manos de otro: canteranos, patrocinios, sueldos y fichajes, como los demás
   if (leaving) w.userClubId = null;
   youthIntake(w);
@@ -302,6 +308,7 @@ export function startNewSeason(w: World): NewSeasonOutcome {
   setupLigaU(w);
   w.pursuits = [];
   w.raids = [];
+  w.courtships = []; w.suitors = []; w.loanTalks = {};
   // Partidos guardados de la temporada anterior: se borran para no crecer sin límite
   w.games = {};
   if (fired) {

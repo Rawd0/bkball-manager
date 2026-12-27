@@ -12,6 +12,8 @@ import { clubInfo } from './competitions.js';
 import { overall } from '../engine/engine.js';
 import type { Rng } from '../engine/rng.js';
 import type { Position } from '../engine/types.js';
+import { movedBeforeJoining } from './futures.js';
+import { bidRejected, notForSale, priceFor } from './pressure.js';
 import { ROSTER_MIN, type PlayerRecord, type World } from './model.js';
 import { addFinance, addNews, autoStarters, fmtMoney, freeAgents, licenseOf, makeRng, marketSalary, nextId, nonEuCount, payroll, roster, roundMoney, leagueMedian, youthSquad } from './world.js';
 
@@ -101,6 +103,8 @@ export function settle(w: World, p: PlayerRecord): void {
   delete p.moodEvents; delete p.lastTalk; delete p.mentor; delete p.benched;
   p.joined = w.date;
   p.rapport = 60;
+  // Si había firmado para la próxima temporada con otro, ese acuerdo deja de valer
+  if (w.futures?.length) movedBeforeJoining(w, p);
 }
 
 const fullList = () => `Has llegado al máximo de ${MAX_INSCRIPTIONS} jugadores inscritos esta temporada: no puedes fichar a nadie más hasta el verano.`;
@@ -360,6 +364,7 @@ export function makeTransferOffer(w: World, buyerId: string, playerId: string, f
   if (p.teamId === buyerId) return { ok: false, message: 'Ya es de tu plantilla.' };
   if (p.loan) return { ok: false, message: `${p.name} está cedido y no se puede traspasar ahora.` };
   if (p.youth) return { ok: false, message: `${p.name} es de la cantera de su club y no está en venta.` };
+  if (w.futures?.some(f => f.playerId === p.id)) return { ok: false, message: `${p.name} ya tiene firmado su club de la próxima temporada.` };
   const shut = windowClosed(w, buyerId, p);
   if (shut) return { ok: false, message: shut };
   if (!canInscribe(w, buyerId, playerId)) return { ok: false, message: fullList() };
@@ -373,9 +378,10 @@ export function makeTransferOffer(w: World, buyerId: string, playerId: string, f
   if (fee > buyer.transferBudget) return { ok: false, message: `El traspaso supera tu presupuesto de fichajes (${fmtMoney(buyer.transferBudget)}).` };
   if (payroll(w, buyerId) + salary > buyer.salaryBudget) return { ok: false, message: `El sueldo no cabe en la masa salarial que permite la junta (${fmtMoney(buyer.salaryBudget)}).` };
   const clause = releaseClause(p, w);
-  const ask = sellerAsk(w, p);
+  const ask = buyerId === w.userClubId ? priceFor(w, p) : sellerAsk(w, p), closed = buyerId === w.userClubId ? notForSale(w, p) : null;
   const seller = p.abroad ? { name: clubInfo(w, p.abroad.clubId).name, prestige: Math.round((w.foreign?.clubs[p.abroad.clubId]?.level ?? 60) * 1.2) } : w.clubs[p.teamId!];
   if (fee < clause) {
+    if (closed) return { ok: false, message: `${closed} Solo queda pagar la cláusula (${fmtMoney(clause)}) o hacer público tu interés.` };
     if (ask == null) return { ok: false, message: `${seller.name} no quiere vender: se quedaría sin jugadores. Solo queda pagar la cláusula (${fmtMoney(clause)}).` };
     if (fee < ask) return { ok: false, message: `${seller.name} rechaza la oferta. Pide unos ${fmtMoney(ask)} (cláusula: ${fmtMoney(clause)}).` };
   }
@@ -396,6 +402,7 @@ export function answerBid(w: World, offerId: string, accept: boolean): OfferResu
   const foreign = !buyer && !!w.foreign?.clubs[o.clubId];
   const name = buyer?.name ?? (foreign ? clubInfo(w, o.clubId).name : 'ese club');
   if (!accept) {
+    if (p && !p.listed) bidRejected(w, p, o.clubId, o.fee);
     // Si estaba en venta, rechazar no le molesta
     if (p && !p.listed) p.morale = Math.max(0, p.morale - 3);
     return { ok: true, message: `Rechazas la oferta de ${name}.` };
@@ -421,7 +428,7 @@ export function answerBid(w: World, offerId: string, accept: boolean): OfferResu
 export function aiTransfers(w: World): void {
   const rng = makeRng(w);
   const clubs = Object.values(w.clubs).filter(c => c.id !== w.userClubId);
-  const pool = () => Object.values(w.players).filter(p => p.teamId !== w.userClubId && !p.loan && !p.youth && p.age <= 34 && !(p.injury && p.injury.daysLeft > 60));
+  const pool = () => Object.values(w.players).filter(p => p.teamId !== w.userClubId && !p.loan && !p.youth && !w.futures?.some(f => f.playerId === p.id) && p.age <= 34 && !(p.injury && p.injury.daysLeft > 60));
   const moved = new Set<string>();
   const tops = new Map(clubs.map(c => [c.id, divisionBar(w, c.id)]));
   // Lo que pide cada club por cada jugador se pregunta miles de veces: se guarda hasta que cambia alguna de las dos plantillas

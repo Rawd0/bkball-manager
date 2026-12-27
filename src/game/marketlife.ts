@@ -19,7 +19,10 @@ import { canInscribe, canSign, divisionBar, inscriptions, localsTight, logMove, 
 import { defOf, expectedPlace, leagueIdOf, leagueOf, levelIn, stageOfClub, userLeague } from './leagues.js';
 import { activeNegotiation, type Negotiation } from './negotiation.js';
 import { has } from './personality.js';
+import { futureOf, futuresDaily, rivalSignsFuture } from './futures.js';
+import { loansDaily } from './loans.js';
 import { addPress } from './press.js';
+import { maybeStrike, pressureDaily } from './pressure.js';
 import { standings } from './season.js';
 import { interestIn, marketInterest } from './transfers.js';
 import { addFinance, addNews, freeAgents, fmtMoney, licenseOf, makeRng, marketSalary, nextId, nonEuCount, payroll, roster, roundMoney } from './world.js';
@@ -54,6 +57,9 @@ export function marketDaily(w: World): void {
   }
   calendarNews(w);
   recommendations(w, rng);
+  pressureDaily(w);
+  futuresDaily(w);
+  loansDaily(w);
 }
 
 /** La liga del club está en marcha (ni pretemporada ni playoffs) */
@@ -106,7 +112,7 @@ function targets(w: World, c: ClubRecord, need: Need): Target[] {
   const worstExt = extFull ? byLevel(mine.filter(p => licenseOf(p) === 'EXT')).at(-1) : undefined;
   // Para cubrir una lesión la junta deja pasarse un poco; para mejorar, sale el último de la rotación
   const room = c.salaryBudget - payroll(w, c.id) + (need.why === 'lesion' ? c.salaryBudget * 0.05 : c.salaryBudget * 0.02 + spare(w, c, byLevel(mine)));
-  const busy = new Set((w.pursuits ?? []).map(x => x.playerId));
+  const busy = new Set((w.pursuits ?? []).map(x => x.playerId)), signed = new Set((w.futures ?? []).map(f => f.playerId));
   const inSeason = live(w, c.id), top = divisionBar(w, c.id), locals = shortOfLocals(w, c.id);
   const ranks = new Map<string, string[]>();
   const rankOf = (p: PlayerRecord) => {
@@ -116,7 +122,7 @@ function targets(w: World, c: ClubRecord, need: Need): Target[] {
   };
   const out: Target[] = [];
   for (const p of Object.values(w.players)) {
-    if (p.youth || p.loan || p.teamId === c.id || (p.teamId && p.teamId === w.userClubId) || busy.has(p.id) || (p.injury && p.injury.daysLeft > 14)) continue;
+    if (p.youth || p.loan || signed.has(p.id) || p.teamId === c.id || (p.teamId && p.teamId === w.userClubId) || busy.has(p.id) || (p.injury && p.injury.daysLeft > 14)) continue;
     if (locals && !p.homegrown) continue;
     const off = Math.abs(p.position - need.pos);
     if (off > (need.why === 'oportunidad' ? 1 : need.why === 'lesion' ? 1 : 0)) continue;
@@ -175,7 +181,7 @@ function resolvePursuits(w: World, rng: Rng): void {
   w.pursuits = w.pursuits!.filter(x => x.due > w.date);
   for (const x of due) {
     const p = w.players[x.playerId], c = w.clubs[x.clubId];
-    if (!p || !c || c.id === w.userClubId || whereIs(p) !== x.from) continue;
+    if (!p || !c || c.id === w.userClubId || whereIs(p) !== x.from || futureOf(w, p.id)) continue;
     const mine = activeNegotiation(w, p.id);
     if (mine && mine.kind !== 'renew') { if (!mine.rival) enterBidding(w, mine, p, c.id, x.salary, rng); continue; }
     const ok = x.kind === 'temporal' ? 0.92 : x.kind === 'libre' ? 0.82 : x.kind === 'clausula' ? 0.7 : 0.62;
@@ -225,7 +231,7 @@ function complete(w: World, c: ClubRecord, p: PlayerRecord, x: Pursuit, rng: Rng
 
 // ---------- Agentes libres ----------
 function freeAgentFlow(w: World, rng: Rng): void {
-  const talking = (p: PlayerRecord) => !!activeNegotiation(w, p.id) || (w.pursuits ?? []).some(x => x.playerId === p.id);
+  const talking = (p: PlayerRecord) => !!activeNegotiation(w, p.id) || !!futureOf(w, p.id) || !!w.summerInterest?.[p.id] || (w.pursuits ?? []).some(x => x.playerId === p.id);
   // Los mejores que siguen sin equipo acaban firmando en otra liga
   if (w.phase === 'regular' && rng.chance(0.15)) {
     const p = byLevel(freeAgents(w)).slice(0, 22).filter(x => !talking(x))[rng.int(0, 13)];
@@ -310,6 +316,7 @@ function rivals(w: World, rng: Rng): void {
       const club = w.clubs[r.clubId];
       if (rng.chance(0.62) && (club ? canInscribe(w, club.id, p.id) && canSign(w, club.id, p) : !!w.foreign?.clubs[r.clubId])) {
         const free = !p.teamId && !p.abroad;
+        if (n.next) { rivalSignsFuture(w, p, r.clubId, r.salary); continue; }
         if (club && free) sign(w, club.id, p, r.salary, 1 + rng.int(0, 1), 0);
         else if (club) executeTransfer(w, club.id, p, n.fee ?? transferValue(p, w), r.salary, 2);
         else if (free) signAbroad(w, p, rng, r.clubId);
@@ -363,9 +370,10 @@ function aiRenewals(w: World, rng: Rng): void {
   if (w.phase !== 'regular' || w.date < `${w.season}-12-01`) return;
   for (const c of Object.values(w.clubs)) {
     if (c.id === w.userClubId || !rng.chance(0.3)) continue;
-    const list = byLevel(roster(w, c.id)).slice(0, 8).filter(p => p.contract?.years === 1 && !p.contract.until && !p.loan && p.age <= 34);
+    const list = byLevel(roster(w, c.id)).slice(0, 8).filter(p => p.contract?.years === 1 && !p.contract.until && !p.loan && p.age <= 34 && !futureOf(w, p.id));
     const p = list.length ? rng.pick(list) : null;
-    if (!p || !rng.chance(p.morale / 100)) continue;
+    // Si le has dicho que cuentas con él, espera algo más antes de renovar
+    if (!p || !rng.chance(p.morale / 100 * (w.summerInterest?.[p.id] ? 0.45 : 1))) continue;
     const salary = roundMoney(Math.max(p.contract!.salary * 0.95, marketSalary(p, w) * payScale(w, c.id)));
     if (payroll(w, c.id) - p.contract!.salary + salary > c.salaryBudget * 1.03) continue;
     const more = p.age >= 32 ? 1 : rng.int(1, 3);
@@ -383,7 +391,7 @@ function clauseRaids(w: World, rng: Rng): void {
   const user = w.userClubId;
   if (!user || (w.raids ?? []).length || inUserTitleRun(w)) return;
   for (const p of byLevel(roster(w, user)).slice(0, 10)) {
-    if (!p.contract || p.contract.until || p.loan || overall(p) < levelIn(w, user, 68)) continue;
+    if (!p.contract || p.contract.until || p.loan || futureOf(w, p.id) || overall(p) < levelIn(w, user, 68)) continue;
     const clause = releaseClause(p, w), value = transferValue(p, w);
     const cheap = clause / Math.max(1, value);
     if (cheap > 2.6 || !rng.chance((cheap < 1.2 ? 0.07 : cheap < 1.8 ? 0.035 : 0.018) * (p.wantsOut ? 2 : 1))) continue;
@@ -459,7 +467,7 @@ function wantOut(w: World): void {
   const user = w.userClubId;
   if (!user) return;
   for (const p of roster(w, user)) {
-    if (p.loan || p.contract?.until) continue;
+    if (p.loan || p.contract?.until || futureOf(w, p.id)) continue;
     if (p.wantsOut) {
       if (p.morale >= 62) {
         delete p.wantsOut;
@@ -482,7 +490,7 @@ function wantOut(w: World): void {
   }
 }
 
-export function answerWantOut(w: World, p: PlayerRecord, option: string): string {
+export function answerWantOut(w: World, p: PlayerRecord, option: string, payload: Record<string, string> = {}): string {
   if (option === 'list') {
     p.listed = { since: w.date, warned: false };
     p.wantsOut = w.date;
@@ -499,7 +507,7 @@ export function answerWantOut(w: World, p: PlayerRecord, option: string): string
   p.morale = Math.max(0, p.morale - 8);
   p.rapport = Math.max(0, p.rapport - 12);
   for (const q of roster(w, p.teamId!)) if (q !== p) q.morale = Math.max(0, q.morale - (has(q, 'conflictivo') ? 3 : 1));
-  return `${p.name} se queda, pero está muy enfadado. Sus compañeros lo han notado.`;
+  return maybeStrike(w, p, payload) ?? `${p.name} se queda, pero está muy enfadado. Sus compañeros lo han notado.`;
 }
 
 // ---------- Contratos temporales y pagos aplazados ----------

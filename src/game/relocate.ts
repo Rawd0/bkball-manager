@@ -3,6 +3,7 @@
 // de allí se vuelven clubes completos (economía, cantera, contratos). El mundo es el mismo: los jugadores siguen donde estaban.
 //
 // Siempre se hace en agosto, con el curso nuevo sin empezar: al firmar por un club de otro país o al elegirlo si te has quedado sin equipo.
+import { clearPressure } from './pressure.js';
 import { overall } from '../engine/engine.js';
 import { pairKey } from '../engine/types.js';
 import { EUROPE_2026 } from '../data/europe.js';
@@ -136,7 +137,8 @@ export function relocate(w: World, to: CountryId): void {
   refreshStaffPool(w);
   // Lo que quedaba a medias en el país anterior
   w.fixtures = []; w.series = []; w.comps = []; w.stages = {};
-  w.pursuits = []; w.raids = []; w.negotiations = []; w.offers = []; w.promises = [];
+  w.pursuits = []; w.raids = []; w.negotiations = []; w.offers = []; w.promises = []; w.futures = [];
+  clearPressure(w);
   w.payables = (w.payables ?? []).filter(x => w.clubs[x.clubId]);
   w.userClubId = user && w.clubs[user] ? user : null;
 }

@@ -38,7 +38,7 @@ cd web && npm run build                # interfaz (incluye comprobación de tipo
 
 ## Reglas para la lógica
 
-- **Plantillas:** cualquier cambio de equipo, filial o cesión en `src/game` pasa por `setTeam`, `setYouth` y `setAbroad` (`rosters.ts`), o llama
+- **Plantillas:** cualquier cambio de equipo, filial o cesión en `src/game` pasa por `setTeam`, `setYouth`, `setAbroad` y `setLoan` (`rosters.ts`), o llama
   después a `rosterChanged()`. Con `BKBALL_CHECK=1` se comprueba el índice en cada lectura.
 - **Países:** cada partida se juega en uno (`w.country`; sin valor, España). Todo lo que cambia de un país a otro está en `src/game/countries.ts` (nombre del cupo,
   copa, supercopa, júnior, medios) y en `LEAGUES` (formato, fechas, cupos, dinero, sueldos, estilo). No escribas «Liga Endesa», «Copa del Rey», «jugador de
@@ -62,6 +62,8 @@ cd web && npm run build                # interfaz (incluye comprobación de tipo
 - **Partidas guardadas:** un campo nuevo es opcional o se rellena en `migrate.ts` subiendo `SCHEMA`.
 - **Pizarra:** `src/engine/board.ts` lo usan el motor, el servidor y la interfaz (`web/src/pages/board/`). Solo puede importar tipos: nada de Node ni del
   resto del motor. Si cambia cómo se lee una jugada, cambia en los tres sitios a la vez.
+- **Sueldos de cedidos y fichajes futuros:** lo que paga un club por un jugador es `salaryShare(p, clubId)`, no `contract.salary`: en una cesión se reparte. Quien tiene
+  un acuerdo para la próxima temporada (`futureOf`) no se puede vender, renovar ni ceder: todo lo que mueva jugadores tiene que saltárselo.
 - **Partidas largas:** si tocas la evolución de los jugadores, la cantera, el mercado o los presupuestos, `test/long-save.test.ts` juega cinco temporadas y
   comprueba que la liga siga pareciéndose a la de salida.
 

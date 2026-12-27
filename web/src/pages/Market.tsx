@@ -4,7 +4,7 @@ import { api, money, type PlayerRow } from '../api';
 import { useGame } from '../App';
 import { Loading, PlayerTable, useLoad } from './shared';
 import { addToCompare } from './Compare';
-import { MarketDeals, MarketNews, type MarketLive } from './MarketNews';
+import { deskCount, MarketDeals, MarketNews, type MarketLive } from './MarketNews';
 
 interface Need { position: number; pos: string; count: number; first: number | null; second: number | null; leagueStarter: number; expiring: number; need: 'urgente' | 'mejorable' | 'profundidad' | 'cubierto'; note: string; firstName: string | null }
 const NEED_LABEL = { urgente: 'Hace falta', mejorable: 'Mejorable', profundidad: 'Falta fondo', cubierto: 'Cubierto' };
@@ -30,9 +30,11 @@ export function Market() {
   const country = where.startsWith('pais:') ? where.slice(5) : '', abroad = where === 'europa' || !!country;
   const posFromHash = () => { const n = Number(new URLSearchParams(location.hash.split('?')[1] ?? '').get('pos')); return n >= 1 && n <= 5 ? POS[n] : null; };
   const [tab, setTab] = useState<Tab>(() => tabFromHash() ?? (posFromHash() ? 'free' : 'news'));
+  // #/mercado?tab=contract&fin=1: solo los que acaban contrato
+  const endingFromHash = () => new URLSearchParams(location.hash.split('?')[1] ?? '').get('fin') === '1';
   // Un enlace del buzón (#/mercado?tab=offers) cambia la pestaña aunque ya estés en el mercado
   useEffect(() => {
-    const on = () => { const t = tabFromHash(), n = posFromHash(), x = whereFromHash(); if (t) setTab(t); if (n) setPos(n); if (x) setWhere(x); };
+    const on = () => { const t = tabFromHash(), n = posFromHash(), x = whereFromHash(); if (t) setTab(t); if (n) setPos(n); if (x) setWhere(x); if (endingFromHash()) setContract('ultimo'); };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
@@ -48,13 +50,13 @@ export function Market() {
     : tab === 'watch' ? `/api/saves/${saveId}/transfer-list?where=seguimiento` : null;
   const { data, error, reload } = useLoad<Row[]>(url, [state.date, tab, tab === 'contract' ? where + (abroad ? europeQuery : '') : '']);
   const { data: needs } = useLoad<Need[]>(`/api/saves/${saveId}/market/needs`, [state.date]);
-  const [contract, setContract] = useState<'todos' | 'ultimo'>('todos');
+  const [contract, setContract] = useState<'todos' | 'ultimo'>(() => endingFromHash() ? 'ultimo' : 'todos');
   const [minRating, setMinRating] = useState(0);
   const [scouted, setScouted] = useState(false);
   const club = state.club!;
   const room = club.salaryBudget - club.payroll;
   const { data: live } = useLoad<MarketLive>(`/api/saves/${saveId}/market/live`, [state.date, tab]);
-  const pending = live ? live.offers.length + live.negotiations.length : 0;
+  const pending = live ? live.offers.length + live.negotiations.length + deskCount(live.desk) : 0;
 
   const players = data ? (data as Row[]).filter(p => (pos === 'Todos' || p.pos === pos) && p.age <= maxAge
     && (!affordable || (tab === 'free' ? (p.asking ?? 0) <= room : (p.salary ?? 0) <= room))
@@ -89,7 +91,7 @@ export function Market() {
         </div>
         <div className="tabs" role="tablist">
           <button role="tab" aria-selected={tab === 'news'} className={tab === 'news' ? 'on' : ''} onClick={() => setTab('news')}>Actualidad</button>
-          <button role="tab" aria-selected={tab === 'deals'} className={tab === 'deals' ? 'on' : ''} onClick={() => setTab('deals')}>Negociaciones{pending > 0 && <span className="badge">{pending}</span>}</button>
+          <button role="tab" aria-selected={tab === 'deals'} className={tab === 'deals' ? 'on' : ''} onClick={() => setTab('deals')}>Operaciones{pending > 0 && <span className="badge">{pending}</span>}</button>
           <button role="tab" aria-selected={tab === 'free'} className={tab === 'free' ? 'on' : ''} onClick={() => setTab('free')}>Agentes libres</button>
           <button role="tab" aria-selected={tab === 'contract'} className={tab === 'contract' ? 'on' : ''} onClick={() => setTab('contract')}>Con contrato</button>
           <button role="tab" aria-selected={tab === 'watch'} className={tab === 'watch' ? 'on' : ''} onClick={() => setTab('watch')}>Seguimiento</button>
@@ -177,6 +179,7 @@ export function Market() {
             <PlayerTable players={players} showTeam lead={lead} extra={[
               { header: 'Valor', cell: p => (p as Row).transfer?.value != null ? money((p as Row).transfer!.value) : <span className="muted" title="Necesitas un informe de ojeo">?</span> },
               { header: 'Cláusula', cell: p => money((p as Row).transfer?.clause) },
+              { header: 'Contrato', cell: p => { const y = (p as Row).years; return y === 1 ? <strong>Acaba en junio</strong> : y ? `${y} años` : '—'; } },
             ]} />
           )}
         </>

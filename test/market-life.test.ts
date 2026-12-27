@@ -5,6 +5,7 @@ import { overall } from '../src/engine/engine.js';
 import { advance, chooseClub } from '../src/game/game.js';
 import { addDays } from '../src/game/dates.js';
 import { decide } from '../src/game/inbox.js';
+import { notForSale } from '../src/game/pressure.js';
 import { loanIn, loanQuote } from '../src/game/loans.js';
 import { completeSquad, missingPlayers, sellerAsk, sign, waitingDiscount } from '../src/game/market.js';
 import { marketDaily } from '../src/game/marketlife.js';
@@ -90,7 +91,7 @@ describe('mercado vivo', () => {
     const w = game(6);
     const c = w.clubs.uni;
     c.transferBudget = 8_000_000; c.salaryBudget = 90_000_000;
-    const target = Object.values(w.players).find(p => p.teamId && p.teamId !== 'uni' && !p.youth && (sellerAsk(w, p) ?? 0) > 400_000 && p.nationality !== 'EXT' && overall(p) > 70)!;
+    const target = Object.values(w.players).find(p => p.teamId && p.teamId !== 'uni' && !p.youth && (sellerAsk(w, p) ?? 0) > 400_000 && p.nationality !== 'EXT' && overall(p) > 70 && !notForSale(w, p))!;
     const ask = sellerAsk(w, target)!;
     const swap = roster(w, 'uni').filter(p => p.nationality !== 'EXT').sort((a, b) => overall(a) - overall(b))[4];
     expect(startNegotiation(w, target.id, Math.round(ask * 0.3)).ok).toBe(false);

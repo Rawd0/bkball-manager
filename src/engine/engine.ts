@@ -340,6 +340,11 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
   const inertia = (t: TState) => (t === teams[0] ? momentum : -momentum);
 
   // ----- Tiempo y cansancio -----
+  /** Recupera energía hasta el tope que le dejan los minutos que lleva en las piernas: quien aguanta más, vuelve más arriba */
+  const rest = (st: PState, gain: number) => {
+    const top = Math.max(0.7, 1 - (st.line.seconds / 60) * PARAMS.wearPerMinute * (1.35 - st.p.attrs.stamina / 100) / 0.75);
+    st.energy = Math.max(st.energy, Math.min(top, st.energy + gain));
+  };
   const runClock = (seconds: number) => {
     const s = Math.min(seconds, clock);
     clock -= s;
@@ -363,7 +368,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
             log(t, `${st.p.name} se lesiona y no puede seguir`, { k: 'injury', p: st.p.id });
           }
         } else {
-          st.energy = Math.min(1, st.energy + PARAMS.recoverPerSecond * s);
+          rest(st, PARAMS.recoverPerSecond * s);
         }
       }
     }
@@ -437,16 +442,16 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       const due = owed(cur);
       let want = 0;
       if (trouble) want += 3;
-      if (cur.energy < 0.78) want += 1 + (0.78 - cur.energy) * 9;
+      if (cur.energy < 0.73) want += 1 + (0.73 - cur.energy) * 9;
       if (!clutch && !junk) want += clamp(-due * 0.5, -1.5, 2.2);
       if (junk && cur.target >= 15) want += 3;
       if (onFire && !junk) want -= 1.1;
       if (clutch) want -= 1.2;
       if (!mustLeave && !settled) continue;
-      const bench = [...t.players.values()].filter(s => !t.onCourt.includes(s.p.id) && available(s) && (mustLeave || s.energy > 0.72));
+      const bench = [...t.players.values()].filter(s => !t.onCourt.includes(s.p.id) && available(s) && (mustLeave || s.energy > 0.7));
       if (!bench.length) continue;
       // El relevo: el que más aporta en ESE puesto, según los minutos que le tocan; en los finales igualados, solo la calidad
-      const worth = (s: PState) => value(s, slot) - (foulTrouble(s) ? 16 : 0) + (junk ? -s.target * 1.6 : clutch ? 0 : clamp(owed(s) * 2.3, -14, 14)) - (s.energy < 0.85 ? (0.85 - s.energy) * 40 : 0);
+      const worth = (s: PState) => value(s, slot) - (foulTrouble(s) ? 16 : 0) + (junk ? -s.target * 1.6 : clutch ? 0 : clamp(owed(s) * 2.3, -14, 14)) - (s.energy < 0.8 ? (0.8 - s.energy) * 40 : 0);
       const ranked = bench.map(s => ({ s, v: worth(s), fit: fitIn(s.p, slot) })).sort((a, b) => b.v - a.v);
       const pick = ranked.find(r => r.fit >= 0.7) ?? ranked[0];
       if (mustLeave) { swap(t, i, pick.s, cur); changes++; continue; }
@@ -801,7 +806,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
     // Probabilidad de acierto
     let pMake = PARAMS.baseMake[shotType]
       + PARAMS.attrSlope[shotType] * (effShot - defQuality) / 100
-      - PARAMS.fatiguePenalty * (1 - shooter.energy);
+      - PARAMS.fatiguePenalty * (0.965 - shooter.energy);
     if (transition && shotType === 'rim') pMake += PARAMS.transitionRimBonus;
     // Quien llega por encima del aro acaba mejor: los pívots tiran de dos con más acierto que los bases
     if (shotType === 'rim') pMake += PARAMS.sizeFinish * (dunkChance(shooter.p, transition) - 0.16);
@@ -1018,7 +1023,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
     if (period <= 4) {
       for (const t of teams) { substitutions(t, true); }
       // Descanso entre cuartos
-      for (const t of teams) for (const st of t.players.values()) st.energy = Math.min(1, st.energy + (period === 2 ? 0.25 : 0.06));
+      for (const t of teams) for (const st of t.players.values()) rest(st, period === 2 ? 0.2 : 0.05);
     }
     if (period < 4) { period++; phase = 'start'; return; }
     period++;
@@ -1041,7 +1046,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
     if (timeoutsLeft(side) <= 0) throw new Error('No quedan tiempos muertos en esta parte.');
     const t = teams[side];
     if (period <= 2) t.timeoutsUsed.h1++; else if (period <= 4) t.timeoutsUsed.h2++; else t.timeoutsUsed.ot[period] = (t.timeoutsUsed.ot[period] ?? 0) + 1;
-    for (const st of t.players.values()) st.energy = Math.min(1, st.energy + (plan === 'descanso' && t.onCourt.includes(st.p.id) ? 0.12 : 0.05));
+    for (const st of t.players.values()) rest(st, plan === 'descanso' && t.onCourt.includes(st.p.id) ? 0.1 : 0.03);
     t.focus = 6;
     t.lastTimeoutTick = ticks;
     // Sin decir cuál ni para quién, sale la mejor de la pizarra si la dominan
