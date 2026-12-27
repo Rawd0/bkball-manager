@@ -4,7 +4,7 @@ name: BKBALL MANAGER
 tagline: Juego de gestión de baloncesto europeo, en tu propio servidor
 icon: https://raw.githubusercontent.com/Rawd0/bkball-manager/main/web/public/icon.svg
 category: Gaming
-version: "0.34.1"
+version: "0.34.2"
 port: 8742
 description: >-
   Dirige un club de la Liga Endesa, la Primera FEB o las ligas de Italia, Alemania, Francia,
@@ -24,6 +24,13 @@ repo: https://github.com/Rawd0/bkball-manager
 support: https://github.com/Rawd0/bkball-manager/issues
 gallery: []
 releaseNotes: >-
+  La carta de tiro cuadra con las estadísticas.
+
+  - Se ven todos los tiros. Los que caían en el mismo sitio se tapaban unos a otros, sobre todo bajo el aro, y en la pista se contaban menos canastas de las que hubo.
+  - Al lado hay una línea para los tiros de dos, otra para los triples y otra para los tiros de campo: son los mismos números que en la comparativa.
+  - La barra de cada zona es ahora su acierto, el mismo porcentaje que pone al lado. Antes era la parte de los tiros que salían de ahí y no se entendía.
+  - «Puntos en la zona» sumaba también canastas de poste desde fuera de la pintura. Ahora sale de la propia carta, también en los partidos ya jugados que conservan la suya.
+
   Los minutos del directo, claros.
 
   - Durante el partido, cada jugador enseña solo los minutos que lleva. Antes ponía «14 de 22 min»: el segundo número eran los que le tocan por su rol, los que usa el asistente para los cambios automáticos.
