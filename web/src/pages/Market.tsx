@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { api, money, type PlayerRow } from '../api';
 import { useGame } from '../App';
 import { Loading, PlayerTable, useLoad } from './shared';
-import { addToCompare } from './Compare';
+import { QuickActions } from './Quick';
 import { deskCount, MarketDeals, MarketNews, type MarketLive } from './MarketNews';
 
 interface Need { position: number; pos: string; count: number; first: number | null; second: number | null; leagueStarter: number; expiring: number; need: 'urgente' | 'mejorable' | 'profundidad' | 'cubierto'; note: string; firstName: string | null }
@@ -64,20 +64,8 @@ export function Market() {
     && (contract === 'todos' || (p.years ?? 9) <= 1)
     && (!minRating || seen(p) >= minRating)
     && (!scouted || p.knowledge >= 60)) : [];
-  // Acciones rápidas en cada fila: seguir y comparar
-  const follow = async (p: PlayerRow) => {
-    try {
-      const r = await api.post<{ message: string }>(`/api/saves/${saveId}/shortlist`, { playerId: p.id, on: !p.shortlisted });
-      notify(r.message); reload();
-    } catch (e) { notify((e as Error).message); }
-  };
-  const lead = (p: PlayerRow) => (
-    <span className="mk-quick">
-      <button className={'mk-star' + (p.shortlisted ? ' on' : '')} aria-pressed={!!p.shortlisted} onClick={() => follow(p)}
-        title={p.shortlisted ? 'Dejar de seguir' : 'Seguir'} aria-label={(p.shortlisted ? 'Dejar de seguir a ' : 'Seguir a ') + p.name}>{p.shortlisted ? '★' : '☆'}</button>
-      <button className="mk-cmp" onClick={() => addToCompare(p.id)} title="Comparar" aria-label={'Comparar a ' + p.name}>⇄</button>
-    </span>
-  );
+  // Acciones rápidas en cada fila: seguir, mandar a ojear y comparar
+  const lead = (p: PlayerRow) => <QuickActions p={p} onChange={reload} />;
 
   return (
     <div className="management">

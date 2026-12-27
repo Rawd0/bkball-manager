@@ -85,6 +85,8 @@ Grecia o Turquía como entrenador y director deportivo a la vez. Se juega en el 
 - **Instalaciones**: ciudad deportiva, cantera, zona comercial y ampliación del pabellón, con obras que aprueba la junta.
 - **Filial en la Liga U**: los segundos equipos de la Liga Endesa juegan la temporada entera (dos fases y final a seis) con sus jugadores reales. Los
   minutos los hacen crecer; hasta cuatro pueden entrenar con el primer equipo e ir convocados sin dejar el filial, y los jóvenes de arriba bajan a coger ritmo.
+- **Ojeo de ligas y estadísticas**: ojeadores que ven una liga o competición entera y proponen nombres con sus motivos (`scouting.ts`), y tablas con
+  todos los jugadores de cada liga y competición (`lines.ts`, `statsView.ts`).
 - **Presión para fichar** (`pressure.ts`): si un club no vende, puedes hacer público tu interés. El jugador compara prestigio, minutos,
   Europa, sueldo y cómo está; puede cerrar la puerta, dejarse querer, pedir salir o plantarse, y su club acaba cediendo o no. Enfría tu
   relación con ese club. Los demás te lo pueden hacer a ti.

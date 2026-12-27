@@ -135,3 +135,6 @@ table.players th.lead, table.players td.lead { width: 1%; white-space: nowrap; p
   .management .filters > .tabs, .management .filters > .check { grid-column: 1 / -1; }
   .management .filters .field.inline { display: grid; gap: 3px; margin: 0; } .management .filters .field select { width: 100%; }
 }
+.sc-results .sc-note { color: var(--ink); font-size: 14px; }
+.sc-report summary { cursor: pointer; padding: 6px 0; }
+.sc-report summary h3 { display: inline; }

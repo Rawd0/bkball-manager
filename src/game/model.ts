@@ -194,6 +194,8 @@ export interface PlayerRecord extends Player {
   /** Día en que jugó por primera vez con el primer equipo (los de la cantera) */
   debut?: string;
   stats: SeasonStats;         // temporada actual
+  /** La misma temporada, por competición y con más detalle (lines.ts) */
+  lines?: Record<string, import('./lines.js').CompLine>;
   /** Temporadas anteriores: las reales de antes de empezar y las jugadas en la partida */
   history: PastSeason[];
 }
@@ -584,6 +586,8 @@ export interface World {
   talent?: number[];
   assignments?: import('./scouting.js').ScoutAssignment[];
   scoutReports?: import('./scouting.js').ScoutReport[];
+  /** Partidas de antes de la 0.36: desde cuándo se guardan las estadísticas de todos los partidos de Europa */
+  linesFrom?: { season: number; date: string };
   /** Cuerpo técnico del club del usuario y técnicos libres */
   staff?: StaffMember[];
   staffPool?: StaffMember[];

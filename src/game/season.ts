@@ -16,6 +16,7 @@ import { afterGame, lockerRoom, matchTeamWithState, recover, usualCohesion } fro
 import { moodDaily } from './mood.js';
 import { pressAfterDay, pressCompetition } from './press.js';
 import { clubInfo, compGameMoney, compInfo, competitionsAfterDay, copaThursday, isForeign, pokalWeekends, quickResult } from './competitions.js';
+import { addLines } from './lines.js';
 import { addFinance, addNews, makeRng, nextId, roster } from './world.js';
 import type { BoardPlay } from '../engine/board.js';
 import { drawnPlays, rebuildLive } from './live.js';
@@ -267,12 +268,27 @@ function roundText(w: World, comp: Exclude<CompId, 'liga'>, label = ''): string 
   return `${short}, ${t.startsWith('Final Four') ? t : t.charAt(0).toLowerCase() + t.slice(1)}`;
 }
 
+/**
+ * Partido entre dos clubes extranjeros. Quién gana lo decide el nivel de cada uno (quickResult), como siempre; el motor pone el
+ * marcador y lo que hace cada jugador: se juega hasta cuatro veces buscando ese ganador y, si no sale, vale el último.
+ */
+function abroadGame(w: World, f: Fixture, r: { home: number; away: number }): GameResult | null {
+  const home = foreignTeam(w, f.homeId), away = foreignTeam(w, f.awayId);
+  if (home.players.length < 8 || away.players.length < 8) return null;
+  const rng = makeRng(w), opts = { events: false, homeEdge: f.neutral ? 0 : 1.05, style: matchStyle(f) };
+  for (let i = 0; ; i++) {
+    const g = simulateGame(home, away, Math.floor(rng.next() * 2 ** 31), opts);
+    if (i === 3 || g.home.pts > g.away.pts === r.home > r.away) return g;
+  }
+}
+
 export function playFixture(w: World, f: Fixture): GameResult | null {
   const comp = compOf(f);
   const isUser = f.homeId === w.userClubId || f.awayId === w.userClubId;
-  // Dos clubes extranjeros: resultado rápido, sin motor ni estadísticas
+  // Dos clubes extranjeros: el resultado y las estadísticas de los jugadores, sin guardar la ficha
   if (isForeign(w, f.homeId) && isForeign(w, f.awayId)) {
-    const r = quickResult(w, f);
+    const r = quickResult(w, f), g = abroadGame(w, f, r);
+    if (g) { r.home = g.home.pts; r.away = g.away.pts; r.ot = g.periods > 4; addLines(w, f, g); }
     f.result = { home: r.home, away: r.away, gameId: '', ot: r.ot };
     return null;
   }
@@ -309,6 +325,7 @@ export function playFixture(w: World, f: Fixture): GameResult | null {
     const withEvents = Object.values(w.games).filter(g => g.events && !g.filial).sort((a, b) => b.date.localeCompare(a.date));
     for (const g of withEvents.slice(20)) { delete g.events; delete g.drawn; }
   }
+  addLines(w, f, game);
   if (comp === 'liga') {
     accumulateStats(w, game.home.players);
     accumulateStats(w, game.away.players);

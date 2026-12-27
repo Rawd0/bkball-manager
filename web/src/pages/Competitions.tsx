@@ -6,6 +6,7 @@ import { useGame } from '../App';
 import { ClubGames } from './ClubGames';
 import { EuroFormat, NextEurope, type NextPlaces } from './Europe';
 import { Crest, Loading, useLoad, useSort } from './shared';
+import { StatsTable } from './Stats';
 
 interface CompList { season: number; comps: (CompSummary & { mine: boolean })[]; titles: { season: number; comp: string; compName: string; clubId: string; name: string }[]; next: NextPlaces | null }
 
@@ -123,7 +124,7 @@ function Detail({ id }: { id: string }) {
   );
 }
 
-export function Competitions({ id }: { id?: string }) {
+export function Competitions({ id, stats = false }: { id?: string; stats?: boolean }) {
   const { saveId, state } = useGame();
   const { data, error } = useLoad<CompList>(`/api/saves/${saveId}/competitions`, [state.date]);
   if (!data) return <Loading error={error} />;
@@ -136,7 +137,7 @@ export function Competitions({ id }: { id?: string }) {
         {comps.length > 0 && (
           <div className="tabs" role="tablist">
             {comps.map(c => (
-              <a key={c.id} role="tab" aria-selected={c.id === current} className={'tab' + (c.id === current ? ' on' : '')} href={'#/competiciones/' + c.id}>
+              <a key={c.id} role="tab" aria-selected={c.id === current} className={'tab' + (c.id === current ? ' on' : '')} href={'#/competiciones/' + c.id + (stats ? '/estadisticas' : '')}>
                 {c.short}{c.mine && <i className="dot" title="Tu equipo juega esta competición" />}
               </a>
             ))}
@@ -150,7 +151,13 @@ export function Competitions({ id }: { id?: string }) {
           {cap(state.country.cup.the)} se sortea al terminar la primera vuelta.
         </p>
       )}
-      {current && <Detail key={current} id={current} />}
+      {current && (
+        <div className="tabs sub-tabs" role="tablist" aria-label="Apartado">
+          <a role="tab" aria-selected={!stats} className={'tab' + (stats ? '' : ' on')} href={'#/competiciones/' + current}>Partidos y clasificación</a>
+          <a role="tab" aria-selected={stats} className={'tab' + (stats ? ' on' : '')} href={`#/competiciones/${current}/estadisticas`}>Estadísticas de jugadores</a>
+        </div>
+      )}
+      {current && (stats ? <StatsTable key={current} comp={current} /> : <Detail key={current} id={current} />)}
       {!comps.some(c => c.id === 'copa') && comps.length > 0 && (
         <p className="muted legend">{cap(state.country.cup.the)} aparecerá al terminar la primera vuelta de {state.leagues[0].the}: juegan los ocho primeros.</p>
       )}

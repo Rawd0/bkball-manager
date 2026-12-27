@@ -19,12 +19,12 @@
 .players .sortable button:focus-visible { outline: 2px solid white; }
 .grid:is(.players,.box) tbody tr:nth-child(even):not(.starter,.totals):not(:hover) { background: #f4f7fa; }
 .grid.players .pos { padding: 2px 6px; color: var(--ink); background: #e2e8ef; border-radius: 4px; }
-.grid.players :is(td,th):nth-child(2), .grid.box :is(td,th):first-child {
+.grid.players :is(td,th):nth-child(2):not(.lead), .grid.players .lead + :is(td,th), .grid.box :is(td,th):first-child {
   position: sticky; left: 0; box-shadow: 1px 0 var(--line); z-index: 1;
   min-width: min(150px, 38vw); max-width: 42vw; white-space: normal; overflow-wrap: anywhere;
 }
-.grid.players td:nth-child(2), .grid.box td:first-child { background: var(--paper); }
-.grid.players .starter td:nth-child(2), .grid.box .starter td:first-child { box-shadow: inset 3px 0 var(--club), 1px 0 var(--line); }
+.grid.players td:nth-child(2):not(.lead), .grid.players td.lead + td, .grid.box td:first-child { background: var(--paper); }
+.grid.players .starter td:nth-child(2):not(.lead), .grid.players .starter td.lead + td, .grid.box .starter td:first-child { box-shadow: inset 3px 0 var(--club), 1px 0 var(--line); }
 .tc .tc-head { background: var(--board); color: white; border-radius: 5px; padding: 8px 12px; align-items: center; }
 .tc-head span { text-align: center; font-size: 13px; color: #d3deeb; }
 .tc .tc-row { padding: 6px 8px; gap: 5px; }

@@ -59,6 +59,8 @@ Partido en directo (`Live.tsx`: marcador, pista 2D animada con modo inmersivo (`
 Entrenamiento (plan del equipo y planes individuales),
 Mercado, pestaña «Operaciones» (`MarketDeals`): negociaciones, ofertas, jugadores pedidos en público, próxima temporada, cesiones y clubes molestos, con listas `.deal-list.simple`. En la ficha de un jugador de otro club, `ApproachPanel` (`Approach.tsx`) ofrece tres vías (Ahora, Próxima temporada, Cedido) y debajo la presión con sus motivos; en la de los tuyos, `LendPanel` y `LoanStatus`. Al rechazar unas condiciones, la respuesta sale en `.ap-said` junto al formulario, no solo en el aviso.
 
+Estadísticas (`Stats.tsx`): `StatsTable` sirve para la sección propia (`#/estadisticas/ID`) y para la pestaña de cada competición (`#/competiciones/ID/estadisticas`). Las acciones junto al nombre (seguir, ojear, comparar) son siempre `QuickActions` (`Quick.tsx`); la columna que va detrás de `.lead` es la que se queda fija.
+
 Calendario (mes, lista o toda la liga), Clasificación (una pestaña por liga de la partida: tabla con sus zonas, evolución, playoffs, líderes; y «Resto de Europa», `OtherLeagues.tsx`, con las de los demás países), Partido (marcador, mejores del partido, estadísticas, jugada a jugada), Mercado,
 Finanzas, Club rival, Mi carrera (reputación, junta, ofertas, banquillos libres, países y selección; las piezas, en `pages/career/`), Partidas guardadas y Elegir club. La navegación usa rutas con `#/` (por ejemplo `#/jugador/r12`).
 

@@ -40,9 +40,10 @@ import { abroadByClub, abroadRoster } from '../game/abroad.js';
 import { releaseClause, releaseCost, transferValue } from '../game/market.js';
 import { canSign, inscriptions, MAX_INSCRIPTIONS, signingDeadline, windowClosed } from '../game/moves.js';
 import { deskView } from './marketView.js';
+import { lineOf } from './statsView.js';
 import { captainOf, influence, influenceLabel, moodContext, moodFactors, moodTarget } from '../game/mood.js';
 import { ACTION_LABEL, ACTIVITIES, ACTIVITY_DAYS, canMentor, MEETING, MEETING_DAYS, peopleOf, talkOptions } from '../game/people.js';
-import { inWhere, MAX_SCOUTS, VISIBLE, criteriaLabel, knowledgeOf, normalizeCriteria, overallShown, potentialKnown, shownValue, type ScoutKind, type SearchCriteria, type Shown } from '../game/scouting.js';
+import { freeScout, inWhere, leagueDays, MAX_SCOUTS, scoutTargets, targetName as leagueTarget, VISIBLE, criteriaLabel, knowledgeOf, normalizeCriteria, overallShown, potentialKnown, shownValue, type ScoutKind, type SearchCriteria, type Shown } from '../game/scouting.js';
 
 type CupId = Exclude<ReturnType<typeof compOf>, 'liga'>;
 const compName = (w: World, f: Fixture) => (compOf(f) === 'liga' ? LEAGUES[fixtureLeague(f)].name : compInfo(w, compOf(f) as CupId).name);
@@ -97,6 +98,9 @@ export function knownAttrs(w: World, p: PlayerRecord) {
   return { k, attrs, rating, sortRating: exact ? Math.round(overall(p) * 10) / 10 : mid(rating) * 5 };
 }
 
+/** Informe pedido sobre un jugador: en marcha o en la cola */
+export const scoutJob = (w: World, id: string) => { const a = (w.assignments ?? []).find(x => x.kind === 'player' && x.targetId === id); return a ? { id: a.id, queued: !a.scoutId } : null; };
+
 export function playerRow(w: World, p: PlayerRecord) {
   const s = p.stats;
   const per = (v: number) => (s.gp ? Math.round((v / s.gp) * 10) / 10 : 0);
@@ -123,7 +127,7 @@ export function playerRow(w: World, p: PlayerRecord) {
     abroad: p.abroad ? { clubId: p.abroad.clubId, name: clubInfo(w, p.abroad.clubId).name, country: clubInfo(w, p.abroad.clubId).country ?? null } : null,
     salary: p.contract?.salary ?? null, years: p.contract?.years ?? null,
     listed: !!p.listed,
-    shortlisted: !!w.shortlist?.includes(p.id),
+    shortlisted: !!w.shortlist?.includes(p.id), scoutJob: scoutJob(w, p.id),
     gp: s.gp, min: per(s.min), pts: per(s.pts), reb: per(s.reb), ast: per(s.ast), pir: per(s.pir),
     attrs: known.attrs,
   };
@@ -517,9 +521,9 @@ export function freeAgentsView(w: World) {
 }
 
 export function leadersView(w: World, league: LeagueId = userLeague(w)) {
-  const all = Object.values(w.players).filter(p => p.teamId && w.clubs[p.teamId] && leagueIdOf(w, p.teamId) === league && p.stats.gp >= 3);
+  const all = Object.values(w.players).flatMap(p => { const l = lineOf(p, league); return l && l.gp >= 3 ? [{ p, l }] : []; });
   const top = (key: 'pts' | 'reb' | 'ast' | 'pir') =>
-    all.map(p => ({ id: p.id, name: p.name, team: w.clubs[p.teamId!]?.short, value: Math.round((p.stats[key] / p.stats.gp) * 10) / 10 }))
+    all.map(({ p, l }) => ({ id: p.id, name: p.name, team: clubInfo(w, l.team).short, value: Math.round((l[key] / l.gp) * 10) / 10 }))
       .sort((a, b) => b.value - a.value).slice(0, 10);
   return { pts: top('pts'), reb: top('reb'), ast: top('ast'), pir: top('pir') };
 }
@@ -527,21 +531,23 @@ export function leadersView(w: World, league: LeagueId = userLeague(w)) {
 // ---------- Ojeo ----------
 export function scoutingView(w: World) {
   const targetName = (a: { kind: ScoutKind; targetId: string; criteria?: SearchCriteria }) =>
-    a.kind === 'search' ? criteriaLabel(w, a.criteria ?? normalizeCriteria(undefined))
+    a.kind === 'search' ? criteriaLabel(w, a.criteria ?? normalizeCriteria(undefined)) : a.kind === 'league' ? leagueTarget(w, a.targetId)
       : a.kind === 'player' ? (w.players[a.targetId]?.name ?? 'Jugador retirado') : (w.clubs[a.targetId]?.name ?? w.foreign?.clubs[a.targetId]?.name ?? 'Club desaparecido');
   return {
     max: MAX_SCOUTS,
     scouts: (w.scouts ?? []).map(s => {
       const a = (w.assignments ?? []).find(x => x.scoutId === s.id);
-      return { ...s, assignment: a ? { id: a.id, kind: a.kind, targetId: a.targetId, targetName: targetName(a), days: a.days, done: Math.min(a.days, a.done) } : null };
+      return { ...s, assignment: a ? { id: a.id, kind: a.kind, targetId: a.targetId, targetName: targetName(a), days: a.days, done: Math.min(a.days, a.done), repeat: !!a.repeat } : null };
     }),
     /** Encargos esperando a que quede libre un ojeador, por orden */
     queue: (w.assignments ?? []).filter(a => !a.scoutId).map(a => ({ id: a.id, kind: a.kind, targetId: a.targetId, targetName: targetName(a) })),
     pool: w.scoutPool ?? [],
+    /** Ligas y competiciones que se pueden mandar a ver, con lo que se tarda (el mejor ojeador libre o, si no hay, el mejor) */
+    leagues: (() => { const j = freeScout(w)?.judging ?? Math.max(0, ...(w.scouts ?? []).map(s => s.judging)); return scoutTargets(w).map(t => ({ ...t, days: leagueDays(w, t.id, j), busy: (w.assignments ?? []).some(a => a.kind === 'league' && a.targetId === t.id) })); })(),
     reports: (w.scoutReports ?? []).map(r => ({
       id: r.id, date: r.date, kind: r.kind, targetId: r.targetId, scoutName: r.scoutName, targetName: targetName(r),
       results: r.results?.filter(x => w.players[x.playerId]).map(x => ({
-        ...playerRow(w, w.players[x.playerId]), verdict: x.verdict, shortlisted: !!w.shortlist?.includes(x.playerId),
+        ...playerRow(w, w.players[x.playerId]), verdict: x.verdict, note: x.note ?? null, shortlisted: !!w.shortlist?.includes(x.playerId),
       })) ?? null,
     })),
     clubs: activeLeagues(w).flatMap(id => leagueClubs(w, id)).filter(c => c.id !== w.userClubId).map(c => {

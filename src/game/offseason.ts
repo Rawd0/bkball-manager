@@ -153,7 +153,9 @@ function archiveStats(w: World) {
         fg2: pct(s.fg2m, s.fg2a), fg3: pct(s.fg3m, s.fg3a), ft: pct(s.ftm, s.fta) });
     }
     p.stats = emptyStats();
+    delete p.lines;
   }
+  delete w.linesFrom;
 }
 
 /**

@@ -9,6 +9,7 @@ import { initFamiliarity } from './systems.js';
 import { ensureAbroad, payForeign } from './abroad.js';
 import { worldClub } from '../data/worldClubs.js';
 import type { World } from './model.js';
+import { rebuildLines } from './lines.js';
 import { SCHEMA, addNews, capNonEu, facilityLevel, marketSalary, roundMoney } from './world.js';
 import { ST_SHARE, categoryOf, estimateSeasonTickets, initEconomy, projection, refPrice, syncSponsor } from './economy.js';
 import { initialPartners, sponsorValue } from './sponsors.js';
@@ -149,6 +150,8 @@ export function migrate(w: World): World {
     if (w.country) for (const e of [...(w.ligaUPast ?? []), ...(w.junior ?? [])]) e.country = w.country;
     knowOwn(w);
   }
+  // v21: estadísticas por competición
+  if ((w.schema ?? 1) < 21) rebuildLines(w);
   w.schema = SCHEMA;
   return w;
 }

@@ -139,6 +139,8 @@ export interface PlayerRow {
   loan?: { from: string; fromShort: string | null } | null;
   listed?: boolean;
   shortlisted?: boolean;
+  /** Informe de ojeo pedido sobre él */
+  scoutJob?: { id: string; queued: boolean } | null;
   /** Del filial (y si entrena con el primer equipo) */
   youth?: boolean; linked?: boolean;
   id: string; name: string; pos: string; position: number; age: number; heightCm: number; nationality: string; /** Lo que se ve en las tablas: el país si es el de la liga (ITA), y si no, UE o EXT */ origin: string; homegrown: boolean;

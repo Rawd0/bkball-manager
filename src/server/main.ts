@@ -25,6 +25,7 @@ import { askLoan, offerLoan, recallLoan, type LoanTerms } from '../game/loans.js
 import { breakFuture, markInterest } from '../game/futures.js';
 import { dropCourtship, goPublic, pushAgent } from '../game/pressure.js';
 import { approachView } from './marketView.js';
+import { statsView } from './statsView.js';
 import { setCaptain, setMentor, talkTo, teamActivity, teamMeeting, type Activity, type MeetingTone, type Topic } from '../game/people.js';
 import { startNaturalization, type NatRoute } from '../game/naturalization.js';
 import { preMatchTalk, type HalfTone, type PreTone } from '../game/talks.js';
@@ -281,11 +282,11 @@ export function buildServer(dataDir = DATA_DIR) {
   app.get<{ Params: { id: string } }>('/api/saves/:id/scouting', async (req, reply) =>
     withWorld(req.params.id, reply, w => { userClub(w); return scoutingView(w); }));
 
-  app.post<{ Params: { id: string }; Body: { kind: 'player' | 'club' | 'search'; targetId?: string; scoutId?: string; criteria?: Partial<SearchCriteria> } }>('/api/saves/:id/scouting/assign', async (req, reply) =>
+  app.post<{ Params: { id: string }; Body: { kind: 'player' | 'club' | 'search' | 'league'; repeat?: boolean; targetId?: string; scoutId?: string; criteria?: Partial<SearchCriteria> } }>('/api/saves/:id/scouting/assign', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
       userClub(w);
-      const kind = req.body?.kind === 'club' || req.body?.kind === 'search' ? req.body.kind : 'player';
-      const a = assignScout(w, req.body?.scoutId, kind, String(req.body?.targetId ?? ''), req.body?.criteria as SearchCriteria);
+      const kind = req.body?.kind === 'club' || req.body?.kind === 'search' || req.body?.kind === 'league' ? req.body.kind : 'player';
+      const a = assignScout(w, req.body?.scoutId, kind, String(req.body?.targetId ?? ''), req.body?.criteria as SearchCriteria, !!req.body?.repeat);
       const s = w.scouts!.find(x => x.id === a.scoutId);
       if (!s) {
         const pos = queuedAssignments(w).findIndex(x => x.id === a.id) + 1;
@@ -480,6 +481,9 @@ export function buildServer(dataDir = DATA_DIR) {
       return g;
     }));
 
+  // Estadísticas de todos los jugadores de una liga o competición
+  app.get<{ Params: { id: string }; Querystring: { comp?: string; phase?: string } }>('/api/saves/:id/stats', async (req, reply) =>
+    withWorld(req.params.id, reply, w => statsView(w, req.query.comp, req.query.phase)));
   app.get<{ Params: { id: string }; Querystring: { league?: string } }>('/api/saves/:id/leaders', async (req, reply) =>
     withWorld(req.params.id, reply, w => leadersView(w, leagueParam(w, req.query.league))));
 

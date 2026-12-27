@@ -6,6 +6,7 @@ import { api, clubVars, longDate, money, PHASE, type ClubSummary, type State, se
 import { Calendar } from './pages/Calendar';
 import { Competitions } from './pages/Competitions';
 import { Live } from './pages/Live';
+import { StatsPage } from './pages/Stats';
 import { Scouting } from './pages/Scouting';
 import { Staff } from './pages/Staff';
 import { Training } from './pages/Training';
@@ -121,7 +122,7 @@ const NAV: { title: string; links: [string, string][] }[] = [
     ['cantera', 'Cantera'], ['cuerpo-tecnico', 'Cuerpo técnico'],
   ] },
   { title: 'Competición', links: [
-    ['calendario', 'Calendario'], ['clasificacion', 'Clasificación'], ['competiciones', 'Copa y Europa'],
+    ['calendario', 'Calendario'], ['clasificacion', 'Clasificación'], ['competiciones', 'Copa y Europa'], ['estadisticas', 'Estadísticas'],
   ] },
   { title: 'Club', links: [
     ['mercado', 'Mercado'], ['ojeo', 'Ojeo'], ['instalaciones', 'Instalaciones'], ['finanzas', 'Finanzas'],
@@ -201,7 +202,8 @@ function Shell({ onExit }: { onExit: () => void }) {
     case 'tactica': content = <TacticPage open={route[1]} />; break;
     case 'calendario': content = <Calendar />; break;
     case 'clasificacion': content = <Standings />; break;
-    case 'competiciones': content = <Competitions id={route[1]} />; break;
+    case 'competiciones': content = <Competitions id={route[1]} stats={route[2] === 'estadisticas'} />; break;
+    case 'estadisticas': content = <StatsPage id={route[1]} />; break;
     case 'ojeo': content = <Scouting />; break;
     case 'cantera': content = <Youth />; break;
     case 'cuerpo-tecnico': content = <Staff />; break;

@@ -1,0 +1,22 @@
+.stats-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 12px; }
+.stats-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; margin-bottom: 10px; }
+.stats-filters .field { margin: 0; }
+.stats-filters input[type=search] { min-width: 180px; }
+.stats-table :is(th,td) { padding-left: 6px; padding-right: 6px; }
+.stats-table td.on-sort { background: color-mix(in srgb, var(--club) 7%, white); font-weight: 600; }
+.stats-table td.st-team { max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+.stats-table .few { color: var(--ink-2); }
+.stats-more { display: flex; justify-content: center; padding: 12px 0 2px; }
+.mk-eye { border: 1px solid transparent; background: none; border-radius: 4px; width: 28px; height: 28px; cursor: pointer; padding: 4px; color: var(--ink-2); display: inline-grid; place-items: center; }
+.mk-eye .ico { width: 18px; height: 18px; }
+.mk-eye:hover:not(:disabled) { border-color: var(--line); color: var(--ink); }
+.mk-eye.on { color: var(--paper); background: var(--club); }
+.mk-eye.wait { border-style: dashed; border-color: var(--ink-2); color: var(--ink); }
+.mk-eye:disabled { opacity: .35; cursor: default; }
+.sub-tabs { margin: 0 0 14px; }
+@media (max-width: 720px) {
+  .stats-table :is(th,td):first-child, .stats-table .st-name .player-avatar { display: none; }
+  .stats-filters .field { flex: 1 1 130px; }
+  .stats-filters input[type=search] { min-width: 0; width: 100%; box-sizing: border-box; }
+}
+@media (min-width: 900px) { .grid.players .lead + :is(td,th) { min-width: 195px; } }

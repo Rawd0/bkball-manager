@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { advance, chooseClub } from '../src/game/game.js';
-import { makeOffer, releasePlayer } from '../src/game/market.js';
+import { completeSquad, makeOffer, missingPlayers, releasePlayer } from '../src/game/market.js';
 import { ROSTER_MIN } from '../src/game/model.js';
 import { standings } from '../src/game/season.js';
 import { createWorld, freeAgents, roster } from '../src/game/world.js';
@@ -21,7 +21,11 @@ describe('temporada', () => {
       while (w.phase !== 'offseason') {
         // La junta puede destituirte a mitad de temporada: se sigue con el primer club que llama
         if ((w.phase as string) === 'chooseClub') chooseClub(w, w.career!.jobOffers[0]);
-        else advance(w);
+        else {
+          // Nadie renueva ni ficha en esta prueba: si falta gente, se completa como desde el aviso del juego
+          if (missingPlayers(w)) completeSquad(w);
+          advance(w);
+        }
         if (++guard > 200) throw new Error('bucle');
       }
       const table = standings(w);

@@ -334,6 +334,7 @@ function League({ id }: { id: string }) {
                   </ol>
                 </div>
               ))}
+              <p><a href={'#/estadisticas/' + id}>Ver las estadísticas de todos los jugadores</a></p>
               {leaders.pts.length === 0 && <p className="muted">Aún no se ha jugado ninguna jornada.</p>}
             </section>
           )}
