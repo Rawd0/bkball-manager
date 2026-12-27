@@ -109,7 +109,7 @@ function LiveStats({ v }: { v: LiveView }) {
           {tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
         </div>
       </div>
-      {tab === 'teams' && <><TeamCompare home={home} away={away} /><ExtraCompare home={toChart(v.home)} away={toChart(v.away)} /></>}
+      {tab === 'teams' && <><TeamCompare home={home} away={away} /><ExtraCompare home={toChart(v.home)} away={toChart(v.away)} shots={v.shots} /></>}
       {tab === 'home' && <BoxTable side={home} live />}
       {tab === 'away' && <BoxTable side={away} live />}
       {tab === 'flow' && <FlowChart flow={v.flow} home={toChart(v.home)} away={toChart(v.away)} periods={v.period} />}

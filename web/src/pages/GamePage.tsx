@@ -95,7 +95,7 @@ export function GamePage({ id }: { id: string }) {
         </section>
       )}
       {g.shots && g.shots.length > 0 && <section className="panel"><h2>Carta de tiro</h2><ShotChart shots={g.shots} home={chartSide(g.home)} away={chartSide(g.away)} /></section>}
-      <section className="panel"><h2>Comparativa</h2><TeamCompare home={toBox(g.home)} away={toBox(g.away)} /><ExtraCompare home={chartSide(g.home)} away={chartSide(g.away)} /></section>
+      <section className="panel"><h2>Comparativa</h2><TeamCompare home={toBox(g.home)} away={toBox(g.away)} /><ExtraCompare home={chartSide(g.home)} away={chartSide(g.away)} shots={g.shots} /></section>
       {!!g.ownPlays?.length && (
         <section className="panel">
           <h2>Vuestras jugadas de la pizarra</h2>

@@ -1,6 +1,7 @@
 // Gráficos de un partido, iguales en el directo y en la ficha: evolución del marcador, probabilidad de victoria,
 // carta de tiro y datos de equipo. Todo en SVG, sin dependencias.
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { paintPoints, spreadShots, zoneOf } from '../../../src/engine/shotChart';
 import './MatchCharts.css';
 
 export interface ChartSide { id: string; name: string; short: string; color: string; players: { id: string; name: string }[] }
@@ -118,14 +119,10 @@ export function FlowChart({ flow, home, away, periods, done = false }: { flow: F
 }
 
 const ZONES = [
-  { key: 'rim', label: 'Bajo el aro y zona' }, { key: 'mid', label: 'Media distancia' }, { key: 'corner', label: 'Triple de esquina' },
-  { key: 'wing', label: 'Triple lateral' }, { key: 'top', label: 'Triple frontal' },
+  { key: 'rim', v: 2, label: 'En la zona' }, { key: 'mid', v: 2, label: 'Media distancia' }, { key: 'corner', v: 3, label: 'Triple de esquina' },
+  { key: 'wing', v: 3, label: 'Triple lateral' }, { key: 'top', v: 3, label: 'Triple frontal' },
 ] as const;
-const zoneOf = (s: Shot): (typeof ZONES)[number]['key'] => {
-  if (s.v === 2) return Math.abs(s.x) <= 2.6 && s.y <= 5.8 ? 'rim' : 'mid';
-  if (s.y < 2.99) return 'corner';
-  return Math.abs(s.x) > 3.4 ? 'wing' : 'top';
-};
+const pct = (m: number, a: number) => (a ? `${Math.round((m / a) * 100)} %` : '—');
 
 /** Media pista con cada tiro en su sitio, y el acierto por zonas */
 export function ShotChart({ shots, home, away, start = 0 }: { shots: Shot[]; home: ChartSide; away: ChartSide; start?: 0 | 1 }) {
@@ -134,13 +131,22 @@ export function ShotChart({ shots, home, away, start = 0 }: { shots: Shot[]; hom
   const [quarter, setQuarter] = useState(0);
   const [tip, setTip] = useState<Shot | null>(null);
   const team = side === 0 ? home : away;
-  const mine = shots.filter(s => s.s === side);
+  const mine = useMemo(() => spreadShots(shots.filter(s => s.s === side)), [shots, side]);
   const names = new Map(team.players.map(p => [p.id, p.name]));
   const shooters = [...new Set(mine.map(s => s.p))].map(id => ({ id, name: names.get(id) ?? '—', n: mine.filter(s => s.p === id).length })).sort((a, b) => b.n - a.n);
   const list = mine.filter(s => (!player || s.p === player) && (!quarter || (quarter === 5 ? s.q > 4 : s.q === quarter)));
   const X = (x: number) => 7.5 + x, Y = (y: number) => y;
   const quarters = [...new Set(shots.map(s => Math.min(5, s.q)))].sort();
   const label = (s: Shot) => `${names.get(s.p) ?? ''}: ${s.v === 3 ? 'triple' : 'tiro de dos'} ${s.m ? 'anotado' : 'fallado'}, ${s.q <= 4 ? `${s.q}.º cuarto` : `prórroga ${s.q - 4}`}`;
+  const row = (name: string, a: Shot[], kind: 'zone' | 'sum') => {
+    const m = a.filter(s => s.m).length, pts = a.reduce((t, s) => t + s.m * s.v, 0);
+    return (
+      <tr key={name} className={kind}>
+        <th scope="row">{name}{kind === 'zone' && <span className="mc-bar" aria-hidden="true"><i style={{ width: `${a.length ? (m / a.length) * 100 : 0}%` }} /></span>}</th>
+        <td>{m}/{a.length}</td><td>{pct(m, a.length)}</td><td>{a.length ? (pts / a.length).toFixed(2).replace('.', ',') : '—'}</td>
+      </tr>
+    );
+  };
   return (
     <div className="mc-shots" style={{ ['--team' as string]: team.color }}>
       <div className="mc-filters">
@@ -167,8 +173,8 @@ export function ShotChart({ shots, home, away, start = 0 }: { shots: Shot[]; hom
             </g>
             {[...list].sort((a, b) => a.m - b.m).map((s, i) => (
               <g key={i} onPointerEnter={() => setTip(s)} className={s.m ? 'mc-made' : 'mc-miss'}>
-                <circle cx={X(s.x)} cy={Y(s.y)} r="0.55" fill="transparent" stroke="none" />
-                {s.m ? <circle cx={X(s.x)} cy={Y(s.y)} r="0.25" /> : <path d={`M${X(s.x) - 0.18} ${Y(s.y) - 0.18}l.36 .36m0 -.36l-.36 .36`} />}
+                <circle cx={X(s.px)} cy={Y(s.py)} r="0.3" fill="transparent" stroke="none" />
+                {s.m ? <circle cx={X(s.px)} cy={Y(s.py)} r="0.21" /> : <path d={`M${X(s.px) - 0.15} ${Y(s.py) - 0.15}l.3 .3m0 -.3l-.3 .3`} />}
               </g>
             ))}
           </svg>
@@ -176,34 +182,29 @@ export function ShotChart({ shots, home, away, start = 0 }: { shots: Shot[]; hom
         </div>
         <table className="mc-zones">
           <caption>Acierto por zonas</caption>
-          <tbody>
-            {ZONES.map(z => {
-              const a = list.filter(s => zoneOf(s) === z.key), m = a.filter(s => s.m).length, share = list.length ? a.length / list.length : 0;
-              const pps = a.length ? (m * (a[0].v)) / a.length : 0;
-              return (
-                <tr key={z.key}>
-                  <th scope="row">{z.label}<span className="mc-bar" title={`${Math.round(share * 100)} % de sus tiros`}><i style={{ width: `${share * 100}%` }} /></span></th>
-                  <td>{m}/{a.length}</td><td>{a.length ? `${Math.round((m / a.length) * 100)} %` : '—'}</td>
-                  <td title="Puntos por tiro">{a.length ? pps.toFixed(2).replace('.', ',') : '—'}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-          <tfoot><tr><th scope="row">La barra es la parte de los tiros</th><td>A/L</td><td>%</td><td>Pts/tiro</td></tr></tfoot>
+          <thead><tr><th scope="col">Zona</th><th scope="col">Tiros</th><th scope="col">Acierto</th><th scope="col">Pts/tiro</th></tr></thead>
+          {([[2, 'Tiros de dos'], [3, 'Triples']] as const).map(([v, name]) => (
+            <tbody key={v}>
+              {ZONES.filter(z => z.v === v).map(z => row(z.label, list.filter(s => zoneOf(s) === z.key), 'zone'))}
+              {row(name, list.filter(s => s.v === v), 'sum')}
+            </tbody>
+          ))}
+          <tbody>{row('Tiros de campo', list, 'sum')}</tbody>
         </table>
       </div>
     </div>
   );
 }
 
-/** De dónde salen los puntos de cada equipo */
-export function ExtraCompare({ home, away }: { home: ChartSide & { extra?: Extra }; away: ChartSide & { extra?: Extra } }) {
+/** De dónde salen los puntos de cada equipo. Con la carta de tiro delante, los de la zona se cuentan en ella */
+export function ExtraCompare({ home, away, shots }: { home: ChartSide & { extra?: Extra }; away: ChartSide & { extra?: Extra }; shots?: Shot[] | null }) {
   if (!home.extra || !away.extra) return null;
   const rows: [string, keyof Extra][] = [['Puntos en la zona', 'paint'], ['Puntos al contraataque', 'fast'], ['Tras rebote ofensivo', 'second'], ['Tras pérdida del rival', 'offTo'], ['Mayor ventaja', 'maxLead'], ['Mejor parcial', 'bestRun']];
   return (
     <div className="tc" style={{ ['--home' as string]: home.color, ['--away' as string]: away.color }}>
       {rows.map(([label, k]) => {
-        const h = Math.max(0, home.extra![k]), a = Math.max(0, away.extra![k]), t = h + a;
+        const value = (e: Extra, side: 0 | 1) => (k === 'paint' && shots?.length ? paintPoints(shots.filter(s => s.s === side)) : Math.max(0, e[k]));
+        const h = value(home.extra!, 0), a = value(away.extra!, 1), t = h + a;
         const show = (v: number) => (k === 'bestRun' ? `${v}-0` : String(v));
         return (
           <div className="tc-row" key={k}>

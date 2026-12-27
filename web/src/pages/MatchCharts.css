@@ -25,7 +25,8 @@
 .mc-zones caption { text-align: left; font: 600 17px var(--cond); padding-bottom: 4px; }
 .mc-zones th { text-align: left; font-weight: 500; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
 .mc-zones td { text-align: right; padding: 6px 0 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.mc-zones tfoot th, .mc-zones tfoot td { font-size: 12px; color: var(--ink-2); font-weight: 400; border: 0; padding-top: 4px; }
+.mc-zones thead th { font-size: 12px; color: var(--ink-2); font-weight: 400; padding: 2px 0 4px; } .mc-zones thead th + th { text-align: right; padding-left: 8px; }
+.mc-zones .sum th, .mc-zones .sum td { font-weight: 700; background: #f1f5f8; } .mc-zones .sum th { padding-left: 8px; } .mc-zones .sum td:last-child { padding-right: 6px; } .mc-zones .zone td:last-child { padding-right: 6px; }
 .mc-bar { display: block; height: 5px; border-radius: 3px; background: #e9edf1; margin-top: 4px; overflow: hidden; }
 .mc-bar i { display: block; height: 100%; background: var(--team); border-radius: 3px; }
 .mc-mom { display: grid; gap: 2px; justify-items: center; }
