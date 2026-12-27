@@ -3,6 +3,7 @@
 //  - Desde el 1 de enero se puede negociar con quien acaba contrato en junio y firmarle sin pagar traspaso: termina la temporada
 //    en su club y llega en verano. Antes de esa fecha puedes decirle que te interesa: esperará algo más antes de renovar.
 //  - Con quien tiene más contrato se puede pactar un traspaso para el verano. Se paga una cuarta parte al firmar y el resto al llegar, en agosto.
+//  - A un cedido en tu equipo se le ficha igual: gratis si acaba contrato con su club o pactando el traspaso con su dueño.
 //  - Cuentan para la plantilla, los cupos y los sueldos de la próxima temporada, no para los de esta.
 //  - A los tuyos que acaban contrato también les llegan ofertas desde enero.
 import { overall } from '../engine/engine.js';
@@ -59,7 +60,7 @@ export function futureOptions(w: World, p: PlayerRecord): { kind: 'libre' | 'tra
   if (p.teamId === user && p.loan?.deal?.buy?.kind === 'obligacion') return { kind: null, why: 'Al acabar la cesión se cumple la obligación de compra: será tuyo.' };
   const interest = w.summerInterest?.[p.id] ?? null;
   if (ending(p)) return w.date >= freeSigningDate(w) ? { kind: 'libre', interest } : { kind: null, from: freeSigningDate(w), interest, why: `Acaba contrato en junio. Podrás negociar con él desde el ${dm(freeSigningDate(w))}, sin pagar traspaso.` };
-  if (p.loan) return { kind: null, why: 'Está cedido y tiene contrato con su club.' };
+  if (p.loan) return p.teamId === user ? { kind: 'traspaso', interest } : { kind: null, why: 'Está cedido y tiene contrato con su club.' };
   if (w.phase === 'preseason') return { kind: null, interest, why: 'En pretemporada puedes ficharle ya mismo.' };
   return { kind: 'traspaso', interest };
 }
@@ -102,7 +103,8 @@ export function signFuture(w: World, p: PlayerRecord, n: Negotiation, t: Terms):
   if (down) {
     addFinance(w, user, `Traspaso de ${p.name} para la próxima temporada (primer pago)`, -down);
     c.transferBudget = Math.max(0, c.transferBudget - down);
-    if (p.teamId && w.clubs[p.teamId]) addFinance(w, p.teamId, `Venta de ${p.name} a ${c.short} para la próxima temporada`, fee);
+    const seller = ownerOf(p);
+    if (seller && w.clubs[seller]) addFinance(w, seller, `Venta de ${p.name} a ${c.short} para la próxima temporada`, fee);
   }
   if (rest) {
     f.payId = nextId(w, 'pg');

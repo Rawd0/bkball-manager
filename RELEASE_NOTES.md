@@ -1,3 +1,9 @@
+Comprar a un jugador que tienes cedido.
+
+- Si le queda contrato con su club, puedes pactar ahora su traspaso: termina la cesión contigo y en verano ya es tuyo. Pagas una cuarta parte al firmar y el resto en agosto.
+- En su ficha ves lo que pide su club. Si tienes una opción de compra, nunca te pedirán más que ese precio.
+- También se llega desde Mercado, en «Operaciones», dentro de «Cedidos en tu equipo».
+
 Los cedidos que acaban contrato ya se pueden fichar.
 
 - Si tienes cedido a un jugador que acaba contrato con su club, desde el 1 de enero puedes negociar con él para la próxima temporada, sin traspaso. Antes la opción no aparecía.

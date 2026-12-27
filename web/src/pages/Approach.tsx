@@ -15,7 +15,7 @@ interface Common {
   signed: { id: string; mine: boolean; club: string; season: string; salary: number; years: number; fee: number; breakCost: number } | null;
   loan: { out: boolean; text: string; recall: string | null; club: string } | null;
 }
-interface OwnView extends Common { own: true; future: { kind: 'libre' | 'traspaso' | null; why: string | null } | null; lend: { issue: string | null; targets: Target[]; refused: number } | null }
+interface OwnView extends Common { own: true; future: { kind: 'libre' | 'traspaso' | null; why: string | null; ask: number | null; clause: number; option: number | null } | null; lend: { issue: string | null; targets: Target[]; refused: number } | null }
 interface OtherView extends Common {
   own: false; club: string; relation: { value: number; label: string };
   pull: { value: number; label: string; refuse: boolean; factors: Factor[]; known: boolean };
@@ -243,6 +243,7 @@ export function LendPanel({ playerId, name, initial, onDone }: { playerId: strin
 export function LoanStatus({ playerId, name, negotiating, onDone }: { playerId: string; name: string; negotiating: boolean; onDone: () => void }) {
   const { saveId, state, notify, refresh } = useGame();
   const { data: v } = useLoad<View>(`/api/saves/${saveId}/market/player/${playerId}`, [state.date, playerId, negotiating]);
+  const [fee, setFee] = useState<number | ''>('');
   if (!v?.loan) return null;
   const l = v.loan;
   const recall = async () => {
@@ -251,8 +252,9 @@ export function LoanStatus({ playerId, name, negotiating, onDone }: { playerId: 
   };
   // Cedido contigo y sin contrato para el año que viene: se le puede fichar gratis
   const f = v.own && !l.out ? v.future : null;
+  const offer = fee === '' ? f?.ask ?? 0 : fee;
   const talk = async () => {
-    try { const r = await api.post<{ ok: boolean; message: string }>(`/api/saves/${saveId}/negotiation`, { playerId, next: true }); notify(r.message); if (r.ok) onDone(); } catch (e) { notify((e as Error).message); }
+    try { const r = await api.post<{ ok: boolean; message: string }>(`/api/saves/${saveId}/negotiation`, { playerId, next: true, ...(f?.kind === 'traspaso' ? { fee: offer } : {}) }); notify(r.message); if (r.ok) onDone(); } catch (e) { notify((e as Error).message); }
   };
   return (
     <>
@@ -263,12 +265,18 @@ export function LoanStatus({ playerId, name, negotiating, onDone }: { playerId: 
       </section>
       {negotiating ? <NegotiationPanel key={playerId + 'c'} playerId={playerId} name={name} mode="free" onDone={onDone} />
         : v.signed ? <section className="panel"><h2>Próxima temporada</h2><p>{v.signed.mine ? `Ya ha firmado contigo para la ${v.signed.season}: ${v.signed.years} ${v.signed.years === 1 ? 'temporada' : 'temporadas'} a ${money(v.signed.salary)} al año.` : `Ha firmado con ${v.signed.club} para la ${v.signed.season}.`}</p></section>
-        : f?.kind === 'libre' ? (
-          <section className="panel">
+        : f?.kind ? (
+          <section className="panel nego">
             <h2>Ficharlo para la {v.nextSeason}</h2>
-            <p>Acaba contrato con {l.club} en junio: puedes firmarle ya para que siga contigo, sin pagar traspaso.</p>
+            {f.kind === 'libre' ? <p>Acaba contrato con {l.club} en junio: puedes firmarle ya para que siga contigo, sin pagar traspaso.</p> : <>
+              <p>Tiene contrato con {l.club}. Puedes pactar ahora su compra: termina la cesión y en verano ya es tuyo. Pagas una cuarta parte al firmar y el resto en agosto.</p>
+              <label className="field"><span>Traspaso que ofreces (€)</span>
+                <input type="number" min={0} step={10000} value={fee} placeholder={String(offer)} onChange={e => setFee(e.target.value === '' ? '' : Number(e.target.value))} />
+                <small className="muted">{l.club} pide unos {money(f.ask)}. Cláusula: {money(f.clause)}.{f.option != null && ` Ya tienes una opción de compra por ${money(f.option)}: si esperas a junio, puedes usarla sin negociar.`}</small>
+              </label>
+            </>}
             <p className="muted small">Para esa temporada ya tienes {v.nextPlayers} {v.nextPlayers === 1 ? 'jugador comprometido' : 'jugadores comprometidos'} y {money(v.nextWages)} en sueldos, de {money(v.salaryBudget)} que permite hoy la junta.</p>
-            <button className="btn primary" onClick={talk}>Hablar con su agente</button>
+            <button className="btn primary" onClick={talk}>{f.kind === 'libre' ? 'Hablar con su agente' : 'Ofrecer el traspaso'}</button>
           </section>
         ) : f?.why && <section className="panel"><h2>Próxima temporada</h2><p className="muted">{f.why}</p></section>}
     </>

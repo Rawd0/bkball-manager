@@ -13,7 +13,7 @@ import { askingSalary, defaultClause, executeTransfer, homePrestige, releaseClau
 import { abroadRoster } from './abroad.js';
 import { canInscribe, logMove, MAX_INSCRIPTIONS, maxNonEu, refusesDivision, rosterMax, windowClosed } from './moves.js';
 import { futureOf, futureOptions, futureProblem, nextSeason, ownerOf, seasonName, signFuture } from './futures.js';
-import { courtshipSigned, notForSale, priceFor } from './pressure.js';
+import { courtshipSigned, notForSale, priceFor, relationWith } from './pressure.js';
 import { type ContractRole, type PlayerRecord, type World } from './model.js';
 import { addFinance, addNews, autoStarters, fmtMoney, licenseOf, marketSalary, nextId, nonEuCount, payroll, roster, roundMoney } from './world.js';
 
@@ -217,7 +217,7 @@ export function tidyNegotiations(w: World): void {
     if (n.status !== 'open') continue;
     const p = w.players[n.playerId];
     const gone = !p || (n.next ? !!futureOf(w, p.id) || (ownerOf(p) !== n.from && p.teamId !== n.from) || (n.next === 'libre' && (p.contract?.years ?? 1) > 1) : false) || (n.kind === 'free' && !n.next && (p.teamId || p.abroad)) || (n.kind === 'renew' && p.teamId !== w.userClubId)
-      || (n.kind === 'transfer' && (p.teamId === w.userClubId || (n.from !== undefined && (p.teamId ?? p.abroad?.clubId ?? null) !== n.from)));
+      || (n.kind === 'transfer' && !n.next && (p.teamId === w.userClubId || (n.from !== undefined && (p.teamId ?? p.abroad?.clubId ?? null) !== n.from)));
     if (gone || w.date > n.expires) {
       n.status = 'expired';
       n.closed = w.date;
@@ -344,11 +344,11 @@ function startFuture(w: World, p: PlayerRecord, fee?: number): { ok: boolean; me
   if (until) return { ok: false, message: `El agente de ${p.name} rompió las negociaciones y no quiere hablar hasta el ${until.slice(8, 10)}/${until.slice(5, 7)}.` };
   const from = ownerOf(p)!, name = clubInfo(w, from).name;
   if (o.kind === 'traspaso') {
-    const closed = notForSale(w, p), clause = releaseClause(p, w), ask = futureAsk(w, p);
+    const closed = p.loan ? (relationWith(w, from) <= -60 ? `${name} no quiere negociar nada contigo: la relación está rota.` : null) : notForSale(w, p), clause = releaseClause(p, w), ask = futureAsk(w, p);
     fee = roundMoney(Number(fee) || 0);
     if (fee < clause) {
       if (closed) return { ok: false, message: `${closed} Tampoco para la próxima temporada. Quedan la cláusula (${fmtMoney(clause)}) o hacer público tu interés.` };
-      if (fee < ask) return { ok: false, message: `${name} rechaza la oferta: por dejarle salir en verano pide unos ${fmtMoney(ask)}.` };
+      if (fee < ask) return { ok: false, message: `${name} rechaza la oferta: por ${p.loan ? 'vendértelo' : 'dejarle salir'} en verano pide unos ${fmtMoney(ask)}.` };
     }
     const tight = futureProblem(w, p, 0, fee, 0);
     if (tight) return { ok: false, message: tight };
@@ -366,10 +366,16 @@ function startFuture(w: World, p: PlayerRecord, fee?: number): { ok: boolean; me
     rounds: [{ date: w.date, by: 'agent', terms, note: openingNote(w, p, clubId, kind, terms) }],
   };
   (w.negotiations ??= []).push(n);
-  return { ok: true, message: `${fee ? `${name} acepta ${fmtMoney(fee)} por dejarle salir en verano. Ahora toca convencer al jugador.` : `Su agente acepta hablar de la próxima temporada.`} Tienes hasta el ${n.expires.slice(8, 10)}/${n.expires.slice(5, 7)} para cerrar el acuerdo.`, negotiation: n };
+  return { ok: true, message: `${fee ? `${name} acepta ${fmtMoney(fee)} por ${p.loan ? 'vendértelo' : 'dejarle salir'} en verano. Ahora toca convencer al jugador.` : `Su agente acepta hablar de la próxima temporada.`} Tienes hasta el ${n.expires.slice(8, 10)}/${n.expires.slice(5, 7)} para cerrar el acuerdo.`, negotiation: n };
 }
 /** Lo que pide su club por dejarle salir en verano: sin la prisa de la temporada en marcha */
 export function futureAsk(w: World, p: PlayerRecord): number {
+  if (p.loan) {
+    // Un cedido no entraba en sus planes, así que no piden de más, salvo por los jóvenes con futuro. Con opción de compra, nunca más que lo pactado
+    const young = p.age <= 23 && p.potential >= overall(p) + 5, buy = p.loan.deal?.buy;
+    const ask = transferValue(p, w) * (young ? 1.45 : 1.1) * (1 - relationWith(w, p.loan.from) / 250);
+    return roundMoney(Math.min(ask, releaseClause(p, w), buy ? buy.price : Infinity));
+  }
   const price = priceFor(w, p) ?? transferValue(p, w) * 1.4;
   return roundMoney(Math.min(price, transferValue(p, w) * 1.6));
 }

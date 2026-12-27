@@ -22,7 +22,7 @@ export interface MarketLive {
   payables: { concept: string; amount: number; due: string }[];
   desk: Desk;
 }
-interface LoanRow { player: Mini & { team: string | null }; club: string; text: string; minutes: number | null; promised: number | null; broken: number; recall: string | null; sign: boolean }
+interface LoanRow { player: Mini & { team: string | null }; club: string; text: string; minutes: number | null; promised: number | null; broken: number; recall: string | null; sign: 'libre' | 'traspaso' | null }
 interface Desk {
   courtships: (Court & { player: Mini & { team: string | null }; club: string; pull: string })[];
   futures: { here: boolean; id: string; player: Mini & { team: string | null }; salary: number; years: number; fee: number; pending: number; breakCost: number }[];
@@ -169,9 +169,9 @@ const num = (v: number) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 
 /** Presión, próxima temporada y cesiones */
 function DeskPanels({ d, act }: { d: Desk; act: (url: string, body?: unknown) => void }) {
   const loan = (l: LoanRow, out: boolean) => (
-    <Row key={l.player.id} p={l.player} side={out && !l.recall ? <button className="btn" onClick={() => { if (confirm(`¿Recuperar ya a ${l.player.name}?`)) act('market/loan/recall', { playerId: l.player.id }); }}>Recuperarlo</button> : l.sign ? <a className="btn primary" href={'#/jugador/' + l.player.id}>Ficharlo</a> : undefined}>
+    <Row key={l.player.id} p={l.player} side={out && !l.recall ? <button className="btn" onClick={() => { if (confirm(`¿Recuperar ya a ${l.player.name}?`)) act('market/loan/recall', { playerId: l.player.id }); }}>Recuperarlo</button> : l.sign ? <a className={'btn' + (l.sign === 'libre' ? ' primary' : '')} href={'#/jugador/' + l.player.id}>{l.sign === 'libre' ? 'Ficharlo' : 'Negociar su compra'}</a> : undefined}>
       <small>{out ? 'En' : 'De'} {l.club}. {l.text}</small>
-      {l.sign && <small>Acaba contrato en junio: puedes ficharlo para la próxima temporada sin traspaso.</small>}
+      {l.sign === 'libre' && <small>Acaba contrato en junio: puedes ficharlo para la próxima temporada sin traspaso.</small>}
       <small className={l.promised != null && l.minutes != null && l.minutes < l.promised - 4 ? 'neg' : ''}>{l.minutes != null ? `Juega ${num(l.minutes)} minutos${l.promised != null ? ` de los ${l.promised} pactados` : ''}.` : `Aún no ha jugado ${out ? 'con ellos' : 'contigo'}.`}</small>
     </Row>
   );

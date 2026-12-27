@@ -152,7 +152,7 @@ describe('fichajes para la temporada siguiente', { timeout: 240_000 }, () => {
     w.date = '2027-01-01'; futuresDaily(w);
     expect(w.news.some(n => n.title.startsWith(p.name) && n.title.includes('cedido contigo'))).toBe(true);
     expect(approachView(w, p).future!.kind).toBe('libre');
-    expect(deskView(w).loansIn[0].sign).toBe(true);
+    expect(deskView(w).loansIn[0].sign).toBe('libre');
     const n = startNegotiation(w, p.id, undefined, { next: true });
     expect(n.ok).toBe(true);
     tidyNegotiations(w);
@@ -163,6 +163,34 @@ describe('fichajes para la temporada siguiente', { timeout: 240_000 }, () => {
     expect(p.teamId).toBe('uni');
     expect(p.loan).toBeUndefined();
     expect(p.contract!.years).toBeGreaterThan(0);
+  });
+
+  it('a un cedido con más contrato se le compra pactando con su dueño, que es quien cobra', () => {
+    const w = game(37), p = wanting(w, 45)[0], from = p.teamId!;
+    p.contract = { salary: p.contract!.salary, years: 3 };
+    setLoan(p, { from, until: w.season, deal: { since: w.date, share: 100, role: 'rotacion', fee: 0, recall: false, buy: { kind: 'opcion', price: 90_000 } } });
+    setTeam(p, 'uni');
+    // Con opción de compra no piden más de lo pactado
+    expect(futureAsk(w, p)).toBeLessThanOrEqual(90_000);
+    delete p.loan!.deal!.buy;
+    const ask = futureAsk(w, p), mine = w.clubs.uni.balance, his = w.clubs[from].balance;
+    expect(approachView(w, p).future).toMatchObject({ kind: 'traspaso', ask, option: null });
+    expect(startNegotiation(w, p.id, ask * 0.5, { next: true }).ok).toBe(false);
+    const n = startNegotiation(w, p.id, ask, { next: true });
+    expect(n.ok).toBe(true);
+    const yes = acceptCounter(w, n.negotiation!.id);
+    expect(yes.message).toContain('Acuerdo');
+    expect(w.clubs[from].balance - his).toBe(ask);
+    expect(mine - w.clubs.uni.balance).toBeLessThan(ask * 0.3);
+    expect(p.loan).toBeTruthy();
+    returnLoans(w); joinFutures(w);
+    expect(p.teamId).toBe('uni');
+    // Con obligación de compra ya no hay nada que negociar
+    const w2 = game(38), q = wanting(w2, 45)[0];
+    q.contract = { salary: q.contract!.salary, years: 3 };
+    setLoan(q, { from: q.teamId!, until: w2.season, deal: { since: w2.date, share: 100, role: 'rotacion', fee: 0, recall: false, buy: { kind: 'obligacion', price: 500_000 } } });
+    setTeam(q, 'uni');
+    expect(startNegotiation(w2, q.id, 5_000_000, { next: true }).ok).toBe(false);
   });
 
   it('un traspaso para el verano se paga en dos veces y se puede romper', () => {
