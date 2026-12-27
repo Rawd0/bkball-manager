@@ -4,7 +4,7 @@ name: BKBALL MANAGER
 tagline: Juego de gestión de baloncesto europeo, en tu propio servidor
 icon: https://raw.githubusercontent.com/Rawd0/bkball-manager/main/web/public/icon.svg
 category: Gaming
-version: "0.36.2"
+version: "0.37.0"
 port: 8742
 description: >-
   Dirige un club de la Liga Endesa, la Primera FEB o las ligas de Italia, Alemania, Francia,
@@ -24,6 +24,13 @@ repo: https://github.com/Rawd0/bkball-manager
 support: https://github.com/Rawd0/bkball-manager/issues
 gallery: []
 releaseNotes: >-
+  Volver atrás sin perder nada.
+
+  - Arriba, junto a la fecha, hay dos botones para ir atrás y adelante por las pantallas que has visto. Si los señalas, dicen a dónde llevan.
+  - Al volver, la pantalla está como la dejaste: pestaña, filtros, orden de la tabla, informes abiertos y altura de la página. Vale para Mercado, Ojeo, Estadísticas, Finanzas, Táctica y las demás.
+  - El atrás del navegador y el gesto del móvil hacen lo mismo.
+  - Si entretanto ha cambiado algo, como un jugador que ya sigues o un día más, los datos se ponen al día sin tocar tus filtros.
+
   Comprar a un jugador que tienes cedido.
 
   - Si le queda contrato con su club, puedes pactar ahora su traspaso: termina la cesión contigo y en verano ya es tuyo. Pagas una cuarta parte al firmar y el resto en agosto.
