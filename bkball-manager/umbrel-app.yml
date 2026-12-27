@@ -4,7 +4,7 @@ name: BKBALL MANAGER
 tagline: Juego de gestión de baloncesto europeo, en tu propio servidor
 icon: https://raw.githubusercontent.com/Rawd0/bkball-manager/main/web/public/icon.svg
 category: Gaming
-version: "0.35.0"
+version: "0.36.0"
 port: 8742
 description: >-
   Dirige un club de la Liga Endesa, la Primera FEB o las ligas de Italia, Alemania, Francia,
@@ -24,6 +24,15 @@ repo: https://github.com/Rawd0/bkball-manager
 support: https://github.com/Rawd0/bkball-manager/issues
 gallery: []
 releaseNotes: >-
+  Ojeo de ligas enteras y estadísticas de todos los jugadores.
+
+  - En Ojeo puedes mandar a un ojeador a ver una liga o una competición: las vuestras, las de otros países, la Segunda FEB, la Euroliga, la Eurocup o la Champions. A mitad de camino te cuenta sus primeras impresiones y al terminar te propone hasta diez jugadores que os podrían interesar, con sus motivos.
+  - De paso, conoces algo mejor a todos los jugadores de esa liga. Puedes pedirle que se quede allí y mande un informe cada vez que termine, con nombres nuevos.
+  - En Mercado, junto a los botones de seguir y comparar, hay un ojo para mandar un ojeador. Si ya lo están viendo o está en la cola, se marca, y con otro clic se cancela.
+  - Nueva sección Estadísticas, también dentro de cada competición de Copa y Europa: todos los jugadores de cada liga y competición, con tiro, rebotes, faltas, eficiencia y más. Se ordena por cualquier columna, por partido, en total o por 36 minutos, y se filtra por puesto, equipo, edad, licencia y partidos jugados.
+  - Los partidos de Europa entre clubes de otros países ya se juegan con el motor, así que sus jugadores tienen estadísticas completas. Quién gana se decide igual que antes.
+  - En el móvil y en las tablas anchas del mercado, el nombre del jugador se queda fijo al desplazarte. Antes se quedaban fijos los botones.
+
   Más mercado: presión, fichajes para el año que viene y cesiones con condiciones.
 
   - Si un club no vende a un jugador, puedes hacer público que lo quieres. Él lo valora según el prestigio de los dos clubes, los minutos que tendría, Europa, su sueldo, cómo está y su carácter: lo ves todo en su ficha. Puede cerrar la puerta, dejarse querer, pedir salir o, en casos extremos, plantarse y no entrenar hasta que le vendan.
