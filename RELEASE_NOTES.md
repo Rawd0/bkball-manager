@@ -1,3 +1,10 @@
+Volver atrás sin perder nada.
+
+- Arriba, junto a la fecha, hay dos botones para ir atrás y adelante por las pantallas que has visto. Si los señalas, dicen a dónde llevan.
+- Al volver, la pantalla está como la dejaste: pestaña, filtros, orden de la tabla, informes abiertos y altura de la página. Vale para Mercado, Ojeo, Estadísticas, Finanzas, Táctica y las demás.
+- El atrás del navegador y el gesto del móvil hacen lo mismo.
+- Si entretanto ha cambiado algo, como un jugador que ya sigues o un día más, los datos se ponen al día sin tocar tus filtros.
+
 Comprar a un jugador que tienes cedido.
 
 - Si le queda contrato con su club, puedes pactar ahora su traspaso: termina la cesión contigo y en verano ya es tuyo. Pagas una cuarta parte al firmar y el resto en agosto.

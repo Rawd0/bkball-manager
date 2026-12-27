@@ -1,7 +1,8 @@
 import './pages/Navigation.css';
 import { Crest } from './pages/Crest';
 import { Icon } from './pages/icons';
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Activity, createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { routeOf, useSteps, type Step } from './history';
 import { api, clubVars, longDate, money, PHASE, type ClubSummary, type State, seasonText } from './api';
 import { Calendar } from './pages/Calendar';
 import { Competitions } from './pages/Competitions';
@@ -46,16 +47,6 @@ const GameCtx = createContext<Ctx | null>(null);
 export const useGame = () => useContext(GameCtx)!;
 
 // ---------- Rutas por hash: #/plantilla, #/jugador/ID ----------
-function useRoute(): [string[], (to: string) => void] {
-  const parse = () => (location.hash.replace(/^#\/?/, '').split('?')[0] || 'buzon').split('/');
-  const [route, setRoute] = useState(parse);
-  useEffect(() => {
-    const on = () => { setRoute(parse()); window.scrollTo(0, 0); };
-    window.addEventListener('hashchange', on);
-    return () => window.removeEventListener('hashchange', on);
-  }, []);
-  return [route, (to: string) => { location.hash = '/' + to; }];
-}
 export const go = (to: string) => { location.hash = '/' + to; };
 
 const store = {
@@ -102,7 +93,7 @@ export function App() {
   }
   return (
     <GameCtx.Provider value={{ saveId, state, refresh, notify, version, setGameState: setState }}>
-      <Shell onExit={toLobby} />
+      <Shell key={saveId + state.club.id} onExit={toLobby} />
       {toast && (
         <div className="toast" role="status">
           <span>{toast.text}</span>
@@ -130,9 +121,52 @@ const NAV: { title: string; links: [string, string][] }[] = [
   { title: 'Entrenador', links: [['carrera', 'Mi carrera']] },
 ];
 
+const PAGE_NAMES: Record<string, string> = { inicio: 'Buzón', jugador: 'la ficha del jugador', club: 'la ficha del club', partido: 'el partido', previa: 'la previa', directo: 'el directo' };
+/** Las fichas llevan su propio título (el jugador, el club); las secciones, el nombre del menú */
+const stepName = (step: Step) => { const route = routeOf(step.hash); return (['jugador', 'club', 'partido'].includes(route[0]) && step.title) || pageName(route); };
+const pageName = ([page]: string[]) => PAGE_NAMES[page] ?? NAV.flatMap(g => g.links).find(([k]) => k === page)?.[1] ?? 'la pantalla anterior';
+
+/** Una pantalla del historial. Solo se vuelve a pintar si cambia su dirección o la partida */
+const Page = memo(function Page({ hash }: { hash: string }) {
+  const { state } = useGame(), route = routeOf(hash);
+  switch (route[0]) {
+    case 'plantilla': return <Squad />;
+    case 'jugador': return <PlayerPage id={route[1]} />;
+    case 'tactica': return <TacticPage open={route[1]} />;
+    case 'calendario': return <Calendar />;
+    case 'clasificacion': return <Standings />;
+    case 'competiciones': return <Competitions id={route[1]} stats={route[2] === 'estadisticas'} />;
+    case 'estadisticas': return <StatsPage id={route[1]} />;
+    case 'ojeo': return <Scouting />;
+    case 'cantera': return <Youth />;
+    case 'cuerpo-tecnico': return <Staff />;
+    case 'entrenamiento': return <Training />;
+    case 'instalaciones': return <Facilities />;
+    case 'directo': return <Live key={state.date} />;
+    case 'previa': return <Prematch />;
+    case 'partido': return <GamePage id={route[1]} />;
+    case 'mercado': return <Market />;
+    case 'finanzas': return <Finances />;
+    case 'carrera': return <Career />;
+    case 'comparar': return <Compare />;
+    case 'vestuario': return <LockerRoom />;
+    case 'club': return <ClubView id={route[1]} />;
+    default: return <Home />;
+  }
+});
+
 function Shell({ onExit }: { onExit: () => void }) {
   const { state, saveId, refresh, notify, version, setGameState } = useGame();
-  const [route] = useRoute();
+  const steps = useSteps(`${saveId} ${state.club!.id}`, 14, p => p !== 'directo' && p !== 'previa', p => p === 'tactica', pageName);
+  const route = routeOf(steps.now.hash);
+  // Cada pantalla vuelve a donde estaba; una nueva empieza por arriba
+  const shown = useRef('');
+  useLayoutEffect(() => {
+    if (shown.current === steps.now.id) return;
+    shown.current = steps.now.id;
+    window.scrollTo(0, steps.now.y);
+    for (const [el, left, top] of steps.now.inner) { el.scrollLeft = left; el.scrollTop = top; }
+  }, [steps.now]);
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState(false);
   const club = state.club!;
@@ -195,32 +229,8 @@ function Shell({ onExit }: { onExit: () => void }) {
     window.addEventListener('keydown', escape);
     return () => window.removeEventListener('keydown', escape);
   }, [menu]);
-  let content: ReactNode;
-  switch (page) {
-    case 'plantilla': content = <Squad />; break;
-    case 'jugador': content = <PlayerPage id={route[1]} />; break;
-    case 'tactica': content = <TacticPage open={route[1]} />; break;
-    case 'calendario': content = <Calendar />; break;
-    case 'clasificacion': content = <Standings />; break;
-    case 'competiciones': content = <Competitions id={route[1]} stats={route[2] === 'estadisticas'} />; break;
-    case 'estadisticas': content = <StatsPage id={route[1]} />; break;
-    case 'ojeo': content = <Scouting />; break;
-    case 'cantera': content = <Youth />; break;
-    case 'cuerpo-tecnico': content = <Staff />; break;
-    case 'entrenamiento': content = <Training />; break;
-    case 'instalaciones': content = <Facilities />; break;
-    case 'directo': content = <Live key={state.date} />; break;
-    case 'previa': content = <Prematch />; break;
-    case 'partido': content = <GamePage id={route[1]} />; break;
-    case 'mercado': content = <Market />; break;
-    case 'prensa': go('buzon?filtro=prensa'); content = null; break;
-    case 'finanzas': content = <Finances />; break;
-    case 'carrera': content = <Career />; break;
-    case 'comparar': content = <Compare />; break;
-    case 'vestuario': content = <LockerRoom />; break;
-    case 'club': content = <ClubView id={route[1]} />; break;
-    default: content = <Home />;
-  }
+  // Una por pantalla abierta, siempre en el mismo orden para que no se muevan de sitio
+  const screens = [...new Map(steps.alive.map(x => [x.group, x])).values()].sort((a, b) => a.n - b.n);
   const next = state.nextFixture;
   const nextText = next
     ? `${next.home.id === club.id ? 'vs' : 'en'} ${next.home.id === club.id ? next.away.short : next.home.short}`
@@ -241,6 +251,10 @@ function Shell({ onExit }: { onExit: () => void }) {
         <div className="board-cell board-rank">
           <span className="board-k">Puesto</span>
           <span className="board-v">{state.places.length ? `${club.position}.º` : '—'}</span>
+        </div>
+        <div className="board-nav" role="group" aria-label="Moverse por lo que has visto">
+          <button onClick={() => history.back()} disabled={!steps.back || advancing} aria-label={steps.back ? `Volver a ${stepName(steps.back)}` : 'Atrás'} title={steps.back ? `Volver a ${stepName(steps.back)}` : 'No hay nada antes'}><Icon name="atras" /></button>
+          <button onClick={() => history.forward()} disabled={!steps.forward || advancing} aria-label={steps.forward ? `Ir a ${stepName(steps.forward)}` : 'Adelante'} title={steps.forward ? `Ir a ${stepName(steps.forward)}` : 'No hay nada después'}><Icon name="adelante" /></button>
         </div>
         <Search />
         {advancing
@@ -286,7 +300,7 @@ function Shell({ onExit }: { onExit: () => void }) {
             <div className="ss-actions"><a className="btn" href="#/mercado?tab=free">Ver agentes libres</a><button className="btn primary" onClick={completeSquad} disabled={busy}>Que la complete la dirección deportiva</button></div>
           </section>
         )}
-        {content}
+        {screens.map(s => <Activity key={s.group} mode={s.group === steps.now.group ? 'visible' : 'hidden'}><Page hash={s.hash} /></Activity>)}
       </main>
       {page !== 'directo' && page !== 'previa' && (
         <nav className="tabbar" aria-label="Accesos rápidos">

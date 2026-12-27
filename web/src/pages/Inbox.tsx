@@ -1,9 +1,10 @@
 import './Home.css';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, longDate, type PlayerRow } from '../api';
 import { go, useGame } from '../App';
 import { Icon } from './icons';
-import { Crest, PlayerAvatar, useLoad } from './shared';
+import { visibleById } from '../history';
+import { Crest, PlayerAvatar, useChange, useLoad } from './shared';
 
 interface Option { key: string; label: string; hint?: string; link?: string }
 interface Decision { type: string; options: Option[]; resolved?: string; expires?: string }
@@ -39,23 +40,16 @@ export function Inbox() {
   const { data, reload } = useLoad<InboxData>(`/api/saves/${saveId}/inbox`, [state.date, state.phase]);
   const { data: squad } = useLoad<{ players: PlayerRow[] }>(`/api/saves/${saveId}/squad`, [state.date]);
   // Enlace directo a un mensaje (#/buzon?msg=ID), por ejemplo desde el buscador
-  const wantedMsg = () => new URLSearchParams(location.hash.split('?')[1] ?? '').get('msg');
-  const [expandedById, setExpanded] = useState<Record<string, boolean>>(() => { const m = wantedMsg(); return m ? { [m]: true } : {}; });
-  useEffect(() => {
-    const show = () => {
-      const m = wantedMsg();
-      if (!m) return;
-      setFilter('todo');
-      setExpanded(old => ({ ...old, [m]: true }));
-      window.setTimeout(() => document.getElementById('msg-' + m)?.scrollIntoView({ block: 'center' }), 60);
-    };
-    show();
-    window.addEventListener('hashchange', show);
-    return () => window.removeEventListener('hashchange', show);
-  }, [data]);
+  const [asked] = useState(() => new URLSearchParams(location.hash.split('?')[1] ?? '').get('msg'));
+  const [expandedById, setExpanded] = useState<Record<string, boolean>>(asked ? { [asked]: true } : {});
+  useChange(() => {
+    if (!asked || !data) return;
+    setFilter('todo');
+    window.setTimeout(() => visibleById('msg-' + asked)?.scrollIntoView({ block: 'center' }), 60);
+  }, [asked, !!data]);
   const [busy, setBusy] = useState(false);
   const [limit, setLimit] = useState(PAGE);
-  useEffect(() => setLimit(PAGE), [filter, pressMine]);
+  useChange(() => setLimit(PAGE), [filter, pressMine]);
 
   // Un mensaje queda como no leído (resaltado) hasta que se abre
   const [readNow, setReadNow] = useState<Record<string, boolean>>({});
@@ -87,7 +81,7 @@ export function Inbox() {
   const items = (data?.items ?? []).filter(n => match(filter, n) && (!pressMine || n.source !== 'prensa' || n.mine))
     .map(n => (readNow[n.id] ? { ...n, read: true } : n));
   // Se enseñan los más recientes por días enteros, siempre hasta el mensaje al que apunta un enlace; los demás, al pedirlos
-  const wanted = wantedMsg(), least = Math.max(limit, wanted ? items.findIndex(n => n.id === wanted) + 1 : 0);
+  const wanted = asked, least = Math.max(limit, wanted ? items.findIndex(n => n.id === wanted) + 1 : 0);
   const days: [string, InboxItem[]][] = [];
   let shown = 0;
   for (const n of items) {

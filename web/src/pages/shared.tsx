@@ -1,11 +1,26 @@
 import './Shared.css';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGame } from '../App';
-import { api, attrClass, avg, licenseName, licenseTag, money, quotaName, type PlayerRow, type Shown, type TeamStatus, type Injury, metres } from '../api';
+import { api, attrClass, avg, cached, licenseName, licenseTag, money, quotaName, type PlayerRow, type Shown, type TeamStatus, type Injury, metres } from '../api';
+
+/**
+ * Efecto que solo se ejecuta cuando algo cambia de verdad. Al volver a una pantalla del historial React repite sus efectos: con este, los
+ * que ponen valores por defecto (filtros, formularios) no borran lo que había.
+ */
+export function useChange(effect: () => void, deps: unknown[]) {
+  const last = useRef<unknown[] | null>(null);
+  useEffect(() => {
+    const old = last.current;
+    if (old && old.length === deps.length && old.every((x, i) => Object.is(x, deps[i]))) return;
+    last.current = deps;
+    effect();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+}
 
 /** Carga datos de la API y los recarga cuando cambia la clave */
 export function useLoad<T>(url: string | null, deps: unknown[] = []) {
-  const [data, setData] = useState<T | null>(null);
+  const [data, setData] = useState<T | null>(() => cached<T>(url));
   const [error, setError] = useState('');
   const reload = useCallback(() => {
     if (!url) return;

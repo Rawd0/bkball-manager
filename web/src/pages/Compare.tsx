@@ -1,8 +1,9 @@
 import './Management.css';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { replaceHash } from '../history';
 import { api, money, type PlayerDetail, type PlayerRow, type Shown, metres } from '../api';
 import { go, useGame } from '../App';
-import { Attr, Loading, PlayerAvatar, useLoad } from './shared';
+import { Attr, Loading, PlayerAvatar, useChange, useLoad } from './shared';
 import { Radar } from './Radar';
 
 const MAX = 4;
@@ -33,16 +34,18 @@ export function Compare() {
   const [hits, setHits] = useState<Hit[]>([]);
   const { data: squad } = useLoad<{ players: PlayerRow[] }>(`/api/saves/${saveId}/squad`, [state.date]);
 
-  useEffect(() => {
+  // La fecha de los datos: si han pasado días desde la última vez, se piden otra vez
+  const day = useRef(state.date);
+  useChange(() => {
     try { localStorage.setItem(KEY, JSON.stringify(ids)); } catch { /* sin almacenamiento */ }
     const hash = 'comparar' + (ids.length ? '?ids=' + ids.join(',') : '');
-    if (location.hash !== '#/' + hash) history.replaceState(null, '', '#/' + hash);
-    for (const id of ids) if (!players[id]) {
+    if (location.hash !== '#/' + hash) replaceHash('#/' + hash);
+    const old = day.current !== state.date;
+    day.current = state.date;
+    for (const id of ids) if (old || !players[id]) {
       api.get<PlayerDetail>(`/api/saves/${saveId}/players/${id}`).then(p => setPlayers(old => ({ ...old, [id]: p }))).catch(() => setIds(old => old.filter(x => x !== id)));
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ids, saveId]);
-  useEffect(() => { setPlayers({}); }, [state.date]);
+  }, [ids, saveId, state.date]);
   useEffect(() => {
     if (q.trim().length < 2) { setHits([]); return; }
     const t = window.setTimeout(() => { api.get<Hit[]>(`/api/saves/${saveId}/player-search?q=${encodeURIComponent(q)}`).then(setHits).catch(() => setHits([])); }, 250);

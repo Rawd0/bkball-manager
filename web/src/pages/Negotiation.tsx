@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, money } from '../api';
 import { useGame } from '../App';
-import { useLoad } from './shared';
+import { useChange, useLoad } from './shared';
 
 type Role = 'estrella' | 'titular' | 'rotacion' | 'proyecto' | 'suplente';
 interface Terms {
@@ -45,7 +45,7 @@ export function NegotiationPanel({ playerId, name, mode, transfer, onDone }: {
   const n = v?.negotiation && v.negotiation.status === 'open' ? v.negotiation : null;
   const lastAgent = n ? [...n.rounds].reverse().find(r => r.by === 'agent') : undefined;
   // El formulario parte de la última propuesta del agente
-  useEffect(() => { if (lastAgent) setT({ ...lastAgent.terms }); }, [n?.rounds.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useChange(() => { if (lastAgent) setT({ ...lastAgent.terms }); }, [n?.rounds.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const call = async (url: string, body?: unknown) => {
     setBusy(true);

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { visibleById } from '../history';
 import './Team.css';
 import { api, LEAGUE_NAME, licenseName, longDate, money, NAT, type PlayerDetail, metres, seasonText } from '../api';
 import { useGame } from '../App';
-import { Attr, Condition, Knowledge, Loading, Trend, useLoad, useSort } from './shared';
+import { Attr, Condition, Knowledge, Loading, Trend, useChange, useLoad, useSort } from './shared';
 import { NegotiationPanel, ShortlistButton } from './Negotiation';
 import { ApproachPanel, LendPanel, LoanStatus } from './Approach';
 import { addToCompare } from './Compare';
@@ -12,9 +13,9 @@ import { MoodBar, MoodFactors, TalkPanel } from './LockerRoom';
 
 export function PlayerPage({ id }: { id: string }) {
   // Desde el buzón se llega con el club que lo pide cedido (#/jugador/ID?ceder=CLUB)
-  const wanted = new URLSearchParams(location.hash.split('?')[1] ?? '').get('ceder') ?? undefined;
+  const [wanted] = useState(() => new URLSearchParams(location.hash.split('?')[1] ?? '').get('ceder') ?? undefined);
   const [lend, setLend] = useState(false);
-  useEffect(() => { setLend(false); if (wanted) setTimeout(() => document.getElementById('ceder')?.scrollIntoView({ block: 'start' }), 400); }, [id, wanted]);
+  useChange(() => { setLend(false); if (wanted) setTimeout(() => visibleById('ceder')?.scrollIntoView({ block: 'start' }), 400); }, [id, wanted]);
   const { saveId, state, refresh, notify } = useGame();
   const { data: p, error, reload } = useLoad<PlayerDetail>(`/api/saves/${saveId}/players/${id}`, [state.date]);
   const naturalize = async (route: 'residencia' | 'carta') => {

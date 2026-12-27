@@ -1,6 +1,6 @@
 import './Board.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Loading } from '../shared';
+import { Loading, useChange } from '../shared';
 import type { TacticDraft } from '../TacticPage';
 import { AttackBoard } from './AttackBoard';
 import { PlayThumb } from './BoardCourt';
@@ -32,7 +32,7 @@ export function BoardTab({ d }: { d: TacticDraft }) {
   }, [plays, sel, d.t]);
 
   // Al elegir algo, la pista queda a la vista (en el móvil y la tableta la lista va encima)
-  useEffect(() => {
+  useChange(() => {
     if (!seen) return;
     const el = root.current?.querySelector('.bd-stage, .bd-gallery'), y = el?.getBoundingClientRect().top ?? 100;
     if (y < 0 || y > innerHeight * 0.4) el!.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });

@@ -89,3 +89,13 @@ Finanzas, Club rival, Mi carrera (reputación, junta, ofertas, banquillos libres
 - Móvil: la barra superior se reduce a fecha, lupa y Continuar, y abajo hay una barra fija con Buzón, Plantilla, Táctica, Calendario y Más (el menú completo). En la previa
   y en el directo se esconde. El buscador ocupa toda la pantalla. En las tablas, las columnas secundarias llevan la clase `opt` y se ocultan.
 - Gráficos: un solo eje de valores, leyenda si hay dos series, texto en tinta (nunca del color de la serie) y el dato exacto al pasar por encima o con el teclado.
+
+## Atrás y adelante
+
+`web/src/history.ts` guarda las últimas 14 pantallas vistas. `App.tsx` las deja montadas y ocultas con `<Activity>`, así que al volver conservan su estado, y repone la altura de la página y de las tablas (`.scroll`). `previa` y `directo` no se guardan: se cargan de nuevo. Al añadir o tocar una pantalla:
+
+- Cada dirección es una pantalla propia. Lee `location.hash` solo al empezar (`useState(() => …)`) y no escuches `hashchange`: una pantalla oculta no debe reaccionar a la dirección de otra.
+- React repite los `useEffect` al volver a enseñar una pantalla. Si el efecto pone valores por defecto o mueve la página, usa `useChange` (en `shared.tsx`), que solo actúa si sus dependencias han cambiado.
+- Puede haber dos pantallas con el mismo `id`: búscalo con `visibleById`, no con `getElementById`.
+- Para apuntar una pestaña en la dirección sin crear un paso nuevo, usa `replaceHash`.
+- Táctica es una sola pantalla para todas sus pestañas, porque guarda sola lo que cambias.

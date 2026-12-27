@@ -1,7 +1,7 @@
 import './Competition.css';
 import { seasonText } from '../api';
 import { useGame } from '../App';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useWidth } from './MatchCharts';
 import { OtherLeagues } from './OtherLeagues';
 import { Crest, Loading, useLoad, useSort } from './shared';
@@ -134,12 +134,7 @@ export function Standings() {
   const tabs = [...state.leagues.map(l => ({ id: l.id, name: l.name })), ...(quick ? [{ id: 'feb', name: 'Primera FEB' }] : []), { id: 'europa', name: 'Resto de Europa' }];
   const asked = () => new URLSearchParams(location.hash.split('?')[1] ?? '').get('liga') ?? '';
   const wanted = () => { const l = asked(); return tabs.some(t => t.id === l) ? l : ABROAD.includes(l) ? 'europa' : mine; };
-  const [league, setLeague] = useState(wanted), [abroad, setAbroad] = useState(asked);
-  useEffect(() => {
-    const on = () => { if (location.hash.startsWith('#/clasificacion')) { setLeague(wanted()); setAbroad(asked()); } };
-    window.addEventListener('hashchange', on);
-    return () => window.removeEventListener('hashchange', on);
-  }, []);
+  const [league, setLeague] = useState(wanted), [abroad] = useState(asked);
   return (
     <div>
       <div className="page-head row-between">

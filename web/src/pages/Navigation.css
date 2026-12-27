@@ -54,3 +54,12 @@
   .shell { background: linear-gradient(var(--board), var(--board)) 0 0 / 236px 100% no-repeat; }
 }
 @media (min-width: 761px) and (max-height: 960px) { #sections { gap: 4px; } #sections a { padding-block: 5px; } #sections .side-foot { padding-block: 8px; } }
+
+/* Atrás y adelante por las pantallas que se han visto */
+.board-nav { display: flex; align-items: center; gap: 2px; padding: 0 8px; background: var(--board-2); }
+.board-nav button { display: grid; place-items: center; width: 40px; height: 44px; padding: 0; border: 0; border-radius: 6px; background: none; color: #fff; cursor: pointer; }
+.board-nav button:hover:not(:disabled) { background: #ffffff1f; }
+.board-nav button:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
+.board-nav button:disabled { color: #66758a; cursor: default; }
+.board-nav .ico { width: 24px; height: 24px; stroke-width: 2.4; }
+@media (max-width: 760px) { .board-nav { padding: 0 2px; background: none; } .board-nav button { width: 36px; } }

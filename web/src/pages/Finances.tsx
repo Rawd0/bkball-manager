@@ -1,10 +1,11 @@
 import './Finances.css';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, money, shortDate, type ClubSummary, seasonText } from '../api';
+import { replaceHash } from '../history';
 import { useGame } from '../App';
 import { ClubSummaryBar } from './ClubSummary';
 import { CashChart, MonthBars, PriceCurve, atPrice, monthLabel, type MonthPoint, type PricePoint } from './FinanceCharts';
-import { Gauge, Loading, useLoad, useSort } from './shared';
+import { Gauge, Loading, useChange, useLoad, useSort } from './shared';
 
 interface Deal { name: string; kind: 'fijo' | 'primas' | 'largo'; fixed: number; years: number; yearsLeft: number; bonus: { playoffs: number; final: number; title: number; cup: number } }
 interface Curve { points: PricePoint[]; games: number; left: number; sample: string[] }
@@ -59,13 +60,8 @@ export function Finances() {
   const { data, error } = useLoad<Fin>(`/api/saves/${saveId}/finances`, [state.date]);
   // Las acciones devuelven la vista al día: se usa esa hasta la siguiente carga
   const [fresh, setFresh] = useState<Fin | null>(null);
-  useEffect(() => setFresh(null), [data]);
+  useChange(() => setFresh(null), [data]);
   const [tab, setTab] = useState<Tab>(() => fromHash() ?? 'resumen');
-  useEffect(() => {
-    const on = () => { const t = fromHash(); if (t) setTab(t); };
-    window.addEventListener('hashchange', on);
-    return () => window.removeEventListener('hashchange', on);
-  }, []);
   const d = fresh ?? data;
   if (!d) return <Loading error={error} />;
   const acts: Acts = {
@@ -79,7 +75,7 @@ export function Finances() {
       catch (e) { notify((e as Error).message); }
     },
   };
-  const go = (t: Tab) => { setTab(t); history.replaceState(null, '', `#/finanzas?ver=${t}`); };
+  const go = (t: Tab) => { setTab(t); replaceHash(`#/finanzas?ver=${t}`); };
   const pending = d.sponsor.offers.length > 0 || d.partners.some(p => p.offer);
   return (
     <div className="management finance">

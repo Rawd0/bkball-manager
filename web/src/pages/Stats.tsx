@@ -1,10 +1,10 @@
 // Estadísticas de todos los jugadores de una liga o competición: tres tablas para ordenar por cualquier columna, con filtros.
 import './Stats.css';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { useGame } from '../App';
 import { shortDate } from '../api';
 import { QuickActions } from './Quick';
-import { Crest, Loading, PlayerAvatar, useLoad } from './shared';
+import { Crest, Loading, PlayerAvatar, useChange, useLoad } from './shared';
 
 interface Row {
   id: string; name: string; pos: string; position: number; age: number; portrait: string | null; license: 'JFL' | 'COM' | 'EXT';
@@ -66,8 +66,8 @@ export function StatsTable({ comp, head }: { comp?: string; head?: (v: View) => 
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<{ key: string; dir: 1 | -1 }>({ key: 'pir', dir: -1 });
   const [show, setShow] = useState(50);
-  useEffect(() => { setTeam(''); setPhase('todo'); }, [comp]);
-  useEffect(() => { setShow(50); }, [comp, phase, sheet, mode, pos, team, age, license, least, q, sort]);
+  useChange(() => { setTeam(''); setPhase('todo'); }, [comp]);
+  useChange(() => { setShow(50); }, [comp, phase, sheet, mode, pos, team, age, license, least, q, sort]);
   const cols = useMemo(() => columns(sheet, mode), [sheet, mode]);
   // Al cambiar de tabla, si la columna ya no está, se ordena por la primera que dice algo
   const pick = (s: Sheet) => { setSheet(s); const next = columns(s, mode); if (sort.key !== 'name' && !next.some(c => c.key === sort.key)) setSort({ key: s === 'tiro' ? 'pts' : s === 'detalle' ? 'pir36' : 'pir', dir: -1 }); };

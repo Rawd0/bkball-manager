@@ -1,8 +1,9 @@
 import './Competition.css';
 import './Youth.css';
 import { LendPanel } from './Approach';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { avg, api, shortDate, seasonText } from '../api';
+import { replaceHash } from '../history';
 import { useGame } from '../App';
 import { Attr, Loading, PlayerAvatar, useLoad, useSort } from './shared';
 import type { PlayerRow } from '../api';
@@ -73,11 +74,6 @@ function UStats({ u, none }: { u: ULine | null; none: string }) {
 export function Youth() {
   const { saveId, state, notify, refresh } = useGame();
   const [tab, setTab] = useState<Tab>(wanted);
-  useEffect(() => {
-    const on = () => { if (location.hash.startsWith('#/cantera')) setTab(wanted()); };
-    window.addEventListener('hashchange', on);
-    return () => window.removeEventListener('hashchange', on);
-  }, []);
   const { data, error, reload } = useLoad<YouthView>(`/api/saves/${saveId}/youth`, [state.date]);
   const [loanFor, setLoanFor] = useState<Row | null>(null);
   if (!data) return <Loading error={error} />;
@@ -101,7 +97,7 @@ export function Youth() {
       <div className="page-head row-between">
         <h1>Cantera y filial</h1>
         <div className="tabs" role="tablist" aria-label="Apartado">
-          {tabsFor(state.country.reserve).filter(([k]) => k !== 'liga' || t).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); history.replaceState(null, '', '#/cantera' + (k === 'filial' ? '' : '?tab=' + k)); }}>{l}</button>)}
+          {tabsFor(state.country.reserve).filter(([k]) => k !== 'liga' || t).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); replaceHash('#/cantera' + (k === 'filial' ? '' : '?tab=' + k)); }}>{l}</button>)}
         </div>
       </div>
       {t && tab !== 'jovenes' && (

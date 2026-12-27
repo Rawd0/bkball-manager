@@ -5,7 +5,8 @@ import './Team.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, licenseName, licenseTag, quotaName, type PlanRule, type PlayerInstructions, type PlayerRow, type Tactic, type TacticData } from '../api';
 import { go, useGame } from '../App';
-import { Attr, Condition, Loading, PlayerAvatar, useLoad } from './shared';
+import { visibleById } from '../history';
+import { Attr, Condition, Loading, PlayerAvatar, useChange, useLoad } from './shared';
 
 const SLIDERS: { key: 'pace' | 'shotBias' | 'offRebFocus'; label: string; low: string; high: string; min: number }[] = [
   { key: 'pace', label: 'Ritmo', low: 'Posesiones largas', high: 'Correr siempre', min: 0 },
@@ -37,7 +38,7 @@ export function useTacticDraft() {
   const ver = useRef(0);
   // Versión cuyo guardado falló (p. ej. convocatoria que no cumple los cupos): no se reintenta hasta el siguiente cambio
   const failed = useRef(-1);
-  useEffect(() => {
+  useChange(() => {
     if (!data) return;
     const id = data.systems.some(x => x.id === selRef.current) ? selRef.current : data.activeSystem;
     selRef.current = id;
@@ -125,7 +126,7 @@ export function LineupEditor({ d }: { d: TacticDraft }) {
               const player = byId(d.starters[i]);
               return (
                 <button key={label} aria-label={'Elegir ' + label + ': ' + (player?.name ?? 'Vacante')}
-                  onClick={() => document.getElementById('slot-' + i)?.focus()}>
+                  onClick={() => visibleById('slot-' + i)?.focus()}>
                   <b>{label}</b><span>{player?.name ?? 'Vacante'}</span>
                 </button>
               );

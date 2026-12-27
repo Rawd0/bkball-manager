@@ -1,6 +1,6 @@
 import { ClubSummaryBar } from './ClubSummary';
-import { useEffect, useState } from 'react';
-import { api, money, type PlayerRow } from '../api';
+import { useState } from 'react';
+import { money, type PlayerRow } from '../api';
 import { useGame } from '../App';
 import { Loading, PlayerTable, useLoad } from './shared';
 import { QuickActions } from './Quick';
@@ -15,7 +15,7 @@ const POS = ['Todos', 'B', 'E', 'A', 'AP', 'P'];
 type Row = PlayerRow & { transfer?: { clause: number; value: number | null; onLoan: boolean; abroad?: boolean } | null; free?: boolean; years?: number | null; negotiating?: boolean };
 
 export function Market() {
-  const { saveId, state, notify } = useGame();
+  const { saveId, state } = useGame();
   const ext = state.status?.quotas?.maxNonEu ?? 2;
   type Tab = 'news' | 'free' | 'contract' | 'watch' | 'deals';
   const tabFromHash = (): Tab | null => {
@@ -32,12 +32,6 @@ export function Market() {
   const [tab, setTab] = useState<Tab>(() => tabFromHash() ?? (posFromHash() ? 'free' : 'news'));
   // #/mercado?tab=contract&fin=1: solo los que acaban contrato
   const endingFromHash = () => new URLSearchParams(location.hash.split('?')[1] ?? '').get('fin') === '1';
-  // Un enlace del buzón (#/mercado?tab=offers) cambia la pestaña aunque ya estés en el mercado
-  useEffect(() => {
-    const on = () => { const t = tabFromHash(), n = posFromHash(), x = whereFromHash(); if (t) setTab(t); if (n) setPos(n); if (x) setWhere(x); if (endingFromHash()) setContract('ultimo'); };
-    window.addEventListener('hashchange', on);
-    return () => window.removeEventListener('hashchange', on);
-  }, []);
   const { data: countries } = useLoad<{ country: string; clubs: number; players: number }[]>(`/api/saves/${saveId}/abroad-countries`, [state.date]);
   const [pos, setPos] = useState(() => posFromHash() ?? 'Todos');
   const [maxAge, setMaxAge] = useState(40);

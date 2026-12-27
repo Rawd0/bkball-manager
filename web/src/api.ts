@@ -2,14 +2,25 @@
 
 export class ApiError extends Error {}
 
+/** Últimas respuestas mientras nada haya cambiado: al abrir otra vez una pantalla se ve al momento, y se vuelve a pedir igualmente */
+const recent = new Map<string, unknown>();
+let epoch = 0;
+export const cached = <T>(url: string | null): T | null => (url ? (recent.get(url) as T | undefined) ?? null : null);
+
 async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
+  // Cualquier cambio, al empezar y al terminar, deja viejas las respuestas guardadas y las que estén en camino
+  const change = method !== 'GET';
+  if (change) { recent.clear(); epoch++; }
+  const asked = epoch;
   const res = await fetch(url, {
     method,
     headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
+  if (change) { recent.clear(); epoch++; }
   if (!res.ok) throw new ApiError((data as { error?: string }).error ?? `Error ${res.status}`);
+  if (!change && asked === epoch && url.startsWith('/api/saves/')) { recent.delete(url); recent.set(url, data); if (recent.size > 60) recent.delete(recent.keys().next().value!); }
   return data as T;
 }
 

@@ -2,7 +2,8 @@ import { ClubSummaryBar } from './ClubSummary';
 import { useState } from 'react';
 import { api, longDate, money, metres } from '../api';
 import { useGame } from '../App';
-import { Crest, Loading, useLoad } from './shared';
+import { visibleById } from '../history';
+import { Crest, Loading, useChange, useLoad } from './shared';
 import { useEffect } from 'react';
 import type { PlayerRow } from '../api';
 import { QuickActions } from './Quick';
@@ -46,11 +47,10 @@ export function Scouting() {
   const [league, setLeague] = useState(() => query().get('liga') ?? '');
   const [stay, setStay] = useState(false);
   const [crit, setCrit] = useState<Criteria>(initialCriteria);
-  const focusReport = query().get('informe');
-  const fromMarket = query().has('pos') || query().has('license');
-  useEffect(() => {
+  const [focusReport] = useState(() => query().get('informe')), [fromMarket] = useState(() => query().has('pos') || query().has('license'));
+  useChange(() => {
     if (!data) return;
-    const el = document.getElementById(focusReport ? 'informe-' + focusReport : fromMarket ? 'buscar-perfil' : '');
+    const el = visibleById(focusReport ? 'informe-' + focusReport : fromMarket ? 'buscar-perfil' : '');
     el?.scrollIntoView({ block: 'start' });
   }, [!!data, focusReport, fromMarket]);
   const [preview, setPreview] = useState<{ count: number; label: string } | null>(null);

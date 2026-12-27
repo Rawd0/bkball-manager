@@ -1,8 +1,8 @@
 import './Approach.css';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, money } from '../api';
 import { useGame } from '../App';
-import { useLoad } from './shared';
+import { useChange, useLoad } from './shared';
 import { NegotiationPanel } from './Negotiation';
 
 type Role = 'estrella' | 'titular' | 'rotacion' | 'proyecto' | 'suplente';
@@ -35,7 +35,7 @@ export function ApproachPanel({ playerId, name, transfer, negotiating, next, onD
   const v = data && !data.own ? data : null;
   const [way, setWay] = useState<'ahora' | 'verano' | 'cesion'>(next ? 'verano' : 'ahora');
   // Al abrir la ficha, la vía más útil: si está cedido o acaba contrato, no se le puede traspasar ahora
-  useEffect(() => { if (v && !negotiating && (transfer?.onLoan || v.future.kind === 'libre')) setWay('verano'); }, [playerId, !!v]); // eslint-disable-line react-hooks/exhaustive-deps
+  useChange(() => { if (v && !negotiating && (transfer?.onLoan || v.future.kind === 'libre')) setWay('verano'); }, [playerId, !!v]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!v) return <section className="panel"><h2>Fichar</h2><p className="muted">{error ?? 'Cargando…'}</p></section>;
   const post = async (url: string, body: unknown) => {
     try { const r = await api.post<{ ok: boolean; message: string }>(`/api/saves/${saveId}/${url}`, body); notify(r.message); reload(); if (r.ok) { await refresh(); onDone(); } }
@@ -170,7 +170,7 @@ function LoanAsk({ v, playerId, name, onDone }: { v: OtherView; playerId: string
   const { saveId, notify } = useGame();
   const [t, setT] = useState<LoanTerms>(v.ask.terms);
   const [said, setSaid] = useState<Answer | null>(null);
-  useEffect(() => { setT(v.ask.terms); setSaid(null); }, [playerId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useChange(() => { setT(v.ask.terms); setSaid(null); }, [playerId]); // eslint-disable-line react-hooks/exhaustive-deps
   const send = async (terms: LoanTerms) => {
     try { const r = await api.post<Answer>(`/api/saves/${saveId}/market/loan`, { playerId, terms }); if (r.agreed) { notify(r.message); onDone(); } else setSaid(r); }
     catch (e) { notify((e as Error).message); }
@@ -208,7 +208,7 @@ export function LendPanel({ playerId, name, initial, onDone }: { playerId: strin
   const [said, setSaid] = useState<Answer | null>(null);
   const [all, setAll] = useState(false);
   const v = data && data.own ? data : null, target = v?.lend?.targets.find(x => x.id === to);
-  useEffect(() => { setT(target ? { ...target.opening } : null); setSaid(null); }, [to, !!v]); // eslint-disable-line react-hooks/exhaustive-deps
+  useChange(() => { setT(target ? { ...target.opening } : null); setSaid(null); }, [to, !!v]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!v) return <p className="muted">{error ?? 'Cargando…'}</p>;
   if (!v.lend) return null;
   if (v.lend.issue) return <p className="muted">{v.lend.issue}</p>;
