@@ -36,7 +36,9 @@ export function approachView(w: World, p: PlayerRecord) {
   const loan = p.loan ? { out: p.loan.from === user, text: loanText(p.loan.deal, p.loan.from === user ? 'dueño' : 'destino'), recall: p.loan.from === user ? recallIssue(w, p) : null, club: clubInfo(w, p.loan.from === user ? p.teamId! : p.loan.from).name } : null;
   if (own || !home) {
     const issue = own && !p.loan ? lendIssue(w, p) : 'x', list = own && !issue ? loanTargets(w, p) : [];
-    return { ...base, own: true, signed, loan, lend: own && !p.loan ? { issue, targets: list.filter(t => t.accepts).map(t => ({ ...t, opening: lendOpening(w, p, t) })), refused: list.filter(t => !t.accepts).length } : null };
+    // El que juega cedido contigo: si acaba contrato con su club, lo puedes fichar para la próxima temporada
+    const f = own && p.loan && p.loan.from !== user && !signed ? futureOptions(w, p) : null;
+    return { ...base, own: true, signed, loan, future: f && { kind: f.kind, why: f.why ?? null }, lend: own && !p.loan ? { issue, targets: list.filter(t => t.accepts).map(t => ({ ...t, opening: lendOpening(w, p, t) })), refused: list.filter(t => !t.accepts).length } : null };
   }
   const known = knowledgeOf(w, p) >= 60, pull = pullOf(w, p, user), f = futureOptions(w, p), rel = relationWith(w, home), quote = loanQuote(w, p);
   return {
@@ -56,12 +58,12 @@ export function deskView(w: World) {
   const loanRow = (p: PlayerRecord, out: boolean) => ({
     player: mini(w, p), club: clubInfo(w, out ? p.teamId ?? p.abroad!.clubId : p.loan!.from).name, text: loanText(p.loan!.deal, out ? 'dueño' : 'destino'),
     minutes: p.recentMin?.length || !p.loan!.deal ? Math.round(recentMpg(p) * 10) / 10 : null, promised: p.loan!.deal ? ROLE_INFO[p.loan!.deal.role].minutes : null, broken: p.loan!.deal?.broken ?? 0,
-    recall: out ? recallIssue(w, p) : null,
+    recall: out ? recallIssue(w, p) : null, sign: !out && futureOptions(w, p).kind === 'libre' && !activeNegotiation(w, p.id),
   });
   const next = nextSeason(w, user);
   return {
     courtships: (w.courtships ?? []).filter(c => P(c.playerId)).map(c => ({ ...courtView(w, c), player: mini(w, P(c.playerId)), club: clubInfo(w, c.clubId).name, pull: pullLabel(pullOf(w, P(c.playerId), user).value) })),
-    futures: (w.futures ?? []).filter(f => P(f.playerId) && f.clubId === user).map(f => ({ id: f.id, player: mini(w, P(f.playerId)), salary: f.salary, years: f.years, fee: f.fee ?? 0, pending: (w.payables ?? []).find(x => x.id === f.payId)?.amount ?? 0, breakCost: breakCost(f) })),
+    futures: (w.futures ?? []).filter(f => P(f.playerId) && f.clubId === user).map(f => ({ here: P(f.playerId).teamId === user, id: f.id, player: mini(w, P(f.playerId)), salary: f.salary, years: f.years, fee: f.fee ?? 0, pending: (w.payables ?? []).find(x => x.id === f.payId)?.amount ?? 0, breakCost: breakCost(f) })),
     leaving: (w.futures ?? []).filter(f => P(f.playerId) && f.from === user && f.clubId !== user).map(f => ({ player: mini(w, P(f.playerId)), club: clubInfo(w, f.clubId).name })),
     poaches: (w.poaches ?? []).filter(x => P(x.playerId)?.teamId === user).map(x => ({ player: mini(w, P(x.playerId)), club: clubInfo(w, x.clubId).name, salary: x.salary, until: x.until })),
     interest: Object.keys(w.summerInterest ?? {}).filter(id => P(id) && !activeNegotiation(w, id)).map(id => { const o = futureOptions(w, P(id)); return { player: mini(w, P(id)), ready: !!o.kind, why: o.why ?? null, pull: pullLabel(pullOf(w, P(id), user).value) }; }),

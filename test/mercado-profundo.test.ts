@@ -11,11 +11,12 @@ import { decide } from '../src/game/inbox.js';
 import { answerLoanBuy, askLoan, loanPurchases, loanQuote, loansDaily, loanTargets, offerLoan, recallIssue, recallLoan } from '../src/game/loans.js';
 import { executeTransfer } from '../src/game/market.js';
 import type { PlayerRecord, World } from '../src/game/model.js';
-import { acceptCounter, futureAsk, startNegotiation } from '../src/game/negotiation.js';
+import { acceptCounter, futureAsk, startNegotiation, tidyNegotiations } from '../src/game/negotiation.js';
 import { bidRejected, goPublic, notForSale, pressureDaily, pullOf, pushAgent, pushIssue, relationWith } from '../src/game/pressure.js';
 import { setLoan, setTeam } from '../src/game/rosters.js';
 import { createWorld, licenseOf, payroll, roster } from '../src/game/world.js';
 import { returnLoans } from '../src/game/youth.js';
+import { approachView, deskView } from '../src/server/marketView.js';
 
 function game(seed: number, date = '2026-11-10'): World {
   const w = createWorld(seed, 'T', 'mp' + seed, realDatabase());
@@ -139,6 +140,29 @@ describe('fichajes para la temporada siguiente', { timeout: 240_000 }, () => {
     joinFutures(w);
     expect(p.teamId).toBe('uni');
     expect(p.contract).toMatchObject({ salary: f.salary, years: f.years, role: f.role });
+  });
+
+  it('a un cedido que acaba contrato con su club también se le ficha para que siga', () => {
+    const w = game(36, '2026-12-31'), p = wanting(w, 45)[0], from = p.teamId!;
+    p.contract = { salary: p.contract!.salary, years: 1 };
+    setLoan(p, { from, until: w.season, deal: { since: w.date, share: 100, role: 'rotacion', fee: 0, recall: false } });
+    setTeam(p, 'uni');
+    expect(futureOptions(w, p).kind).toBeNull();
+    expect(approachView(w, p).future!.why).toContain('01/01');
+    w.date = '2027-01-01'; futuresDaily(w);
+    expect(w.news.some(n => n.title.startsWith(p.name) && n.title.includes('cedido contigo'))).toBe(true);
+    expect(approachView(w, p).future!.kind).toBe('libre');
+    expect(deskView(w).loansIn[0].sign).toBe(true);
+    const n = startNegotiation(w, p.id, undefined, { next: true });
+    expect(n.ok).toBe(true);
+    tidyNegotiations(w);
+    expect(acceptCounter(w, n.negotiation!.id).agreed).toBe(true);
+    expect(futureOf(w, p.id)!.from).toBe(from);
+    expect(nextSeason(w, 'uni').come).toHaveLength(1);
+    returnLoans(w); joinFutures(w);
+    expect(p.teamId).toBe('uni');
+    expect(p.loan).toBeUndefined();
+    expect(p.contract!.years).toBeGreaterThan(0);
   });
 
   it('un traspaso para el verano se paga en dos veces y se puede romper', () => {

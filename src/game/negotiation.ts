@@ -12,7 +12,7 @@ import { addDays } from './dates.js';
 import { askingSalary, defaultClause, executeTransfer, homePrestige, releaseClause, sellerAsk, settle, sign, transferValue } from './market.js';
 import { abroadRoster } from './abroad.js';
 import { canInscribe, logMove, MAX_INSCRIPTIONS, maxNonEu, refusesDivision, rosterMax, windowClosed } from './moves.js';
-import { futureOf, futureOptions, futureProblem, nextSeason, seasonName, signFuture } from './futures.js';
+import { futureOf, futureOptions, futureProblem, nextSeason, ownerOf, seasonName, signFuture } from './futures.js';
 import { courtshipSigned, notForSale, priceFor } from './pressure.js';
 import { type ContractRole, type PlayerRecord, type World } from './model.js';
 import { addFinance, addNews, autoStarters, fmtMoney, licenseOf, marketSalary, nextId, nonEuCount, payroll, roster, roundMoney } from './world.js';
@@ -216,7 +216,7 @@ export function tidyNegotiations(w: World): void {
   for (const n of w.negotiations ?? []) {
     if (n.status !== 'open') continue;
     const p = w.players[n.playerId];
-    const gone = !p || (n.next ? !!futureOf(w, p.id) || (p.teamId ?? p.abroad?.clubId ?? null) !== n.from || (n.next === 'libre' && (p.contract?.years ?? 1) > 1) : false) || (n.kind === 'free' && !n.next && (p.teamId || p.abroad)) || (n.kind === 'renew' && p.teamId !== w.userClubId)
+    const gone = !p || (n.next ? !!futureOf(w, p.id) || (ownerOf(p) !== n.from && p.teamId !== n.from) || (n.next === 'libre' && (p.contract?.years ?? 1) > 1) : false) || (n.kind === 'free' && !n.next && (p.teamId || p.abroad)) || (n.kind === 'renew' && p.teamId !== w.userClubId)
       || (n.kind === 'transfer' && (p.teamId === w.userClubId || (n.from !== undefined && (p.teamId ?? p.abroad?.clubId ?? null) !== n.from)));
     if (gone || w.date > n.expires) {
       n.status = 'expired';
@@ -268,7 +268,7 @@ export function startNegotiation(w: World, playerId: string, fee?: number, deal:
   const clubId = w.userClubId;
   const p = w.players[playerId];
   if (!clubId || !p) return { ok: false, message: 'Jugador no encontrado.' };
-  if (deal.next && p.teamId !== clubId) return startFuture(w, p, fee);
+  if (deal.next && ownerOf(p) !== clubId) return startFuture(w, p, fee);
   if (w.phase === 'playoffs') return { ok: false, message: 'El mercado está cerrado durante los playoffs.' };
   const open = activeNegotiation(w, playerId);
   if (open) return { ok: true, message: 'Ya estás negociando con su agente.', negotiation: open };
@@ -342,7 +342,7 @@ function startFuture(w: World, p: PlayerRecord, fee?: number): { ok: boolean; me
   if (proud) return { ok: false, message: proud };
   const until = blockedUntil(w, p.id);
   if (until) return { ok: false, message: `El agente de ${p.name} rompió las negociaciones y no quiere hablar hasta el ${until.slice(8, 10)}/${until.slice(5, 7)}.` };
-  const from = p.teamId ?? p.abroad!.clubId, name = clubInfo(w, from).name;
+  const from = ownerOf(p)!, name = clubInfo(w, from).name;
   if (o.kind === 'traspaso') {
     const closed = notForSale(w, p), clause = releaseClause(p, w), ask = futureAsk(w, p);
     fee = roundMoney(Number(fee) || 0);
@@ -470,7 +470,7 @@ function close(w: World, n: Negotiation, p: PlayerRecord, t: Terms): { ok: boole
   delete n.rival;
   if (n.next) {
     const from = clubInfo(w, n.from!).name, f = signFuture(w, p, n, t);
-    return { ok: true, agreed: true, message: `¡Acuerdo! ${p.name} jugará contigo desde la temporada ${seasonName(f.season)}: ${t.years} ${t.years === 1 ? 'temporada' : 'temporadas'} a ${fmtMoney(t.salary)} al año como ${roleTxt}. Hasta junio sigue en ${from}.` };
+    return { ok: true, agreed: true, message: `¡Acuerdo! ${p.name} jugará contigo desde la temporada ${seasonName(f.season)}: ${t.years} ${t.years === 1 ? 'temporada' : 'temporadas'} a ${fmtMoney(t.salary)} al año como ${roleTxt}. Hasta junio sigue ${p.teamId === clubId ? 'cedido contigo' : `en ${from}`}.` };
   }
   if (n.kind === 'free') {
     sign(w, clubId, p, t.salary, t.years, t.signingBonus, t.months ? addDays(w.date, t.months * 30) : undefined);

@@ -140,6 +140,8 @@ export { loanOut, loanTargets } from './loans.js';
 
 /** Verano: vuelven los cedidos (a la cantera si tienen 21 años o menos) */
 export function returnLoans(w: World): void {
+  // Quien ya ha firmado para quedarse no se despide
+  const stays = (p: PlayerRecord) => (w.futures ?? []).some(f => f.playerId === p.id && f.clubId === w.userClubId);
   for (const p of Object.values(w.players)) {
     if (!p.loan || p.loan.until >= w.season + 1) continue;
     const back = w.clubs[p.loan.from];
@@ -148,14 +150,14 @@ export function returnLoans(w: World): void {
       if (c) c.starters = c.starters.filter(id => id !== p.id);
       setTeam(p, back.id);
       setYouth(p, p.age <= 21 && back.id === w.userClubId);
-      if (c && c.id === w.userClubId) addNews(w, 'transfer', `Termina la cesión de ${p.name}`, `${p.name} vuelve a ${back.name}.`, { important: false });
+      if (c && c.id === w.userClubId && !stays(p)) addNews(w, 'transfer', `Termina la cesión de ${p.name}`, `${p.name} vuelve a ${back.name}.`, { important: false });
       if (back.id === w.userClubId) addNews(w, 'transfer', `Vuelve de su cesión: ${p.name}`, `${p.name} regresa ${p.youth ? 'a la cantera' : 'al primer equipo'} tras ${p.stats.gp} partidos.`);
     }
     else if (p.teamId && w.foreign?.clubs[p.loan.from]) {
       // Cedido por un club extranjero: vuelve a su plantilla
       const c = w.clubs[p.teamId];
       if (c) c.starters = c.starters.filter(id => id !== p.id);
-      if (p.teamId === w.userClubId) addNews(w, 'transfer', `Termina la cesión de ${p.name}`, `${p.name} vuelve a ${w.foreign.clubs[p.loan.from].name}.`, { important: false });
+      if (p.teamId === w.userClubId && !stays(p)) addNews(w, 'transfer', `Termina la cesión de ${p.name}`, `${p.name} vuelve a ${w.foreign.clubs[p.loan.from].name}.`, { important: false });
       setTeam(p, null);
       setAbroad(p, { clubId: p.loan.from });
     }

@@ -276,7 +276,7 @@ function signAbroad(w: World, p: PlayerRecord, rng: Rng, clubId?: string): boole
 function suitors(w: World, p: PlayerRecord): { clubId: string; foreign: boolean }[] {
   const q = overall(p), out: { clubId: string; foreign: boolean }[] = [];
   for (const c of Object.values(w.clubs)) {
-    if (c.id === w.userClubId || c.id === p.teamId || !canSign(w, c.id, p)) continue;
+    if (c.id === w.userClubId || c.id === p.teamId || c.id === p.loan?.from || !canSign(w, c.id, p)) continue;
     const r = byLevel(roster(w, c.id));
     if (r.length >= rosterMax(w, c.id) || q < overall(r[Math.min(7, r.length - 1)]) + 1) continue;
     if (licenseOf(p) === 'EXT' && r.filter(x => licenseOf(x) === 'EXT').length >= maxNonEu(w, c.id)) continue;
@@ -284,7 +284,7 @@ function suitors(w: World, p: PlayerRecord): { clubId: string; foreign: boolean 
     out.push({ clubId: c.id, foreign: false });
   }
   for (const [id, c] of Object.entries(w.foreign?.clubs ?? {})) {
-    if (id === p.abroad?.clubId || (c.level ?? 55) + 8 < q - 4 || (c.level ?? 55) + 8 > q + 8) continue;
+    if (id === p.abroad?.clubId || id === p.loan?.from || (c.level ?? 55) + 8 < q - 4 || (c.level ?? 55) + 8 > q + 8) continue;
     out.push({ clubId: id, foreign: true });
   }
   return out;

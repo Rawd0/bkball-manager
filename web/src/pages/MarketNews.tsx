@@ -22,10 +22,10 @@ export interface MarketLive {
   payables: { concept: string; amount: number; due: string }[];
   desk: Desk;
 }
-interface LoanRow { player: Mini & { team: string | null }; club: string; text: string; minutes: number | null; promised: number | null; broken: number; recall: string | null }
+interface LoanRow { player: Mini & { team: string | null }; club: string; text: string; minutes: number | null; promised: number | null; broken: number; recall: string | null; sign: boolean }
 interface Desk {
   courtships: (Court & { player: Mini & { team: string | null }; club: string; pull: string })[];
-  futures: { id: string; player: Mini & { team: string | null }; salary: number; years: number; fee: number; pending: number; breakCost: number }[];
+  futures: { here: boolean; id: string; player: Mini & { team: string | null }; salary: number; years: number; fee: number; pending: number; breakCost: number }[];
   leaving: { player: Mini; club: string }[];
   poaches: { player: Mini; club: string; salary: number; until: string }[];
   interest: { player: Mini & { team: string | null }; ready: boolean; why: string | null; pull: string }[];
@@ -169,8 +169,9 @@ const num = (v: number) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 
 /** Presión, próxima temporada y cesiones */
 function DeskPanels({ d, act }: { d: Desk; act: (url: string, body?: unknown) => void }) {
   const loan = (l: LoanRow, out: boolean) => (
-    <Row key={l.player.id} p={l.player} side={out && !l.recall ? <button className="btn" onClick={() => { if (confirm(`¿Recuperar ya a ${l.player.name}?`)) act('market/loan/recall', { playerId: l.player.id }); }}>Recuperarlo</button> : undefined}>
+    <Row key={l.player.id} p={l.player} side={out && !l.recall ? <button className="btn" onClick={() => { if (confirm(`¿Recuperar ya a ${l.player.name}?`)) act('market/loan/recall', { playerId: l.player.id }); }}>Recuperarlo</button> : l.sign ? <a className="btn primary" href={'#/jugador/' + l.player.id}>Ficharlo</a> : undefined}>
       <small>{out ? 'En' : 'De'} {l.club}. {l.text}</small>
+      {l.sign && <small>Acaba contrato en junio: puedes ficharlo para la próxima temporada sin traspaso.</small>}
       <small className={l.promised != null && l.minutes != null && l.minutes < l.promised - 4 ? 'neg' : ''}>{l.minutes != null ? `Juega ${num(l.minutes)} minutos${l.promised != null ? ` de los ${l.promised} pactados` : ''}.` : `Aún no ha jugado ${out ? 'con ellos' : 'contigo'}.`}</small>
     </Row>
   );
@@ -193,7 +194,7 @@ function DeskPanels({ d, act }: { d: Desk; act: (url: string, body?: unknown) =>
         <ul className="deal-list simple">
           {d.futures.map(f => (
             <Row key={f.id} p={f.player} side={<button className="btn" onClick={() => { if (confirm(`¿Romper el acuerdo con ${f.player.name}? Le pagarás ${money(f.breakCost)}.`)) act(`market/future/${f.id}/break`); }}>Romper el acuerdo</button>}>
-              <small>Fichado. Llega en verano desde {f.player.team ?? 'su club'}: {f.years} {f.years === 1 ? 'temporada' : 'temporadas'} a {money(f.salary)} al año{f.pending ? `. Quedan por pagar ${money(f.pending)} en agosto` : ''}.</small>
+              <small>Fichado{f.here ? ' para que siga contigo cuando acabe la cesión' : `. Llega en verano desde ${f.player.team ?? 'su club'}`}: {f.years} {f.years === 1 ? 'temporada' : 'temporadas'} a {money(f.salary)} al año{f.pending ? `. Quedan por pagar ${money(f.pending)} en agosto` : ''}.</small>
             </Row>
           ))}
           {d.poaches.map(x => <Row key={x.player.id + 'p'} p={x.player} side={<a className="btn primary" href={'#/jugador/' + x.player.id}>Renovarle</a>}><small className="neg">{x.club} negocia con él para el verano: le ofrece unos {money(x.salary)} al año. Puede firmar hacia el {dm(x.until)}.</small></Row>)}

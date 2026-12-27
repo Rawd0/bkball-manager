@@ -171,7 +171,7 @@ export function PlayerPage({ id }: { id: string }) {
           {p.wantsOut && <p className="tr-explain warn"><strong>Quiere marcharse</strong> desde el {new Date(p.wantsOut).toLocaleDateString('es-ES')}. Si recupera la moral, cambiará de idea.</p>}
           {mine && p.youth && <p className="tr-explain">Juega en el filial. En la <a href="#/cantera">cantera</a> decides sus minutos y si entrena con el primer equipo o sube ya.</p>}
           {p.temporary && <p className="tr-explain">Contrato temporal hasta el {new Date(p.temporary).toLocaleDateString('es-ES')}.</p>}
-          {p.own && p.loan && <LoanStatus playerId={p.id} onDone={reload} />}
+          {p.own && p.loan && <LoanStatus playerId={p.id} name={p.name} negotiating={!!p.negotiating} onDone={reload} />}
           {(free || (mine && p.years === 1 && !p.youth && !p.loan && !p.temporary && !p.nextClub)) && (
             <NegotiationPanel key={p.id + (mine ? 'r' : 'f')} playerId={p.id} name={p.name} mode={mine ? 'renew' : free ? 'free' : 'transfer'} transfer={p.transfer} onDone={reload} />
           )}

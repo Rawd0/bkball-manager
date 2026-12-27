@@ -23,7 +23,8 @@ import { addFinance, addNews, fmtMoney, lentBy, licenseOf, makeRng, marketSalary
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
-const whereIs = (p: PlayerRecord) => p.teamId ?? p.abroad?.clubId ?? null;
+/** Club con el que tiene contrato: el de un cedido es su dueño, no donde juega */
+export const ownerOf = (p: PlayerRecord): string | null => p.loan?.from ?? p.teamId ?? p.abroad?.clubId ?? null;
 export const seasonName = (s: number) => `${s}-${String((s + 1) % 100).padStart(2, '0')}`;
 /** Parte del traspaso que se paga al firmar */
 export const DOWN = 0.25;
@@ -49,11 +50,13 @@ export function nextSeason(w: World, clubId: string) {
 
 /** Qué se puede hacer con él de cara al verano */
 export function futureOptions(w: World, p: PlayerRecord): { kind: 'libre' | 'traspaso' | null; why?: string; from?: string; interest?: string | null; signed?: FutureDeal } {
-  const user = w.userClubId!, signed = futureOf(w, p.id), home = whereIs(p);
+  const user = w.userClubId!, signed = futureOf(w, p.id), home = ownerOf(p);
   if (signed) return { kind: null, signed, why: signed.clubId === user ? undefined : `Ya ha firmado con ${clubInfo(w, signed.clubId).name} para la próxima temporada.` };
-  if (!home || home === user || p.loan?.from === user) return { kind: null, why: 'No hace falta.' };
+  if (!home || home === user) return { kind: null, why: 'No hace falta.' };
   if (p.youth) return { kind: null, why: 'Es del filial de su club: quedará libre si no le suben.' };
   if (p.contract?.until) return { kind: null, why: 'Tiene un contrato temporal: quedará libre antes.' };
+  // El que tienes cedido con obligación de compra ya va a ser tuyo
+  if (p.teamId === user && p.loan?.deal?.buy?.kind === 'obligacion') return { kind: null, why: 'Al acabar la cesión se cumple la obligación de compra: será tuyo.' };
   const interest = w.summerInterest?.[p.id] ?? null;
   if (ending(p)) return w.date >= freeSigningDate(w) ? { kind: 'libre', interest } : { kind: null, from: freeSigningDate(w), interest, why: `Acaba contrato en junio. Podrás negociar con él desde el ${dm(freeSigningDate(w))}, sin pagar traspaso.` };
   if (p.loan) return { kind: null, why: 'Está cedido y tiene contrato con su club.' };
@@ -88,10 +91,10 @@ export function futureProblem(w: World, p: PlayerRecord, salary: number, fee: nu
 
 /** Se cierra el acuerdo: el jugador llega en verano */
 export function signFuture(w: World, p: PlayerRecord, n: Negotiation, t: Terms): FutureDeal {
-  const user = w.userClubId!, home = clubInfo(w, whereIs(p)!), fee = n.fee ?? 0, c = w.clubs[user];
+  const user = w.userClubId!, home = clubInfo(w, ownerOf(p)!), fee = n.fee ?? 0, c = w.clubs[user];
   const down = roundMoney(fee * DOWN), rest = fee - down + t.signingBonus;
   const f: FutureDeal = {
-    id: nextId(w, 'fu'), playerId: p.id, clubId: user, from: whereIs(p), signed: w.date, season: w.season + 1, kind: fee ? 'traspaso' : 'libre',
+    id: nextId(w, 'fu'), playerId: p.id, clubId: user, from: ownerOf(p), signed: w.date, season: w.season + 1, kind: fee ? 'traspaso' : 'libre',
     salary: t.salary, years: t.years, role: t.role, option: t.option, clause: t.clause,
     ...(t.bonusPlayoffs ? { bonusPlayoffs: t.bonusPlayoffs } : {}), ...(t.bonusTitle ? { bonusTitle: t.bonusTitle } : {}),
     ...(fee ? { fee } : {}), ...(t.signingBonus ? { signingBonus: t.signingBonus } : {}),
@@ -108,9 +111,9 @@ export function signFuture(w: World, p: PlayerRecord, n: Negotiation, t: Terms):
   (w.futures ??= []).push(f);
   delete w.summerInterest?.[p.id];
   courtshipSigned(w, p);
-  addNews(w, 'transfer', `Fichaje para la ${seasonName(f.season)}: ${p.name}`, `Firma por ${t.years} ${t.years === 1 ? 'temporada' : 'temporadas'} como ${ROLE_INFO[t.role].label.toLowerCase()}, a ${fmtMoney(t.salary)} al año${fee ? `, y ${home.name} cobra ${fmtMoney(fee)}` : ', sin traspaso'}. Hasta junio sigue en ${home.name}.`,
+  addNews(w, 'transfer', `Fichaje para la ${seasonName(f.season)}: ${p.name}`, `Firma por ${t.years} ${t.years === 1 ? 'temporada' : 'temporadas'} como ${ROLE_INFO[t.role].label.toLowerCase()}, a ${fmtMoney(t.salary)} al año${fee ? `, y ${home.name} cobra ${fmtMoney(fee)}` : ', sin traspaso'}. ${p.teamId === user ? 'Hasta junio sigue cedido contigo' : `Hasta junio sigue en ${home.name}`}.`,
     { important: false, links: [{ label: p.name, to: 'jugador/' + p.id }, { label: 'Tus operaciones', to: 'mercado?tab=deals' }] });
-  addPress(w, { tag: 'mercado', clubId: user, playerId: p.id, headline: `${p.name} jugará en ${c.name} la próxima temporada`, body: `Terminará esta en ${home.name}.` });
+  addPress(w, { tag: 'mercado', clubId: user, playerId: p.id, headline: `${p.name} jugará en ${c.name} la próxima temporada`, body: p.teamId === user ? `Ya estaba allí, cedido por ${home.name}.` : `Terminará esta en ${home.name}.` });
   return f;
 }
 
@@ -123,7 +126,7 @@ function voidFuture(w: World, f: FutureDeal, why: string): void {
 /** Cambia de club antes de tiempo: el acuerdo para el verano deja de valer */
 export function movedBeforeJoining(w: World, p: PlayerRecord): void {
   const f = futureOf(w, p.id);
-  if (!f || !whereIs(p) || whereIs(p) === f.from) return;
+  if (!f || !ownerOf(p) || ownerOf(p) === f.from || p.teamId === f.from) return;
   voidFuture(w, f, `Ha cambiado de club y el acuerdo para la próxima temporada queda sin efecto. No pagas nada más.`);
 }
 
@@ -149,7 +152,7 @@ export function joinFutures(w: World): void {
       if (!p && f.clubId === w.userClubId) addNews(w, 'transfer', 'Un fichaje que no llegará', 'El jugador que habías firmado para esta temporada se ha retirado. No pagas nada más.', { important: true });
       continue;
     }
-    const from = whereIs(p), old = from ? w.clubs[from] : undefined, mine = f.clubId === w.userClubId;
+    const from = ownerOf(p), old = from ? w.clubs[from] : undefined, mine = f.clubId === w.userClubId;
     logMove(w, p, { kind: f.kind === 'traspaso' ? 'traspaso' : 'fichaje', from, to: f.clubId, fee: f.fee, salary: f.salary, years: f.years });
     if (old) old.starters = old.starters.filter(id => id !== p.id);
     if (w.clubs[f.clubId]) { setAbroad(p, undefined); setTeam(p, f.clubId); } else { setTeam(p, null); setAbroad(p, { clubId: f.clubId }); }
@@ -158,7 +161,7 @@ export function joinFutures(w: World): void {
     settle(w, p);
     if (mine) {
       (w.knowledge ??= {})[p.id] = 100;
-      addNews(w, 'transfer', `Ya está aquí ${p.name}`, `Llega${from ? ` desde ${clubInfo(w, from).name}` : ''}, como habíais firmado el ${dm(f.signed)}.`, { important: false, links: [{ label: p.name, to: 'jugador/' + p.id }] });
+      addNews(w, 'transfer', `Ya es tuyo ${p.name}`, `${from ? `Viene de ${clubInfo(w, from).name}` : 'Se incorpora'}, como habíais firmado el ${dm(f.signed)}.`, { important: false, links: [{ label: p.name, to: 'jugador/' + p.id }] });
     } else if (from && from === w.userClubId) addNews(w, 'transfer', `${p.name} se va a ${clubInfo(w, f.clubId).name}`, 'Se marcha libre al acabar su contrato, como había firmado.', { important: false });
   }
   w.futures = []; w.poaches = []; w.summerInterest = {};
@@ -186,16 +189,20 @@ export function futuresDaily(w: World): void {
     if (mine.length) addNews(w, 'transfer', mine.length === 1 ? `Ya puedes negociar con ${mine[0].name}` : 'Ya puedes negociar para la próxima temporada',
       `Acaba${mine.length > 1 ? 'n' : ''} contrato en junio y desde hoy puede${mine.length > 1 ? 'n' : ''} firmar por otro club: ${mine.map(p => p.name).join(', ')}. Otros equipos también llamarán.`,
       { important: true, links: mine.slice(0, 4).map(p => ({ label: p.name, to: 'jugador/' + p.id })) });
+    const here = roster(w, user).filter(p => ending(p) && p.loan && futureOptions(w, p).kind === 'libre' && !mine.includes(p));
+    if (here.length) addNews(w, 'transfer', here.length === 1 ? `${here[0].name}, cedido contigo, ya puede firmar para la próxima temporada` : 'Tus cedidos que acaban contrato ya pueden firmar',
+      `Acaba${here.length > 1 ? 'n' : ''} contrato con su club en junio: ${here.map(p => p.name).join(', ')}. Desde hoy puedes negociar para que siga${here.length > 1 ? 'n' : ''} contigo, sin pagar traspaso.`,
+      { important: true, links: here.slice(0, 4).map(p => ({ label: p.name, to: 'jugador/' + p.id })) });
     const own = roster(w, user).filter(p => ending(p) && !p.loan);
     if (own.length) addNews(w, 'transfer', 'Los tuyos que acaban contrato ya pueden firmar por otros', `Desde hoy cualquier club puede negociar con ellos para la próxima temporada: ${own.map(p => p.name).join(', ')}. Si quieres que sigan, no lo dejes para el final.`,
       { important: false, links: own.slice(0, 4).map(p => ({ label: p.name, to: 'jugador/' + p.id })) });
   }
   for (const id of Object.keys(w.summerInterest ?? {})) {
     const p = w.players[id];
-    if (!p || whereIs(p) === user || (!whereIs(p) && w.phase !== 'offseason')) delete w.summerInterest![id];
+    if (!p || ownerOf(p) === user || (!ownerOf(p) && w.phase !== 'offseason')) delete w.summerInterest![id];
     else if (p.contract && p.contract.years > 1 && w.moves?.some(m => m.playerId === id && m.kind === 'renovacion' && m.date >= w.summerInterest![id])) {
       delete w.summerInterest![id];
-      addNews(w, 'transfer', `${p.name} renueva con su club`, `No ha querido esperar a tu oferta y sigue en ${clubInfo(w, whereIs(p)!).name}. Si aún lo quieres, tendrás que pagar traspaso.`, { important: false, links: [{ label: p.name, to: 'jugador/' + p.id }] });
+      addNews(w, 'transfer', `${p.name} renueva con su club`, `No ha querido esperar a tu oferta y sigue en ${clubInfo(w, ownerOf(p)!).name}. Si aún lo quieres, tendrás que pagar traspaso.`, { important: false, links: [{ label: p.name, to: 'jugador/' + p.id }] });
     }
   }
   poachers(w);
@@ -232,7 +239,7 @@ function poachers(w: World): void {
 
 /** Otro club se adelanta en una negociación tuya para el verano */
 export function rivalSignsFuture(w: World, p: PlayerRecord, clubId: string, salary: number): void {
-  (w.futures ??= []).push({ id: nextId(w, 'fu'), playerId: p.id, clubId, from: whereIs(p), signed: w.date, season: w.season + 1, kind: 'libre', salary, years: p.age >= 32 ? 1 : 2 });
+  (w.futures ??= []).push({ id: nextId(w, 'fu'), playerId: p.id, clubId, from: ownerOf(p), signed: w.date, season: w.season + 1, kind: 'libre', salary, years: p.age >= 32 ? 1 : 2 });
   const club = clubInfo(w, clubId);
   addNews(w, 'transfer', `${p.name} firma con ${club.name} para la próxima temporada`, 'Había más de un club en la puja y han sido los más rápidos.', { important: true, links: [{ label: p.name, to: 'jugador/' + p.id }] });
   addPress(w, { tag: 'mercado', clubId: w.clubs[clubId] ? clubId : undefined, playerId: p.id, headline: `${p.name} será jugador de ${club.name}`, body: 'Firma ya para la próxima temporada.' });

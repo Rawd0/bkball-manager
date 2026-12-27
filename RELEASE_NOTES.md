@@ -1,3 +1,8 @@
+Los cedidos que acaban contrato ya se pueden fichar.
+
+- Si tienes cedido a un jugador que acaba contrato con su club, desde el 1 de enero puedes negociar con él para la próxima temporada, sin traspaso. Antes la opción no aparecía.
+- Está en su ficha y en Mercado, en «Operaciones», dentro de «Cedidos en tu equipo». El 1 de enero te avisa el buzón.
+
 Ojeo de ligas enteras y estadísticas de todos los jugadores.
 
 - En Ojeo puedes mandar a un ojeador a ver una liga o una competición: las vuestras, las de otros países, la Segunda FEB, la Euroliga, la Eurocup o la Champions. A mitad de camino te cuenta sus primeras impresiones y al terminar te propone hasta diez jugadores que os podrían interesar, con sus motivos.

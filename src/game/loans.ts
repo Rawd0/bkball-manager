@@ -408,7 +408,7 @@ export function answerLoanAsk(w: World, payload: Record<string, string>, option:
 export function loanPurchases(w: World): void {
   const user = w.userClubId;
   if (!user) return;
-  for (const p of roster(w, user).filter(q => q.loan?.deal?.buy)) {
+  for (const p of roster(w, user).filter(q => q.loan?.deal?.buy && !(w.futures ?? []).some(f => f.playerId === q.id))) {
     const b = p.loan!.deal!.buy!, owner = clubInfo(w, p.loan!.from).name;
     if (b.kind === 'obligacion') { buyLoaned(w, p, user); addNews(w, 'transfer', `${p.name} ya es tuyo`, `Se cumple la obligación de compra: pagas ${fmtMoney(b.price)} a ${owner}.`, { important: true, links: [{ label: p.name, to: 'jugador/' + p.id }] }); continue; }
     addNews(w, 'transfer', `Opción de compra: ${p.name}`, `Termina su cesión. Puedes quedártelo por ${fmtMoney(b.price)}: cobraría ${fmtMoney(p.contract?.salary ?? 0)} al año durante dos temporadas. Si no contestas antes de empezar la próxima, vuelve a ${owner}.`,
