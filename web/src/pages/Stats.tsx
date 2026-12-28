@@ -3,6 +3,7 @@ import './Stats.css';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useGame } from '../App';
 import { shortDate } from '../api';
+import { Flag } from './Flag';
 import { QuickActions } from './Quick';
 import { Crest, Loading, PlayerAvatar, useChange, useLoad } from './shared';
 
@@ -12,7 +13,7 @@ interface Row {
   gp: number; gs: number | null; min: number; pts: number; reb: number; ast: number; stl: number; blk: number; tov: number; pir: number;
   fg2m: number; fg2a: number; fg3m: number; fg3a: number; ftm: number; fta: number; dg: number; oreb: number; dreb: number; pf: number; fd: number; pm: number;
 }
-interface View { comps: { id: string; name: string; short: string; kind: string }[]; comp: string; name: string; kind: 'liga' | 'copa' | 'filial'; phase: string; rows: Row[]; playoffs: boolean; missing: number; from: string | null; partial: boolean }
+interface View { comps: { id: string; name: string; short: string; kind: string; country?: string }[]; comp: string; name: string; kind: 'liga' | 'copa' | 'filial' | 'fuera'; phase: string; rows: Row[]; playoffs: boolean; missing: number; from: string | null; partial: boolean }
 type Mode = 'partido' | 'total' | '36';
 type Sheet = 'general' | 'tiro' | 'detalle';
 interface Col { key: string; label: string; title: string; get: (r: Row) => number | null; text?: (r: Row) => string; pct?: boolean; signed?: boolean; whole?: boolean; few?: (r: Row) => boolean }
@@ -150,14 +151,31 @@ export function StatsTable({ comp, head }: { comp?: string; head?: (v: View) => 
   );
 }
 
+/** En el móvil la fila se desplaza: la elegida queda a la vista */
+const toView = (el: HTMLElement | null) => { const row = el?.parentElement; if (el && row && row.scrollWidth > row.clientWidth) row.scrollLeft = el.offsetLeft - row.offsetLeft - 12; };
+
+/** Un grupo de competiciones para elegir */
+function CompPicker({ comps, current, label }: { comps: View['comps']; current: string; label: string }) {
+  if (!comps.length) return null;
+  return (
+    <nav className="stats-pick" aria-label={label}>
+      <span className="muted small">{label}</span>
+      <div className="bench-filter">
+        {comps.map(c => <a key={c.id} ref={c.id === current ? toView : undefined} aria-current={c.id === current ? 'page' : undefined} className={c.id === current ? 'on' : ''} href={'#/estadisticas/' + c.id} title={c.country ? c.name : undefined}>{c.country && <Flag id={c.country} />}{c.name}</a>)}
+      </div>
+    </nav>
+  );
+}
+
 /** Página de estadísticas, con todas las competiciones de la temporada */
 export function StatsPage({ id }: { id?: string }) {
   return (
     <div className="management">
       <StatsTable comp={id} head={v => (
-        <div className="page-head row-between cup-nav">
+        <div className="page-head stats-comps">
           <h1>Estadísticas</h1>
-          <div className="tabs" role="tablist" aria-label="Competición">{v.comps.map(c => <a key={c.id} role="tab" aria-selected={c.id === v.comp} className={'tab' + (c.id === v.comp ? ' on' : '')} href={'#/estadisticas/' + c.id} title={c.name}>{c.short}</a>)}</div>
+          <CompPicker comps={v.comps.filter(c => c.kind !== 'fuera')} current={v.comp} label="Aquí y en Europa" />
+          <CompPicker comps={v.comps.filter(c => c.kind === 'fuera')} current={v.comp} label="Ligas de otros países" />
         </div>
       )} />
     </div>

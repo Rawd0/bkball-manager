@@ -1,11 +1,12 @@
-// Las ligas de los demás países. No se juegan partido a partido: al acabar la temporada se decide cómo ha quedado cada una según las plantillas
-// de sus clubes, con algo de azar. De ahí salen sus campeones, quién juega en Europa al año siguiente y qué banquillos se mueven.
+// Las ligas de los demás países: qué clubes tienen y su cierre. Se juegan en abroadLeagues.ts; de ahí salen sus campeones, quién juega en
+// Europa al año siguiente y qué banquillos se mueven.
 import { overall } from '../engine/engine.js';
+import { abroadLeague, abroadLeagueIds, abroadTable, playAbroadLeagues } from './abroadLeagues.js';
 import { COUNTRIES, countryIdOf, type CountryDef } from './countries.js';
 import { type LeagueId, LEAGUES } from './leagues.js';
 import type { ForeignClub, World } from './model.js';
 import { abroadRoster } from './rosters.js';
-import { addNews, makeRng } from './world.js';
+import { addNews } from './world.js';
 
 /** Países con liga propia en el juego que no son el de la partida */
 export const otherCountries = (w: World): CountryDef[] => Object.values(COUNTRIES).filter(c => c.id !== countryIdOf(w));
@@ -21,20 +22,14 @@ export function foreignLevel(w: World, c: ForeignClub): number {
 /** Prestigio de un club de fuera, en la escala de los de la partida: el que tendría si se dirigiera en su país */
 export const foreignPrestige = (c: ForeignClub): number => Math.round(Math.max(10, Math.min(95, ((c.size ?? c.level) - 45) * 3.8)));
 
-/** Al acabar la temporada: clasificación y campeón de cada liga de fuera */
+/** Al acabar la temporada: se juega lo que falte y quedan la clasificación y el campeón de cada liga de fuera */
 export function closeForeignLeagues(w: World): void {
-  const rng = makeRng(w), done: { league: LeagueId; id: string; name: string }[] = [];
-  for (const c of otherCountries(w)) {
-    const clubs = foreignLeague(w, c.league);
-    if (clubs.length < 8) continue;
-    const score = new Map(clubs.map(x => [x.id, foreignLevel(w, x) + rng.normal(0, 1.7)]));
-    const table = clubs.map(x => x.id).sort((a, b) => score.get(b)! - score.get(a)!);
-    (w.foreignTables ??= {})[c.league] = table;
-    // En los playoffs el primero parte con ventaja, pero no siempre gana
-    const best = table.slice(0, 8), weight = best.map(id => Math.exp((score.get(id)! - score.get(table[0])!) / 1.6));
-    let r = rng.next() * weight.reduce((a, b) => a + b, 0), i = 0;
-    while (i < best.length - 1 && (r -= weight[i]) > 0) i++;
-    done.push({ league: c.league, id: best[i], name: w.foreign.clubs[best[i]].name });
+  playAbroadLeagues(w);
+  const done: { league: LeagueId; id: string; name: string }[] = [];
+  for (const id of abroadLeagueIds(w)) {
+    const l = abroadLeague(w, id)!;
+    (w.foreignTables ??= {})[id] = abroadTable(l).map(r => r.clubId);
+    done.push({ league: id, id: l.champion!, name: w.foreign.clubs[l.champion!].name });
   }
   if (!done.length) return;
   w.abroadChampions = [...done.map(d => ({ season: w.season, league: d.league, clubId: d.id, name: d.name })), ...(w.abroadChampions ?? [])].slice(0, 150);

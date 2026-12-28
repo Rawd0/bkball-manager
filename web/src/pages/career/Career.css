@@ -21,9 +21,9 @@
 .bench-chance.none, .bench-no { color: var(--ink-2); font-weight: 500; font-size: 13.5px; }
 .bench-note { grid-column: 2 / -1; margin: 2px 0 0; font-size: 14px; color: var(--ink-2); }
 .bench-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
-.bench-filter button { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); font-weight: 500; cursor: pointer; }
+.bench-filter :is(button, a) { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); font-weight: 500; cursor: pointer; text-decoration: none; }
 .bench-filter button span { color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.bench-filter button.on { background: var(--board); border-color: var(--board); color: #fff; }
+.bench-filter :is(button, a).on { background: var(--board); border-color: var(--board); color: #fff; }
 .bench-filter button.on span { color: #d3deeb; }
 .listen { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
 .listen label { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
@@ -47,7 +47,7 @@
   .bench-offer .bench-do .btn { flex: 1 1 120px; }
 }
 @media (max-width: 480px) {
-  .ol-pres { display: none; }
+  .ol-pres, .ol-wide { display: none; }
   .bench-facts { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .row-end { display: inline-flex; align-items: center; gap: 12px; }

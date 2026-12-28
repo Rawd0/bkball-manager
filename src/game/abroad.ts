@@ -3,6 +3,7 @@
 // Con la base de datos real, cada club recibe su plantilla real 2026-27 (europeReal.ts) y se completa
 // con jugadores generados hasta 13 si hace falta; con la ficticia, todos se generan.
 import { shortlistMoved } from './contracts.js';
+import { hasLeague } from './leagues.js';
 import { logMove } from './moves.js';
 import { abroadRoster, freeAgents, rosterChanged, setAbroad, setTeam } from './rosters.js';
 import { overall } from '../engine/engine.js';
@@ -170,7 +171,7 @@ function missingRung(levels: number[], base: number): number {
 function signFree(w: World, rng: ReturnType<typeof makeRng>, p: PlayerRecord, def: { id: string; name: string; country: string }): void {
   const salary = roundMoney(marketSalary(p) * payFactor(def)), years = p.age >= 33 ? 1 : rng.int(1, 3);
   const last = p.history.at(-1);
-  if (last && last.season >= w.season - 1 && last.teamShort !== '-') logMove(w, p, { kind: 'fichaje', from: null, to: def.id, salary, years });
+  if (last && last.season >= w.season - 1 && last.teamShort !== '-' && hasLeague(w, last.league ?? 'acb')) logMove(w, p, { kind: 'fichaje', from: null, to: def.id, salary, years });
   shortlistMoved(w, p, def.name);
   setAbroad(p, { clubId: def.id });
   setTeam(p, null);
@@ -194,9 +195,9 @@ function addReal(w: World, rng: ReturnType<typeof makeRng>, r: RealAbroadPlayer,
   return p;
 }
 
-/** Equipo de un club extranjero para el motor: sus jugadores disponibles, cada uno en su puesto */
-export function abroadTeam(w: World, id: string, name: string, short: string, tactic: Team['tactic']): Team | null {
-  const all = abroadRoster(w, id).filter(p => !(p.injury && p.injury.daysLeft > 0));
+/** Equipo de un club extranjero para el motor: sus jugadores disponibles, cada uno en su puesto. `out`: los que hoy no juegan */
+export function abroadTeam(w: World, id: string, name: string, short: string, tactic: Team['tactic'], out?: Set<string>): Team | null {
+  const all = abroadRoster(w, id).filter(p => !(p.injury && p.injury.daysLeft > 0) && !out?.has(p.id));
   if (all.length < 8) return null;
   const squad = [...all].sort((a, b) => overall(b) - overall(a)).slice(0, 12);
   const starters: string[] = [];

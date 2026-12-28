@@ -151,7 +151,7 @@ npm run demo             # partida de ejemplo con 12 jornadas jugadas
 | Carpeta | Contenido |
 | --- | --- |
 | `src/engine` | Motor de partido (posesiones, tiro, rebote, cansancio, rotaciones, banquillos), jugadas (`playbook.ts`), pizarra (`board.ts`, compartido con la interfaz), perfiles de jugador (`shape.ts`) y parámetros de calibración |
-| `src/game` | Mundo de juego: ligas y sus normas (`leagues.ts`), lo propio de cada país (`countries.ts`), ascensos y descensos (`divisions.ts`), las ligas de los demás países (`otherLeagues.ts`), los banquillos (`jobs.ts`) y el cambio de país (`relocate.ts`), el filial y la Liga U (`filial.ts`), calendario, playoffs, mercado, finanzas, dinámicas (`dynamics.ts`), prensa (`press.ts`) y fin de temporada |
+| `src/game` | Mundo de juego: ligas y sus normas (`leagues.ts`), lo propio de cada país (`countries.ts`), ascensos y descensos (`divisions.ts`), las ligas de los demás países, partido a partido (`abroadLeagues.ts`, `otherLeagues.ts`), los banquillos (`jobs.ts`) y el cambio de país (`relocate.ts`), el filial y la Liga U (`filial.ts`), calendario, playoffs, mercado, finanzas, dinámicas (`dynamics.ts`), prensa (`press.ts`) y fin de temporada |
 | `src/data` | Bases de datos: Liga Endesa, Primera FEB, Segunda FEB, filiales de la Liga U, ligas de Italia, Alemania, Francia, Grecia y Turquía y clubes europeos de 2026-27 (cada carpeta con sus fuentes en `SOURCES.md`), ficticia, anónima y registro de bases personalizadas |
 | `docs` | API, guía visual |
 | `src/server` | API REST (Fastify) y partidas guardadas (SQLite) |

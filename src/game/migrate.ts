@@ -7,6 +7,7 @@ import { febOf } from './feb.js';
 import { makeSponsorOffers } from './sponsors.js';
 import { initFamiliarity } from './systems.js';
 import { ensureAbroad, payForeign } from './abroad.js';
+import { fillEurope, playAbroadLeagues } from './abroadLeagues.js';
 import { worldClub } from '../data/worldClubs.js';
 import type { World } from './model.js';
 import { rebuildLines } from './lines.js';
@@ -152,6 +153,11 @@ export function migrate(w: World): World {
   }
   // v21: estadísticas por competición
   if ((w.schema ?? 1) < 21) rebuildLines(w);
+  // v22: las ligas de los demás países se juegan. Se ponen al día las jornadas que ya habrían pasado y se completan las estadísticas de Europa
+  if ((w.schema ?? 1) < 22 && w.foreign && w.clubs) {
+    fillEurope(w);
+    if (w.phase === 'regular' || w.phase === 'playoffs') playAbroadLeagues(w, w.date);
+  }
   w.schema = SCHEMA;
   return w;
 }

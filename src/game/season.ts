@@ -5,6 +5,7 @@ import { juniorBetween } from './junior.js';
 import { febRound } from './feb.js';
 import { giveFinalsMvp, giveSeasonAwards } from './awards.js';
 import { abroadTeam } from './abroad.js';
+import { playAbroadLeagues } from './abroadLeagues.js';
 import { pir, simulateGame } from '../engine/engine.js';
 import type { PlayerLine } from '../engine/types.js';
 import type { GameResult, Team } from '../engine/types.js';
@@ -176,10 +177,10 @@ function gateIncome(w: World, f: Fixture) {
 }
 
 /** Equipo de un club extranjero para el motor */
-export function foreignTeam(w: World, id: string): Team {
+export function foreignTeam(w: World, id: string, out?: Set<string>): Team {
   const c = clubInfo(w, id);
   const mods = { cohesion: usualCohesion(w) };
-  const team = abroadTeam(w, id, c.name, c.short, defaultTactic());
+  const team = abroadTeam(w, id, c.name, c.short, defaultTactic(), out);
   if (team) return { ...team, mods };
   const players = w.foreign.rosters?.[id] ?? [];
   return { id, name: c.name, short: c.short, players, starters: players.slice(0, 5).map(p => p.id), tactic: defaultTactic(), mods };
@@ -243,6 +244,7 @@ function prepare(w: World, day: string, weeklyHook: (w: World) => void): void {
   const jan = `${w.season + 1}-01-01`;
   if (before < jan && day >= jan) for (const c of Object.values(w.clubs)) boardBudgets(w, c, 'january');
   weeklyHook(w);
+  if (w.phase === 'regular' || w.phase === 'playoffs') playAbroadLeagues(w, day);
   w.preparedDay = day;
 }
 

@@ -548,6 +548,11 @@ export interface PressItem {
 
 export type Phase = 'chooseClub' | 'preseason' | 'regular' | 'playoffs' | 'offseason';
 
+/** Eliminatoria de una liga de otro país. Los partidos, siempre con los puntos de `high` delante */
+export interface AbroadSeries { stage: Series['stage']; high: string; low: string; bestOf: number; games: [number, number][]; winner?: string }
+/** Liga de otro país: el orden de los clubes da el calendario, y `scores` los marcadores de cada jornada en ese orden */
+export interface AbroadLeague { ids: string[]; scores: number[][]; /** Siguiente día de playoffs */ next?: string; po?: AbroadSeries[]; champion?: string }
+
 export interface World {
   schema: number;
   id: string;
@@ -587,7 +592,7 @@ export interface World {
   assignments?: import('./scouting.js').ScoutAssignment[];
   scoutReports?: import('./scouting.js').ScoutReport[];
   /** Partidas de antes de la 0.36: desde cuándo se guardan las estadísticas de todos los partidos de Europa */
-  linesFrom?: { season: number; date: string };
+  linesFrom?: { season: number; date: string; /** Y los de antes ya se han completado */ filled?: boolean };
   /** Cuerpo técnico del club del usuario y técnicos libres */
   staff?: StaffMember[];
   staffPool?: StaffMember[];
@@ -646,6 +651,8 @@ export interface World {
   lastTables?: Partial<Record<LeagueId, string[]>>;
   /** Cómo quedaron la temporada pasada las ligas de los demás países, y sus campeones (otherLeagues.ts) */
   foreignTables?: Partial<Record<LeagueId, string[]>>;
+  /** Las ligas de los demás países de esta temporada, jornada a jornada (abroadLeagues.ts) */
+  abroadLeagues?: { season: number; leagues: Partial<Record<LeagueId, AbroadLeague>> };
   abroadChampions?: { season: number; league: LeagueId; clubId: string; name: string }[];
   /** Quién juega en Europa la temporada que viene (o la actual, una vez empezada): desde 2027-28 */
   europe?: EuropePlan;

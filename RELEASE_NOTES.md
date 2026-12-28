@@ -1,3 +1,11 @@
+Estadísticas de toda Europa.
+
+- En Estadísticas ya salen los jugadores de Italia, Alemania, Francia, Grecia y Turquía. Esas ligas ahora se juegan jornada a jornada, a la vez que la tuya.
+- En la Euroliga, la Eurocup y la Champions aparecen también los jugadores de los clubes extranjeros. En las partidas empezadas antes de la 0.36 faltaban casi todos: se han completado sin cambiar ningún resultado.
+- En Clasificación, «Resto de Europa» enseña cómo va cada liga: victorias, últimos partidos, playoffs y campeón.
+- La ficha de un jugador de esas ligas muestra sus números de la temporada, y al acabarla quedan en su historial.
+- La primera vez que abras tu partida tardará unos segundos más, mientras se juegan las jornadas que ya habrían pasado.
+
 Volver atrás sin perder nada.
 
 - Arriba, junto a la fecha, hay dos botones para ir atrás y adelante por las pantallas que has visto. Si los señalas, dicen a dónde llevan.

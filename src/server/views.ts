@@ -41,6 +41,8 @@ import { releaseClause, releaseCost, transferValue } from '../game/market.js';
 import { canSign, inscriptions, MAX_INSCRIPTIONS, signingDeadline, windowClosed } from '../game/moves.js';
 import { deskView } from './marketView.js';
 import { lineOf } from './statsView.js';
+import { abroadLeague, abroadTable } from '../game/abroadLeagues.js';
+import { seasonStats } from '../game/lines.js';
 import { captainOf, influence, influenceLabel, moodContext, moodFactors, moodTarget } from '../game/mood.js';
 import { ACTION_LABEL, ACTIVITIES, ACTIVITY_DAYS, canMentor, MEETING, MEETING_DAYS, peopleOf, talkOptions } from '../game/people.js';
 import { freeScout, inWhere, leagueDays, MAX_SCOUTS, scoutTargets, targetName as leagueTarget, VISIBLE, criteriaLabel, knowledgeOf, normalizeCriteria, overallShown, potentialKnown, shownValue, type ScoutKind, type SearchCriteria, type Shown } from '../game/scouting.js';
@@ -102,7 +104,7 @@ export function knownAttrs(w: World, p: PlayerRecord) {
 export const scoutJob = (w: World, id: string) => { const a = (w.assignments ?? []).find(x => x.kind === 'player' && x.targetId === id); return a ? { id: a.id, queued: !a.scoutId } : null; };
 
 export function playerRow(w: World, p: PlayerRecord) {
-  const s = p.stats;
+  const s = seasonStats(w, p);
   const per = (v: number) => (s.gp ? Math.round((v / s.gp) * 10) / 10 : 0);
   const known = knownAttrs(w, p);
   return {
@@ -219,7 +221,7 @@ function styleView(w: World, p: PlayerRecord, k: number) {
 }
 
 export function playerDetail(w: World, p: PlayerRecord) {
-  const s = p.stats;
+  const s = seasonStats(w, p);
   const pct = (m: number, a: number) => (a ? Math.round((1000 * m) / a) / 10 : null);
   const row = playerRow(w, p);
   const k = row.knowledge;
@@ -302,7 +304,7 @@ export function clubPageView(w: World, id: string) {
   const user = w.userClubId;
   const people = c ? roster(w, id) : abroadRoster(w, id), bench = benchOf(w, id);
   const rows = people.map(p => playerRow(w, p)).sort((a, b) => a.position - b.position || b.ratingRaw - a.ratingRaw);
-  const table = c ? standings(w, leagueIdOf(w, id)) : [], row = table.find(r => r.clubId === id);
+  const abroad = c ? null : abroadLeague(w, x!.top ?? ''), table: { clubId: string; w: number; l: number }[] = c ? standings(w, leagueIdOf(w, id)) : abroad?.scores.length ? abroadTable(abroad) : [], row = table.find(r => r.clubId === id);
   const titles = [
     ...[...w.champions.map(t => ({ ...t, league: t.league ?? 'acb' as LeagueId })), ...(w.abroadChampions ?? [])].filter((t, i, l) => t.clubId === id && l.findIndex(x => x.season === t.season && x.league === t.league) === i).map(t => ({ season: t.season, name: LEAGUES[t.league].name })),
     ...(w.promotions ?? []).flatMap(p => p.up.filter(x => x.clubId === id && LEAGUES[x.to as LeagueId]?.tier === 1).map(x => ({ season: p.season, name: `Ascenso a ${LEAGUES[x.to as LeagueId].the}` }))),

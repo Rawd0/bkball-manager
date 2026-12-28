@@ -19,7 +19,7 @@ import { newSeasonReset } from './dynamics.js';
 import { aiMarket, aiTransfers, payScale, refillFreeAgents, settle } from './market.js';
 import { localsTight, logMove } from './moves.js';
 import { buildSchedule, champion, playoffWinner, standings } from './season.js';
-import { setupCompetitions } from './competitions.js';
+import { clubInfo, setupCompetitions } from './competitions.js';
 import { developAll } from './development.js';
 import { boardBudgets, summerCommercial } from './economy.js';
 import { aiYouth, returnLoans, youthIntake } from './youth.js';
@@ -27,6 +27,8 @@ import { refreshStaffPool } from './club.js';
 import { agingOut, archiveFilial, setupLigaU, U22_MAX } from './filial.js';
 import { closeEurope } from './euroleague.js';
 import { clubNameOf } from './jobs.js';
+import { abroadLeagueIds } from './abroadLeagues.js';
+import { lineIn } from './lines.js';
 import { closeForeignLeagues } from './otherLeagues.js';
 import { arrivalGuide, destinationOf, relocate } from './relocate.js';
 import { knowOwn } from './scouting.js';
@@ -142,15 +144,18 @@ function develop(w: World) {
   knowOwn(w);
 }
 
+/** El historial de cada uno: una fila por liga en la que ha jugado (las de otros países, primero) */
 function archiveStats(w: World) {
+  const r1 = (v: number) => Math.round(v * 10) / 10, pct = (m: number, a: number) => (a ? Math.round((1000 * m) / a) / 10 : null);
+  const abroad = abroadLeagueIds(w);
   for (const p of Object.values(w.players)) {
+    const push = (s: PlayerRecord['stats'], team: string, league: LeagueId) => p.history.push({ season: w.season, teamShort: team, ...(league === 'acb' ? {} : { league }),
+      gp: s.gp, min: r1(s.min / s.gp), pts: r1(s.pts / s.gp), reb: r1(s.reb / s.gp), ast: r1(s.ast / s.gp), pir: r1(s.pir / s.gp), fg2: pct(s.fg2m, s.fg2a), fg3: pct(s.fg3m, s.fg3a), ft: pct(s.ftm, s.fta) });
+    for (const id of abroad) { const l = lineIn(p, id); if (l) push(l, clubInfo(w, l.team).short, id); }
     if (p.stats.gp > 0) {
-      const s = p.stats;
-      const r1 = (v: number) => Math.round((v / s.gp) * 10) / 10;
-      const pct = (m: number, a: number) => (a ? Math.round((1000 * m) / a) / 10 : null);
-      const league = p.teamId && w.clubs[p.teamId] ? leagueIdOf(w, p.teamId) : 'acb';
-      p.history.push({ season: w.season, teamShort: p.teamId ? w.clubs[p.teamId]?.short ?? '-' : '-', ...(league === 'acb' ? {} : { league }), gp: s.gp, min: r1(s.min), pts: r1(s.pts), reb: r1(s.reb), ast: r1(s.ast), pir: r1(s.pir),
-        fg2: pct(s.fg2m, s.fg2a), fg3: pct(s.fg3m, s.fg3a), ft: pct(s.ftm, s.fta) });
+      // Quien se fue a mitad de temporada ya no tiene club aquí: el último con el que jugó
+      const at = p.teamId && w.clubs[p.teamId] ? p.teamId : activeLeagues(w).map(id => lineIn(p, id)?.team).find(x => x && w.clubs[x]);
+      push(p.stats, at ? w.clubs[at].short : '-', at ? leagueIdOf(w, at) : 'acb');
     }
     p.stats = emptyStats();
     delete p.lines;
@@ -165,7 +170,7 @@ function archiveStats(w: World) {
 export function retireChance(w: World, p: PlayerRecord, median = leagueMedian(w, activeLeagues(w).at(-1) ?? 'acb')): number {
   if (p.age < 34) return p.teamId === null && !p.abroad && p.age >= 31 && overall(p) < median - (activeLeagues(w).length > 1 ? 10 : 18) ? 0.4 : 0;
   const base = p.age >= 41 ? 0.85 : [0.1, 0.18, 0.28, 0.42, 0.55, 0.68, 0.8][p.age - 34];
-  const last = p.history.at(-1), minutes = last?.season === w.season ? last.min ?? 0 : 0;
+  const last = p.history.at(-1), minutes = !p.abroad && last?.season === w.season ? last.min ?? 0 : 0;
   return Math.min(0.95, base * (minutes >= 18 ? 0.6 : 1) + (p.teamId === null && !p.abroad ? 0.25 : 0));
 }
 

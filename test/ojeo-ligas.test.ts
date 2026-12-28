@@ -92,8 +92,9 @@ describe('estadísticas por competición', { timeout: 240_000 }, () => {
     // De otra liga solo queda el total de quien sigue en ella
     expect(feb.partial).toBe(true);
     expect(feb.rows.reduce((s, r) => s + r.pts, 0)).toBeGreaterThan(statsView(w, 'feb').rows.reduce((s, r) => s + r.pts, 0) * 0.94);
-    expect(el.missing).toBeGreaterThan(0);
-    expect(el.from).toBe(w.date);
+    // Los partidos de Europa entre clubes de otros países se completan desde la 0.38 (ligas-fuera.test.ts)
+    expect(el.missing).toBe(0);
+    expect(el.rows.reduce((s, r) => s + r.pts, 0)).toBe(statsView(w, 'EL').rows.reduce((s, r) => s + r.pts, 0));
     rebuildLines(m);
     expect(statsView(m, 'acb').rows).toHaveLength(before.length);
   });

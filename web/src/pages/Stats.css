@@ -1,3 +1,6 @@
+.stats-comps { display: grid; gap: 10px; }
+.stats-pick { display: grid; gap: 5px; }
+.stats-pick .bench-filter { margin: 0; }
 .stats-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 12px; }
 .stats-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; margin-bottom: 10px; }
 .stats-filters .field { margin: 0; }
@@ -15,6 +18,8 @@
 .mk-eye:disabled { opacity: .35; cursor: default; }
 .sub-tabs { margin: 0 0 14px; }
 @media (max-width: 720px) {
+  .stats-pick .bench-filter { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px; padding: 2px 12px 6px; }
+  .stats-pick .bench-filter a { flex: none; }
   .stats-table :is(th,td):first-child, .stats-table .st-name .player-avatar { display: none; }
   .stats-filters .field { flex: 1 1 130px; }
   .stats-filters input[type=search] { min-width: 0; width: 100%; box-sizing: border-box; }

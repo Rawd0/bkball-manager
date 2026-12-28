@@ -65,5 +65,16 @@ export function rebuildLines(w: World): void {
   if (w.fixtures.some(f => f.result)) w.linesFrom = { season: w.season, date: w.date };
 }
 
+/** Línea de un jugador en una competición y una fase (null: no ha jugado) */
+export function lineIn(p: PlayerRecord, comp: string, phase = 'todo'): CompLine | null {
+  const l = linePhases(comp, phase).map(k => p.lines?.[k]).filter((x): x is CompLine => !!x);
+  return l.length ? sumLines(l) : null;
+}
+/** Lo que lleva un jugador en su liga: en las de aquí, `p.stats`; en las de otros países, la línea de su liga (con los playoffs) */
+export function seasonStats(w: World, p: PlayerRecord): PlayerRecord['stats'] {
+  const top = p.abroad && w.foreign?.clubs[p.abroad.clubId]?.top;
+  return (top && lineIn(p, top)) || p.stats;
+}
+
 /** Competiciones con estadísticas esta temporada, y qué líneas suma cada parte */
 export const linePhases = (id: string, phase: string): string[] => (id in LEAGUES ? (phase === 'regular' ? [id] : phase === 'playoffs' ? [id + '+po'] : [id, id + '+po']) : [id]);

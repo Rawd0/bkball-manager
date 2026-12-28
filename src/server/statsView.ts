@@ -2,8 +2,10 @@
 import { clubInfo, compInfo } from '../game/competitions.js';
 import { reserveLeague } from '../game/countries.js';
 import { filialName } from '../game/filial.js';
-import { activeLeagues, hasLeague, LEAGUES, type LeagueId, userLeague } from '../game/leagues.js';
-import { type CompLine, emptyLine, linePhases, sumLines } from '../game/lines.js';
+import { abroadLeague } from '../game/abroadLeagues.js';
+import { otherCountries } from '../game/otherLeagues.js';
+import { activeLeagues, LEAGUES, userLeague } from '../game/leagues.js';
+import { type CompLine, emptyLine, lineIn } from '../game/lines.js';
 import type { PlayerRecord, World } from '../game/model.js';
 import { knowledgeOf } from '../game/scouting.js';
 import { licenseOf } from '../game/world.js';
@@ -14,19 +16,19 @@ const POS = ['', 'B', 'E', 'A', 'AP', 'P'];
 const ORDER = ['EL', 'EC', 'BCL', 'copa', 'super', 'cfeb'];
 type CupId = Parameters<typeof compInfo>[1];
 
-/** Ligas y competiciones de esta temporada con estadísticas de jugadores */
-export function statComps(w: World): { id: string; name: string; short: string; kind: 'liga' | 'copa' | 'filial' }[] {
+/** Ligas y competiciones de esta temporada con estadísticas de jugadores: las de la partida y, al final, las ligas de los demás países */
+export function statComps(w: World): { id: string; name: string; short: string; kind: 'liga' | 'copa' | 'filial' | 'fuera'; country?: string }[] {
   return [
     ...activeLeagues(w).map(id => ({ id, name: LEAGUES[id].name, short: LEAGUES[id].short, kind: 'liga' as const })),
     ...[...(w.comps ?? [])].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id)).map(c => ({ id: c.id, name: compInfo(w, c.id).name, short: compInfo(w, c.id).short, kind: 'copa' as const })),
     ...(w.ligaU ? [{ id: 'U', name: reserveLeague(w), short: reserveLeague(w), kind: 'filial' as const }] : []),
+    ...otherCountries(w).filter(c => abroadLeague(w, c.league)).map(c => ({ id: c.league, name: LEAGUES[c.league].name, short: LEAGUES[c.league].short, kind: 'fuera' as const, country: c.id })),
   ];
 }
 /** Línea de un jugador en una competición y una fase (null: no ha jugado) */
 export function lineOf(p: PlayerRecord, comp: string, phase = 'todo'): CompLine | null {
   if (comp === 'U') return p.uStats?.gp && p.teamId ? { ...emptyLine(p.teamId), ...p.uStats } : null;
-  const l = linePhases(comp, phase).map(k => p.lines?.[k]).filter((x): x is CompLine => !!x);
-  return l.length ? sumLines(l) : null;
+  return lineIn(p, comp, phase);
 }
 
 export function statsView(w: World, wanted?: string, phase = 'todo') {
@@ -46,7 +48,7 @@ export function statsView(w: World, wanted?: string, phase = 'todo') {
       dg: l.dg, oreb: l.oreb, dreb: l.dreb, pf: l.pf, fd: l.fd, pm: l.pm,
     }];
   }).sort((a, b) => b.pir / b.gp - a.pir / a.gp || b.pts / b.gp - a.pts / a.gp);
-  const isLeague = comp.kind === 'liga' && hasLeague(w, comp.id as LeagueId), from = w.linesFrom?.season === w.season ? w.linesFrom.date : null;
+  const isLeague = comp.kind === 'liga' || comp.kind === 'fuera', from = w.linesFrom?.season === w.season && !w.linesFrom.filled ? w.linesFrom.date : null;
   // Partidas de antes de la 0.36: de lo jugado hasta entonces no hay estadísticas de los partidos entre clubes de otros países
   const missing = from && comp.kind === 'copa' ? w.fixtures.filter(f => f.comp === (comp.id as CupId) && f.result && !f.result.gameId && f.date < from).length : 0;
   return {

@@ -7,7 +7,7 @@
 // Al conseguirla, el jugador deja de ocupar plaza de extracomunitario y pasa a ser seleccionable por España
 // (como nacionalizado: FIBA solo admite uno por convocatoria).
 import { overall } from '../engine/engine.js';
-import { inSpain } from './countries.js';
+import { countryOfLeague, inSpain } from './countries.js';
 import type { PlayerRecord, World } from './model.js';
 import { addDays } from './dates.js';
 import { addFinance, addNews, makeRng } from './world.js';
@@ -27,7 +27,7 @@ export const CARTA_MIN = 74;
 
 /** Temporadas jugadas en España (historial archivado más la actual) */
 export function seasonsInSpain(p: PlayerRecord): number {
-  return p.history.filter(h => h.teamShort !== '-').length + (p.teamId ? 1 : 0);
+  return p.history.filter(h => h.teamShort !== '-' && countryOfLeague(h.league ?? 'acb') === 'esp').length + (p.teamId ? 1 : 0);
 }
 
 export function natOptions(w: World, p: PlayerRecord) {
