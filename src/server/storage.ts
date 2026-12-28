@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { gunzipSync, gzipSync } from 'node:zlib';
+import { assignPortraits } from '../game/portraits.js';
 import { migrate } from '../game/migrate.js';
 import type { World } from '../game/model.js';
 
@@ -69,6 +70,8 @@ export class Storage {
   }
 
   save(w: World, name?: string): void {
+    // Los jugadores que acaban de aparecer (verano, mercado, cantera) ya salen con su retrato
+    assignPortraits(w);
     const club = w.userClubId ? w.clubs[w.userClubId]?.name ?? null : null;
     const c = w.userClubId ? w.clubs[w.userClubId] : null;
     const meta: SaveMeta = {

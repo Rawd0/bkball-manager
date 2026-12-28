@@ -7,6 +7,7 @@ import { canChoose, expireJobOffers, openStint } from './career.js';
 import { aiMarket } from './market.js';
 import { endSeason, startNewSeason } from './offseason.js';
 import { activeLeagues, defOf, goalText, leagueClubs, leagueOf, stageOf, userLeague } from './leagues.js';
+import { assignPortraits } from './portraits.js';
 import { addDays, buildSchedule, compOf, fullRound, nextDay, playNextDay, prepareDay, seasonOver } from './season.js';
 import { setupCompetitions } from './competitions.js';
 import { arrivalGuide, destinationOf, relocate } from './relocate.js';
@@ -51,6 +52,8 @@ export function chooseClub(w: World, clubId: string): void {
   knowOwn(w);
   pressArrival(w);
   if (abroad) arrivalGuide(w);
+  // Con el calendario llegan los jugadores de los clubes de fuera
+  assignPortraits(w);
 }
 
 /** Pagos y cobros de cada jornada de liga regular para los clubes de esa liga */

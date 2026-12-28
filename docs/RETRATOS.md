@@ -64,21 +64,28 @@ assets/portraits/generated/
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "items": [
-    { "file": "generic/0001.webp", "club": null, "age": "adulto", "build": "interior" },
-    { "file": "clubs/uni/0001.webp", "club": "uni", "age": "joven", "build": "exterior" }
+    { "file": "generic/0001.webp", "club": null, "age": "adulto", "build": "interior", "years": [27, 34], "skin": "clara", "hair": "rubio" },
+    { "file": "clubs/uni/0001.webp", "club": "uni", "age": "joven", "build": "exterior", "years": [15, 24], "skin": "media", "hair": "afro" }
   ]
 }
 ```
 
 - `file`: ruta relativa a `assets/portraits/generated/`.
 - `club`: `null` en el banco genérico; el `club_id` de [docs/retratos/equipos.csv](retratos/equipos.csv) en los de club.
+- `years`, `skin` y `hair`: **obligatorios**; el juego reparte las caras por ellos.
+  - `years`: entre qué años resulta creíble esa cara. Los tramos habituales: `[15, 20]`, `[18, 24]`, `[22, 29]`, `[27, 34]` y `[32, 45]`.
+  - `skin`: `clara`, `media` u `oscura`.
+  - `hair`: `rubio`, `pelirrojo`, `castaño`, `negro` o `afro` (rizado, afro o trenzas). Las combinaciones válidas son las siete de
+    `src/game/looks.ts`: con piel clara, las cuatro primeras; con piel media, `negro` o `afro`; con piel oscura, `afro`.
 - `age`: `joven` (aspecto de 18 a 22 años), `adulto` (23 a 31) o `veterano` (32 o más).
 - `build`: `exterior` (bases y escoltas: más bajos y ágiles), `alero` o `interior` (ala-pívots y pívots: más altos y
   corpulentos). El juego elige por edad y físico, así que hace falta de todo.
 
 ### Cuántos
+
+**Lo que falta ahora mismo, por aspecto, edad y club, está en [retratos/faltan.md](retratos/faltan.md).** Empieza por ahí.
 
 - Banco genérico: **400 como mínimo**. Edades: 35 % jóvenes, 45 % adultos, 20 % veteranos. Físico: 40 % exteriores,
   25 % aleros, 35 % interiores.
@@ -103,8 +110,10 @@ assets/portraits/generated/
 
 ### Cómo lo usa el juego (ya hecho)
 
-- Cada jugador sin foto real recibe un retrato del banco una sola vez y se lo queda para siempre (aunque cambie de
-  club). A los canteranos les toca uno del banco de su club; al resto, del genérico, según su edad y su físico.
+- Cada jugador sin foto real recibe un retrato y se lo queda aunque cambie de club. A los canteranos les toca uno del banco de su club; al
+  resto, del genérico. Se elige por el país de origen (cada país tiene su mezcla de aspectos en `src/game/looks.ts`; el nombre no cuenta), la
+  edad y el físico, sin repetir en el mismo equipo y empezando por las caras menos usadas.
+- Cuando la edad se aleja más de cuatro años de lo que aparenta la cara, pasa a otra mayor del mismo aspecto.
 - Se sirven en `/portraits/generated/<file>`; la API devuelve `portrait` (URL o `null`) en cada fila de jugador.
 - Sin `manifest.json` el juego sigue como ahora (silueta).
 - `test/portrait-bank.test.ts` comprueba el banco (que existen todos los archivos del manifiesto, que los clubes

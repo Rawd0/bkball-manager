@@ -651,6 +651,8 @@ export interface World {
   lastTables?: Partial<Record<LeagueId, string[]>>;
   /** Cómo quedaron la temporada pasada las ligas de los demás países, y sus campeones (otherLeagues.ts) */
   foreignTables?: Partial<Record<LeagueId, string[]>>;
+  /** Con qué reglas se repartieron los retratos (portraits.ts) */
+  portraitRule?: number;
   /** Las ligas de los demás países de esta temporada, jornada a jornada (abroadLeagues.ts) */
   abroadLeagues?: { season: number; leagues: Partial<Record<LeagueId, AbroadLeague>> };
   abroadChampions?: { season: number; league: LeagueId; clubId: string; name: string }[];

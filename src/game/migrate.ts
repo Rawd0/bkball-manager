@@ -7,6 +7,7 @@ import { febOf } from './feb.js';
 import { makeSponsorOffers } from './sponsors.js';
 import { initFamiliarity } from './systems.js';
 import { ensureAbroad, payForeign } from './abroad.js';
+import { assignPortraits } from './portraits.js';
 import { fillEurope, playAbroadLeagues } from './abroadLeagues.js';
 import { worldClub } from '../data/worldClubs.js';
 import type { World } from './model.js';
@@ -159,6 +160,8 @@ export function migrate(w: World): World {
     if (w.phase === 'regular' || w.phase === 'playoffs') playAbroadLeagues(w, w.date);
   }
   w.schema = SCHEMA;
+  // Al abrir la partida, no al avanzar el día: si el banco de retratos ha cambiado, ya se ve
+  if (w.players) assignPortraits(w);
   return w;
 }
 

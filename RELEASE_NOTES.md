@@ -1,3 +1,11 @@
+Retratos que pegan con cada jugador.
+
+- Los retratos generados se eligen ahora por el país de origen, la edad y el físico. Cada país tiene su mezcla de aspectos, y dos compañeros de equipo nunca llevan la misma cara.
+- Todos los jugadores tienen imagen desde el primer día, también los de los clubes extranjeros.
+- Con los años, cuando la cara ya no pega con la edad, el jugador pasa a otra mayor del mismo aspecto.
+- Los jugadores inventados que no tenían país ahora lo tienen.
+- En tu partida se reparten de nuevo al abrirla. Las fotos reales no cambian.
+
 Estadísticas de toda Europa.
 
 - En Estadísticas ya salen los jugadores de Italia, Alemania, Francia, Grecia y Turquía. Esas ligas ahora se juegan jornada a jornada, a la vez que la tuya.

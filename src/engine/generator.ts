@@ -43,7 +43,7 @@ function uniqueName(rng: Rng, taken?: (name: string) => boolean, first = FIRST, 
 const KIDS = ('Hugo Daniel Pablo Alejandro Álvaro Adrián David Martín Mario Diego Javier Lucas Nicolás Manuel Marcos Leo Iker Sergio Izan Jorge Carlos Miguel Antonio Gonzalo Juan '
   + 'Ángel Rubén Samuel Víctor Eric Marc Aitor Joel Ignacio Rodrigo Raúl Guillermo Jaime Pau Jan Arnau Biel Pol Nil Unai Ander Markel Julen Oier Xabier Brais Iago Xoel Bruno Mateo Gabriel '
   + 'Saúl Héctor Óscar Francisco Rafael Andrés Enrique Alonso Yago Santiago Tomás Jesús Cristian Darío Isaac Aarón Asier Teo Jordi Oriol Roger Bernat Guillem Ferran Ibai Eneko Beñat').split(' ');
-const SURNAMES = ('García Martínez López Sánchez Pérez Gómez Martín Jiménez Ruiz Hernández Díaz Moreno Álvarez Muñoz Romero Alonso Gutiérrez Navarro Torres Domínguez Vázquez Ramos Gil Ramírez '
+export const SURNAMES = ('García Martínez López Sánchez Pérez Gómez Martín Jiménez Ruiz Hernández Díaz Moreno Álvarez Muñoz Romero Alonso Gutiérrez Navarro Torres Domínguez Vázquez Ramos Gil Ramírez '
   + 'Serrano Blanco Molina Suárez Morales Ortega Delgado Castro Ortiz Rubio Marín Sanz Iglesias Núñez Medina Garrido Cortés Castillo Santos Lozano Guerrero Cano Prieto Méndez Cruz Calvo Gallego '
   + 'Vidal León Herrera Márquez Peña Cabrera Flores Campos Vega Fuentes Carrasco Reyes Caballero Nieto Aguilar Pascual Herrero Santana Lorenzo Hidalgo Montero Ibáñez Giménez Ferrer Durán '
   + 'Benítez Arias Mora Vargas Carmona Crespo Román Pastor Soto Sáez Velasco Soler Moya Esteban Parra Bravo Gallardo Rojas Pardo Merino Franco Espinosa Lara Izquierdo Rivas Casado Arroyo '

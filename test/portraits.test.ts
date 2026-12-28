@@ -6,6 +6,8 @@ import { realDatabase } from '../src/data/realDatabase.js';
 import { createWorld, roster } from '../src/game/world.js';
 import { chooseClub } from '../src/game/game.js';
 import { assignPortraits, photoKey, portraitIndex, portraitUrl } from '../src/game/portraits.js';
+import { IMPORTS_EU, IMPORTS_EXT, NAMES } from '../src/engine/names.js';
+import { knownCountry } from '../src/game/looks.js';
 import { loadPortraitIndex, readSources } from '../src/server/portraits.js';
 
 describe('retratos', { timeout: 60_000 }, () => {
@@ -39,5 +41,42 @@ describe('retratos', { timeout: 60_000 }, () => {
     const youth = Object.values(w.players).find(p => p.youth && p.teamId === 'uni');
     if (youth) expect(portraitUrl(w, youth)).toBe('/portraits/generated/clubs/uni/0001.webp');
     portraitIndex.real.clear(); portraitIndex.bank = null;
+  });
+
+  it('todos los países de los jugadores tienen su mezcla de aspectos', () => {
+    const w = createWorld(112, 'T', 'pp', realDatabase());
+    expect(Object.values(w.players).every(p => p.country)).toBe(true);
+    const used = [...Object.values(w.players).map(p => p.country), ...Object.keys(NAMES), ...IMPORTS_EU.map(x => x[0]), ...IMPORTS_EXT.map(x => x[0])];
+    expect([...new Set(used)].filter(c => c && !knownCountry(c))).toEqual([]);
+  });
+
+  it('el banco se reparte por país, edad y físico, sin repetir en un equipo, y cambia al envejecer', () => {
+    loadPortraitIndex({ real: '/no-existe', generated: 'assets/portraits/generated', sources: '' });
+    const w = createWorld(113, 'T', 'pr', realDatabase());
+    chooseClub(w, 'uni');
+    const all = Object.values(w.players), item = (p: { portrait?: string }) => portraitIndex.bank!.items.find(i => i.file === p.portrait)!;
+    expect(all.every(p => p.portrait)).toBe(true);
+    const share = (country: string, skin: string) => { const l = all.filter(p => p.country === country); return l.filter(p => item(p).skin === skin).length / l.length; };
+    expect(share('Lituania', 'clara')).toBeGreaterThan(0.9);
+    expect(share('Senegal', 'oscura')).toBeGreaterThan(0.75);
+    expect(share('Francia', 'clara')).toBeGreaterThan(0.2);
+    expect(share('Francia', 'oscura')).toBeGreaterThan(0.2);
+    // La edad pega en casi todos
+    expect(all.filter(p => p.age < item(p).years![0] - 3 || p.age > item(p).years![1] + 3).length / all.length).toBeLessThan(0.02);
+    for (const id of Object.keys(w.clubs)) { const l = roster(w, id).map(p => p.portrait); expect(new Set(l).size, id).toBe(l.length); }
+    // Siempre igual; con los años, otra cara del mismo aspecto
+    const before = all.map(p => p.portrait);
+    assignPortraits(w);
+    expect(all.map(p => p.portrait)).toEqual(before);
+    const kid = all.find(p => p.teamId === 'rma' && !p.youth && p.age <= 24)!, was = item(kid);
+    kid.age = 35;
+    assignPortraits(w);
+    expect(kid.portrait).not.toBe(was.file);
+    expect([item(kid).skin, item(kid).hair]).toEqual([was.skin, was.hair]);
+    // Las partidas de antes se reparten otra vez al abrirlas
+    delete w.portraitRule; for (const p of all) p.portrait = 'generic/0001.webp';
+    assignPortraits(w);
+    expect(new Set(all.map(p => p.portrait)).size).toBeGreaterThan(150);
+    portraitIndex.bank = null;
   });
 });
