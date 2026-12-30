@@ -99,7 +99,7 @@ export function clubOptionDecisions(w: World): void {
         options: [
           { key: 'exercise', label: 'Ejercer la opción (+1 temporada)', hint: `Se queda una temporada más por ${fmtMoney(c.salary)}.` },
           { key: 'decline', label: 'No ejercerla', hint: 'Se marcha libre al terminar el contrato.' },
-          { key: 'player', label: 'Ver su ficha', link: 'jugador/' + p.id },
+          { key: 'player', label: 'Ver su ficha', link: `jugador/${p.id}?ver=contrato` },
         ],
       } });
   }

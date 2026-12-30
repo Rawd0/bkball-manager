@@ -36,7 +36,7 @@ interface Desk {
 /** Cosas en marcha que esperan algo de ti */
 export const deskCount = (d: Desk) => d.courtships.filter(c => c.stage === 'vendible' || c.stage === 'halagado').length + d.poaches.length + d.interest.filter(i => i.ready).length;
 const TRUST = ['', 'Poco fiable', 'A medias', 'Fiable'];
-const KIND: Record<Move['kind'], string> = { fichaje: 'Fichaje', traspaso: 'Traspaso', clausula: 'Cláusula', cesion: 'Cesión', temporal: 'Temporal', baja: 'Baja', renovacion: 'Renovación' };
+export const KIND: Record<Move['kind'], string> = { fichaje: 'Fichaje', traspaso: 'Traspaso', clausula: 'Cláusula', cesion: 'Cesión', temporal: 'Temporal', baja: 'Baja', renovacion: 'Renovación' };
 const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
 /** Lista de movimientos: de dónde sale, a dónde va y cómo */
@@ -123,7 +123,7 @@ export function MarketDeals() {
                   {n.rival && <p className="deal-rival">{n.rival.name} ofrece unos {money(n.rival.salary)} al año. Responde antes del {dm(n.rival.until)}.</p>}
                 </div>
                 <span className="deal-side"><span className={'know-bar' + (n.patience < 35 ? ' low' : '')} title="Paciencia del agente"><i style={{ width: Math.max(0, Math.min(100, n.patience)) + '%' }} /></span><small>Hasta el {dm(n.expires)}</small></span>
-                <a className="btn" href={'#/jugador/' + n.player.id}>Seguir</a>
+                <a className="btn" href={`#/jugador/${n.player.id}?ver=contrato`}>Seguir</a>
               </li>
             ))}
           </ul>
@@ -181,7 +181,7 @@ function DeskPanels({ d, act }: { d: Desk; act: (url: string, body?: unknown) =>
         <section className="panel">
           <h2>Jugadores que has pedido en público</h2>
           <ul className="deal-list simple">{d.courtships.map(c => (
-            <Row key={c.player.id} p={c.player} side={<a className={'btn' + (c.stage === 'vendible' ? ' primary' : '')} href={'#/jugador/' + c.player.id}>{c.stage === 'vendible' ? 'Hacer la oferta' : 'Ver'}</a>}>
+            <Row key={c.player.id} p={c.player} side={<a className={'btn' + (c.stage === 'vendible' ? ' primary' : '')} href={`#/jugador/${c.player.id}?ver=contrato`}>{c.stage === 'vendible' ? 'Hacer la oferta' : 'Ver'}</a>}>
               <small>{c.club}. {c.label}{c.stage === 'vendible' ? ` por ${money(c.price)}, hasta el ${dm(c.next)}` : `. Novedades hacia el ${dm(c.next)}`}.</small>
             </Row>
           ))}</ul>
@@ -197,8 +197,8 @@ function DeskPanels({ d, act }: { d: Desk; act: (url: string, body?: unknown) =>
               <small>Fichado{f.here ? ' para que siga contigo cuando acabe la cesión' : `. Llega en verano desde ${f.player.team ?? 'su club'}`}: {f.years} {f.years === 1 ? 'temporada' : 'temporadas'} a {money(f.salary)} al año{f.pending ? `. Quedan por pagar ${money(f.pending)} en agosto` : ''}.</small>
             </Row>
           ))}
-          {d.poaches.map(x => <Row key={x.player.id + 'p'} p={x.player} side={<a className="btn primary" href={'#/jugador/' + x.player.id}>Renovarle</a>}><small className="neg">{x.club} negocia con él para el verano: le ofrece unos {money(x.salary)} al año. Puede firmar hacia el {dm(x.until)}.</small></Row>)}
-          {d.interest.map(i => <Row key={i.player.id + 'i'} p={i.player} side={<a className={'btn' + (i.ready ? ' primary' : '')} href={'#/jugador/' + i.player.id}>{i.ready ? 'Negociar' : 'Ver'}</a>}><small>{i.player.team ?? 'Libre'}. Sabe que te interesa. {i.pull}. {i.why ?? 'Ya puedes negociar con él.'}</small></Row>)}
+          {d.poaches.map(x => <Row key={x.player.id + 'p'} p={x.player} side={<a className="btn primary" href={`#/jugador/${x.player.id}?ver=contrato`}>Renovarle</a>}><small className="neg">{x.club} negocia con él para el verano: le ofrece unos {money(x.salary)} al año. Puede firmar hacia el {dm(x.until)}.</small></Row>)}
+          {d.interest.map(i => <Row key={i.player.id + 'i'} p={i.player} side={<a className={'btn' + (i.ready ? ' primary' : '')} href={`#/jugador/${i.player.id}?ver=contrato`}>{i.ready ? 'Negociar' : 'Ver'}</a>}><small>{i.player.team ?? 'Libre'}. Sabe que te interesa. {i.pull}. {i.why ?? 'Ya puedes negociar con él.'}</small></Row>)}
           {d.leaving.map(l => <Row key={l.player.id + 'l'} p={l.player}><small>Se va libre en verano a {l.club}.</small></Row>)}
         </ul>
       </section>

@@ -28,6 +28,7 @@ import { agingOut, archiveFilial, setupLigaU, U22_MAX } from './filial.js';
 import { closeEurope } from './euroleague.js';
 import { clubNameOf } from './jobs.js';
 import { abroadLeagueIds } from './abroadLeagues.js';
+import { countMissed, healDays } from './injuries.js';
 import { lineIn } from './lines.js';
 import { closeForeignLeagues } from './otherLeagues.js';
 import { arrivalGuide, destinationOf, relocate } from './relocate.js';
@@ -149,14 +150,16 @@ function archiveStats(w: World) {
   const r1 = (v: number) => Math.round(v * 10) / 10, pct = (m: number, a: number) => (a ? Math.round((1000 * m) / a) / 10 : null);
   const abroad = abroadLeagueIds(w);
   for (const p of Object.values(w.players)) {
-    const push = (s: PlayerRecord['stats'], team: string, league: LeagueId) => p.history.push({ season: w.season, teamShort: team, ...(league === 'acb' ? {} : { league }),
+    const push = (s: PlayerRecord['stats'], team: string, league: LeagueId, at?: string) => p.history.push({ season: w.season, teamShort: team, ...(at ? { at } : {}), ...(league === 'acb' ? {} : { league }),
       gp: s.gp, min: r1(s.min / s.gp), pts: r1(s.pts / s.gp), reb: r1(s.reb / s.gp), ast: r1(s.ast / s.gp), pir: r1(s.pir / s.gp), fg2: pct(s.fg2m, s.fg2a), fg3: pct(s.fg3m, s.fg3a), ft: pct(s.ftm, s.fta) });
-    for (const id of abroad) { const l = lineIn(p, id); if (l) push(l, clubInfo(w, l.team).short, id); }
+    for (const id of abroad) { const l = lineIn(p, id); if (l) push(l, clubInfo(w, l.team).short, id, l.team); }
     if (p.stats.gp > 0) {
       // Quien se fue a mitad de temporada ya no tiene club aquí: el último con el que jugó
       const at = p.teamId && w.clubs[p.teamId] ? p.teamId : activeLeagues(w).map(id => lineIn(p, id)?.team).find(x => x && w.clubs[x]);
-      push(p.stats, at ? w.clubs[at].short : '-', at ? leagueIdOf(w, at) : 'acb');
+      push(p.stats, at ? w.clubs[at].short : '-', at ? leagueIdOf(w, at) : 'acb', at);
     }
+    // Una lesión que sigue en verano: los partidos que se ha perdido se cuentan antes de que cambie el calendario
+    if (p.injury) countMissed(w, p);
     p.stats = emptyStats();
     delete p.lines;
   }
@@ -284,6 +287,8 @@ export function startNewSeason(w: World): NewSeasonOutcome {
   const { down, up } = promotionRelegation(w, floor);
   // Sin club solo se queda quien baja a una división que no se juega
   const relegatedUser = !w.clubs[user], below = [...activeLeagues(w)].reverse().map(id => LEAGUES[id].below).find(x => x);
+  // El verano también cuenta para recuperarse
+  healDays(w, Math.max(0, Math.round((Date.parse(`${w.season + 1}-08-20`) - Date.parse(w.date)) / 864e5)));
   w.season++;
   w.date = `${w.season}-08-20`;
   if (!relegatedUser) relegationBreak(w, joining);

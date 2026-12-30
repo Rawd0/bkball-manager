@@ -190,14 +190,14 @@ export function futuresDaily(w: World): void {
     const mine = Object.keys(w.summerInterest ?? {}).map(id => w.players[id]).filter(p => p && ending(p) && !futureOf(w, p.id));
     if (mine.length) addNews(w, 'transfer', mine.length === 1 ? `Ya puedes negociar con ${mine[0].name}` : 'Ya puedes negociar para la próxima temporada',
       `Acaba${mine.length > 1 ? 'n' : ''} contrato en junio y desde hoy puede${mine.length > 1 ? 'n' : ''} firmar por otro club: ${mine.map(p => p.name).join(', ')}. Otros equipos también llamarán.`,
-      { important: true, links: mine.slice(0, 4).map(p => ({ label: p.name, to: 'jugador/' + p.id })) });
+      { important: true, links: mine.slice(0, 4).map(p => ({ label: p.name, to: `jugador/${p.id}?ver=contrato` })) });
     const here = roster(w, user).filter(p => ending(p) && p.loan && futureOptions(w, p).kind === 'libre' && !mine.includes(p));
     if (here.length) addNews(w, 'transfer', here.length === 1 ? `${here[0].name}, cedido contigo, ya puede firmar para la próxima temporada` : 'Tus cedidos que acaban contrato ya pueden firmar',
       `Acaba${here.length > 1 ? 'n' : ''} contrato con su club en junio: ${here.map(p => p.name).join(', ')}. Desde hoy puedes negociar para que siga${here.length > 1 ? 'n' : ''} contigo, sin pagar traspaso.`,
-      { important: true, links: here.slice(0, 4).map(p => ({ label: p.name, to: 'jugador/' + p.id })) });
+      { important: true, links: here.slice(0, 4).map(p => ({ label: p.name, to: `jugador/${p.id}?ver=contrato` })) });
     const own = roster(w, user).filter(p => ending(p) && !p.loan);
     if (own.length) addNews(w, 'transfer', 'Los tuyos que acaban contrato ya pueden firmar por otros', `Desde hoy cualquier club puede negociar con ellos para la próxima temporada: ${own.map(p => p.name).join(', ')}. Si quieres que sigan, no lo dejes para el final.`,
-      { important: false, links: own.slice(0, 4).map(p => ({ label: p.name, to: 'jugador/' + p.id })) });
+      { important: false, links: own.slice(0, 4).map(p => ({ label: p.name, to: `jugador/${p.id}?ver=contrato` })) });
   }
   for (const id of Object.keys(w.summerInterest ?? {})) {
     const p = w.players[id];

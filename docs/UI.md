@@ -99,3 +99,9 @@ Finanzas, Club rival, Mi carrera (reputación, junta, ofertas, banquillos libres
 - Puede haber dos pantallas con el mismo `id`: búscalo con `visibleById`, no con `getElementById`.
 - Para apuntar una pestaña en la dirección sin crear un paso nuevo, usa `replaceHash`.
 - Táctica es una sola pantalla para todas sus pestañas, porque guarda sola lo que cambias.
+
+## Ficha del jugador
+
+`PlayerPage.tsx` tiene una cabecera fija (datos básicos, media, estado y forma) y cinco pestañas: atributos, personal, contrato, historial y
+lesiones (las dos últimas, en `PlayerCareer.tsx`). La pestaña va en la dirección con `replaceHash`: `#/jugador/ID?ver=contrato`. Los enlaces
+para negociar llevan `?ver=contrato` y los partes médicos, `?ver=lesiones`. `?ceder=CLUB` abre el contrato con esa cesión.

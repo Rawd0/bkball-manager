@@ -4,10 +4,44 @@
 import type { GameResult } from '../engine/types.js';
 import type { PlayerRecord, World } from './model.js';
 import { loadOf, staffQuality } from './club.js';
+import { addDays } from './dates.js';
 import { dayEffects } from './training.js';
 import { addNews, makeRng } from './world.js';
 
 export interface Injury { type: string; severity: 'leve' | 'moderada' | 'grave'; daysLeft: number; total: number }
+
+/** Una lesión en el historial del jugador */
+export interface PastInjury {
+  type: string; severity: Injury['severity']; from: string;
+  /** Días de baja previstos al lesionarse */
+  days: number;
+  /** Día en que volvió (sin él, sigue de baja) */
+  to?: string;
+  /** Sin valor: no se sabe (partidas de antes de la 0.41) */
+  cause?: 'partido' | 'entrenamiento' | 'seleccion';
+  /** Partidos de su equipo que se ha perdido, contados hasta `counted` */
+  missed?: number; counted?: string;
+}
+const MAX_LOG = 40;
+
+/** Lesiona a un jugador y lo apunta en su historial */
+export function hurt(w: World, p: PlayerRecord, type: string, severity: Injury['severity'], days: number, cause: NonNullable<PastInjury['cause']>, date = w.date): void {
+  // Si ya estaba de baja por otra cosa, esa se da por acabada: manda la nueva
+  const last = p.injuries?.at(-1);
+  if (last && !last.to) { countMissed(w, p, date); last.to = date; delete last.counted; }
+  p.injury = { type, severity, daysLeft: days, total: days };
+  p.injuries = [...(p.injuries ?? []), { type, severity, from: date, days, cause }].slice(-MAX_LOG);
+}
+/** Partidos de su equipo desde que se lesionó (o desde la última cuenta) que aún no se han sumado */
+export const gamesMissed = (w: World, p: PlayerRecord, l: PastInjury, until?: string): number => (p.teamId
+  ? w.fixtures.filter(f => f.result && (f.homeId === p.teamId || f.awayId === p.teamId) && f.date > (l.counted ?? l.from) && (!until || f.date < until)).length : 0);
+/** Suma los partidos que se ha perdido por la lesión que tiene (hasta hoy, sin contar el día en que vuelve) */
+export function countMissed(w: World, p: PlayerRecord, until?: string): void {
+  const l = p.injuries?.at(-1);
+  if (!l || l.to || (p.youth && !p.linked) || !p.teamId) return;
+  l.missed = (l.missed ?? 0) + gamesMissed(w, p, l, until);
+  l.counted = w.date;
+}
 
 const TYPES: { type: string; severity: Injury['severity']; days: [number, number]; weight: number }[] = [
   { type: 'Esguince de tobillo', severity: 'leve', days: [5, 14], weight: 22 },
@@ -48,7 +82,7 @@ export function injuriesAfterGame(w: World, game: GameResult, homeId: string, aw
       const t = rng.weighted(TYPES, TYPES.map(x => x.weight));
       const doctor = staffQuality(w, clubId, 'doctor');
       const days = Math.max(1, Math.round(rng.int(t.days[0], t.days[1]) * (1.15 - doctor / 70)));
-      p.injury = { type: t.type, severity: t.severity, daysLeft: days, total: days };
+      hurt(w, p, t.type, t.severity, days, 'partido');
       p.condition = Math.min(p.condition, 70);
       if (t.severity === 'grave') {
         // Secuela física leve
@@ -56,7 +90,7 @@ export function injuriesAfterGame(w: World, game: GameResult, homeId: string, aw
       }
       if (clubId === w.userClubId) {
         addNews(w, 'medical', `Lesión: ${p.name}`, `${t.type} (${t.severity}) en el partido. Baja estimada: ${days < 14 ? `${days} días` : `${Math.round(days / 7)} semanas`}.`,
-          { links: [{ label: `Ver la ficha de ${p.name}`, to: `jugador/${p.id}` }, { label: 'Buscar un sustituto', to: `mercado?pos=${p.position}` }] });
+          { links: [{ label: `Ver la ficha de ${p.name}`, to: `jugador/${p.id}?ver=lesiones` }, { label: 'Buscar un sustituto', to: `mercado?pos=${p.position}` }] });
       }
     }
   }
@@ -67,10 +101,13 @@ export function healDays(w: World, days: number): void {
   if (days <= 0) return;
   for (const p of Object.values(w.players)) {
     if (!p.injury) continue;
+    const back = addDays(w.date, Math.max(0, p.injury.daysLeft));
     p.injury.daysLeft -= days;
     if (p.injury.daysLeft <= 0) {
+      const l = p.injuries?.at(-1);
+      if (l && !l.to) { countMissed(w, p, back); l.to = back; delete l.counted; }
       if (p.teamId === w.userClubId) addNews(w, 'medical', `Alta médica: ${p.name}`, `${p.name} se ha recuperado de su ${p.injury.type.toLowerCase()} y ya puede jugar.`,
-        { important: false, links: [{ label: `Ver la ficha de ${p.name}`, to: `jugador/${p.id}` }, { label: 'Ir a la táctica', to: 'tactica' }] });
+        { important: false, links: [{ label: `Ver la ficha de ${p.name}`, to: `jugador/${p.id}?ver=lesiones` }, { label: 'Ir a la táctica', to: 'tactica' }] });
       delete p.injury;
     }
   }
@@ -92,10 +129,39 @@ export function trainingInjuries(w: World, date: string): void {
     const t = rng.weighted(light, light.map(x => x.weight));
     const doctor = staffQuality(w, p.teamId, 'doctor');
     const d = Math.max(1, Math.round(rng.int(t.days[0], t.days[1]) * 0.7 * (1.15 - doctor / 70)));
-    p.injury = { type: t.type, severity: t.severity, daysLeft: d, total: d };
+    hurt(w, p, t.type, t.severity, d, 'entrenamiento', date);
     if (p.teamId === w.userClubId) {
       addNews(w, 'medical', `Lesión en el entrenamiento: ${p.name}`,
-        `${t.type} (${t.severity}) durante la sesión de hoy. Baja estimada: ${d < 14 ? `${d} días` : `${Math.round(d / 7)} semanas`}.`);
+        `${t.type} (${t.severity}) durante la sesión de hoy. Baja estimada: ${d < 14 ? `${d} días` : `${Math.round(d / 7)} semanas`}.`,
+        { links: [{ label: `Ver la ficha de ${p.name}`, to: `jugador/${p.id}?ver=lesiones` }, { label: 'Buscar un sustituto', to: `mercado?pos=${p.position}` }] });
     }
   }
+}
+
+/** Partidas de antes: las lesiones de tus jugadores se rescatan de los partes médicos del buzón, y las actuales, de su estado */
+export function injuriesFromNews(w: World): void {
+  const all = Object.values(w.players), byName = new Map<string, PlayerRecord>();
+  for (const p of all) if (!byName.has(p.name) || p.teamId === w.userClubId) byName.set(p.name, p);
+  for (const n of [...w.news].filter(x => x.kind === 'medical').sort((a, b) => a.date.localeCompare(b.date))) {
+    const [, head, name] = /^(Lesión(?: en el entrenamiento| con la selección)?|Alta médica): (.+)$/.exec(n.title) ?? [];
+    const p = name ? byName.get(name) : undefined;
+    if (!p) continue;
+    const open = p.injuries?.at(-1);
+    if (head === 'Alta médica') { if (open && !open.to) open.to = n.date; continue; }
+    const [, amount, unit] = /estimada: (\d+) (día|semana)/.exec(n.body) ?? [], days = Number(amount ?? 7) * (unit === 'semana' ? 7 : 1);
+    const [, type, severity] = /^(.+?) \((leve|moderada|grave)\)/.exec(n.body) ?? [];
+    if (open && !open.to) open.to = addDays(open.from, open.days);
+    (p.injuries ??= []).push({ type: type ?? 'Lesión con la selección', severity: (severity as Injury['severity'] | undefined) ?? (days > 14 ? 'moderada' : 'leve'), from: n.date, days,
+      cause: head === 'Lesión' ? 'partido' : head.endsWith('entrenamiento') ? 'entrenamiento' : 'seleccion' });
+  }
+  for (const p of all) {
+    const last = p.injuries?.at(-1), i = p.injury && p.injury.daysLeft > 0 ? p.injury : null;
+    if (i && !(last && !last.to)) (p.injuries ??= []).push({ type: i.type, severity: i.severity, from: addDays(w.date, i.daysLeft - i.total), days: i.total, ...(i.type.includes('selección') ? { cause: 'seleccion' as const } : {}) });
+    else if (!i && last && !last.to) last.to = addDays(last.from, last.days);
+    // Los partidos perdidos, solo de esta temporada: es el calendario que hay
+    for (const l of p.injuries ?? []) if (l.to && p.teamId && !p.youth && l.from >= `${w.season}-08-01`) {
+      l.missed = w.fixtures.filter(f => f.result && (f.homeId === p.teamId || f.awayId === p.teamId) && f.date > l.from && f.date < l.to!).length;
+    }
+  }
+  w.injuriesSince = w.date;
 }

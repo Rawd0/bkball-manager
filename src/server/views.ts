@@ -40,7 +40,9 @@ import { abroadByClub, abroadRoster } from '../game/abroad.js';
 import { releaseClause, releaseCost, transferValue } from '../game/market.js';
 import { canSign, inscriptions, MAX_INSCRIPTIONS, signingDeadline, windowClosed } from '../game/moves.js';
 import { deskView } from './marketView.js';
-import { lineOf } from './statsView.js';
+import { lineOf, statComps } from './statsView.js';
+import { gamesMissed } from '../game/injuries.js';
+import type { CompLine } from '../game/lines.js';
 import { abroadLeague, abroadTable } from '../game/abroadLeagues.js';
 import { seasonStats } from '../game/lines.js';
 import { captainOf, influence, influenceLabel, moodContext, moodFactors, moodTarget } from '../game/mood.js';
@@ -220,6 +222,21 @@ function styleView(w: World, p: PlayerRecord, k: number) {
   };
 }
 
+/** El club de una temporada pasada: por su id, por el nombre que venía en los datos o, si no consta, por la abreviatura en su liga */
+function pastClub(w: World, h: PlayerRecord['history'][number]): { id: string | null; name: string } | null {
+  if (h.at) {
+    if (w.clubs[h.at] || w.foreign?.clubs[h.at] || w.foreign?.clubs['x-es-' + h.at] || h.at.startsWith('x-es-')) { const c = clubInfo(w, h.at); return { id: c.id, name: c.name }; }
+    return { id: null, name: h.at };
+  }
+  if (h.teamShort === 'ACB' || h.teamShort === '-') return null;
+  const here = Object.values(w.clubs).find(c => c.short === h.teamShort) ?? Object.values(w.foreign?.clubs ?? {}).find(c => c.short === h.teamShort && c.top === h.league);
+  return here ? { id: here.id, name: here.name } : { id: null, name: h.teamShort };
+}
+const perGame = (l: CompLine) => {
+  const v = (n: number) => Math.round((n / l.gp) * 10) / 10, pct = (m: number, a: number) => (a ? Math.round((1000 * m) / a) / 10 : null);
+  return { min: v(l.min), pts: v(l.pts), reb: v(l.reb), ast: v(l.ast), pir: v(l.pir), fg2: pct(l.fg2m, l.fg2a), fg3: pct(l.fg3m, l.fg3a), ft: pct(l.ftm, l.fta) };
+};
+
 export function playerDetail(w: World, p: PlayerRecord) {
   const s = seasonStats(w, p);
   const pct = (m: number, a: number) => (a ? Math.round((1000 * m) / a) / 10 : null);
@@ -244,7 +261,8 @@ export function playerDetail(w: World, p: PlayerRecord) {
     /** Ánimo y charla a solas (solo los tuyos del primer equipo) */
     mood: p.teamId === w.userClubId && !p.youth ? moodView(w, p) : null,
     talk: p.teamId === w.userClubId && !p.youth ? talkOptions(w, p) : null,
-    clause: p.contract?.clause ?? null,
+    /** La que se aplica: la pactada o, si no se pactó, la que le corresponde por sueldo, años y nivel */
+    clause: p.contract && !p.contract.until ? releaseClause(p, w) : null, clauseAgreed: p.contract?.clause != null,
     /** Lo pactado (solo de tus jugadores): rol prometido, opción y bonus */
     deal: p.teamId === w.userClubId && p.contract ? {
       role: p.contract.role ?? null, roleLabel: p.contract.role ? ROLE_INFO[p.contract.role].label : null,
@@ -272,7 +290,27 @@ export function playerDetail(w: World, p: PlayerRecord) {
     filial: p.uStats?.gp || p.uHistory?.length || p.youth ? { team: p.teamId && w.clubs[p.teamId] ? filialName(w, p.teamId) : null, season: filialLine(p.uStats), history: p.uHistory ?? [], role: p.filialRole ?? 'rotacion', linked: !!p.linked, debut: p.debut ?? null } : null,
     negotiating: (w.negotiations ?? []).some(n => n.playerId === p.id && n.status === 'open'),
     askingSalary: w.userClubId ? askingSalary(w, p, w.userClubId) : null,
-    history: p.history,
+    /** Temporadas anteriores, con el club (nulo: jugó en esa liga, pero no consta dónde) */
+    history: p.history.map(h => ({ ...h, club: pastClub(w, h) })),
+    /** Esta temporada, competición a competición */
+    comps: statComps(w).flatMap(c => {
+      const l = c.id === 'U' ? null : lineOf(p, c.id);
+      return l?.gp ? [{ id: c.id, name: c.name, team: clubInfo(w, l.team).name, gp: l.gp, ...perGame(l) }] : [];
+    }),
+    moves: movesView(w, { player: p.id }),
+    /** Lesiones, de la última a la más antigua */
+    injuries: [...(p.injuries ?? [])].reverse().map(i => ({ type: i.type, severity: i.severity, from: i.from, to: i.to ?? null, cause: i.cause ?? null, expected: i.days,
+      back: i.to ? null : addDays(w.date, Math.max(1, p.injury?.daysLeft ?? 1)),
+      days: Math.max(0, Math.round((Date.parse(i.to ?? w.date) - Date.parse(i.from)) / 864e5)),
+      missed: p.youth && !p.linked ? null : i.to ? i.missed ?? null : (i.missed ?? 0) + gamesMissed(w, p, i) })),
+    injuriesSince: w.injuriesSince ?? null,
+    seasonStart: `${w.season}-08-20`,
+    /** Fin del contrato, cuándo lo firmó y desde cuándo está en el club */
+    contractEnd: p.contract ? p.contract.until ?? `${w.season + p.contract.years}-06-30` : null,
+    signedOn: p.contract?.signedOn ?? null, joined: p.joined ?? null,
+    academy: p.academy ? clubInfo(w, p.academy).name : null, formedIn: p.formedIn ?? null,
+    loanFrom: p.loan ? clubInfo(w, p.loan.from).name : null,
+    teamName: p.teamId ? clubInfo(w, p.teamId).name : null,
     country: p.country ?? null,
     dorsal: (p.teamId || p.abroad ? clubDorsals(w, p.teamId ?? p.abroad!.clubId).get(p.id) : null) ?? p.dorsal ?? null,
     recentPir: p.recentPir,
@@ -709,14 +747,14 @@ export function lockerView(w: World) {
 const INCIDENT_LABEL: Record<string, string> = { tarde: 'Llegó tarde al entrenamiento', bronca: 'Bronca con un compañero', redes: 'Queja en redes sociales', noche: 'Salida nocturna antes de un partido' };
 
 /** Movimientos del mercado (de un club o de todos), del más reciente al más antiguo */
-export function movesView(w: World, opts: { club?: string; season?: number; limit?: number } = {}) {
+export function movesView(w: World, opts: { club?: string; season?: number; limit?: number; player?: string } = {}) {
   // En la Primera FEB interesa lo que se mueve en su división, con jugadores de menos nivel
   const leagueAt = (id: string | null) => (id && w.clubs[id] ? leagueIdOf(w, id) : null);
   const barFor = (id: string | null) => { const l = leagueAt(id); return l && LEAGUES[l].tier > 1 ? 54 : 64; };
   return (w.moves ?? [])
-    .filter(m => (!opts.club || m.from === opts.club || m.to === opts.club) && (!opts.season || m.season === opts.season))
+    .filter(m => (!opts.player || m.playerId === opts.player) && (!opts.club || m.from === opts.club || m.to === opts.club) && (!opts.season || m.season === opts.season))
     // Las bajas y fichajes de jugadores de muy poco nivel no son noticia
-    .filter(m => opts.club || m.from === w.userClubId || m.to === w.userClubId || m.ovr >= Math.min(barFor(m.from), barFor(m.to)))
+    .filter(m => opts.club || opts.player || m.from === w.userClubId || m.to === w.userClubId || m.ovr >= Math.min(barFor(m.from), barFor(m.to)))
     .slice(0, opts.limit ?? 80)
     .map(m => {
       const side = (id: string | null, name?: string | null) => (id ? { ...clubInfo(w, id), name: name ?? clubInfo(w, id).name } : null);
@@ -1160,7 +1198,9 @@ export function newsLinks(w: World, n: { title: string; body: string; kind: stri
     rest = rest.split(name).join(' ');
     clubs.push({ label: name, to: `club/${id}` });
   }
-  const all = [...(n.links ?? []), ...people.slice(0, 4), ...clubs.slice(0, 1), ...sectionLinks(n.kind, n.title, n.body)];
+  // «Negociar con X» y «Renovar a X» van directos a su contrato, también en mensajes antiguos
+  const direct = (n.links ?? []).map(l => (/^(Negociar con|Renovar a) /.test(l.label) && /^jugador\/[^?]+$/.test(l.to) ? { ...l, to: l.to + '?ver=contrato' } : l));
+  const all = [...direct, ...people.slice(0, 4), ...clubs.slice(0, 1), ...sectionLinks(n.kind, n.title, n.body)];
   // Si nada encaja, al menos la sección de ese tipo de mensaje
   const fallback: Record<string, Link> = {
     match: { label: 'Ver el calendario', to: 'calendario' }, season: { label: 'Ver el calendario', to: 'calendario' },
@@ -1170,7 +1210,8 @@ export function newsLinks(w: World, n: { title: string; body: string; kind: stri
   if (!all.length && fallback[n.kind]) all.push(fallback[n.kind]);
   const seen = new Set<string>();
   // Una ficha enlazada a mano («Ver la ficha de X») tapa el enlace con el nombre a secas
-  return all.filter(l => !seen.has(l.to) && seen.add(l.to)).slice(0, 6);
+  const key = (l: Link) => (l.to.startsWith('jugador/') ? l.to.split('?')[0] : l.to);
+  return all.filter(l => !seen.has(key(l)) && seen.add(key(l))).slice(0, 6);
 }
 
 /** Buzón: mensajes del club y noticias de prensa juntos, del más reciente al más antiguo */

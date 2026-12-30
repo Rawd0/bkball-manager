@@ -143,7 +143,7 @@ function bid(w: World, p: PlayerRecord, buyer: Interest, fee: number, listed: bo
         { key: 'accept', label: 'Aceptar la oferta', hint: `${p.name} se marcha y cobras ${fmtMoney(fee)}.` },
         { key: 'counter', label: `Pedir ${fmtMoney(roundMoney(fee * 1.2))}`, hint: 'Pueden subir, plantarse o retirarse.' },
         { key: 'reject', label: 'Rechazarla', hint: listed ? 'Sigue en la lista de transferibles.' : 'Se queda; puede molestarle un poco.' },
-        { key: 'player', label: 'Ver su ficha', link: 'jugador/' + p.id },
+        { key: 'player', label: 'Ver su contrato', link: `jugador/${p.id}?ver=contrato` },
       ],
     } });
 }

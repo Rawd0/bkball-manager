@@ -7,6 +7,8 @@ import { febOf } from './feb.js';
 import { makeSponsorOffers } from './sponsors.js';
 import { initFamiliarity } from './systems.js';
 import { ensureAbroad, payForeign } from './abroad.js';
+import { injuriesFromNews } from './injuries.js';
+import { nameHistoryClubs } from './pastClubs.js';
 import { assignPortraits } from './portraits.js';
 import { fillEurope, playAbroadLeagues } from './abroadLeagues.js';
 import { worldClub } from '../data/worldClubs.js';
@@ -158,6 +160,11 @@ export function migrate(w: World): World {
   if ((w.schema ?? 1) < 22 && w.foreign && w.clubs) {
     fillEurope(w);
     if (w.phase === 'regular' || w.phase === 'playoffs') playAbroadLeagues(w, w.date);
+  }
+  // v23: historial de lesiones y club de cada temporada real
+  if ((w.schema ?? 1) < 23 && w.players && w.news) {
+    injuriesFromNews(w);
+    if (w.database?.real) nameHistoryClubs(w);
   }
   w.schema = SCHEMA;
   // Al abrir la partida, no al avanzar el día: si el banco de retratos ha cambiado, ya se ve

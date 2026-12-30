@@ -1,0 +1,29 @@
+/* Ficha del jugador: lo esencial siempre a la vista y el resto por pestañas */
+.pl-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin: 0 0 14px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.pl-strip > div { padding: 10px 14px; box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); min-width: 0; }
+.pl-strip dt { color: var(--ink-2); font-size: 13px; margin-bottom: 3px; }
+.pl-strip dd { margin: 0; font-weight: 600; }
+.pl-strip dd small { display: block; font-weight: 400; color: var(--ink-2); font-size: 13px; }
+.pl-tabs.tabs { display: flex; margin-bottom: 14px; }
+.pl-tabs.tabs button { position: relative; white-space: nowrap; flex: 1; min-height: 44px; padding-inline: 8px; }
+.pl-tabs button:focus-visible { outline: 3px solid var(--amber); outline-offset: -3px; }
+.pl-tabs .dot { position: absolute; top: 7px; right: 6px; box-shadow: 0 0 0 1px #0004; }
+.pl-tab .player-stack > .panel { margin: 0; }
+.pl-tab .panel.attrs { margin-bottom: 16px; }
+.pl-contract { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.pl-contract .pl-nego { display: grid; gap: 16px; min-width: 0; } .pl-contract .pl-nego:empty { display: none; } .pl-contract .pl-nego > * { margin: 0; }
+.pl-tab .facts dd { overflow-wrap: anywhere; }
+.pc-table td { white-space: nowrap; }
+.pc-moves { list-style: none; margin: 0; padding: 0; }
+.pc-moves li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); } .pc-moves li:first-child { border-top: 0; }
+.pc-moves time { color: var(--ink-2); font-size: 13.5px; } .pc-moves small { display: block; }
+.pc-now { border-left: 4px solid var(--loss); } .pc-now p { margin: 6px 0 0; }
+.pc-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 10px; }
+.pc-sev { padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 13px; background: #e9eef3; border-left: 3px solid #8b98a6; } .pc-sev.moderada { border-left-color: var(--amber); } .pc-sev.grave { border-left-color: var(--loss); }
+@media (max-width: 980px) { .pl-contract { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) {
+  .pl-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pl-strip > div { padding: 8px 12px; }
+  .pl-strip > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .pl-tabs.tabs button { flex: 1 1 auto; padding-inline: 3px; font-size: 14px; letter-spacing: -.01em; }
+  .pc-moves li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}

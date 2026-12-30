@@ -23,6 +23,8 @@ export interface DbClub {
 
 /** Temporada anterior de un jugador (medias por partido y porcentajes) */
 export interface PastSeason {
+  /** Club con el que jugó: su id o, si no está en el juego, su nombre. Sin él, vale `teamShort` («ACB»: Liga Endesa, sin saber el club) */
+  at?: string;
   season: number;
   /** Abreviatura del club; «ACB» si solo se sabe que jugó en la Liga Endesa */
   teamShort: string;

@@ -136,7 +136,7 @@ export function inboxDaily(w: World): void {
         `Acaban contrato: ${ending.map(p => p.name).join(', ')}. Si quieres seguir con alguno, renuévalo desde su ficha antes del verano.`,
         { decision: {
           type: 'contracts', options: [
-            ...ending.slice(0, 4).map(p => ({ key: 'p:' + p.id, label: `Negociar con ${p.name}`, link: 'jugador/' + p.id })),
+            ...ending.slice(0, 4).map(p => ({ key: 'p:' + p.id, label: `Negociar con ${p.name}`, link: `jugador/${p.id}?ver=contrato` })),
             { key: 'ok', label: 'Entendido' },
           ],
         } });

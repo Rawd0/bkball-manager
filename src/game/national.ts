@@ -6,7 +6,7 @@ import type { PlayerRecord, World } from './model.js';
 import { addDays } from './season.js';
 import { copaThursday } from './competitions.js';
 import { onOrAfter } from './dates.js';
-import { injuryRisk } from './injuries.js';
+import { hurt, injuryRisk } from './injuries.js';
 import { addNews, makeRng } from './world.js';
 import { capNaturalized, careerOf, countryOf, nationalSquad, userWindow } from './career.js';
 
@@ -53,8 +53,8 @@ function playWindow(w: World, end: string): void {
       p.morale = Math.min(100, p.morale + 4);
       if (rng.chance(injuryRisk(w, p, minutes) * 2)) {
         const days = rng.int(5, 25);
-        p.injury = { type: 'Lesión con la selección', severity: days > 14 ? 'moderada' : 'leve', daysLeft: days, total: days };
-        if (p.teamId === w.userClubId) addNews(w, 'medical', `Lesión con la selección: ${p.name}`, `${p.name} vuelve lesionado de la ventana FIBA. Baja estimada: ${days} días.`);
+        hurt(w, p, 'Lesión con la selección', days > 14 ? 'moderada' : 'leve', days, 'seleccion');
+        if (p.teamId === w.userClubId) addNews(w, 'medical', `Lesión con la selección: ${p.name}`, `${p.name} vuelve lesionado de la ventana FIBA. Baja estimada: ${days} días.`, { links: [{ label: `Ver la ficha de ${p.name}`, to: `jugador/${p.id}?ver=lesiones` }] });
       }
       if (p.teamId === w.userClubId) mine.push(`${p.name} (${country})`);
     });

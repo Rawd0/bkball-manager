@@ -39,7 +39,7 @@
 .lineup li select:focus { outline: 3px solid #285da7; }
 .lineup li :is(.cond,.injury) { grid-column: 2 / -1; }
 @media (max-width: 600px) {
-  .tactic-grid, .training .tr-top, .player .player-grid { grid-template-columns: minmax(0, 1fr); }
+  .tactic-grid, .training .tr-top { grid-template-columns: minmax(0, 1fr); }
   .tactic-grid > .panel, .training .panel { min-width: 0; padding: 12px; }
   .playbook .page-head { position: relative; } .playbook .autosave { position: absolute; top: 24px; right: 16px; }
   .roster-links strong { margin: 0; }

@@ -493,6 +493,7 @@ function close(w: World, n: Negotiation, p: PlayerRecord, t: Terms): { ok: boole
     p.contract = { salary: t.salary, years: t.years + (p.contract?.years ?? 1), clause: t.clause };
     p.morale = Math.min(100, p.morale + 5);
     payBonus(`Prima de renovación de ${p.name}`);
+    logMove(w, p, { kind: 'renovacion', from: clubId, to: clubId, salary: t.salary, years: t.years });
     addNews(w, 'transfer', `Renovación: ${p.name}`, `${p.name} renueva hasta ${w.season + p.contract.years} como ${roleTxt}.`);
   }
   p.contract = { ...p.contract!, ...extra };

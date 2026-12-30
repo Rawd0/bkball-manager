@@ -55,7 +55,7 @@ export function acbHistory(): AcbHistory {
     const n = (k: string) => Number(r[k]) || 0;
     const t: Totals = { ago: SEASON - Number(r.season), gp: n('gp'), min: n('min'), pts: n('pts'), t3m: n('t3m'), t3a: n('t3a'), t2m: n('t2m'), t2a: n('t2a'),
       ftm: n('ftm'), fta: n('fta'), oreb: n('oreb'), dreb: n('dreb'), ast: n('ast'), stl: n('stl'), tov: n('tov'), blk: n('blk'), val: n('val'),
-      dunks: n('dunks'), pf: n('pf'), fd: n('fd') };
+      dunks: n('dunks'), pf: n('pf'), fd: n('fd'), ...(r.club ? { club: r.club } : {}) };
     const [map, key] = r.ref ? [history.byRef, r.ref] as const : [history.byName, nameKey(r.name)] as const;
     map.set(key, [...(map.get(key) ?? []), t]);
   }

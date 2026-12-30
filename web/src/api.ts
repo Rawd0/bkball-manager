@@ -40,6 +40,8 @@ export const money = (v: number | null | undefined) => {
   return s;
 };
 
+/** 30 jun 2027 */
+export const dayText = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 export const longDate = (iso: string) =>
   new Date(iso + 'T12:00:00Z').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 export const shortDate = (iso: string) =>
@@ -169,11 +171,19 @@ export interface PlayerDetail extends PlayerRow {
   /** Lleva un retrato generado que se puede cambiar */
   portraitChange: boolean;
   positionLong: string; potential: string; marketSalary: number | null; askingSalary: number | null;
-  seasonChange: number | null; clause: number | null;
+  seasonChange: number | null; clause: number | null; clauseAgreed: boolean;
   positions: { position: number; name: string; value: number; label: string; natural: boolean }[] | null;
   transfer: { clause: number; value: number | null; onLoan: boolean } | null; scouting: { kind: 'player' | 'club'; queued?: boolean; daysLeft: number } | null;
   country: string | null; dorsal: number | null; recentPir: number[];
-  history: { season: number; teamShort: string; league?: string; gp: number; min?: number; pts: number; reb: number; ast: number; pir: number; fg2?: number | null; fg3?: number | null; ft?: number | null }[];
+  history: { season: number; teamShort: string; league?: string; gp: number; min?: number; pts: number; reb: number; ast: number; pir: number; fg2?: number | null; fg3?: number | null; ft?: number | null;
+    /** Club de esa temporada (nulo: jugó en esa liga, pero no consta dónde) */ club: { id: string | null; name: string } | null }[];
+  /** Esta temporada, por competición */
+  comps: { id: string; name: string; team: string; gp: number; min: number; pts: number; reb: number; ast: number; pir: number; fg2: number | null; fg3: number | null; ft: number | null }[];
+  moves: import('./pages/MarketNews').Move[];
+  injuries: { type: string; severity: 'leve' | 'moderada' | 'grave'; from: string; to: string | null; back: string | null; cause: 'partido' | 'entrenamiento' | 'seleccion' | null; expected: number; days: number; missed: number | null }[];
+  /** Día desde el que se apuntan todas las lesiones, si la partida es anterior */
+  injuriesSince: string | null; seasonStart: string;
+  contractEnd: string | null; signedOn: string | null; joined: string | null; academy: string | null; formedIn: string | null; loanFrom: string | null; teamName: string | null;
   shooting: { fg2: number | null; fg3: number | null; ft: number | null };
   groups: { group: string; attrs: { key: string; label: string }[] }[];
   deal: { role: string | null; roleLabel: string | null; roleMinutes: number | null; option: 'none' | 'club' | 'player'; optionExercised: boolean; bonusPlayoffs: number; bonusTitle: number } | null;

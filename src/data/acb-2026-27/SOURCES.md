@@ -110,3 +110,9 @@ El simulador se compara con `history.csv` también por puestos. Cifras por 30 mi
 Antes de este ajuste los bases anotaban 17,7 y los pívots 11,4: el papel de cada puesto en las jugadas contaba dos veces, porque el uso de cada
 jugador ya sale de sus estadísticas. Jugador a jugador (108 con más de 400 minutos reales), la correlación entre sus puntos simulados y los
 reales pasa de 0,78 a 0,90, y la de la valoración, de 0,65 a 0,81.
+
+## Club de cada temporada
+
+La columna `club` de `history.csv` (temporadas 2022-23 a 2025-26) sale de las tablas de jugadores de la liga en RealGM, cruzadas por nombre y
+partidos jugados: coinciden 449 de 455 filas y las otras seis difieren en un partido. Es el identificador del club en el juego o, si no está,
+su nombre.

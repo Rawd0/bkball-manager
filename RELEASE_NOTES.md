@@ -1,3 +1,14 @@
+La ficha del jugador, por pestañas.
+
+- **Atributos**: atributos, cómo juega, posiciones y evolución.
+- **Personal**: edad, nacionalidad, licencia, formación, altura, carácter y estado de ánimo.
+- **Contrato**: salario, fecha de fin, cláusula, año opcional, bonus y valor de mercado. Aquí se ficha, renueva, cede o da de baja.
+- **Historial**: los clubes en los que ha jugado con sus medias en cada uno, temporada a temporada, por competición, partido a partido, traspasos y premios. Las temporadas reales desde 2022-23 ya dicen el club.
+- **Lesiones**: cada lesión con su gravedad, fechas, duración y partidos perdidos.
+- Media, estado físico y forma quedan siempre a la vista, y los avisos del buzón abren la pestaña que toca.
+- La ficha enseña ahora la cláusula que se aplica, también cuando no se pactó ninguna.
+- Las lesiones largas siguen curándose durante el verano.
+
 Elige el retrato de cada jugador.
 
 - La ficha tiene un botón nuevo, «Cambiar retrato», para ponerle otra de las caras generadas. Puedes filtrar por aspecto y ver también las de otras edades.

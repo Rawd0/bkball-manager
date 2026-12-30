@@ -20,6 +20,8 @@ export interface Totals {
   oreb: number; dreb: number; ast: number; stl: number; tov: number; blk: number; val: number;
   /** Mates, faltas cometidas y recibidas (no todas las fuentes las dan) */
   dunks?: number; pf?: number; fd?: number;
+  /** Club de esa temporada (id del juego o nombre) */
+  club?: string;
 }
 
 /** Medias por partido de las temporadas anteriores a la de la base de datos, de la más antigua a la más reciente */
@@ -27,7 +29,7 @@ export function pastSeasons(list: Totals[], current: number): PastSeason[] {
   const pct = (m: number, a: number) => (a ? Math.round((1000 * m) / a) / 10 : null);
   return list.filter(t => t.ago >= 1 && t.gp > 0).sort((a, b) => b.ago - a.ago).map(t => {
     const r1 = (v: number) => Math.round((v / t.gp) * 10) / 10;
-    return { season: current - t.ago, teamShort: 'ACB', gp: t.gp, min: r1(t.min), pts: r1(t.pts), reb: r1(t.oreb + t.dreb), ast: r1(t.ast), pir: r1(t.val),
+    return { season: current - t.ago, teamShort: 'ACB', ...(t.club ? { at: t.club } : {}), gp: t.gp, min: r1(t.min), pts: r1(t.pts), reb: r1(t.oreb + t.dreb), ast: r1(t.ast), pir: r1(t.val),
       fg2: pct(t.t2m, t.t2a), fg3: pct(t.t3m, t.t3a), ft: pct(t.ftm, t.fta) };
   });
 }
@@ -96,7 +98,7 @@ export function deriveFromStats(key: string, pos: Position, heightCm: number, ag
   // ---------- 1. Muestra ----------
   const used = seasons.filter(s => s.min > 0 && s.ago < SEASON_WEIGHT.length);
   const weight = (s: Totals) => SEASON_WEIGHT[s.ago] * (age <= 22 && s.ago > 0 ? 0.6 : 1);
-  const sum = (k: keyof Totals) => used.reduce((a, s) => a + weight(s) * (s[k] ?? 0), 0);
+  const sum = (k: Exclude<keyof Totals, 'club'>) => used.reduce((a, s) => a + weight(s) * (s[k] ?? 0), 0);
   const min = sum('min');
   /** Cifra por 40 minutos, acercada a la media de la posición si hay pocos minutos */
   const rate = (k: Rate) => {

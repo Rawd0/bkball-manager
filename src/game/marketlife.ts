@@ -401,7 +401,7 @@ function clauseRaids(w: World, rng: Rng): void {
     const until = addDays(w.date, 3);
     const n = addNews(w, 'transfer', `${b.name} paga la cláusula de ${p.name}`,
       `Deposita los ${fmtMoney(clause)} y le ofrece ${fmtMoney(salary)} al año. Contra una cláusula no puedes negarte, pero la última palabra es del jugador: tienes hasta el ${dm(until)} para convencerle.`,
-      { important: true, links: [{ label: p.name, to: 'jugador/' + p.id }], decision: { type: 'clause', payload: { playerId: p.id }, expires: until, options: [
+      { important: true, links: [{ label: p.name, to: `jugador/${p.id}?ver=contrato` }], decision: { type: 'clause', payload: { playerId: p.id }, expires: until, options: [
         { key: 'raise', label: `Igualarle el sueldo (${fmtMoney(salary)})`, hint: `Ahora cobra ${fmtMoney(p.contract.salary)}. Suele bastar si está a gusto. Firma un año más.` },
         { key: 'talk', label: 'Hablar con él', hint: 'Sin poner dinero: depende de su moral y de vuestra relación.' },
         { key: 'let', label: 'Dejarle ir', hint: `Entran ${fmtMoney(clause)}; la mitad queda para fichajes.` },
@@ -518,7 +518,7 @@ function temporaries(w: World): void {
     const mine = p.teamId === w.userClubId;
     if (mine && w.date === addDays(c.until, -5)) {
       addNews(w, 'transfer', `Termina el contrato temporal de ${p.name}`, `Se acaba el ${dm(c.until)}. ${p.stats.gp ? `Ha jugado ${p.stats.gp} partidos.` : 'Aún no ha jugado.'}`,
-        { important: true, links: [{ label: p.name, to: 'jugador/' + p.id }], decision: { type: 'temp', payload: { playerId: p.id }, expires: c.until, options: [
+        { important: true, links: [{ label: p.name, to: `jugador/${p.id}?ver=contrato` }], decision: { type: 'temp', payload: { playerId: p.id }, expires: c.until, options: [
           { key: 'extend', label: 'Ampliarlo hasta final de temporada', hint: `Seguiría cobrando a razón de ${fmtMoney(c.salary)} al año.` },
           { key: 'let', label: 'Dejar que termine', hint: 'Queda libre ese día.' },
         ] } });
