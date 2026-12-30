@@ -1,445 +1,61 @@
 key;name;club;competicion;edad;pais
 nate-reuvers;Nate Reuvers;Valencia Basket;Liga Endesa;28;Hungría
-mo-gueye;Mo Gueye;Valencia Basket;Liga Endesa;28;Senegal
 tyson-perez;Tyson Pérez;Unicaja;Liga Endesa;30;España
-yannick-nzosa;Yannick Nzosa;Unicaja;Liga Endesa;23;Rep. Democrática del Congo
-ignas-brazdeikis;Ignas Brazdeikis;Unicaja;Liga Endesa;27;Lituania
 melwin-pantzar;Melwin Pantzar;Unicaja;Liga Endesa;26;Suecia
 souley-boum;Souley Boum;UCAM Murcia;Liga Endesa;27;Guinea
-sander-raieste;Sander Raieste;UCAM Murcia;Liga Endesa;27;Estonia
-jean-marc-pansa;Jean-Marc Pansa;UCAM Murcia;Liga Endesa;29;Francia
 moussa-diagne;Moussa Diagne;UCAM Murcia;Liga Endesa;32;España
-marcis-steinbergs;Marcis Steinbergs;UCAM Murcia;Liga Endesa;25;Letonia
-joe-thomasson;Joe Thomasson;UCAM Murcia;Liga Endesa;33;Georgia
 toni-nakic;Toni Nakic;UCAM Murcia;Liga Endesa;27;Croacia
-yannick-kraag;Yannick Kraag;Asisa Joventut;Liga Endesa;24;Países Bajos
-ricky-rubio;Ricky Rubio;Asisa Joventut;Liga Endesa;36;España
-nico-laprovittola;Nico Laprovittola;Asisa Joventut;Liga Endesa;36;Italia
 ludde-hakanson;Ludde Hakanson;Asisa Joventut;Liga Endesa;30;Suecia
-alex-reyes;Álex Reyes;Asisa Joventut;Liga Endesa;33;España
-emir-sulejmanovic;Emir Sulejmanovic;Asisa Joventut;Liga Endesa;31;Finlandia
-adrian-torres;Adrián Torres;Asisa Joventut;Liga Endesa;20;España
-nikola-radicevic;Nikola Radicevic;Asisa Joventut;Liga Endesa;32;Serbia
-isaac-nogues;Isaac Nogués;Asisa Joventut;Liga Endesa;22;España
-dani-osayi;Dani Osayi;Asisa Joventut;Liga Endesa;18;España
-diego-niebla;Diego Niebla;Asisa Joventut;Liga Endesa;18;España
-simon-birgander;Simon Birgander;Asisa Joventut;Liga Endesa;29;Suecia
-ante-tomic;Ante Tomic;Asisa Joventut;Liga Endesa;39;Croacia
-kwan-cheatham;Kwan Cheatham;Asisa Joventut;Liga Endesa;31;EE.UU.
-ferran-mauri;Ferran Mauri;Asisa Joventut;Liga Endesa;19;España
-gabriel-olaseni;Gabriel Olaseni;Casademont Zaragoza;Liga Endesa;34;Reino Unido
-trae-bell-haynes;Trae Bell-Haynes;Casademont Zaragoza;Liga Endesa;31;Jamaica
-roberts-blumbergs;Roberts Blumbergs;Casademont Zaragoza;Liga Endesa;28;Letonia
-juan-garcia;Juan Garcia;Casademont Zaragoza;Liga Endesa;19;España
-caleb-homesley;Caleb Homesley;Casademont Zaragoza;Liga Endesa;30;EE.UU.
-miguel-gonzalez;Miguel González;Casademont Zaragoza;Liga Endesa;27;España
-nico-brussino;Nico Brussino;Casademont Zaragoza;Liga Endesa;33;Italia
-jaime-fernandez-bernabe;Jaime Fernández Bernabé;Casademont Zaragoza;Liga Endesa;26;España
-justin-jaworski;Justin Jaworski;Casademont Zaragoza;Liga Endesa;27;EE.UU.
-laurynas-birutis;Laurynas Birutis;Casademont Zaragoza;Liga Endesa;29;Lituania
-guillem-vives;Guillem Vives;Casademont Zaragoza;Liga Endesa;33;España
-sergi-garcia;Sergi García;Casademont Zaragoza;Liga Endesa;29;España
-carlos-alias;Carlos Alías;Casademont Zaragoza;Liga Endesa;21;España
-melvin-ejim;Melvin Ejim;Casademont Zaragoza;Liga Endesa;35;Nigeria
-margiris-normantas;Margiris Normantas;Surne Bilbao;Liga Endesa;30;Lituania
 harald-frey;Harald Frey;Surne Bilbao;Liga Endesa;29;Noruega
 dan-duscak;Dan Duscak;Surne Bilbao;Liga Endesa;24;Eslovenia
-nate-darling;Nate Darling;Surne Bilbao;Liga Endesa;28;Canadá
-manex-ansorregi;Manex Ansorregi;Surne Bilbao;Liga Endesa;24;España
-martin-krampelj;Martin Krampelj;Surne Bilbao;Liga Endesa;31;Eslovenia
-darrun-hilliard;Darrun Hilliard;Surne Bilbao;Liga Endesa;33;EE.UU.
-ondrej-hustak;Ondrej Hustak;Surne Bilbao;Liga Endesa;23;Chequia
-luke-petrasek;Luke Petrasek;Surne Bilbao;Liga Endesa;31;Polonia
-aleix-font;Aleix Font;Surne Bilbao;Liga Endesa;28;España
-adam-somogyi;Adam Somogyi;Surne Bilbao;Liga Endesa;26;Hungría
-tryggvi-hlinason;Tryggvi Hlinason;Surne Bilbao;Liga Endesa;29;Islandia
-bastien-vautier;Bastien Vautier;Surne Bilbao;Liga Endesa;28;Francia
-darius-mcghee;Darius McGhee;iLERNA Lleida;Liga Endesa;27;Armenia
 james-batemon;James Batemon;iLERNA Lleida;Liga Endesa;29;EE.UU.
-oriol-pauli;Oriol Paulí;iLERNA Lleida;Liga Endesa;32;España
-dani-garcia;Dani García;iLERNA Lleida;Liga Endesa;28;España
-mark-hughes;Mark Hughes;iLERNA Lleida;Liga Endesa;29;EE.UU.
-bakary-dibba;Bakary Dibba;iLERNA Lleida;Liga Endesa;25;Dinamarca
-nelson-weidemann;Nelson Weidemann;iLERNA Lleida;Liga Endesa;27;Alemania
-adria-rodriguez;Adria Rodriguez;iLERNA Lleida;Liga Endesa;23;España
-mikel-sanz;Mikel Sanz;iLERNA Lleida;Liga Endesa;27;España
-dragan-apic;Dragan Apic;iLERNA Lleida;Liga Endesa;31;Serbia
-john-shurna;John Shurna;iLERNA Lleida;Liga Endesa;36;Lituania
-kur-kuath;Kur Kuath;iLERNA Lleida;Liga Endesa;28;EE.UU.
-angel-delgado;Ángel Delgado;iLERNA Lleida;Liga Endesa;32;República Dominicana
-pau-torrens;Pau Torrens;iLERNA Lleida;Liga Endesa;18;España
-emilio-trujillo;Emilio Trujillo;iLERNA Lleida;Liga Endesa;20;España
-kaspar-martenson;Kaspar Martenson;iLERNA Lleida;Liga Endesa;21;Suecia
-alexis-pou;Alexis Pou;iLERNA Lleida;Liga Endesa;21;España
-cameron-mcgriff;Cameron McGriff;MoraBanc Andorra;Liga Endesa;29;EE.UU.
-lazar-mutic;Lazar Mutic;MoraBanc Andorra;Liga Endesa;27;Bosnia y Herzegovina
-aaron-best;Aaron Best;MoraBanc Andorra;Liga Endesa;34;Barbados
-rafa-luz;Rafa Luz;MoraBanc Andorra;Liga Endesa;34;España
-chumi-ortega;Chumi Ortega;MoraBanc Andorra;Liga Endesa;29;España
-owen-aquino;Owen Aquino;MoraBanc Andorra;Liga Endesa;23;España
-ronaldo-segu;Ronaldo Segu;MoraBanc Andorra;Liga Endesa;27;EE.UU.
 james-akinjo;James Akinjo;MoraBanc Andorra;Liga Endesa;26;EE.UU.
-artem-pustovyi;Artem Pustovyi;MoraBanc Andorra;Liga Endesa;34;Ucrania
-kyle-kuric;Kyle Kuric;MoraBanc Andorra;Liga Endesa;37;Eslovaquia
-wes-iwundu;Wes Iwundu;MoraBanc Andorra;Liga Endesa;31;Nigeria
-kassius-robertson;Kassius Robertson;MoraBanc Andorra;Liga Endesa;32;Jamaica
-leon-radosevic;Leon Radosevic;MoraBanc Andorra;Liga Endesa;36;Croacia
 rati-andronikashvili;Rati Andronikashvili;MoraBanc Andorra;Liga Endesa;25;Georgia
-timmy-allen;Timmy Allen;Kids&Us Manresa;Liga Endesa;26;EE.UU.
-lukasz-kolenda;Lukasz Kolenda;Kids&Us Manresa;Liga Endesa;27;Polonia
-hugo-benitez;Hugo Benitez;Kids&Us Manresa;Liga Endesa;25;Francia
-eric-vila;Eric Vila;Kids&Us Manresa;Liga Endesa;28;España
-ferran-bassas;Ferran Bassas;Kids&Us Manresa;Liga Endesa;34;España
-chibuzo-agbo;Chibuzo Agbo;Kids&Us Manresa;Liga Endesa;24;Nigeria
-jd-notae;JD Notae;Kids&Us Manresa;Liga Endesa;27;EE.UU.
-nick-ongenda;Nick Ongenda;Kids&Us Manresa;Liga Endesa;26;Sudáfrica
-jan-pumarola;Jan Pumarola;Kids&Us Manresa;Liga Endesa;20;España
-gerard-fernandez;Gerard Fernández;Kids&Us Manresa;Liga Endesa;18;España
-michael-enabulele;Michael Enabulele;Kids&Us Manresa;Liga Endesa;20;España
-pierre-oriola;Pierre Oriola;Kids&Us Manresa;Liga Endesa;34;España
-rafael-villar;Rafael Villar;Kids&Us Manresa;Liga Endesa;22;España
 mac-mcclung;Mac McClung;FIATC Girona;Liga Endesa;27;EE.UU.
-david-n-guessan;David N'Guessan;FIATC Girona;Liga Endesa;26;Países Bajos
 maxi-fjellerup;Maxi Fjellerup;FIATC Girona;Liga Endesa;28;Argentina
-pep-busquets;Pep Busquets;FIATC Girona;Liga Endesa;27;España
-aljaz-kunc;Aljaz Kunc;FIATC Girona;Liga Endesa;27;Eslovenia
-gregor-glas;Gregor Glas;FIATC Girona;Liga Endesa;25;Eslovenia
-dominykas-stenionis;Dominykas Stenionis;FIATC Girona;Liga Endesa;24;Lituania
-isaac-vazquez;Isaac Vázquez;FIATC Girona;Liga Endesa;22;España
 stanley-whittaker;Stanley Whittaker;FIATC Girona;Liga Endesa;32;EE.UU.
-martinas-geben;Martinas Geben;FIATC Girona;Liga Endesa;32;Lituania
-sergi-juher;Sergi Juher;FIATC Girona;Liga Endesa;18;España
-enric-sanmartin;Enric Sanmartín;FIATC Girona;Liga Endesa;19;España
-khory-brunot;Khory Brunot;FIATC Girona;Liga Endesa;20;Francia
-andrzej-pluta;Andrzej Pluta;FIATC Girona;Liga Endesa;26;Polonia
-sergi-martinez;Sergi Martínez;FIATC Girona;Liga Endesa;27;España
-jassel-perez;Jassel Pérez;FIATC Girona;Liga Endesa;25;República Dominicana
-nikola-maric;Nikola Maric;FIATC Girona;Liga Endesa;27;Bosnia y Herzegovina
-edgar-vicedo;Edgar Vicedo;Río Breogán;Liga Endesa;32;España
-aleksa-ilic;Aleksa Ilić;Río Breogán;Liga Endesa;30;Montenegro
-tevin-brown;Tevin Brown;Río Breogán;Liga Endesa;28;EE.UU.
-josep-peris;Josep Peris;Río Breogán;Liga Endesa;26;España
-francis-alonso;Francis Alonso;Río Breogán;Liga Endesa;30;España
 andersson-garcia;Andersson García;Río Breogán;Liga Endesa;26;República Dominicana
-amida-brimah;Amida Brimah;Río Breogán;Liga Endesa;32;Ghana
-aleksandar-aranitovic;Aleksandar Aranitovic;Río Breogán;Liga Endesa;28;Croacia
-jordan-sakho;Jordan Sakho;Río Breogán;Liga Endesa;29;Rep. Democrática del Congo
-dominik-mavra;Dominik Mavra;Río Breogán;Liga Endesa;32;Croacia
-danko-brankovic;Danko Brankovic;Río Breogán;Liga Endesa;26;Croacia
-erik-quintela;Erik Quintela;Río Breogán;Liga Endesa;35;España
-mihajlo-andric;Mihajlo Andric;Río Breogán;Liga Endesa;32;Serbia
-rasir-bolton;Rasir Bolton;Río Breogán;Liga Endesa;27;EE.UU.
 jonathan-kasibabu;Jonathan Kasibabu;Río Breogán;Liga Endesa;30;España
-chase-audige;Chase Audige;Recoletas Salud San Pablo Burgos;Liga Endesa;27;Jamaica
-dj-steward;DJ Steward;Recoletas Salud San Pablo Burgos;Liga Endesa;25;EE.UU.
-ziga-samar;Ziga Samar;Recoletas Salud San Pablo Burgos;Liga Endesa;25;Eslovenia
-balsa-koprivica;Balsa Koprivica;Recoletas Salud San Pablo Burgos;Liga Endesa;26;Serbia
-dani-diez;Dani Díez;Recoletas Salud San Pablo Burgos;Liga Endesa;33;España
-ruben-guerrero;Rubén Guerrero;Recoletas Salud San Pablo Burgos;Liga Endesa;30;España
-dusan-radosavljevic;Dusan Radosavljevic;Recoletas Salud San Pablo Burgos;Liga Endesa;24;Serbia
-vlatko-cancar;Vlatko Cancar;Recoletas Salud San Pablo Burgos;Liga Endesa;29;Eslovenia
-retin-obasohan;Retin Obasohan;Recoletas Salud San Pablo Burgos;Liga Endesa;33;Bélgica
-christian-sengfelder;Christian Sengfelder;Recoletas Salud San Pablo Burgos;Liga Endesa;31;Alemania
-raul-lobaco;Raúl Lobaco;Recoletas Salud San Pablo Burgos;Liga Endesa;25;España
-joaquin-taboada;Joaquín Taboada;Recoletas Salud San Pablo Burgos;Liga Endesa;19;Uruguay
-didac-cuevas;Dídac Cuevas;Leyma Coruña;Liga Endesa;26;España
-alonzo-verge-jr;Alonzo Verge Jr.;Leyma Coruña;Liga Endesa;28;EE.UU.
-eric-del-castillo;Eric del Castillo;Leyma Coruña;Liga Endesa;19;España
-paul-jorgensen;Paul Jorgensen;Leyma Coruña;Liga Endesa;30;Italia
-guillem-jou;Guillem Jou;Leyma Coruña;Liga Endesa;29;España
-dino-radoncic;Dino Radoncic;Leyma Coruña;Liga Endesa;27;Serbia
-caio-pacheco;Caio Pacheco;Leyma Coruña;Liga Endesa;27;Portugal
-lukas-uleckas;Lukas Uleckas;Leyma Coruña;Liga Endesa;27;Lituania
-george-conditt;George Conditt;Leyma Coruña;Liga Endesa;26;EE.UU.
-karlis-silins;Karlis Silins;Leyma Coruña;Liga Endesa;29;Letonia
-tomas-dimsa;Tomas Dimsa;Leyma Coruña;Liga Endesa;32;Lituania
-dmytro-skapintsev;Dmytro Skapintsev;Leyma Coruña;Liga Endesa;28;Ucrania
-jacobo-diaz;Jacobo Diaz;Leyma Coruña;Liga Endesa;30;España
 brandon-childress;Brandon Childress;Monbus Obradoiro;Liga Endesa;29;EE.UU.
 efe-abogidi;Efe Abogidi;Monbus Obradoiro;Liga Endesa;25;Nigeria
-caleb-agada;Caleb Agada;Monbus Obradoiro;Liga Endesa;32;Nigeria
-felipe-dos-anjos;Felipe Dos Anjos;Monbus Obradoiro;Liga Endesa;28;España
-leo-meindl;Leo Meindl;Monbus Obradoiro;Liga Endesa;33;Italia
-joel-soriano;Joel Soriano;Monbus Obradoiro;Liga Endesa;26;República Dominicana
-yunio-barrueta;Yunio Barrueta;Monbus Obradoiro;Liga Endesa;33;EE.UU.
-diogo-brito;Diogo Brito;Monbus Obradoiro;Liga Endesa;29;Portugal
-sergi-quintela;Sergi Quintela;Monbus Obradoiro;Liga Endesa;30;España
-alex-barcello;Alex Barcello;Monbus Obradoiro;Liga Endesa;28;EE.UU.
-michael-caicedo;Michael Caicedo;Monbus Obradoiro;Liga Endesa;23;España
-alonso-faure;Alonso Faure;Monbus Obradoiro;Liga Endesa;24;España
-alex-galan;Álex Galán;Monbus Obradoiro;Liga Endesa;27;España
-ivan-aurrecoechea;Iván Aurrecoechea;Movistar Estudiantes;Primera FEB;31;España
-jehyve-floyd;Jehyve Floyd;Movistar Estudiantes;Primera FEB;29;EE.UU.
-lucas-giovannetti;Lucas Giovannetti;Movistar Estudiantes;Primera FEB;21;Italia
-millan-jimenez;Millán Jiménez;Movistar Estudiantes;Primera FEB;24;España
-travis-munnings;Travis Munnings;Movistar Estudiantes;Primera FEB;32;Bahamas
-mamadou-ndiaye;Mamadou Ndiaye;Movistar Estudiantes;Primera FEB;32;Senegal
-omar-silverio;Omar Silverio;Movistar Estudiantes;Primera FEB;28;República Dominicana
-micah-speight;Micah Speight;Movistar Estudiantes;Primera FEB;28;EE.UU.
-boris-tisma;Boris Tisma;Movistar Estudiantes;Primera FEB;24;Croacia
-juan-pablo-vaulet;Juan Pablo Vaulet;Movistar Estudiantes;Primera FEB;30;Polonia
-jordan-walker;Jordan Walker;Movistar Estudiantes;Primera FEB;29;EE.UU.
-fernando-zurbriggen;Fernando Zurbriggen;Movistar Estudiantes;Primera FEB;29;Italia
-carlos-alocen;Carlos Alocén;Cajasiete Gran Canaria;Primera FEB;25;España
 joe-cremo;Joe Cremo;Cajasiete Gran Canaria;Primera FEB;30;EE.UU.
 christian-diaz;Christian Díaz;Cajasiete Gran Canaria;Primera FEB;34;España
 luke-fischer;Luke Fischer;Cajasiete Gran Canaria;Primera FEB;32;Armenia
-jon-axel-gudmundsson;Jon Axel Gudmundsson;Cajasiete Gran Canaria;Primera FEB;30;Islandia
 fran-guerra;Fran Guerra;Cajasiete Gran Canaria;Primera FEB;34;España
-pierre-pelos;Pierre Pelos;Cajasiete Gran Canaria;Primera FEB;34;Francia
-joaquin-rodriguez;Joaquín Rodríguez;Cajasiete Gran Canaria;Primera FEB;27;España
-juan-rubio;Juan Rubio;Cajasiete Gran Canaria;Primera FEB;31;España
-roberts-stumbris;Roberts Stumbris;Cajasiete Gran Canaria;Primera FEB;33;Letonia
-marques-townes;Marques Townes;Cajasiete Gran Canaria;Primera FEB;31;República Dominicana
-stephen-ugochukwu;Stephen Ugochukwu;Cajasiete Gran Canaria;Primera FEB;30;Nigeria
 diamil-barro;Diamil Barro;Covirán Granada;Primera FEB;31;Senegal
-lluis-costa;Lluís Costa;Covirán Granada;Primera FEB;33;España
 edu-duran;Edu Durán;Covirán Granada;Primera FEB;35;España
-matthieu-gauzin;Matthieu Gauzin;Covirán Granada;Primera FEB;25;Francia
-mathieu-kamba;Mathieu Kamba;Covirán Granada;Primera FEB;31;RD del Congo
-jovan-kljajic;Jovan Kljajic;Covirán Granada;Primera FEB;25;Montenegro
-dejan-kravic;Dejan Kravic;Covirán Granada;Primera FEB;36;Serbia
-tanner-mcgrew;Tanner McGrew;Covirán Granada;Primera FEB;33;EE.UU.
 fallou-niang;Fallou Niang;Covirán Granada;Primera FEB;25;España
 greg-parham;Greg Parham;Covirán Granada;Primera FEB;27;EE.UU.
-jonathan-rousselle;Jonathan Rousselle;Covirán Granada;Primera FEB;36;Francia
-abdou-thiam;Abdou Thiam;Covirán Granada;Primera FEB;28;Senegal
-pere-tomas;Pere Tomàs;Covirán Granada;Primera FEB;37;España
-terrence-bieshaar;Terrence Bieshaar;Iberolea Palencia;Primera FEB;29;Países Bajos
-tobias-borg;Tobias Borg;Iberolea Palencia;Primera FEB;33;Suecia
 kjell-de-graaf;Kjell de Graaf;Iberolea Palencia;Primera FEB;27;Países Bajos
-ingus-jakovics;Ingus Jakovics;Iberolea Palencia;Primera FEB;33;Letonia
-spencer-littleson;Spencer Littleson;Iberolea Palencia;Primera FEB;28;EE.UU.
-alvaro-martinez;Álvaro Martínez;Iberolea Palencia;Primera FEB;23;España
-alvaro-munoz;Álvaro Muñoz;Iberolea Palencia;Primera FEB;36;España
-toni-naspler;Toni Naspler;Iberolea Palencia;Primera FEB;23;España
-abdoulaye-tanor-ngom;Abdoulaye Tanor Ngom;Iberolea Palencia;Primera FEB;28;Senegal
-dani-perez;Dani Pérez;Iberolea Palencia;Primera FEB;36;España
-josip-vrankic;Josip Vrankic;Iberolea Palencia;Primera FEB;28;Croacia
-vasilije-vucetic;Vasilije Vucetic;Iberolea Palencia;Primera FEB;30;Serbia
-jorge-arias;Jorge Arias;Alimerka Oviedo;Primera FEB;20;España
-mouhamed-barro;Mouhamed Barro;Alimerka Oviedo;Primera FEB;31;Senegal
-danilo-brnovic;Danilo Brnovic;Alimerka Oviedo;Primera FEB;26;Montenegro
-djiguy-diarra;Djiguy Diarra;Alimerka Oviedo;Primera FEB;22;Mali
-brycen-goodine;Brycen Goodine;Alimerka Oviedo;Primera FEB;27;Cabo Verde
-sander-hollanders;Sander Hollanders;Alimerka Oviedo;Primera FEB;25;Países Bajos
-francis-nwaokorie;Francis Nwaokorie;Alimerka Oviedo;Primera FEB;24;Nigeria
-daniil-shelist;Daniil Shelist;Alimerka Oviedo;Primera FEB;23;Ucrania
-patrick-smith-jr;Patrick Smith Jr.;Alimerka Oviedo;Primera FEB;23;EE.UU.
-felix-terins;Felix Terins;Alimerka Oviedo;Primera FEB;28;Suecia
-zaire-williams;Zaire Williams;Alimerka Oviedo;Primera FEB;23;Jamaica
-brock-wisne;Brock Wisne;Alimerka Oviedo;Primera FEB;23;EE.UU.
-prince-ali;Prince Ali;Partizán de Fuenlabrada;Primera FEB;30;Ghana
-vitor-benite;Vitor Benite;Partizán de Fuenlabrada;Primera FEB;36;Italia
 romaric-belemene;Romaric Belemene;Partizán de Fuenlabrada;Primera FEB;29;RD del Congo
-jorge-bilbao;Jorge Bilbao;Partizán de Fuenlabrada;Primera FEB;31;España
-bruno-cardoso;Bruno Cardoso;Partizán de Fuenlabrada;Primera FEB;24;Brasil
-ivan-cruz;Iván Cruz;Partizán de Fuenlabrada;Primera FEB;35;España
-mateo-diaz;Mateo Díaz;Partizán de Fuenlabrada;Primera FEB;24;Italia
-goran-huskic;Goran Huskic;Partizán de Fuenlabrada;Primera FEB;34;Serbia
 javi-lopez;Javi López;Partizán de Fuenlabrada;Primera FEB;27;España
-johnatan-zhao;Johnatan Zhao;Partizán de Fuenlabrada;Primera FEB;23;EE.UU.
-hansel-atencia;Hansel Atencia;Talis Menorca;Primera FEB;29;España
-aleksandar-cvetkovic;Aleksandar Cvetkovic;Talis Menorca;Primera FEB;33;Serbia
-pol-figueras;Pol Figueras;Talis Menorca;Primera FEB;28;España
 manu-garcia;Manu García;Talis Menorca;Primera FEB;18;España
-kyle-greeley;Kyle Greeley;Talis Menorca;Primera FEB;26;EE.UU.
-noah-haaland;Noah Haaland;Talis Menorca;Primera FEB;24;EE.UU.
-wildens-leveque;Wildens Leveque;Talis Menorca;Primera FEB;26;Haití
-marc-marti;Marc Martí;Talis Menorca;Primera FEB;29;España
 thad-mcfadden;Thad McFadden;Talis Menorca;Primera FEB;39;Georgia
-inaki-ordonez;Iñaki Ordóñez;Talis Menorca;Primera FEB;23;España
-geronimo-rubio;Gerónimo Rubio;Talis Menorca;Primera FEB;25;República Dominicana
-adams-sola;Adams Sola;Talis Menorca;Primera FEB;26;España
-ierai-aizpitarte;Ierai Aizpitarte;Inveready Askatuak Gipuzkoa;Primera FEB;26;España
-kevin-bercy;Kevin Bercy;Inveready Askatuak Gipuzkoa;Primera FEB;32;Haití
-lucas-capalbo;Lucas Capalbo;Inveready Askatuak Gipuzkoa;Primera FEB;26;Italia
-adria-domenech;Adrià Domènech;Inveready Askatuak Gipuzkoa;Primera FEB;24;España
-corentin-falcoz;Corentin Falcoz;Inveready Askatuak Gipuzkoa;Primera FEB;24;Francia
-ondrej-hanzlik;Ondrej Hanzlik;Inveready Askatuak Gipuzkoa;Primera FEB;24;Chequia
-jacob-hutson;Jacob Hutson;Inveready Askatuak Gipuzkoa;Primera FEB;24;EE.UU.
-gaizka-maiza;Gaizka Maiza;Inveready Askatuak Gipuzkoa;Primera FEB;30;España
-mads-sturup;Mads Stürup;Inveready Askatuak Gipuzkoa;Primera FEB;29;Dinamarca
 matt-van-komen;Matt Van Komen;Inveready Askatuak Gipuzkoa;Primera FEB;26;EE.UU.
-brian-vazquez;Brian Vázquez;Inveready Askatuak Gipuzkoa;Primera FEB;32;España
-tamenang-choh;Tamenang Choh;HLA Alicante;Primera FEB;28;Camerún
-rafael-lisboa;Rafael Lisboa;HLA Alicante;Primera FEB;27;Portugal
 wes-dreamer;Wes Dreamer;HLA Alicante;Primera FEB;26;EE.UU.
 sediq-garuba;Sediq Garuba;HLA Alicante;Primera FEB;22;España
-romaro-gill;Romaro Gill;HLA Alicante;Primera FEB;32;Jamaica
-giorgi-korsantia;Giorgi Korsantia;HLA Alicante;Primera FEB;28;Georgia
 dani-manchon;Dani Manchón;HLA Alicante;Primera FEB;28;España
-mikhail-mikhailov;Mikhail Mikhailov;HLA Alicante;Primera FEB;24;España
-kristinn-palsson;Kristinn Pálsson;HLA Alicante;Primera FEB;29;Islandia
-arnau-parrado;Arnau Parrado;HLA Alicante;Primera FEB;26;España
-franger-pirela;Franger Pirela;HLA Alicante;Primera FEB;24;España
-macio-teague;MaCio Teague;HLA Alicante;Primera FEB;29;EE.UU.
-michael-torres;Michael Torres;HLA Alicante;Primera FEB;32;España
-martin-fernandez;Martín Fernández;Club Ourense Baloncesto;Primera FEB;25;España
-marc-garcia;Marc García;Club Ourense Baloncesto;Primera FEB;30;España
-martin-iglesias;Martín Iglesias;Club Ourense Baloncesto;Primera FEB;22;España
-toms-leimanis;Toms Leimanis;Club Ourense Baloncesto;Primera FEB;32;Letonia
 sean-mcdonnell;Sean McDonnell;Club Ourense Baloncesto;Primera FEB;31;Italia
 javi-nicolau;Javi Nicolau;Club Ourense Baloncesto;Primera FEB;29;España
 xabi-oroz;Xabi Oroz;Club Ourense Baloncesto;Primera FEB;30;España
 eddy-pinedo;Eddy Pinedo;Club Ourense Baloncesto;Primera FEB;22;España
-sergio-rodriguez-febles;Sergio Rodríguez Febles;Club Ourense Baloncesto;Primera FEB;33;España
 benjamin-michael-russell;Benjamin Michael-Russell;Club Ourense Baloncesto;Primera FEB;27;Nigeria
-diogo-seixas;Diogo Seixas;Club Ourense Baloncesto;Primera FEB;22;Portugal
-jan-zidek;Jan Zidek;Club Ourense Baloncesto;Primera FEB;27;Chequia
-javonte-brown;Javonte Brown;Grupo Ureta Tizona;Primera FEB;24;Canadá
-sebastian-aris;Sebastián Aris;Grupo Ureta Tizona;Primera FEB;31;Dinamarca
-jonathan-cisse;Jonathan Cisse;Grupo Ureta Tizona;Primera FEB;26;Costa de Marfil
 chris-czerapowicz;Chris Czerapowicz;Grupo Ureta Tizona;Primera FEB;35;Suecia
-chris-junior-echui;Chris Junior Echui;Grupo Ureta Tizona;Primera FEB;18;Costa de Marfil
-pablo-hernandez;Pablo Hernández;Grupo Ureta Tizona;Primera FEB;29;España
-andy-huelves;Andy Huelves;Grupo Ureta Tizona;Primera FEB;19;España
-gerard-jofresa;Gerard Jofresa;Grupo Ureta Tizona;Primera FEB;25;España
-aleksandre-phevadze;Aleksandre Phevadze;Grupo Ureta Tizona;Primera FEB;28;Georgia
-niko-rocak;Niko Rocak;Grupo Ureta Tizona;Primera FEB;25;Suiza
-jalen-tate;Jalen Tate;Grupo Ureta Tizona;Primera FEB;28;EE.UU.
-ander-urdiain;Ander Urdiain;Grupo Ureta Tizona;Primera FEB;26;España
-diego-alderete;Diego Alderete;Grupo Alega Cantabria;Primera FEB;26;España
-guillem-ferrando;Guillem Ferrando;Grupo Alega Cantabria;Primera FEB;24;España
-kyler-jenkins;Kyler Jenkins;Grupo Alega Cantabria;Primera FEB;26;EE.UU.
-miha-lapornik;Miha Lapornik;Grupo Alega Cantabria;Primera FEB;33;Eslovenia
-german-martinez;Germán Martínez;Grupo Alega Cantabria;Primera FEB;28;España
 javi-menendez;Javi Menéndez;Grupo Alega Cantabria;Primera FEB;29;España
-alex-murphy;Alex Murphy;Grupo Alega Cantabria;Primera FEB;33;Finlandia
-lotanna-nwogbo;Lotanna Nwogbo;Grupo Alega Cantabria;Primera FEB;33;Nigeria
-danilo-ostojic;Danilo Ostojic;Grupo Alega Cantabria;Primera FEB;30;Serbia
 samu-rodriguez;Samu Rodríguez;Grupo Alega Cantabria;Primera FEB;29;España
-rodrigo-seoane;Rodrigo Seoane;Grupo Alega Cantabria;Primera FEB;27;España
-emmanuel-wembi;Emmanuel Wembi;Grupo Alega Cantabria;Primera FEB;29;RD del Congo
-alec-wintering;Alec Wintering;Grupo Alega Cantabria;Primera FEB;31;Jamaica
 aden-baez;Aden Baez;Caja Rural Zamora;Primera FEB;24;España
-kenan-blackshear;Kenan Blackshear;Caja Rural Zamora;Primera FEB;25;EE.UU.
-jesus-carralero;Jesús Carralero;Caja Rural Zamora;Primera FEB;26;España
-asier-gonzalez;Asier González;Caja Rural Zamora;Primera FEB;26;España
-pau-isern;Pau Isern;Caja Rural Zamora;Primera FEB;25;España
-alejandro-jorda;Alejandro Jordá;Caja Rural Zamora;Primera FEB;31;España
-david-kristensen;David Kristensen;Caja Rural Zamora;Primera FEB;28;Dinamarca
-dusan-neskovic;Dusan Neskovic;Caja Rural Zamora;Primera FEB;26;Serbia
-oskar-palmquist;Oskar Palmquist;Caja Rural Zamora;Primera FEB;26;Suecia
-isaiah-rivera;Isaiah Rivera;Caja Rural Zamora;Primera FEB;25;República Dominicana
-tyrell-roberts;Tyrell Roberts;Caja Rural Zamora;Primera FEB;27;EE.UU.
-jacob-round;Jacob Round;Caja Rural Zamora;Primera FEB;26;Reino Unido
-ismael-tamba;Ismael Tamba;Caja Rural Zamora;Primera FEB;25;España
-xabier-beraza;Xabier Beraza;Fibwi Mallorca Palma;Primera FEB;27;España
 lysander-bracey;Lysander Bracey;Fibwi Mallorca Palma;Primera FEB;30;EE.UU.
-osaretin-cerda;Osaretin Cerdá;Fibwi Mallorca Palma;Primera FEB;21;España
-sergi-huguet;Sergi Huguet;Fibwi Mallorca Palma;Primera FEB;24;España
-shilo-jackson;Shilo Jackson;Fibwi Mallorca Palma;Primera FEB;23;EE.UU.
-garmine-kande;Garmine Kande;Fibwi Mallorca Palma;Primera FEB;27;RD del Congo
-sergio-llorente;Sergio Llorente;Fibwi Mallorca Palma;Primera FEB;36;España
-jaume-lobo;Jaume Lobo;Fibwi Mallorca Palma;Primera FEB;29;España
-osvaldas-matulionis;Osvaldas Matulionis;Fibwi Mallorca Palma;Primera FEB;35;Lituania
-adria-moncanut;Adrià Moncanut;Fibwi Mallorca Palma;Primera FEB;24;España
-dorde-simeunovic;Dorde Simeunovic;Fibwi Mallorca Palma;Primera FEB;31;Serbia
-alex-blanco;Alex Blanco;Palmer Mallorca Palma;Primera FEB;19;España
-octavio-brito;Octavio Brito;Palmer Mallorca Palma;Primera FEB;23;Cabo Verde
-angel-comendador;Àngel Comendador;Palmer Mallorca Palma;Primera FEB;25;España
-joan-feliu;Joan Feliu;Palmer Mallorca Palma;Primera FEB;27;España
-d-moi-hodge;D'Moi Hodge;Palmer Mallorca Palma;Primera FEB;28;Islas Vírgenes
-david-jolinder;David Jolinder;Palmer Mallorca Palma;Primera FEB;25;Suecia
-dezayne-mingo;Dezayne Mingo;Palmer Mallorca Palma;Primera FEB;24;Canadá
-milos-nenadic;Milos Nenadic;Palmer Mallorca Palma;Primera FEB;23;Bosnia y Herzegovina
-vladimer-salaridze;Vladimer Salaridze;Palmer Mallorca Palma;Primera FEB;24;Georgia
-joan-sastre;Joan Sastre;Palmer Mallorca Palma;Primera FEB;35;España
-emil-stoilov;Emil Stoilov;Palmer Mallorca Palma;Primera FEB;24;Bulgaria
-kevin-torres;Kevin Torres;Palmer Mallorca Palma;Primera FEB;23;España
-jan-wimberg;Jan Wimberg;Palmer Mallorca Palma;Primera FEB;30;Alemania
-mladen-armus;Mladen Armus;Cajasol Coto Córdoba;Primera FEB;29;Serbia
-leslie-nkereuwem;Leslie Nkereuwem;Cajasol Coto Córdoba;Primera FEB;26;Nigeria
-jalen-cone;Jalen Cone;Cajasol Coto Córdoba;Primera FEB;26;EE.UU.
-tyler-mcghie;Tyler McGhie;Cajasol Coto Córdoba;Primera FEB;25;EE.UU.
 michael-nuga;Michael Nuga;Cajasol Coto Córdoba;Primera FEB;28;Nigeria
-fernando-bello;Fernando Bello;Cajasol Coto Córdoba;Primera FEB;23;España
-gonzalo-orozco;Gonzalo Orozco;Cajasol Coto Córdoba;Primera FEB;24;España
-alejandro-rodriguez-aguilar;Alejandro Rodríguez Aguilar;Cajasol Coto Córdoba;Primera FEB;28;España
 nacho-rosa;Nacho Rosa;Cajasol Coto Córdoba;Primera FEB;27;España
-nuha-sagnia;Nuha Sagnia;Cajasol Coto Córdoba;Primera FEB;26;Gambia
-tyler-stephenson-moore;Tyler Stephenson-Moore;Cajasol Coto Córdoba;Primera FEB;25;Jamaica
-pau-trevino;Pau Treviño;Cajasol Coto Córdoba;Primera FEB;24;España
-manuel-trujillo;Manuel Trujillo;Cajasol Coto Córdoba;Primera FEB;19;España
 nacho-arroyo;Nacho Arroyo;Insolac Caja 87;Primera FEB;26;España
-beka-burjanadze;Beka Burjanadze;Insolac Caja 87;Primera FEB;32;Georgia
-sergio-cecilia;Sergio Cecilia;Insolac Caja 87;Primera FEB;26;España
-nedim-dedovic;Nedim Dedovic;Insolac Caja 87;Primera FEB;29;España
-josep-franch;Josep Franch;Insolac Caja 87;Primera FEB;35;España
 rafa-garcia;Rafa García;Insolac Caja 87;Primera FEB;26;España
-archange-izaw-bolavie;Archange Izaw Bolavie;Insolac Caja 87;Primera FEB;25;Bélgica
 adrian-latorre;Adrián Latorre;Insolac Caja 87;Primera FEB;25;España
-unai-mendicote;Unai Mendicote;Insolac Caja 87;Primera FEB;27;España
-aanen-moody;Aanen Moody;Insolac Caja 87;Primera FEB;28;EE.UU.
 ezekiel-alley;Ezekiel Alley;Insolac Caja 87;Primera FEB;27;Togo
-ramon-vila;Ramon Vilà;Insolac Caja 87;Primera FEB;29;España
-kobe-webster;Kobe Webster;Insolac Caja 87;Primera FEB;27;EE.UU.
-victor-aguilar;Víctor Aguilar;Bueno Arenas Albacete;Primera FEB;28;España
-francisco-amiel;Francisco Amiel;Bueno Arenas Albacete;Primera FEB;30;Portugal
-macachi-braz;Macachi Braz;Bueno Arenas Albacete;Primera FEB;25;Angola
-pablo-cordoba;Pablo Córdoba;Bueno Arenas Albacete;Primera FEB;29;España
-biram-faye;Biram Faye;Bueno Arenas Albacete;Primera FEB;26;Senegal
 chuso-gonzalez;Chuso González;Bueno Arenas Albacete;Primera FEB;32;España
-juan-hierrezuelo;Juan Hierrezuelo;Bueno Arenas Albacete;Primera FEB;26;España
-alen-malovcic;Alen Malovcic;Bueno Arenas Albacete;Primera FEB;24;Eslovenia
-silvano-merlo;Silvano Merlo;Bueno Arenas Albacete;Primera FEB;24;Italia
 nick-reid;Nick Reid;Bueno Arenas Albacete;Primera FEB;24;EE.UU.
-bernat-vanaclocha;Bernat Vanaclocha;Bueno Arenas Albacete;Primera FEB;28;España
-makar-voronin;Makar Voronin;Bueno Arenas Albacete;Primera FEB;21;Rusia
-jan-zemljic;Jan Zemljic;Bueno Arenas Albacete;Primera FEB;22;Eslovenia
-josep-fermi-cera;Josep Fermí Cera;Club Melilla Baloncesto;Segunda FEB;23;España
-ismael-corraliza;Ismael Corraliza;Club Melilla Baloncesto;Segunda FEB;26;España
-hector-figueroa;Héctor Figueroa;Club Melilla Baloncesto;Segunda FEB;25;España
-jacco-fritz;Jacco Fritz;Club Melilla Baloncesto;Segunda FEB;26;Países Bajos
-pedro-garcia-carrero;Pedro García Carrero;Club Melilla Baloncesto;Segunda FEB;28;España
-victor-munoz;Víctor Muñoz;Club Melilla Baloncesto;Segunda FEB;23;España
 pa-mor-diene;Pa Mor Diene;Club Melilla Baloncesto;Segunda FEB;28;Senegal
-jahvaughn-powell;Jahvaughn Powell;Club Melilla Baloncesto;Segunda FEB;30;Jamaica
-laron-smith;Laron Smith;Club Melilla Baloncesto;Segunda FEB;33;San Cristóbal y Nieves
-matteo-strikker;Matteo Strikker;Club Melilla Baloncesto;Segunda FEB;25;Bélgica
-ferran-torreblanca;Ferran Torreblanca;Club Melilla Baloncesto;Segunda FEB;21;España
-guillem-vazquez;Guillem Vázquez;Club Melilla Baloncesto;Segunda FEB;23;España
-farouk-adebayo;Farouk Adebayo;UEMC Valladolid;Segunda FEB;25;Nigeria
-wayne-dinkins;Wayne Dinkins;UEMC Valladolid;Segunda FEB;23;EE.UU.
-juan-garcia-abril;Juan García-Abril;UEMC Valladolid;Segunda FEB;23;España
-jacob-hanna;Jacob Hanna;UEMC Valladolid;Segunda FEB;24;Bahamas
-jaime-llamas;Jaime Llamas;UEMC Valladolid;Segunda FEB;27;España
-omar-kabir-lo;Omar Kabir Lo;UEMC Valladolid;Segunda FEB;29;Senegal
-pablo-marin;Pablo Marín;UEMC Valladolid;Segunda FEB;24;España
-pablo-martin;Pablo Martín;UEMC Valladolid;Segunda FEB;25;España
-jorge-martinez;Jorge Martínez;UEMC Valladolid;Segunda FEB;30;España
-mohamed-niang;Mohamed Niang;UEMC Valladolid;Segunda FEB;26;España
-alejandro-rivas;Alejandro Rivas;UEMC Valladolid;Segunda FEB;28;España
-inigo-royo;Íñigo Royo;UEMC Valladolid;Segunda FEB;26;España
-kevin-schutte;Kevin Schutte;UEMC Valladolid;Segunda FEB;28;Países Bajos
-antonio-burgos;Antonio Burgos;Cáceres Patrimonio de la Humanidad;Segunda FEB;26;España
-pol-campeny;Pol Campeny;Cáceres Patrimonio de la Humanidad;Segunda FEB;21;España
-erikas-kalinicenko;Erikas Kalinicenko;Cáceres Patrimonio de la Humanidad;Segunda FEB;29;Lituania
-albert-lafuente;Albert Lafuente;Cáceres Patrimonio de la Humanidad;Segunda FEB;27;España
-kobe-newton;Kobe Newton;Cáceres Patrimonio de la Humanidad;Segunda FEB;26;EE.UU.
-jose-antonio-nve;José Antonio Nve;Cáceres Patrimonio de la Humanidad;Segunda FEB;21;Guinea Ecuatorial
-volodymyr-orlov;Volodymyr Orlov;Cáceres Patrimonio de la Humanidad;Segunda FEB;31;España
-james-potier;James Potier;Cáceres Patrimonio de la Humanidad;Segunda FEB;27;Bélgica
-thierry-sagna;Thierry Sagna;Cáceres Patrimonio de la Humanidad;Segunda FEB;28;Senegal
-juan-santos;Juan Santos;Cáceres Patrimonio de la Humanidad;Segunda FEB;24;España
-hugo-vazquez;Hugo Vázquez;Cáceres Patrimonio de la Humanidad;Segunda FEB;20;España
 dani-de-la-rua;Dani de la Rúa;Class Bàsquet Sant Antoni;Segunda FEB;29;España
-lamin-dibba;Lamin Dibba;Class Bàsquet Sant Antoni;Segunda FEB;29;Gambia
-pablo-fernandez;Pablo Fernández;Class Bàsquet Sant Antoni;Segunda FEB;22;España
 greg-gantt;Greg Gantt;Class Bàsquet Sant Antoni;Segunda FEB;35;EE.UU.
-jeffrey-isima;Jeffrey Isima;Class Bàsquet Sant Antoni;Segunda FEB;24;España
-rodrigo-gomez;Rodrigo Gómez;Class Bàsquet Sant Antoni;Segunda FEB;30;España
-aleix-haro;Aleix Haro;Class Bàsquet Sant Antoni;Segunda FEB;25;España
-kai-johnson;Kai Johnson;Class Bàsquet Sant Antoni;Segunda FEB;24;EE.UU.
-anton-lindqvist;Anton Lindqvist;Class Bàsquet Sant Antoni;Segunda FEB;24;Suecia
-michael-okafor;Michael Okafor;Class Bàsquet Sant Antoni;Segunda FEB;24;España
-iker-ruiz;Iker Ruiz;Class Bàsquet Sant Antoni;Segunda FEB;23;España
-morgan-stilma;Morgan Stilma;Class Bàsquet Sant Antoni;Segunda FEB;26;Países Bajos
-ken-issanza;Ken Issanza;Amics Castelló;Segunda FEB;23;RD del Congo
-hugo-arbosa;Hugo Arbosa;Amics Castelló;Segunda FEB;23;España
-oliver-bieshaar;Oliver Bieshaar;Amics Castelló;Segunda FEB;25;Países Bajos
-didac-cebolla;Dídac Cebolla;Amics Castelló;Segunda FEB;19;España
 rodrigo-diaz;Rodrigo Díaz;Amics Castelló;Segunda FEB;21;España
 joan-faner;Joan Faner;Amics Castelló;Segunda FEB;36;España
 gonzalo-iglesias;Gonzalo Iglesias;Amics Castelló;Segunda FEB;33;España
@@ -450,7 +66,6 @@ ricardo-wright;Ricardo Wright;Amics Castelló;Segunda FEB;24;Jamaica
 inaki-alvarez;Iñaki Álvarez;La Salud Cartagena;Segunda FEB;25;España
 vitor-faverani;Vítor Faverani;La Salud Cartagena;Segunda FEB;38;España
 marcos-garcia;Marcos García;La Salud Cartagena;Segunda FEB;21;España
-javier-garcia;Javier García;La Salud Cartagena;Segunda FEB;25;España
 gabriel-gil;Gabriel Gil;La Salud Cartagena;Segunda FEB;25;España
 german-kasanzi;Germán Kasanzi;La Salud Cartagena;Segunda FEB;27;España
 jose-tomas-martinez;José Tomás Martínez;La Salud Cartagena;Segunda FEB;21;España
@@ -460,151 +75,24 @@ diego-rivas;Diego Rivas;La Salud Cartagena;Segunda FEB;23;España
 khadim-sow;Khadim Sow;La Salud Cartagena;Segunda FEB;27;Senegal
 carlos-toledo;Carlos Toledo;La Salud Cartagena;Segunda FEB;32;España
 berthold-eluku;Berthold Eluku;CB Toledo;Segunda FEB;22;Congo
-daniel-abreu;Daniel Abreu;CB Toledo;Segunda FEB;24;EE.UU.
-gerard-blat;Gerard Blat;CB Toledo;Segunda FEB;29;España
-luis-garcia;Luis García;CB Toledo;Segunda FEB;27;España
-albert-garrido;Albert Garrido;CB Toledo;Segunda FEB;21;España
-alejandro-harguindey;Alejandro Harguindey;CB Toledo;Segunda FEB;24;España
-riley-hayes;Riley Hayes;CB Toledo;Segunda FEB;28;EE.UU.
-victor-moreno;Víctor Moreno;CB Toledo;Segunda FEB;28;España
-nahuel-pena;Nahuel Peña;CB Toledo;Segunda FEB;24;España
-hannibal-salomon;Hannibal Salomon;CB Toledo;Segunda FEB;26;Dinamarca
-miguel-serrano;Miguel Serrano;CB Toledo;Segunda FEB;25;España
-fernando-sierra;Fernando Sierra;CB Toledo;Segunda FEB;31;España
-jordi-boix;Jordi Boix;Clínica Ponferrada;Segunda FEB;23;España
 juan-jose-bravo;Juan José Bravo;Clínica Ponferrada;Segunda FEB;20;España
-rodrigo-choithramani;Rodrigo Choithramani;Clínica Ponferrada;Segunda FEB;18;España
-bruno-fonseca;Bruno Fonseca;Clínica Ponferrada;Segunda FEB;26;Portugal
-carlos-hurtado;Carlos Hurtado;Clínica Ponferrada;Segunda FEB;23;España
-joshua-ijeh;Joshua Ijeh;Clínica Ponferrada;Segunda FEB;23;Irlanda
-chandler-jacobs;Chandler Jacobs;Clínica Ponferrada;Segunda FEB;27;EE.UU.
-antonio-morales;Antonio Morales;Clínica Ponferrada;Segunda FEB;31;España
-nndami-okeke;Nndami Okeke;Clínica Ponferrada;Segunda FEB;26;Nigeria
-cristian-palomares;Cristian Palomares;Clínica Ponferrada;Segunda FEB;21;España
-kyrylo-skutyelnik;Kyrylo Skutyelnik;Clínica Ponferrada;Segunda FEB;22;Ucrania
 gedeao-yimbu;Gedeão Yimbu;Clínica Ponferrada;Segunda FEB;27;Angola
-miguel-ayesa;Miguel Ayesa;CB Starlabs Morón;Segunda FEB;26;España
-soulemane-chabi-yo;Soulemane Chabi Yo;CB Starlabs Morón;Segunda FEB;30;Benín
-ababacar-dieye;Ababacar Dieye;CB Starlabs Morón;Segunda FEB;29;Senegal
-rick-issanza;Rick Issanza;CB Starlabs Morón;Segunda FEB;26;RD del Congo
-jose-alberto-jimenez;José Alberto Jiménez;CB Starlabs Morón;Segunda FEB;30;España
-juan-pedro-jimenez;Juan Pedro Jiménez;CB Starlabs Morón;Segunda FEB;29;España
-alejandro-orozco;Alejandro Orozco;CB Starlabs Morón;Segunda FEB;22;España
 joe-pleasant;Joe Pleasant;CB Starlabs Morón;Segunda FEB;26;EE.UU.
-pablo-sanchez;Pablo Sánchez;CB Starlabs Morón;Segunda FEB;24;España
-manuel-varela;Manuel Varela;CB Starlabs Morón;Segunda FEB;25;España
-gaston-zalazar;Gastón Zalazar;CB Starlabs Morón;Segunda FEB;30;España
-aitor-anabitarte;Aitor Anabitarte;Cultural Leonesa;Segunda FEB;24;España
-raymond-baka;Raymond Baka;Cultural Leonesa;Segunda FEB;24;Ghana
-diego-bulto;Diego Bultó;Cultural Leonesa;Segunda FEB;24;España
-wilmer-burgos;Wilmer Burgos;Cultural Leonesa;Segunda FEB;22;República Dominicana
-alvaro-gonzalez;Álvaro González;Cultural Leonesa;Segunda FEB;20;España
-alonso-grela;Alonso Grela;Cultural Leonesa;Segunda FEB;20;España
-rodrigo-llamas;Rodrigo Llamas;Cultural Leonesa;Segunda FEB;25;España
-alonso-reyes;Alonso Reyes;Cultural Leonesa;Segunda FEB;22;España
-casey-simmons;Casey Simmons;Cultural Leonesa;Segunda FEB;24;EE.UU.
-oscar-siquier;Óscar Siquier;Cultural Leonesa;Segunda FEB;20;España
-souleymane-traore;Souleymane Traoré;Cultural Leonesa;Segunda FEB;24;Mali
 vytautas-zygas;Vytautas Zygas;Cultural Leonesa;Segunda FEB;21;Lituania
-ademide-badmus;Ademide Badmus;Jaén Paraíso Interior;Segunda FEB;24;Nigeria
-joaquin-cebolla;Joaquín Cebolla;Jaén Paraíso Interior;Segunda FEB;24;España
-alvaro-herrera;Álvaro Herrera;Jaén Paraíso Interior;Segunda FEB;23;España
-sergio-melero;Sergio Melero;Jaén Paraíso Interior;Segunda FEB;31;España
-david-melero;David Melero;Jaén Paraíso Interior;Segunda FEB;31;España
-javier-rodriguez;Javier Rodríguez;Jaén Paraíso Interior;Segunda FEB;24;España
-ruben-salas;Rubén Salas;Jaén Paraíso Interior;Segunda FEB;23;España
-alessandro-scariolo;Alessandro Scariolo;Jaén Paraíso Interior;Segunda FEB;25;España
-lucas-sigismonti;Lucas Sigismonti;Jaén Paraíso Interior;Segunda FEB;23;España
-javier-valeiras;Javier Valeiras;Jaén Paraíso Interior;Segunda FEB;28;España
-alberto-artiles;Alberto Artiles;CB Algeciras;Segunda FEB;29;España
-andres-diaz;Andrés Díaz;CB Algeciras;Segunda FEB;30;España
-bernard-edokpayi;Bernard Edokpayi;CB Algeciras;Segunda FEB;23;España
-eugenio-egea;Eugenio Egea;CB Algeciras;Segunda FEB;23;España
 berni-garcia;Berni García;CB Algeciras;Segunda FEB;34;España
-dejan-ilincic;Dejan Ilincic;CB Algeciras;Segunda FEB;27;Serbia
-alejandro-marin;Alejandro Marín;CB Algeciras;Segunda FEB;38;España
-luis-panos;Luis Paños;CB Algeciras;Segunda FEB;33;España
 alexy-quincy-jones;Alexy Quincy-Jones;CB Algeciras;Segunda FEB;25;Francia
-david-ramirez;David Ramírez;CB Algeciras;Segunda FEB;23;España
-romar-reid;Romar Reid;CB Algeciras;Segunda FEB;26;Jamaica
-roesley-mendes;Roesley Mendes;CB Algeciras;Segunda FEB;24;Cabo Verde
 nathan-bilamu;Nathan Bilamu;Spanish Basketball Academy;Segunda FEB;27;RD del Congo
 kaosi-ezeagu;Kaosi Ezeagu;Spanish Basketball Academy;Segunda FEB;27;Nigeria
 brayan-gonzalez;Brayan González;Spanish Basketball Academy;Segunda FEB;21;España
 dario-lopez;Darío López;Spanish Basketball Academy;Segunda FEB;23;España
-gerardo-perez;Gerardo Pérez;Spanish Basketball Academy;Segunda FEB;24;España
 nathan-petrone;Nathan Petrone;Spanish Basketball Academy;Segunda FEB;25;Canadá
 harold-santa-cruz;Harold Santa Cruz;Spanish Basketball Academy;Segunda FEB;22;España
 jesus-santano;Jesús Santano;Spanish Basketball Academy;Segunda FEB;20;España
 alex-tamayo;Álex Tamayo;Spanish Basketball Academy;Segunda FEB;26;España
 wilfried-tsafack;Wilfried Tsafack;Spanish Basketball Academy;Segunda FEB;19;Camerún
-david-damian;David Damian;Movistar Estudiantes B;Segunda FEB;21;Rumanía
-felipe-diaz;Felipe Díaz;Movistar Estudiantes B;Segunda FEB;20;España
-francisco-espinosa;Francisco Espinosa;Movistar Estudiantes B;Segunda FEB;22;Italia
-simon-gradin;Simon Gradin;Movistar Estudiantes B;Segunda FEB;18;Francia
-alberto-redondo;Alberto Redondo;Movistar Estudiantes B;Segunda FEB;24;España
-pedro-robles;Pedro Robles;Movistar Estudiantes B;Segunda FEB;20;España
-jadin-schilb;Jadin Schilb;Movistar Estudiantes B;Segunda FEB;18;EE.UU.
-miguel-sola;Miguel Sola;Movistar Estudiantes B;Segunda FEB;20;España
-amadou-traore;Amadou Traoré;Movistar Estudiantes B;Segunda FEB;19;Mali
-amadeo-vera;Amadeo Vera;Movistar Estudiantes B;Segunda FEB;20;España
-golden-dike;Golden Dike;CB Getafe;Segunda FEB;25;España
-marc-estape;Marc Estapé;CB Getafe;Segunda FEB;20;España
-luis-garcia-larrache;Luis García Larrache;CB Getafe;Segunda FEB;24;España
-gloire-goma;Gloire Goma;CB Getafe;Segunda FEB;23;RD del Congo
-pablo-gonzalez-longarela;Pablo González Longarela;CB Getafe;Segunda FEB;25;España
-christopher-murray;Christopher Murray;CB Getafe;Segunda FEB;26;EE.UU.
-vicent-negre;Vicent Negre;CB Getafe;Segunda FEB;20;España
-marc-eddy-norelia;Marc-Eddy Norelia;CB Getafe;Segunda FEB;33;Haití
-jorge-parra;Jorge Parra;CB Getafe;Segunda FEB;28;España
-jaime-perez;Jaime Pérez;CB Getafe;Segunda FEB;26;España
-pablo-rodrigo;Pablo Rodrigo;CB Getafe;Segunda FEB;24;España
-bruno-vidarte;Bruno Vidarte;CB Getafe;Segunda FEB;21;España
-angel-aparicio;Ángel Aparicio;CB Tres Cantos;Segunda FEB;23;España
-jaime-atienza;Jaime Atienza;CB Tres Cantos;Segunda FEB;27;España
 jamine-charles;Jamine Charles;CB Tres Cantos;Segunda FEB;24;Antigua y Barbuda
-gonzalo-diaz;Gonzalo Díaz;CB Tres Cantos;Segunda FEB;22;España
-daniel-gonzalez-longarela;Daniel González Longarela;CB Tres Cantos;Segunda FEB;26;España
-charles-knowles;Charles Knowles;CB Tres Cantos;Segunda FEB;33;EE.UU.
-diosdado-krohnert;Diosdado Krohnert;CB Tres Cantos;Segunda FEB;21;España
 alex-sancho;Álex Sancho;CB Tres Cantos;Segunda FEB;26;España
-alvaro-simon;Álvaro Simón;CB Tres Cantos;Segunda FEB;23;España
-pablo-suarez;Pablo Suárez;CB Tres Cantos;Segunda FEB;27;España
-dayshaun-walton;Dayshaun Walton;CB Tres Cantos;Segunda FEB;22;EE.UU.
-lloyd-bryan-jr;Lloyd Bryan Jr.;Iren Badajoz;Segunda FEB;27;EE.UU.
-adrian-del-cerro;Adrián del Cerro;Iren Badajoz;Segunda FEB;24;España
-alberto-diaz-ferreira;Alberto Díaz Ferreira;Iren Badajoz;Segunda FEB;28;España
-sharif-idris;Sharif Idris;Iren Badajoz;Segunda FEB;27;España
-jordan-kellier;Jordan Kellier;Iren Badajoz;Segunda FEB;28;Jamaica
-alvaro-merlo;Álvaro Merlo;Iren Badajoz;Segunda FEB;31;Italia
-pol-mones;Pol Monés;Iren Badajoz;Segunda FEB;24;España
 joshua-nwankwo;Joshua Nwankwo;Iren Badajoz;Segunda FEB;24;Nigeria
-pablo-oses;Pablo Osés;Iren Badajoz;Segunda FEB;19;España
-joseba-querejeta;Joseba Querejeta;Iren Badajoz;Segunda FEB;23;España
-nikola-rakocevic;Nikola Rakocevic;Iren Badajoz;Segunda FEB;35;Montenegro
-uwais-razaque;Uwais Razaque;Iren Badajoz;Segunda FEB;22;Mozambique
-andoni-acha;Andoni Acha;Biele Iraurgi;Segunda FEB;27;España
-lamine-badji;Lamine Badji;Biele Iraurgi;Segunda FEB;30;Senegal
-seydina-faye;Seydina Faye;Biele Iraurgi;Segunda FEB;20;Senegal
-gonzalo-fernandez;Gonzalo Fernández;Biele Iraurgi;Segunda FEB;20;España
-mark-hetor;Mark Hetor;Biele Iraurgi;Segunda FEB;25;España
-oier-inda;Oier Inda;Biele Iraurgi;Segunda FEB;18;España
-jordan-jermain;Jordan Jermain;Biele Iraurgi;Segunda FEB;24;EE.UU.
-bradley-lightbourne;Bradley Lightbourne;Biele Iraurgi;Segunda FEB;25;Bahamas
-eneko-martinez;Eneko Martínez;Biele Iraurgi;Segunda FEB;20;España
-inigo-miranda;Íñigo Miranda;Biele Iraurgi;Segunda FEB;24;España
-mikel-olaizola;Mikel Olaizola;Biele Iraurgi;Segunda FEB;23;España
-adria-amabilino;Adrià Amabilino;CB Prat;Segunda FEB;27;España
-solomon-campbell;Solomon Campbell;CB Prat;Segunda FEB;25;EE.UU.
-raimon-carrasco;Raimon Carrasco;CB Prat;Segunda FEB;27;España
-pau-carreno;Pau Carreño;CB Prat;Segunda FEB;25;España
-adria-codinachs;Adrià Codinachs;CB Prat;Segunda FEB;25;España
-robert-cosialls;Robert Cosialls;CB Prat;Segunda FEB;30;España
-sergi-costa;Sergi Costa;CB Prat;Segunda FEB;30;España
-guillem-garcia;Guillem García;CB Prat;Segunda FEB;22;España
-jose-nogues;José Nogués;CB Prat;Segunda FEB;31;España
-quim-salvans;Quim Salvans;CB Prat;Segunda FEB;28;España
-thomas-smallwood;Thomas Smallwood;CB Prat;Segunda FEB;31;Francia
 alex-almenta;Álex Almenta;Lobe Huesca La Magia;Segunda FEB;22;España
 oscar-alvarado;Óscar Alvarado;Lobe Huesca La Magia;Segunda FEB;35;España
 godwin-boahen;Godwin Boahen;Lobe Huesca La Magia;Segunda FEB;29;Ghana
@@ -617,63 +105,19 @@ alex-rubin-de-celis;Álex Rubín de Celis;Lobe Huesca La Magia;Segunda FEB;23;Es
 adrian-sanchez;Adrián Sánchez;Lobe Huesca La Magia;Segunda FEB;25;España
 jacques-melaine-guemeta;Jacques-Mélaine Guemeta;Lobe Huesca La Magia;Segunda FEB;25;Camerún
 zion-williams;Zion Williams;Lobe Huesca La Magia;Segunda FEB;28;EE.UU.
-luis-garcia-perez;Luis García Pérez;CEB Llíria;Segunda FEB;22;España
-ezequiel-herrera;Ezequiel Herrera;CEB Llíria;Segunda FEB;29;España
-ezichi-kalu;Ezichi Kalu;CEB Llíria;Segunda FEB;26;Nigeria
-gonzalo-luque;Gonzalo Luque;CEB Llíria;Segunda FEB;23;España
-alejandro-montero;Alejandro Montero;CEB Llíria;Segunda FEB;23;España
-jaime-palamos;Jaime Palamos;CEB Llíria;Segunda FEB;24;España
-victor-perez-tomas;Víctor Pérez Tomás;CEB Llíria;Segunda FEB;36;España
-josep-perez-tomas;Josep Pérez Tomás;CEB Llíria;Segunda FEB;32;España
-jordan-rogers;Jordan Rogers;CEB Llíria;Segunda FEB;30;España
-javier-soler;Javier Soler;CEB Llíria;Segunda FEB;26;España
-carlos-taboada;Carlos Taboada;CEB Llíria;Segunda FEB;23;España
-rafael-vila;Rafael Vila;CEB Llíria;Segunda FEB;25;España
 borja-arevalo;Borja Arévalo;Logrobasket;Segunda FEB;35;España
 kennedy-clement;Kennedy Clement;Logrobasket;Segunda FEB;24;España
 david-efambe;David Efambe;Logrobasket;Segunda FEB;25;Congo
 alejandro-mazaira;Alejandro Mazaira;Logrobasket;Segunda FEB;29;España
 lawrence-obajo;Lawrence Obajo;Logrobasket;Segunda FEB;26;España
-mohamed-ochi;Mohamed Ochi;Logrobasket;Segunda FEB;27;Túnez
 alec-plitzuweit;Alec Plitzuweit;Logrobasket;Segunda FEB;27;EE.UU.
 joseph-reilly;Joseph Reilly;Logrobasket;Segunda FEB;26;Portugal
 zachary-rollins;Zachary Rollins;Logrobasket;Segunda FEB;31;Haití
 rafael-santos;Rafael Santos;Logrobasket;Segunda FEB;23;España
 sergi-serrato;Sergi Serrato;Logrobasket;Segunda FEB;24;España
-daniel-arjol;Daniel Arjol;CB Zaragoza;Segunda FEB;23;España
-pablo-aso;Pablo Aso;CB Zaragoza;Segunda FEB;23;España
-nolan-bertain;Nolan Bertain;CB Zaragoza;Segunda FEB;28;EE.UU.
-federico-copes;Federico Copes;CB Zaragoza;Segunda FEB;24;Italia
-aitor-etxeguren;Aitor Etxeguren;CB Zaragoza;Segunda FEB;24;España
-eduard-gatell;Eduard Gatell;CB Zaragoza;Segunda FEB;37;España
-japhet-medor;Japhet Medor;CB Zaragoza;Segunda FEB;27;Haití
-daniel-munoz;Daniel Muñoz;CB Zaragoza;Segunda FEB;23;España
-gonzalo-rodriguez;Gonzalo Rodríguez;CB Zaragoza;Segunda FEB;22;España
-alejandro-sistac;Alejandro Sistac;CB Zaragoza;Segunda FEB;20;España
-andrew-young;Andrew Young;CB Zaragoza;Segunda FEB;22;EE.UU.
-bernat-alvarez;Bernat Álvarez;Sol Gironès Bisbal;Segunda FEB;31;España
-adria-dominguez;Adrià Domínguez;Sol Gironès Bisbal;Segunda FEB;20;España
-octavi-fuentes;Octavi Fuentes;Sol Gironès Bisbal;Segunda FEB;22;España
-mansour-jeng;Mansour Jeng;Sol Gironès Bisbal;Segunda FEB;23;Gambia
-jorge-lafuente;Jorge Lafuente;Sol Gironès Bisbal;Segunda FEB;35;España
 joseph-osagie;Joseph Osagie;Sol Gironès Bisbal;Segunda FEB;24;Irlanda
 matt-ragsdale;Matt Ragsdale;Sol Gironès Bisbal;Segunda FEB;25;EE.UU.
-blaize-sagna;Blaize Sagna;Sol Gironès Bisbal;Segunda FEB;25;Francia
-shad-thomas;Shad Thomas;Sol Gironès Bisbal;Segunda FEB;25;San Vicente y las Granadinas
-xavier-torrent;Xavier Torrent;Sol Gironès Bisbal;Segunda FEB;36;España
-isaac-valera;Isaac Valera;Sol Gironès Bisbal;Segunda FEB;34;España
 toluwa-fagbenle;Toluwa Fagbenle;Intermaquinas Benicarló;Segunda FEB;25;Nigeria
-rokas-gadiliauskas;Rokas Gadiliauskas;Intermaquinas Benicarló;Segunda FEB;28;Lituania
-josep-gascon;Josep Gascón;Intermaquinas Benicarló;Segunda FEB;25;España
-mateo-laguna;Mateo Laguna;Intermaquinas Benicarló;Segunda FEB;23;España
-jon-larrea;Jon Larrea;Intermaquinas Benicarló;Segunda FEB;21;España
-anthony-libroia;Anthony Libroia;Intermaquinas Benicarló;Segunda FEB;32;Italia
-mouhamadou-ndiaye;Mouhamadou Ndiaye;Intermaquinas Benicarló;Segunda FEB;23;España
-david-orrit;David Orrit;Intermaquinas Benicarló;Segunda FEB;26;España
-alvaro-palazuelos;Álvaro Palazuelos;Intermaquinas Benicarló;Segunda FEB;27;España
-marc-penarroya;Marc Peñarroya;Intermaquinas Benicarló;Segunda FEB;24;España
-patrick-spencer;Patrick Spencer;Intermaquinas Benicarló;Segunda FEB;24;Cabo Verde
-adria-trouve;Adrià Trouvé;Intermaquinas Benicarló;Segunda FEB;26;España
 aboubacar-keita;Aboubacar Keita;Ciudad Molina;Segunda FEB;23;Mali
 johan-bitjaa;Johan Bitjaa;Ciudad Molina;Segunda FEB;33;Camerún
 kwabena-bramble;Kwabena Bramble;Ciudad Molina;Segunda FEB;29;San Vicente y las Granadinas
@@ -709,164 +153,27 @@ juanmi-molina;Juanmi Molina;UPB Gandía;Segunda FEB;26;España
 juanjo-santana;Juanjo Santana;UPB Gandía;Segunda FEB;25;España
 fabio-santana;Fabio Santana;UPB Gandía;Segunda FEB;34;España
 jaden-wells;Jaden Wells;UPB Gandía;Segunda FEB;24;EE.UU.
-pau-bermejo;Pau Bermejo;Barça;Liga U;18;España
-adama-traore;Adama Traoré;Recoletas Salud San Pablo Burgos;Liga U;21;Mali
-code-mbengue;Code Mbengue;Recoletas Salud San Pablo Burgos;Liga U;18;Senegal
-daniel-rodriguez;Daniel Rodríguez;Recoletas Salud San Pablo Burgos;Liga U;21;España
-gega-tsulaia;Gega Tsulaia;Recoletas Salud San Pablo Burgos;Liga U;21;Georgia
-leo-aramburu;Leo Aramburu;Recoletas Salud San Pablo Burgos;Liga U;19;España
-liam-krispin;Liam Krispin;Recoletas Salud San Pablo Burgos;Liga U;20;Israel
-marcos-bella;Marcos Bella;Recoletas Salud San Pablo Burgos;Liga U;20;España
-nouhou-maiga;Nouhou Maiga;Recoletas Salud San Pablo Burgos;Liga U;19;Mali
-ramiro-rodriguez;Ramiro Rodríguez;Recoletas Salud San Pablo Burgos;Liga U;20;Italia
-samuel-martin;Samuel Martín;Recoletas Salud San Pablo Burgos;Liga U;19;España
-sergi-kemu;Sergi Kemu;Recoletas Salud San Pablo Burgos;Liga U;19;España
-anthony-rodriguez;Anthony Rodríguez;Casademont Zaragoza;Liga U;20;Cuba
-babel-lipasi;Babel Lipasi;Casademont Zaragoza;Liga U;18;RD del Congo
-hugo-valle;Hugo Valle;Casademont Zaragoza;Liga U;18;España
-iyayi-igbinedion;Iyayi Igbinedion;Casademont Zaragoza;Liga U;18;España
-lluc-pluvinet;Lluc Pluvinet;Casademont Zaragoza;Liga U;19;España
-ruben-valero;Rubén Valero;Casademont Zaragoza;Liga U;20;España
-alvaro-cativiela;Álvaro Cativiela;Casademont Zaragoza;Liga U;18;España
-alejandro-guerra;Alejandro Guerra;La Laguna Tenerife;Liga U;19;España
-antonio-de-luis-perez;Antonio de Luis Pérez;La Laguna Tenerife;Liga U;18;España
-diego-fernandez;Diego Fernández;La Laguna Tenerife;Liga U;21;España
-erickson-lima;Erickson Lima;La Laguna Tenerife;Liga U;18;España
-luca-medal;Luca Medal;La Laguna Tenerife;Liga U;20;España
-saul-rodriguez;Saúl Rodríguez;La Laguna Tenerife;Liga U;19;España
-sergio-garcia;Sergio García;La Laguna Tenerife;Liga U;20;España
-serigne-modou-sow;Serigne Modou Sow;La Laguna Tenerife;Liga U;19;Senegal
-javier-viguer;Javier Viguer;Valencia Basket;Liga U;18;España
-juan-manuel-martin;Juan Manuel Martín;Valencia Basket;Liga U;19;España
-axel-serkan;Axel Serkan;FIATC Girona;Liga U;18;España
-ferran-julia;Ferran Julià;FIATC Girona;Liga U;18;España
-izan-soler;Izan Soler;FIATC Girona;Liga U;20;España
-joan-esqueu;Joan Esqueu;FIATC Girona;Liga U;19;España
-oriol-molist;Oriol Molist;FIATC Girona;Liga U;19;España
-pol-coll;Pol Coll;FIATC Girona;Liga U;20;España
-roger-alum;Roger Alum;FIATC Girona;Liga U;18;España
-alex-baque;Àlex Baqué;FIATC Girona;Liga U;18;España
-oscar-fernandez;Óscar Fernández;FIATC Girona;Liga U;18;España
-guillem-naspler;Guillem Naspler;Kids&Us Manresa;Liga U;19;España
 jordi-salo;Jordi Saló;Kids&Us Manresa;Liga U;19;España
 lucas-sanchez;Lucas Sánchez;Kids&Us Manresa;Liga U;18;España
 marc-rosell;Marc Rosell;Kids&Us Manresa;Liga U;20;España
 alex-muncunill;Àlex Muncunill;Kids&Us Manresa;Liga U;18;España
-eduard-coll;Eduard Coll;Asisa Joventut;Liga U;20;España
-pau-batlle;Pau Batlle;Asisa Joventut;Liga U;18;España
-pau-majoral;Pau Majoral;Asisa Joventut;Liga U;21;España
-pol-salo;Pol Saló;Asisa Joventut;Liga U;21;España
-albert-marva;Albert Marvà;iLERNA Lleida;Liga U;20;España
-babacar-sow;Babacar Sow;iLERNA Lleida;Liga U;18;Senegal
-bru-pallas;Bru Pallàs;iLERNA Lleida;Liga U;21;España
-eduard-galatanu;Eduard Galatanu;iLERNA Lleida;Liga U;18;Rumanía
-ibrahima-dabo;Ibrahima Dabo;iLERNA Lleida;Liga U;20;Senegal
-ivan-montull;Ivan Montull;iLERNA Lleida;Liga U;20;España
-izan-martos;Izan Martos;iLERNA Lleida;Liga U;18;España
-marc-gustran;Marc Gustran;iLERNA Lleida;Liga U;20;España
-marc-ros;Marc Ros;iLERNA Lleida;Liga U;18;España
-marti-ibars;Martí Ibars;iLERNA Lleida;Liga U;19;España
-roger-fernandez;Roger Fernández;iLERNA Lleida;Liga U;21;España
-sergi-mestre;Sergi Mestre;iLERNA Lleida;Liga U;20;España
-aimar-mintegui;Aimar Mintegui;Surne Bilbao;Liga U;19;España
-aner-sardui;Aner Sardui;Surne Bilbao;Liga U;19;España
-anton-alana;Anton Alaña;Surne Bilbao;Liga U;19;España
-asier-fernandez;Asier Fernández;Surne Bilbao;Liga U;18;España
-bingen-errasti;Bingen Errasti;Surne Bilbao;Liga U;19;España
-guillermo-bravo;Guillermo Bravo;Surne Bilbao;Liga U;19;España
-haritz-mateo;Haritz Mateo;Surne Bilbao;Liga U;19;España
-ivan-montero;Iván Montero;Surne Bilbao;Liga U;18;España
-javier-ochoa;Javier Ochoa;Surne Bilbao;Liga U;18;España
-julen-gascon;Julen Gascón;Surne Bilbao;Liga U;18;España
-oier-ibarrola;Oier Ibarrola;Surne Bilbao;Liga U;21;España
-oier-de-las-heras;Oier de las Heras;Surne Bilbao;Liga U;21;España
-urko-madariaga;Urko Madariaga;Surne Bilbao;Liga U;21;España
-alan-garcia;Alan García;UCAM Murcia;Liga U;19;España
-anthony-estrella;Anthony Estrella;UCAM Murcia;Liga U;20;República Dominicana
-daniel-gonzalez;Daniel González;UCAM Murcia;Liga U;19;España
-diego-berruga;Diego Berruga;UCAM Murcia;Liga U;18;España
-gildas-gimenez;Gildas Giménez;UCAM Murcia;Liga U;19;España
-jiahao-wu;Jiahao Wu;UCAM Murcia;Liga U;19;China
-joao-ricardo-neves;João Ricardo Neves;UCAM Murcia;Liga U;18;Brasil
 khalifa-gaye;Khalifa Gaye;UCAM Murcia;Liga U;19;Senegal
-mohamed-cissoko;Mohamed Cissoko;UCAM Murcia;Liga U;20;Francia
-nicolas-marina;Nicolás Marina;UCAM Murcia;Liga U;18;España
-pablo-sevilla;Pablo Sevilla;UCAM Murcia;Liga U;19;España
-samuel-nohel;Samuel Nohel;UCAM Murcia;Liga U;18;Chequia
-andrii-sytar;Andrii Sytar;Unicaja;Liga U;20;Ucrania
 carl-jarnum;Carl Jarnum;Unicaja;Liga U;19;Dinamarca
-daniel-carrasco;Daniel Carrasco;Unicaja;Liga U;18;España
-erkin-kas;Erkin Kas;Unicaja;Liga U;18;Turquía
-nikola-tomic;Nikola Tomic;Unicaja;Liga U;21;Alemania
-hadrian-mateo;Hadrián Mateo;Monbus Obradoiro;Liga U;19;España
-hugo-sanchez;Hugo Sánchez;Monbus Obradoiro;Liga U;19;España
-illia-butenko;Illia Butenko;Monbus Obradoiro;Liga U;19;Ucrania
-louis-riga;Louis Riga;Monbus Obradoiro;Liga U;21;Francia
-mateo-cambon;Mateo Cambón;Monbus Obradoiro;Liga U;20;España
-miguel-rodriguez;Miguel Rodríguez;Monbus Obradoiro;Liga U;19;España
-miquel-gonzalez-de-ubieta;Miquel González de Ubieta;Monbus Obradoiro;Liga U;19;España
-pablo-rodriguez;Pablo Rodríguez;Monbus Obradoiro;Liga U;20;España
-pedro-baddini;Pedro Baddini;Monbus Obradoiro;Liga U;19;Italia
-alvaro-soneira;Álvaro Soneira;Monbus Obradoiro;Liga U;18;España
-georgios-bourneles;Georgios Bourneles;Olympiacos;Europa;19;Grecia
-tyler-dorsey;Tyler Dorsey;Olympiacos;Europa;30;Grecia
-omiros-netzipoglou;Omiros Netzipoglou;Olympiacos;Europa;24;Grecia
-nikolaos-rogkavopoulos;Nikolaos Rogkavopoulos;Panathinaikos;Europa;25;Grecia
-ruzgar-fenemen;Ruzgar Fenemen;Anadolu Efes;Europa;18;Turquía
-yagiz-aksu;Yagiz Aksu;Besiktas;Europa;20;Turquía
-tamir-blatt;Tamir Blatt;Hapoel Tel Aviv;Europa;29;Israel
-bar-timor;Bar Timor;Hapoel Tel Aviv;Europa;34;Israel
-iffe-lundberg;Iffe Lundberg;Maccabi Tel Aviv;Europa;32;Dinamarca
-gur-lavi;Gur Lavi;Maccabi Tel Aviv;Europa;25;Israel
-nicola-akele;Nicola Akele;Olimpia Milano;Europa;31;Italia
-achille-lonati;Achille Lonati;Virtus Bolonia;Europa;19;Italia
-francesco-ferrari;Francesco Ferrari;Virtus Bolonia;Europa;21;Italia
-edwin-jackson;Edwin Jackson;ASVEL Villeurbanne;Europa;37;Francia
-rodrigue-beaubois;Rodrigue Beaubois;Paris Basketball;Europa;38;Francia
-uros-danilovic;Uros Danilovic;Partizán;Europa;19;Serbia
-vanja-marinkovic;Vanja Marinkovic;Partizán;Europa;29;Serbia
 christian-junior-koloko;Christian Junior Koloko;Estrella Roja;Europa;26;Camerún
 aleksej-nedeljkovic;Aleksej Nedeljkovic;Estrella Roja;Europa;18;Serbia
-andrej-bjelic;Andrej Bjelic;Estrella Roja;Europa;18;Serbia
-stefan-miljenovic;Stefan Miljenovic;Estrella Roja;Europa;25;Serbia
-andrija-susic;Andrija Susic;Bayern Múnich;Europa;18;Serbia
-niko-jerkic;Niko Jerkic;Bayern Múnich;Europa;19;Alemania
-deividas-sirvydis;Deividas Sirvydis;Zalgiris Kaunas;Europa;26;Lituania
-marcelinho-huertas;Marcelinho Huertas;Dubai Basketball;Europa;43;Italia
 yonatan-keller;Yonatan Keller;Hapoel Midtown Jerusalem;Europa;19;Israel
-shachar-loberboum;Shachar Loberboum;Hapoel Midtown Jerusalem;Europa;18;Israel
 uros-stjepanovic;Uros Stjepanovic;Cedevita Olimpija Ljubljana;Europa;19;Eslovenia
 enoch-cheeks;Enoch Cheeks;Aris Thessaloniki;Europa;25;Estados Unidos
-chrysostomos-chatzilamprou;Chrysostomos Chatzilamprou;Aris Thessaloniki;Europa;18;Grecia
-stefan-jovic;Stefan Jovic;Aris Thessaloniki;Europa;36;Serbia
-kristers-kikusts;Kristers Kikusts;Riga Zelli;Europa;19;Letonia
 ilimane-diop;Ilimane Diop;U-BT Cluj-Napoca;Europa;31;España
 andrija-dozic;Andrija Dozic;Maxima Roma;Europa;19;Montenegro
-lenny-benczak;Lenny Benczak;Skyliners Frankfurt;Europa;18;Austria
-maximilian-peters;Maximilian Peters;Skyliners Frankfurt;Europa;19;Alemania
-ivan-crnjac;Ivan Crnjac;Skyliners Frankfurt;Europa;19;Alemania
-julius-messer;Julius Messer;Skyliners Frankfurt;Europa;19;Alemania
-julien-taponat;Julien Taponat;JL Bourg-en-Bresse;Europa;18;Francia
-poyraz-pasaoglu;Poyraz Pasaoglu;Tofas Bursa;Europa;18;Turquía
-berkay-gonul;Berkay Gonul;Tofas Bursa;Europa;19;Turquía
-oumar-fall;Oumar Fall;Dolomiti Energia Trento;Europa;18;Senegal
 antonio-barra;Antonio Barra;Dolomiti Energia Trento;Europa;18;Italia
 vittorio-triggiani;Vittorio Triggiani;Dolomiti Energia Trento;Europa;18;Italia
-federico-cattapan;Federico Cattapan;Dolomiti Energia Trento;Europa;18;Italia
 giulio-vergnaghi;Giulio Vergnaghi;Dolomiti Energia Trento;Europa;18;Italia
 landry-nnoko;Landry Nnoko;Neptunas Klaipeda;Europa;32;Camerún
 aironas-zymantas;Aironas Zymantas;Neptunas Klaipeda;Europa;18;Lituania
 rytis-sakaitis;Rytis Sakaitis;Neptunas Klaipeda;Europa;22;Lituania
-alfons-milatz;Alfons Milatz;NINERS Chemnitz;Europa;19;Alemania
-aj-slaughter;Aj Slaughter;Śląsk Wrocław;Europa;39;Polonia
-nil-failenschmid;Nil Failenschmid;ratiopharm Ulm;Europa;21;Alemania
-teo-milicic;Teo Milicic;ratiopharm Ulm;Europa;18;Alemania
-namori-omog;Namori Omog;ratiopharm Ulm;Europa;20;Alemania
-nikolaos-persidis;Nikolaos Persidis;PAOK Thessaloniki;Europa;31;Grecia
 stefan-pot;Stefan Pot;Balkan Botevgrad;Europa;32;Serbia
 donta-scott;Donta Scott;Nanterre 92;Europa;26;Estados Unidos
-len-schoormann;Len Schoormann;Nanterre 92;Europa;24;Alemania
-xavier-castaneda;Xavier Castaneda;Nanterre 92;Europa;26;Bosnia y Herzegovina
 hugo-yimga-moukouri;Hugo Yimga-Moukouri;Nanterre 92;Europa;18;Francia
 mitchell-saxen;Mitchell Saxen;Nanterre 92;Europa;25;Estados Unidos
 benjamin-sene;Benjamin Sene;Nanterre 92;Europa;32;Francia
@@ -877,13 +184,10 @@ paul-lacombe;Paul Lacombe;Nanterre 92;Europa;36;Francia
 mehdi-chouad;Mehdi Chouad;Nanterre 92;Europa;19;Francia
 arturas-gudaitis;Arturas Gudaitis;Rytas Vilnius;Europa;33;Lituania
 augustas-marciulionis;Augustas Marciulionis;Rytas Vilnius;Europa;24;Lituania
-cassius-winston;Cassius Winston;Rytas Vilnius;Europa;28;Estados Unidos
 gytis-masiulis;Gytis Masiulis;Rytas Vilnius;Europa;28;Lituania
-gytis-radzevicius;Gytis Radzevicius;Rytas Vilnius;Europa;31;Lituania
 ignas-urbonas;Ignas Urbonas;Rytas Vilnius;Europa;19;Lituania
 kay-bruhnke;Kay Bruhnke;Rytas Vilnius;Europa;25;Lituania
 martynas-paliukenas;Martynas Paliukenas;Rytas Vilnius;Europa;33;Lituania
-matas-jogela;Matas Jogela;Rytas Vilnius;Europa;28;Lituania
 michael-devoe;Michael Devoe;Rytas Vilnius;Europa;27;Estados Unidos
 oskaras-pleikys;Oskaras Pleikys;Rytas Vilnius;Europa;25;Lituania
 ricky-lindo-jr;Ricky Lindo Jr.;Rytas Vilnius;Europa;26;Estados Unidos
@@ -892,34 +196,23 @@ endar-poladkhanli;Endar Poladkhanli;Sabah BC;Europa;28;Azerbaiyán
 evan-bruinsma;Evan Bruinsma;Sabah BC;Europa;34;Estados Unidos
 frank-fidler;Frank Fidler;Sabah BC;Europa;23;Azerbaiyán
 gerry-blakes;Gerry Blakes;Sabah BC;Europa;33;Estados Unidos
-hassani-gravett;Hassani Gravett;Sabah BC;Europa;30;Estados Unidos
 kamran-mammadov;Kamran Mammadov;Sabah BC;Europa;26;Azerbaiyán
 michael-ertel;Michael Ertel;Sabah BC;Europa;27;Estados Unidos
 mindaugas-susinskas;Mindaugas Susinskas;Sabah BC;Europa;31;Azerbaiyán
 nick-perkins;Nick Perkins;Sabah BC;Europa;30;Azerbaiyán
 orhan-haciyeva;Orhan Haciyeva;Sabah BC;Europa;37;Azerbaiyán
 quincy-ballard;Quincy Ballard;Sabah BC;Europa;25;Estados Unidos
-tajuan-agee;Tajuan Agee;Sabah BC;Europa;29;Estados Unidos
 brandon-boston;Brandon Boston;Trabzonspor;Europa;25;Estados Unidos
-marcus-keene;Marcus Keene;Trabzonspor;Europa;31;Estados Unidos
-yigit-arslan;Yiğit Arslan;Trabzonspor;Europa;30;Turquía
 tyler-cook;Tyler Cook;Trabzonspor;Europa;29;Estados Unidos
 akwasi-yeboah;Akwasi Yeboah;Trabzonspor;Europa;29;Reino Unido
-brady-manek;Brady Manek;Trabzonspor;Europa;28;Estados Unidos
-isaiah-canaan;Isaiah Canaan;Trabzonspor;Europa;35;Estados Unidos
 xavier-tillman;Xavier Tillman;Trabzonspor;Europa;28;Estados Unidos
-emanuel-terry;Emanuel Terry;Trabzonspor;Europa;30;Estados Unidos
 royce-hamm-jr;Royce Hamm Jr.;Trabzonspor;Europa;27;Estados Unidos
-r-dvan-oncel;Rıdvan Öncel;Trabzonspor;Europa;30;Turquía
 tolga-gecim;Tolga Geçim;Trabzonspor;Europa;30;Turquía
 ege-arar;Ege Arar;Trabzonspor;Europa;30;Turquía
-yigit-hamza-mestoglu;Yiğit Hamza Mestoğlu;Trabzonspor;Europa;22;Turquía
 antonio-sikiric;Antonio Sikiric;Cibona;Europa;23;Croacia
 borna-kapusta;Borna Kapusta;Cibona;Europa;30;Croacia
 borna-katanovic;Borna Katanovic;Cibona;Europa;19;Croacia
 kamaka-hepa;Kamaka Hepa;Cibona;Europa;26;Estados Unidos
-khalif-battle;Khalif Battle;Cibona;Europa;26;Estados Unidos
-lovro-gnjidic;Lovro Gnjidic;Cibona;Europa;25;Croacia
 lovro-mazalin;Lovro Mazalin;Cibona;Europa;29;Croacia
 markus-loncar;Markus Loncar;Cibona;Europa;30;Croacia
 renato-serdarusic;Renato Serdarusic;Cibona;Europa;25;Croacia
@@ -927,16 +220,10 @@ rickey-mcgill;Rickey McGill;Cibona;Europa;29;Estados Unidos
 roko-badzim;Roko Badzim;Cibona;Europa;29;Croacia
 tre-mitchell;Tre Mitchell;Cibona;Europa;26;Estados Unidos
 vigo-bart;Vigo Bart;Cibona;Europa;21;Croacia
-sehmus-hazer;Şehmus Hazer;Galatasaray;Europa;27;Turquía
-chimezie-metu;Chimezie Metu;Galatasaray;Europa;29;Nigeria
 kj-simpson;KJ Simpson;Galatasaray;Europa;24;Estados Unidos
-aleksej-nikolic;Aleksej Nikolić;Galatasaray;Europa;31;Eslovenia
-alen-smailagic;Alen Smailagić;Galatasaray;Europa;26;Serbia
-dyshawn-pierre;Dyshawn Pierre;Galatasaray;Europa;33;Canadá
 nikola-ivanovic;Nikola Ivanović;Galatasaray;Europa;32;Montenegro
 oumar-ballo;Oumar Ballo;Galatasaray;Europa;24;Mali
 jerome-robinson;Jerome Robinson;Galatasaray;Europa;29;Estados Unidos
-berkan-durmaz;Berkan Durmaz;Galatasaray;Europa;29;Turquía
 bugrahan-tuncer;Buğrahan Tuncer;Galatasaray;Europa;33;Turquía
 can-korkmaz;Can Korkmaz;Galatasaray;Europa;34;Turquía
 antonio-vrankovic;Antonio Vrankovic;Legia Varsovia;Europa;30;Polonia
@@ -945,14 +232,12 @@ devon-daniels;Devon Daniels;Legia Varsovia;Europa;28;Estados Unidos
 gyorgy-goloman;Gyorgy Goloman;Legia Varsovia;Europa;30;Polonia
 jakub-andrzejewski;Jakub Andrzejewski;Legia Varsovia;Europa;22;Polonia
 kristers-zoriks;Kristers Zoriks;Legia Varsovia;Europa;28;Polonia
-kuba-pisla;Kuba Pisla;Legia Varsovia;Europa;22;Polonia
 markus-ilver;Markus Ilver;Legia Varsovia;Europa;24;Polonia
 mathieu-wojciechowski;Mathieu Wojciechowski;Legia Varsovia;Europa;34;Polonia
 michal-kolenda;Michal Kolenda;Legia Varsovia;Europa;29;Polonia
 szymon-tomczak;Szymon Tomczak;Legia Varsovia;Europa;28;Polonia
 wojciech-tomaszewski;Wojciech Tomaszewski;Legia Varsovia;Europa;24;Polonia
 zach-freemantle;Zach Freemantle;Legia Varsovia;Europa;26;Estados Unidos
-jaylen-hands;Jaylen Hands;SIG Strasbourg;Europa;28;Estados Unidos
 cliff-omoruyi;Cliff Omoruyi;SIG Strasbourg;Europa;25;Nigeria
 neftali-difuidi;Neftali Difuidi;SIG Strasbourg;Europa;25;Francia
 abdoulaye-n-doye;Abdoulaye N'Doye;SIG Strasbourg;Europa;28;Francia
@@ -965,20 +250,12 @@ tymu-chenery;Tymu Chenery;SIG Strasbourg;Europa;26;Estados Unidos
 bruno-cingala-mata;Bruno Cingala-Mata;SIG Strasbourg;Europa;33;Francia
 ylan-lanza;Ylan Lanza;SIG Strasbourg;Europa;18;Francia
 miguell-nguidjol;Miguell Nguidjol;SIG Strasbourg;Europa;20;Camerún
-frank-bartley;Frank Bartley;AEK;Europa;33;Estados Unidos
 nelly-junior-joseph;Nelly Junior Joseph;AEK;Europa;25;Nigeria
 deandre-pinckney;DeAndre Pinckney;AEK;Europa;27;Estados Unidos
 rama-chavis;Rama Chavis;AEK;Europa;25;Estados Unidos
-derrick-williams;Derrick Williams;AEK;Europa;35;Estados Unidos
 landers-nolley-ii;Landers Nolley II;AEK;Europa;26;Estados Unidos
-thomas-heurtel;Thomas Heurtel;AEK;Europa;37;Francia
-giannoulis-larentzakis;Giannoulis Larentzakis;AEK;Europa;33;Grecia
 dimitrios-katsivelis;Dimitrios Katsivelis;AEK;Europa;35;Grecia
-dimitris-flionis;Dimitris Flionis;AEK;Europa;29;Grecia
-lukas-lekavicius;Lukas Lekavicius;AEK;Europa;32;Lituania
-greg-brown-iii;Greg Brown III;AEK;Europa;25;Estados Unidos
 georgios-tsalmpouris;Georgios Tsalmpouris;AEK;Europa;30;Grecia
-gaios-skordilis;Gaios Skordilis;AEK;Europa;39;Grecia
 vasileios-chartonas;Vasileios Chartonas;AEK;Europa;18;Grecia
 akos-keller;Akos Keller;Falco Szombathely;Europa;37;Hungría
 andras-tanoh-dez;Andras Tanoh Dez;Falco Szombathely;Europa;24;Hungría
@@ -990,7 +267,6 @@ kristof-bognar;Kristof Bognar;Falco Szombathely;Europa;32;Hungría
 patrick-whelan;Patrick Whelan;Falco Szombathely;Europa;30;Hungría
 uros-rosic;Uros Rosic;Falco Szombathely;Europa;26;Hungría
 zoltan-perl;Zoltan Perl;Falco Szombathely;Europa;31;Hungría
-andy-van-vliet;Andy Van Vliet;Antwerp Giants;Europa;31;Estados Unidos
 cesare-edwards;Cesare Edwards;Antwerp Giants;Europa;24;Bélgica
 jacari-white;Jacari White;Antwerp Giants;Europa;23;Estados Unidos
 jehloni-james;Jehloni James;Antwerp Giants;Europa;25;Estados Unidos
@@ -1013,48 +289,16 @@ riku-laine;Riku Laine;Salon Vilpas;Europa;29;Finlandia
 rob-martin;Rob Martin;Salon Vilpas;Europa;22;Estados Unidos
 sebastian-lindberg;Sebastian Lindberg;Salon Vilpas;Europa;24;Finlandia
 simeon-stefanovic;Simeon Stefanovic;Salon Vilpas;Europa;20;Finlandia
-demarcus-demonia;Demarcus Demonia;Bamberg Baskets;Europa;27;Estados Unidos
-trevon-scott;Trevon Scott;Bamberg Baskets;Europa;30;Estados Unidos
-richard-balint;Richard Balint;Bamberg Baskets;Europa;24;Chequia
-mylik-wilson;Mylik Wilson;Bamberg Baskets;Europa;26;Estados Unidos
-jordan-wright;Jordan Wright;Bamberg Baskets;Europa;26;Estados Unidos
-jordan-jones;Jordan Jones;Bamberg Baskets;Europa;24;Estados Unidos
-yuval-hochstadter;Yuval Hochstadter;Bamberg Baskets;Europa;22;Alemania
-joshua-obiesie;Joshua Obiesie;Bamberg Baskets;Europa;26;Alemania
-daniel-keppeler;Daniel Keppeler;Bamberg Baskets;Europa;29;Alemania
-jonathan-bahre;Jonathan Bähre;Bamberg Baskets;Europa;30;Alemania
-brendan-terry;Brendan Terry;Bamberg Baskets;Europa;23;Alemania
-jakob-lang;Jakob Lang;Bamberg Baskets;Europa;21;Alemania
-benjamin-koppke;Benjamin Koppke;Bamberg Baskets;Europa;21;Alemania
-musa-abra;Musa Abra;Bamberg Baskets;Europa;20;Alemania
-hunter-hale;Hunter Hale;Pallacanestro Varese;Europa;29;Estados Unidos
 david-duke-jr;David Duke Jr.;Pallacanestro Varese;Europa;27;Estados Unidos
-stefan-nikolic;Stefan Nikolic;Pallacanestro Varese;Europa;29;Italia
-davide-alviti;Davide Alviti;Pallacanestro Varese;Europa;30;Italia
 amedeo-della-valle;Amedeo Della Valle;Pallacanestro Varese;Europa;33;Italia
 nate-renfro;Nate Renfro;Pallacanestro Varese;Europa;30;Estados Unidos
-ismael-kamagate;Ismaël Kamagate;Pallacanestro Varese;Europa;26;Francia
-william-mcdowell-white;William McDowell-White;Pallacanestro Varese;Europa;28;Australia
-isaiah-roby;Isaiah Roby;Pallacanestro Varese;Europa;29;Estados Unidos
 matteo-librizzi;Matteo Librizzi;Pallacanestro Varese;Europa;24;Italia
 iris-ikangi;Iris Ikangi;Pallacanestro Varese;Europa;33;Italia
 mauro-villa;Mauro Villa;Pallacanestro Varese;Europa;22;Italia
-maximilian-ladurner;Maximilian Ladurner;Pallacanestro Varese;Europa;25;Italia
-ty-nichols;Ty Nichols;Peristeri;Europa;30;Estados Unidos
-jalen-finch;Jalen Finch;Peristeri;Europa;27;Estados Unidos
-tytan-anderson;Tytan Anderson;Peristeri;Europa;24;Estados Unidos
-noah-freidel;Noah Freidel;Peristeri;Europa;26;Estados Unidos
-omar-payne;Omar Payne;Peristeri;Europa;26;Estados Unidos
-will-carius;Will Carius;Peristeri;Europa;28;Estados Unidos
-alexandros-nikolaidis;Alexandros Nikolaidis;Peristeri;Europa;24;Grecia
 manos-chatzidakis;Manos Chatzidakis;Peristeri;Europa;26;Grecia
 georgios-giouzelis;Georgios Giouzelis;Peristeri;Europa;31;Grecia
 konstantinos-papadakis;Konstantinos Papadakis;Peristeri;Europa;28;Grecia
-john-ittounas;John Ittounas;Peristeri;Europa;24;Grecia
-joe-petrakis;Joe Petrakis;Peristeri;Europa;25;Grecia
 christoforos-gkolantas;Christoforos Gkolantas;Peristeri;Europa;21;Grecia
-tasos-kamateros;Tasos Kamateros;Peristeri;Europa;26;Grecia
-athanasios-asimenios;Athanasios Asimenios;Peristeri;Europa;19;Grecia
 brandon-huntley-hatfield;Brandon Huntley-Hatfield;Juventus Utena;Europa;23;Estados Unidos
 cameron-reynolds;Cameron Reynolds;Juventus Utena;Europa;31;Estados Unidos
 chase-hunter;Chase Hunter;Juventus Utena;Europa;25;Estados Unidos
@@ -1062,7 +306,6 @@ dziugas-slavinskas;Dziugas Slavinskas;Juventus Utena;Europa;28;Lituania
 emmanuel-nzekwesi;Emmanuel Nzekwesi;Juventus Utena;Europa;29;Lituania
 gintautas-matulis;Gintautas Matulis;Juventus Utena;Europa;40;Lituania
 jack-pagenkopf;Jack Pagenkopf;Juventus Utena;Europa;29;Estados Unidos
-justas-furmanavicius;Justas Furmanavicius;Juventus Utena;Europa;32;Lituania
 kenny-pohto;Kenny Pohto;Juventus Utena;Europa;24;Estados Unidos
 laurynas-beliauskas;Laurynas Beliauskas;Juventus Utena;Europa;29;Lituania
 normantas-jursys;Normantas Jursys;Juventus Utena;Europa;18;Lituania
@@ -1090,8 +333,6 @@ speedy-smith;Speedy Smith;Pallacanestro Reggiana;Europa;34;Estados Unidos
 rob-edwards;Rob Edwards;Pallacanestro Reggiana;Europa;30;Estados Unidos
 jt-thor;JT Thor;Pallacanestro Reggiana;Europa;24;Estados Unidos
 lorenzo-uglietti;Lorenzo Uglietti;Pallacanestro Reggiana;Europa;32;Italia
-riccardo-visconti;Riccardo Visconti;Pallacanestro Reggiana;Europa;28;Italia
-derek-ogbeide;Derek Ogbeide;Pallacanestro Reggiana;Europa;29;Nigeria
 tomas-woldetensae;Tomas Woldetensae;Pallacanestro Reggiana;Europa;28;Italia
 jaime-echenique;Jaime Echenique;Pallacanestro Reggiana;Europa;29;Colombia
 elhadji-fainke;Elhadji Fainke;Pallacanestro Reggiana;Europa;22;Italia
@@ -1104,7 +345,6 @@ miralem-halilovic;Miralem Halilovic;Cholet Basket;Europa;35;Bosnia y Herzegovina
 malcolm-cazalon;Malcolm Cazalon;Cholet Basket;Europa;25;Francia
 lynn-kidd;Lynn Kidd;Cholet Basket;Europa;25;Estados Unidos
 tony-snell;Tony Snell;Cholet Basket;Europa;35;Estados Unidos
-johnathan-williams;Johnathan Williams;Cholet Basket;Europa;31;Estados Unidos
 jequan-lewis;JeQuan Lewis;Cholet Basket;Europa;32;Estados Unidos
 sitraka-raharimanantoanina;Sitraka Raharimanantoanina;Cholet Basket;Europa;26;Madagascar
 nils-lobry-pathout;Nils Lobry-Pathout;Cholet Basket;Europa;20;Francia
@@ -1123,10 +363,8 @@ skylar-wicks;Skylar Wicks;Hapoel Holon;Europa;26;Estados Unidos
 t-j-holyfield;T.J. Holyfield;Hapoel Holon;Europa;31;Estados Unidos
 victor-sanders;Victor Sanders;Hapoel Holon;Europa;31;Israel
 yair-kravits;Yair Kravits;Hapoel Holon;Europa;27;Israel
-alen-omic;Alen Omic;Spartak Subotica;Europa;34;Serbia
 amar-gegic;Amar Gegic;Spartak Subotica;Europa;28;Serbia
 boris-bodrozic;Boris Bodrozic;Spartak Subotica;Europa;22;Serbia
-dalibor-ilic;Dalibor Ilic;Spartak Subotica;Europa;26;Serbia
 danilo-nikolic;Danilo Nikolic;Spartak Subotica;Europa;33;Serbia
 igor-drobnjak;Igor Drobnjak;Spartak Subotica;Europa;26;Serbia
 jalon-pipkins;Jalon Pipkins;Spartak Subotica;Europa;28;Estados Unidos
@@ -1134,37 +372,6 @@ luka-cerovina;Luka Cerovina;Spartak Subotica;Europa;26;Serbia
 marko-jeremic;Marko Jeremic;Spartak Subotica;Europa;35;Serbia
 marko-tofoski;Marko Tofoski;Spartak Subotica;Europa;20;Serbia
 matt-coleman-iii;Matt Coleman III;Spartak Subotica;Europa;28;Estados Unidos
-stefan-lazarevic;Stefan Lazarevic;Spartak Subotica;Europa;30;Serbia
-armaan-franklin;Armaan Franklin;RASTA Vechta;Europa;26;Estados Unidos
-matt-lewis;Matt Lewis;RASTA Vechta;Europa;28;Estados Unidos
-tommy-kuhse;Tommy Kuhse;RASTA Vechta;Europa;28;Estados Unidos
-justin-edler-davis;Justin Edler-Davis;RASTA Vechta;Europa;28;Estados Unidos
-tibor-plei;Tibor Pleiß;RASTA Vechta;Europa;37;Alemania
-lloyd-pandi;Lloyd Pandi;RASTA Vechta;Europa;27;Canadá
-justice-sueing;Justice Sueing;RASTA Vechta;Europa;27;Estados Unidos
-philipp-herkenhoff;Philipp Herkenhoff;RASTA Vechta;Europa;27;Alemania
-kihei-clark;Kihei Clark;RASTA Vechta;Europa;27;Estados Unidos
-lars-thiemann;Lars Thiemann;RASTA Vechta;Europa;26;Alemania
-dominik-dolic;Dominik Dolic;RASTA Vechta;Europa;20;Alemania
-peter-hemschemeier;Peter Hemschemeier;RASTA Vechta;Europa;23;Alemania
-linus-trettin;Linus Trettin;RASTA Vechta;Europa;21;Alemania
-timo-lanmuller;Timo Lanmüller;RASTA Vechta;Europa;25;Austria
-lamin-sabally;Lamin Sabally;RASTA Vechta;Europa;24;Alemania
-joe-wieskamp;Joe Wieskamp;ALBA Berlin;Europa;27;Estados Unidos
-brandon-angel;Brandon Angel;ALBA Berlin;Europa;25;Estados Unidos
-justin-bean;Justin Bean;ALBA Berlin;Europa;30;Estados Unidos
-jordan-ford;Jordan Ford;ALBA Berlin;Europa;28;Estados Unidos
-malte-delow;Malte Delow;ALBA Berlin;Europa;25;Alemania
-sam-griesel;Sam Griesel;ALBA Berlin;Europa;26;Alemania
-jonas-mattisseck;Jonas Mattisseck;ALBA Berlin;Europa;26;Alemania
-jack-kayil;Jack Kayil;ALBA Berlin;Europa;20;Alemania
-martin-hermannsson;Martin Hermannsson;ALBA Berlin;Europa;32;Islandia
-norris-agbakoko;Norris Agbakoko;ALBA Berlin;Europa;26;Alemania
-julius-bohmer;Julius Böhmer;ALBA Berlin;Europa;24;Alemania
-fin-borczanowski;Fin Borczanowski;ALBA Berlin;Europa;18;Alemania
-nevio-bennefeld;Nevio Bennefeld;ALBA Berlin;Europa;19;Alemania
-richard-schmitt;Richard Schmitt;ALBA Berlin;Europa;19;Alemania
-anton-kemmer;Anton Kemmer;ALBA Berlin;Europa;18;Alemania
 aleksandar-lazic;Aleksandar Lazic;Igokea;Europa;30;Bosnia y Herzegovina
 armin-hrstic;Armin Hrstic;Igokea;Europa;26;Bosnia y Herzegovina
 djordje-topolovic;Djordje Topolovic;Igokea;Europa;25;Bosnia y Herzegovina
@@ -1187,7 +394,6 @@ javian-mccollum;Javian McCollum;Slavia Praga;Europa;24;Estados Unidos
 martin-kriz;Martin Kriz;Slavia Praga;Europa;33;Chequia
 nana-owusu-anane;Nana Owusu-Anane;Slavia Praga;Europa;24;Chequia
 patrick-samoura;Patrick Samoura;Slavia Praga;Europa;26;Chequia
-pauly-paulicap;Pauly Paulicap;Slavia Praga;Europa;29;Estados Unidos
 travis-harper-ii;Travis Harper II;Slavia Praga;Europa;23;Estados Unidos
 vojtech-hruban;Vojtech Hruban;Slavia Praga;Europa;37;Chequia
 amit-gershon;Amit Gershon;Bnei Herzliya;Europa;31;Israel
@@ -1211,69 +417,35 @@ thomas-bropleh;Thomas Bropleh;FC Porto;Europa;35;Portugal
 vlad-voytso;Vlad Voytso;FC Porto;Europa;27;Portugal
 xeyrius-williams;Xeyrius Williams;FC Porto;Europa;29;Estados Unidos
 yago-carrera;Yago Carrera;FC Porto;Europa;20;Portugal
-joel-aminu;Joel Aminu;Telekom Baskets Bonn;Europa;29;Alemania
-jeff-garrett-jr;Jeff Garrett Jr.;Telekom Baskets Bonn;Europa;32;Estados Unidos
-alijah-comithier;Alijah Comithier;Telekom Baskets Bonn;Europa;25;Estados Unidos
-grayson-murphy;Grayson Murphy;Telekom Baskets Bonn;Europa;27;Estados Unidos
-john-michael-wright;John-Michael Wright;Telekom Baskets Bonn;Europa;26;Estados Unidos
-patrick-heckmann;Patrick Heckmann;Telekom Baskets Bonn;Europa;34;Alemania
-michael-kessens;Michael Kessens;Telekom Baskets Bonn;Europa;35;Alemania
-leon-kratzer;Leon Kratzer;Telekom Baskets Bonn;Europa;29;Alemania
-aleksa-kovacevic;Aleksa Kovacevic;Telekom Baskets Bonn;Europa;24;Serbia
-melvin-jostmann;Melvin Jostmann;Telekom Baskets Bonn;Europa;26;Alemania
-justin-onyejiaka;Justin Onyejiaka;Telekom Baskets Bonn;Europa;22;Alemania
-kenan-reinhart;Kenan Reinhart;Telekom Baskets Bonn;Europa;19;Alemania
-benjamin-sadikovic;Benjamin Sadikovic;Telekom Baskets Bonn;Europa;23;Alemania
-dusan-ilic;Dusan Ilic;Telekom Baskets Bonn;Europa;18;Alemania
-david-boning;David Böning;Telekom Baskets Bonn;Europa;19;Alemania
 dewayne-russell;DeWayne Russell;Treviso Basket;Serie A;33;Estados Unidos
-brekkott-chapman;Brekkott Chapman;Treviso Basket;Serie A;30;Estados Unidos
-alessandro-cappelletti;Alessandro Cappelletti;Treviso Basket;Serie A;31;Italia
 chico-carter-jr;Chico Carter Jr.;Treviso Basket;Serie A;26;Estados Unidos
 j-p-macura;J.P. Macura;Treviso Basket;Serie A;31;Estados Unidos
 valentin-chery;Valentin Chery;Treviso Basket;Serie A;29;Francia
-ike-anigbogu;Ike Anigbogu;Treviso Basket;Serie A;28;Estados Unidos
-matteo-chillo;Matteo Chillo;Treviso Basket;Serie A;33;Italia
 federico-miaschi;Federico Miaschi;Treviso Basket;Serie A;26;Italia
 jeremy-senglin;Jeremy Senglin;Treviso Basket;Serie A;31;Estados Unidos
-gregorio-allinei;Gregorio Allinei;Treviso Basket;Serie A;22;Italia
 alessandro-vettori;Alessandro Vettori;Treviso Basket;Serie A;18;Italia
 alessandro-manfredotti;Alessandro Manfredotti;Treviso Basket;Serie A;18;Italia
 lajae-jones;Lajae Jones;Pallacanestro Trieste;Serie A;23;Estados Unidos
 langston-galloway;Langston Galloway;Pallacanestro Trieste;Serie A;35;Estados Unidos
 sean-mcdermott;Sean McDermott;Pallacanestro Trieste;Serie A;30;Estados Unidos
-colbey-ross;Colbey Ross;Pallacanestro Trieste;Serie A;28;Estados Unidos
 lodovico-deangeli;Lodovico Deangeli;Pallacanestro Trieste;Serie A;26;Italia
-luka-brajkovic;Luka Brajkovic;Pallacanestro Trieste;Serie A;27;Austria
 michele-ruzzier;Michele Ruzzier;Pallacanestro Trieste;Serie A;33;Italia
-francesco-candussi;Francesco Candussi;Pallacanestro Trieste;Serie A;32;Italia
-abramo-canka;Abramo Canka;Pallacanestro Trieste;Serie A;24;Italia
 davide-paiano;Davide Paiano;Pallacanestro Trieste;Serie A;21;Italia
 emanuele-martucci;Emanuele Martucci;Pallacanestro Trieste;Serie A;19;Italia
 lorenzo-bregant;Lorenzo Bregant;Pallacanestro Trieste;Serie A;19;Italia
 mattia-cossutta;Mattia Cossutta;Pallacanestro Trieste;Serie A;19;Italia
-denzel-valentine;Denzel Valentine;APU Udine;Serie A;33;Estados Unidos
-raequan-battle;RaeQuan Battle;APU Udine;Serie A;26;Estados Unidos
 zan-mark-sisko;Žan Mark Šiško;APU Udine;Serie A;29;Eslovenia
-andrea-calzavara;Andrea Calzavara;APU Udine;Serie A;25;Italia
 joseph-mobio;Joseph Mobio;APU Udine;Serie A;29;Italia
 skylar-spencer;Skylar Spencer;APU Udine;Serie A;32;Estados Unidos
 nick-mcglynn;Nick McGlynn;APU Udine;Serie A;30;Estados Unidos
-eimantas-bendzius;Eimantas Bendžius;APU Udine;Serie A;36;Lituania
-matteo-cavallero;Matteo Cavallero;APU Udine;Serie A;23;Italia
 lorenzo-bucarelli;Lorenzo Bucarelli;APU Udine;Serie A;28;Italia
 alessandro-pavan;Alessandro Pavan;APU Udine;Serie A;19;Italia
 mattia-grassi;Mattia Grassi;APU Udine;Serie A;19;Italia
 federico-zampini;Federico Zampini;Scaligera Verona;Serie A;27;Italia
 andrea-loro;Andrea Loro;Scaligera Verona;Serie A;23;Italia
-c-j-massinburg;C.J. Massinburg;Scaligera Verona;Serie A;29;Estados Unidos
-mike-tobey;Mike Tobey;Scaligera Verona;Serie A;32;Eslovenia
-andrew-andrews;Andrew Andrews;Scaligera Verona;Serie A;33;Estados Unidos
 jermaine-samuels-jr;Jermaine Samuels Jr.;Scaligera Verona;Serie A;28;Estados Unidos
 r-j-melendez;R.J. Meléndez;Scaligera Verona;Serie A;24;Puerto Rico
-lorenzo-ambrosin;Lorenzo Ambrosin;Scaligera Verona;Serie A;29;Italia
 federico-poser;Federico Poser;Scaligera Verona;Serie A;27;Italia
-milan-barbitch;Milan Barbitch;Scaligera Verona;Serie A;25;Francia
 maodo-mane;Maodo Mane;Scaligera Verona;Serie A;19;Italia
 matteo-oliveri;Matteo Oliveri;Scaligera Verona;Serie A;19;Italia
 charlie-moore;Charlie Moore;Givova Scafati;Serie A;29;Estados Unidos
@@ -1281,159 +453,23 @@ garrett-nevels;Garrett Nevels;Givova Scafati;Serie A;34;Estados Unidos
 mezie-offurum;Mezie Offurum;Givova Scafati;Serie A;26;Nigeria
 bruno-mascolo;Bruno Mascolo;Givova Scafati;Serie A;30;Italia
 brandon-johnson;Brandon Johnson;Givova Scafati;Serie A;25;Estados Unidos
-jerrell-bellamy;Jerrell Bellamy;Givova Scafati;Serie A;25;Estados Unidos
-mehdy-ngouama;Mehdy Ngouama;Givova Scafati;Serie A;31;Francia
-rodney-mcgruder;Rodney McGruder;Givova Scafati;Serie A;35;Estados Unidos
-alessandro-lever;Alessandro Lever;Givova Scafati;Serie A;28;Italia
-marco-ceron;Marco Ceron;Givova Scafati;Serie A;34;Italia
 antonio-iannuzzi;Antonio Iannuzzi;Givova Scafati;Serie A;35;Italia
 tommaso-laquintana;Tommaso Laquintana;Givova Scafati;Serie A;31;Italia
 francesco-spinelli;Francesco Spinelli;Givova Scafati;Serie A;21;Italia
-semaj-christon;Semaj Christon;Pallacanestro Cantù;Serie A;34;Estados Unidos
 savion-flagg;Savion Flagg;Pallacanestro Cantù;Serie A;27;Estados Unidos
 osvaldas-olisevicius;Osvaldas Olisevicius;Pallacanestro Cantù;Serie A;34;Lituania
 isaiah-miles;Isaiah Miles;Pallacanestro Cantù;Serie A;32;Estados Unidos
-erick-green;Erick Green;Pallacanestro Cantù;Serie A;35;Estados Unidos
-kendal-coleman;Kendal Coleman;Pallacanestro Cantù;Serie A;24;Estados Unidos
 mike-smith;Mike Smith;Pallacanestro Cantù;Serie A;29;Estados Unidos
 riccardo-moraschini;Riccardo Moraschini;Pallacanestro Cantù;Serie A;36;Italia
 chad-brown;Chad Brown;Pallacanestro Cantù;Serie A;30;Estados Unidos
-andrejs-grazulis;Andrejs Gražulis;Pallacanestro Cantù;Serie A;33;Letonia
-davide-moretti;Davide Moretti;Pallacanestro Cantù;Serie A;28;Italia
 leonardo-okeke;Leonardo Okeke;Pallacanestro Cantù;Serie A;23;Italia
 liam-udom;Liam Udom;Pallacanestro Cantù;Serie A;26;Italia
 matteo-parravicini;Matteo Parravicini;Pallacanestro Cantù;Serie A;25;Italia
-eddie-colbert-iii;Eddie Colbert III;Würzburg Baskets;Basketball Bundesliga;26;Estados Unidos
-sam-griffin;Sam Griffin;Würzburg Baskets;Basketball Bundesliga;25;Estados Unidos
-brandon-tischler;Brandon Tischler;Würzburg Baskets;Basketball Bundesliga;26;Alemania
-charles-thompson;Charles Thompson;Würzburg Baskets;Basketball Bundesliga;25;Estados Unidos
-kenny-dye;Kenny Dye;Würzburg Baskets;Basketball Bundesliga;26;Estados Unidos
-max-jones;Max Jones;Würzburg Baskets;Basketball Bundesliga;24;Estados Unidos
-calvin-wishart;Calvin Wishart;Würzburg Baskets;Basketball Bundesliga;27;Estados Unidos
-leo-saffer;Leo Saffer;Würzburg Baskets;Basketball Bundesliga;26;Alemania
-marvin-ogunsipe;Marvin Ogunsipe;Würzburg Baskets;Basketball Bundesliga;30;Austria
-lukas-herzog;Lukas Herzog;Würzburg Baskets;Basketball Bundesliga;25;Alemania
-alen-pjanic;Alen Pjanic;Würzburg Baskets;Basketball Bundesliga;29;Alemania
-marko-petric;Marko Petric;Würzburg Baskets;Basketball Bundesliga;18;Alemania
-aaron-kayser;Aaron Kayser;Würzburg Baskets;Basketball Bundesliga;27;Alemania
-jervis-scheffs;Jervis Scheffs;Würzburg Baskets;Basketball Bundesliga;19;Alemania
-nate-johnson;Nate Johnson;EWE Baskets Oldenburg;Basketball Bundesliga;28;Estados Unidos
-jeremy-roach;Jeremy Roach;EWE Baskets Oldenburg;Basketball Bundesliga;25;Estados Unidos
-nicholas-tischler;Nicholas Tischler;EWE Baskets Oldenburg;Basketball Bundesliga;26;Alemania
-stefan-momirov;Stefan Momirov;EWE Baskets Oldenburg;Basketball Bundesliga;27;Serbia
-seth-hinrichs;Seth Hinrichs;EWE Baskets Oldenburg;Basketball Bundesliga;33;Alemania
-demajeo-wiggins;Demajeo Wiggins;EWE Baskets Oldenburg;Basketball Bundesliga;29;Estados Unidos
-zachary-ensminger;Zachary Ensminger;EWE Baskets Oldenburg;Basketball Bundesliga;25;Alemania
-tylan-pope;Tylan Pope;EWE Baskets Oldenburg;Basketball Bundesliga;25;Estados Unidos
-letre-darthard;LeTre Darthard;EWE Baskets Oldenburg;Basketball Bundesliga;26;Estados Unidos
-marcel-ke-en;Marcel Keßen;EWE Baskets Oldenburg;Basketball Bundesliga;29;Alemania
-jaqualyn-gilbreath;JaQualyn Gilbreath;EWE Baskets Oldenburg;Basketball Bundesliga;28;Estados Unidos
-joel-harms;Joel Harms;EWE Baskets Oldenburg;Basketball Bundesliga;24;Alemania
-johann-helwig;Johann Helwig;EWE Baskets Oldenburg;Basketball Bundesliga;20;Alemania
-finn-stuehlmeyer;Finn Stuehlmeyer;EWE Baskets Oldenburg;Basketball Bundesliga;19;Alemania
-lazar-klaric;Lazar Klaric;EWE Baskets Oldenburg;Basketball Bundesliga;20;Alemania
-ishmael-leggett;Ishmael Leggett;MHP Riesen Ludwigsburg;Basketball Bundesliga;25;Estados Unidos
-justin-kier;Justin Kier;MHP Riesen Ludwigsburg;Basketball Bundesliga;28;Estados Unidos
-elijah-hughes;Elijah Hughes;MHP Riesen Ludwigsburg;Basketball Bundesliga;28;Estados Unidos
-darius-perry;Darius Perry;MHP Riesen Ludwigsburg;Basketball Bundesliga;27;Estados Unidos
-thomas-rutherford;Thomas Rutherford;MHP Riesen Ludwigsburg;Basketball Bundesliga;29;Estados Unidos
-patrick-cartier;Patrick Cartier;MHP Riesen Ludwigsburg;Basketball Bundesliga;26;Alemania
-david-joplin;David Joplin;MHP Riesen Ludwigsburg;Basketball Bundesliga;24;Estados Unidos
-yorman-polas-bartolo;Yorman Polas Bartolo;MHP Riesen Ludwigsburg;Basketball Bundesliga;41;Alemania
-julis-baumer;Julis Baumer;MHP Riesen Ludwigsburg;Basketball Bundesliga;19;Alemania
-jonas-wohlfarth-bottermann;Jonas Wohlfarth-Bottermann;MHP Riesen Ludwigsburg;Basketball Bundesliga;36;Alemania
-maxwell-dongmo-temoka;Maxwell Dongmo Temoka;MHP Riesen Ludwigsburg;Basketball Bundesliga;23;Alemania
-oshane-drews;Oshane Drews;MHP Riesen Ludwigsburg;Basketball Bundesliga;25;Alemania
-lars-danziger;Lars Danziger;MHP Riesen Ludwigsburg;Basketball Bundesliga;18;Alemania
-lukas-modic;Lukas Modic;MHP Riesen Ludwigsburg;Basketball Bundesliga;21;Alemania
-daniel-mack;Daniel Mack;MHP Riesen Ludwigsburg;Basketball Bundesliga;21;Alemania
-eli-brooks;Eli Brooks;Gladiators Trier;Basketball Bundesliga;28;Estados Unidos
-jordan-roland;Jordan Roland;Gladiators Trier;Basketball Bundesliga;29;Alemania
-justin-simon;Justin Simon;Gladiators Trier;Basketball Bundesliga;30;Estados Unidos
-moritz-krimmer;Moritz Krimmer;Gladiators Trier;Basketball Bundesliga;26;Alemania
-ejiofor-onu;Ejiofor Onu;Gladiators Trier;Basketball Bundesliga;27;Estados Unidos
-terrell-harris;Terrell Harris;Gladiators Trier;Basketball Bundesliga;33;Estados Unidos
-austin-crowley;Austin Crowley;Gladiators Trier;Basketball Bundesliga;26;Estados Unidos
-marco-hollersbacher;Marco Hollersbacher;Gladiators Trier;Basketball Bundesliga;26;Alemania
-marten-lin-en;Marten Linßen;Gladiators Trier;Basketball Bundesliga;28;Alemania
 behnam-yakhchali;Behnam Yakhchali;Gladiators Trier;Basketball Bundesliga;31;Irán
-clay-guillozet;Clay Guillozet;Gladiators Trier;Basketball Bundesliga;29;Estados Unidos
-evans-rapieque;Evans Rapieque;Gladiators Trier;Basketball Bundesliga;24;Alemania
-maik-zirbes;Maik Zirbes;Gladiators Trier;Basketball Bundesliga;36;Alemania
-bennet-hundt;Bennet Hundt;Gladiators Trier;Basketball Bundesliga;28;Alemania
-emanuel-mpacko;Emanuel Mpacko;Gladiators Trier;Basketball Bundesliga;21;Alemania
-jahvon-henry-blair;Jahvon Henry-Blair;Towers Hamburg;Basketball Bundesliga;28;Canadá
-kenneth-ogbe;Kenneth Ogbe;Towers Hamburg;Basketball Bundesliga;32;Alemania
-david-muenkat;David Muenkat;Towers Hamburg;Basketball Bundesliga;26;Canadá
-zakai-zeigler;Zakai Zeigler;Towers Hamburg;Basketball Bundesliga;24;Estados Unidos
-mathys-kangudia;Mathys Kangudia;Towers Hamburg;Basketball Bundesliga;22;Francia
-martin-breunig;Martin Breunig;Towers Hamburg;Basketball Bundesliga;34;Alemania
-osaro-rich-igbineweka;Osaro Rich Igbineweka;Towers Hamburg;Basketball Bundesliga;28;Alemania
-noah-thomasson;Noah Thomasson;Towers Hamburg;Basketball Bundesliga;25;Estados Unidos
-nicolas-pavrette;Nicolas Pavrette;Towers Hamburg;Basketball Bundesliga;24;Francia
-trey-wade;Trey Wade;Towers Hamburg;Basketball Bundesliga;28;Estados Unidos
-jamil-muttilib;Jamil Muttilib;Towers Hamburg;Basketball Bundesliga;22;Estados Unidos
-emil-marshall;Emil Marshall;Towers Hamburg;Basketball Bundesliga;26;Alemania
-sid-marlon-theis;Sid-Marlon Theis;Towers Hamburg;Basketball Bundesliga;33;Alemania
-niklas-krause;Niklas Krause;Towers Hamburg;Basketball Bundesliga;24;Alemania
-nelson-martin;Nelson Martin;Towers Hamburg;Basketball Bundesliga;20;Alemania
-ferdinand-zylka;Ferdinand Zylka;Basketball Löwen Braunschweig;Basketball Bundesliga;28;Alemania
-chip-flanigan;Chip Flanigan;Basketball Löwen Braunschweig;Basketball Bundesliga;30;Alemania
-benjamin-schroder;Benjamin Schröder;Basketball Löwen Braunschweig;Basketball Bundesliga;23;Alemania
-devin-askew;Devin Askew;Basketball Löwen Braunschweig;Basketball Bundesliga;24;Estados Unidos
-gian-aydinoglu;Gian Aydinoglu;Basketball Löwen Braunschweig;Basketball Bundesliga;23;Alemania
-sheldon-edwards;Sheldon Edwards;Basketball Löwen Braunschweig;Basketball Bundesliga;26;Estados Unidos
-tajh-green;Tajh Green;Basketball Löwen Braunschweig;Basketball Bundesliga;28;Estados Unidos
-zaba-bangala;Zaba Bangala;Basketball Löwen Braunschweig;Basketball Bundesliga;25;Suecia
 felipe-haase;Felipe Haase;Basketball Löwen Braunschweig;Basketball Bundesliga;28;Chile
-eddy-edigin-jr;Eddy Edigin Jr.;Basketball Löwen Braunschweig;Basketball Bundesliga;31;Alemania
-andre-fox;Andre Fox;Basketball Löwen Braunschweig;Basketball Bundesliga;30;Estados Unidos
-romario-holloway;Romario Holloway;Basketball Löwen Braunschweig;Basketball Bundesliga;21;Alemania
-luca-joe-ewelt;Luca Joe Ewelt;Basketball Löwen Braunschweig;Basketball Bundesliga;22;Alemania
-esli-edigin;Esli Edigin;Basketball Löwen Braunschweig;Basketball Bundesliga;21;Alemania
-leonhard-laar;Leonhard Laar;Basketball Löwen Braunschweig;Basketball Bundesliga;20;Alemania
-spencer-reaves;Spencer Reaves;Mitteldeutscher BC;Basketball Bundesliga;31;Alemania
-anthony-gaines;Anthony Gaines;Mitteldeutscher BC;Basketball Bundesliga;28;Estados Unidos
-jure-planinic;Jure Planinic;Mitteldeutscher BC;Basketball Bundesliga;26;Croacia
-borisa-simanic;Borisa Simanic;Mitteldeutscher BC;Basketball Bundesliga;28;Serbia
-delonnie-hunt;DeLonnie Hunt;Mitteldeutscher BC;Basketball Bundesliga;25;Estados Unidos
-petar-popovic;Petar Popovic;Mitteldeutscher BC;Basketball Bundesliga;30;Montenegro
-kostja-mushidi;Kostja Mushidi;Mitteldeutscher BC;Basketball Bundesliga;28;Alemania
-collin-welp;Collin Welp;Mitteldeutscher BC;Basketball Bundesliga;28;Alemania
-vuk-radojicic;Vuk Radojicic;Mitteldeutscher BC;Basketball Bundesliga;25;Serbia
-kresimir-nikic;Kresimir Nikic;Mitteldeutscher BC;Basketball Bundesliga;27;Croacia
-gabriel-de-oliveira;Gabriel de Oliveira;Mitteldeutscher BC;Basketball Bundesliga;28;Alemania
-mika-siegert;Mika Siegert;Mitteldeutscher BC;Basketball Bundesliga;18;Alemania
-trenton-gibson;Trenton Gibson;Phoenix Hagen;Basketball Bundesliga;26;Estados Unidos
-bjarne-kraushaar;Bjarne Kraushaar;Phoenix Hagen;Basketball Bundesliga;27;Alemania
-cameron-krutwig;Cameron Krutwig;Phoenix Hagen;Basketball Bundesliga;28;Estados Unidos
 patricio-garino;Patricio Garino;Phoenix Hagen;Basketball Bundesliga;33;Italia
-adam-kunkel;Adam Kunkel;Phoenix Hagen;Basketball Bundesliga;27;Estados Unidos
-marcus-graves;Marcus Graves;Phoenix Hagen;Basketball Bundesliga;30;Estados Unidos
-tyler-polley;Tyler Polley;Phoenix Hagen;Basketball Bundesliga;27;Estados Unidos
-fabian-bleck;Fabian Bleck;Phoenix Hagen;Basketball Bundesliga;33;Alemania
-tim-uhlemann;Tim Uhlemann;Phoenix Hagen;Basketball Bundesliga;27;Alemania
 marvin-omuvwie;Marvin Omuvwie;Phoenix Hagen;Basketball Bundesliga;29;Alemania
-anthony-polite;Anthony Polite;Phoenix Hagen;Basketball Bundesliga;29;Suiza
 cedric-anderson-jr;Cedric Anderson Jr.;Phoenix Hagen;Basketball Bundesliga;30;Estados Unidos
-nicola-schultze;Nicola Schultze;Phoenix Hagen;Basketball Bundesliga;20;Alemania
-jan-razdevsek;Jan Razdevsek;Phoenix Hagen;Basketball Bundesliga;26;Eslovenia
-finn-drescher;Finn Drescher;Phoenix Hagen;Basketball Bundesliga;19;Alemania
-london-perrantes;London Perrantes;Science City Jena;Basketball Bundesliga;32;Estados Unidos
-sacar-anim;Sacar Anim;Science City Jena;Basketball Bundesliga;29;Estados Unidos
-terrence-edwards-jr;Terrence Edwards Jr.;Science City Jena;Basketball Bundesliga;24;Estados Unidos
-jemarl-baker-jr;Jemarl Baker Jr.;Science City Jena;Basketball Bundesliga;28;Estados Unidos
-ira-lee;Ira Lee;Science City Jena;Basketball Bundesliga;28;Estados Unidos
-isaiah-moses;Isaiah Moses;Science City Jena;Basketball Bundesliga;25;Estados Unidos
-tanner-stuckman;Tanner Stuckman;Science City Jena;Basketball Bundesliga;29;Estados Unidos
-alex-herrera;Alex Herrera;Science City Jena;Basketball Bundesliga;34;Alemania
-christian-skladanowski;Christian Skladanowski;Science City Jena;Basketball Bundesliga;22;Alemania
-raphael-falkenthal;Raphael Falkenthal;Science City Jena;Basketball Bundesliga;21;Alemania
-lorenz-bank;Lorenz Bank;Science City Jena;Basketball Bundesliga;25;Alemania
-kristofer-krause;Kristofer Krause;Science City Jena;Basketball Bundesliga;26;Alemania
-robin-christen;Robin Christen;Science City Jena;Basketball Bundesliga;35;Alemania
-daniel-biel;Daniel Biel;Science City Jena;Basketball Bundesliga;19;Alemania
-maxim-bader;Maxim Bader;Science City Jena;Basketball Bundesliga;18;Alemania
 silas-melson;Silas Melson;JDA Dijon;Betclic Élite;30;Estados Unidos
 justin-bibbins;Justin Bibbins;JDA Dijon;Betclic Élite;31;Estados Unidos
 kregor-hermet;Kregor Hermet;JDA Dijon;Betclic Élite;29;Estonia
@@ -1447,7 +483,6 @@ tom-audry;Tom Audry;JDA Dijon;Betclic Élite;19;Francia
 emrys-dadeke;Emrys Dadeke;JDA Dijon;Betclic Élite;19;Francia
 robin-ducote;Robin Ducoté;JDA Dijon;Betclic Élite;26;Francia
 mervyn-muamba;Mervyn Muamba;JDA Dijon;Betclic Élite;21;Francia
-andrew-albicy;Andrew Albicy;Limoges CSP;Betclic Élite;36;Francia
 hugo-invernizzi;Hugo Invernizzi;Limoges CSP;Betclic Élite;34;Francia
 nicolas-lang;Nicolas Lang;Limoges CSP;Betclic Élite;36;Francia
 mamadou-guisse;Mamadou Guisse;Limoges CSP;Betclic Élite;25;Francia
@@ -1466,7 +501,6 @@ jeremiah-hill;Jeremiah Hill;Élan Chalon;Betclic Élite;31;Camerún
 matheo-leray;Mathéo Leray;Élan Chalon;Betclic Élite;23;Francia
 aher-uguak;Aher Uguak;Élan Chalon;Betclic Élite;28;Canadá
 carl-ponsar;Carl Ponsar;Élan Chalon;Betclic Élite;29;Francia
-grant-golden;Grant Golden;Élan Chalon;Betclic Élite;29;Estados Unidos
 noa-kouakou-heugue;Noa Kouakou-Heugue;Élan Chalon;Betclic Élite;19;Francia
 jacob-grandison;Jacob Grandison;Élan Chalon;Betclic Élite;28;Finlandia
 damian-dunn;Damian Dunn;Élan Chalon;Betclic Élite;25;Estados Unidos
@@ -1488,16 +522,13 @@ brice-eyaga-bidias;Brice Eyaga Bidias;SLUC Nancy;Betclic Élite;28;Camerún
 yaphet-moundi;Yaphet Moundi;SLUC Nancy;Betclic Élite;25;Francia
 abdoul-ba;Abdoul Ba;SLUC Nancy;Betclic Élite;19;Francia
 gregor-hrovat;Gregor Hrovat;Élan Béarnais Pau;Betclic Élite;32;Eslovenia
-michael-flowers;Michael Flowers;Élan Béarnais Pau;Betclic Élite;28;Estados Unidos
 joshua-mballa;Joshua Mballa;Élan Béarnais Pau;Betclic Élite;27;Francia
 thomas-cornely;Thomas Cornely;Élan Béarnais Pau;Betclic Élite;35;Francia
 fabio-milanese;Fabio Milanese;Élan Béarnais Pau;Betclic Élite;23;Francia
-justin-briggs;Justin Briggs;Élan Béarnais Pau;Betclic Élite;29;Estados Unidos
 bastien-pinault;Bastien Pinault;Élan Béarnais Pau;Betclic Élite;33;Francia
 jayvon-maughmer;Jayvon Maughmer;Élan Béarnais Pau;Betclic Élite;25;Estados Unidos
 ben-middlebrooks;Ben Middlebrooks;Élan Béarnais Pau;Betclic Élite;24;Estados Unidos
 gedeon-noel;Gédéon Noël;Élan Béarnais Pau;Betclic Élite;34;Francia
-juwan-gary;Juwan Gary;Élan Béarnais Pau;Betclic Élite;26;Estados Unidos
 nathan-assira-engoute;Nathan Assira Engoute;Élan Béarnais Pau;Betclic Élite;18;Francia
 jacob-gilyard;Jacob Gilyard;Gravelines-Dunkerque;Betclic Élite;28;Estados Unidos
 jaren-lewis;Jaren Lewis;Gravelines-Dunkerque;Betclic Élite;30;Estados Unidos
@@ -1528,17 +559,13 @@ aaron-levarity;Aaron Levarity;Chorale de Roanne;Betclic Élite;29;Bahamas
 darius-johnson;Darius Johnson;Chorale de Roanne;Betclic Élite;25;Estados Unidos
 dylan-affo-mama;Dylan Affo Mama;Chorale de Roanne;Betclic Élite;27;Francia
 travante-williams;Travante Williams;Chorale de Roanne;Betclic Élite;33;Portugal
-derek-needham;Derek Needham;Chorale de Roanne;Betclic Élite;36;Montenegro
-shabazz-napier;Shabazz Napier;Chorale de Roanne;Betclic Élite;35;Puerto Rico
 adrien-moerman;Adrien Moerman;Chorale de Roanne;Betclic Élite;38;Francia
 antoine-diot;Antoine Diot;Chorale de Roanne;Betclic Élite;38;Francia
 harvey-gauthier;Harvey Gauthier;Chorale de Roanne;Betclic Élite;25;Francia
 maxime-roos;Maxime Roos;Chorale de Roanne;Betclic Élite;31;Francia
-yvann-mbaya;Yvann Mbaya;Chorale de Roanne;Betclic Élite;26;Francia
 florian-leopold;Florian Léopold;Chorale de Roanne;Betclic Élite;26;Francia
 ludjian-monrazel;Ludjian Monrazel;Chorale de Roanne;Betclic Élite;20;Francia
 antoine-eito;Antoine Eito;Boulazac Basket Dordogne;Betclic Élite;38;Francia
-patrick-beverley;Patrick Beverley;Boulazac Basket Dordogne;Betclic Élite;38;Estados Unidos
 josh-uduje;Josh Uduje;Boulazac Basket Dordogne;Betclic Élite;24;Reino Unido
 essome-miyem;Essomé Miyem;Boulazac Basket Dordogne;Betclic Élite;25;Francia
 j-t-shumate;J.T. Shumate;Boulazac Basket Dordogne;Betclic Élite;27;Estados Unidos
@@ -1552,135 +579,48 @@ godwin-omenaka;Godwin Omenaka;Boulazac Basket Dordogne;Betclic Élite;26;Nigeria
 lorenzo-thirouard-samson;Lorenzo Thirouard-Samson;Boulazac Basket Dordogne;Betclic Élite;26;Francia
 matthieu-missonnier;Matthieu Missonnier;Boulazac Basket Dordogne;Betclic Élite;29;Francia
 hugo-lasalrary;Hugo Lasalrary;Boulazac Basket Dordogne;Betclic Élite;19;Francia
-deondre-burns;Deondre Burns;Promitheas Patras;Greek Basketball League;30;Estados Unidos
-chris-coffey;Chris Coffey;Promitheas Patras;Greek Basketball League;29;Estados Unidos
-new-williams;New Williams;Promitheas Patras;Greek Basketball League;30;Estados Unidos
-arnoldas-kulboka;Arnoldas Kulboka;Promitheas Patras;Greek Basketball League;29;Lituania
-nikos-diplaros;Nikos Diplaros;Promitheas Patras;Greek Basketball League;29;Grecia
 zac-cuthbertson;Zac Cuthbertson;Promitheas Patras;Greek Basketball League;30;Estados Unidos
-georgios-kalaitzakis;Georgios Kalaitzakis;Promitheas Patras;Greek Basketball League;28;Grecia
-adonis-arms;Adonis Arms;Promitheas Patras;Greek Basketball League;28;Estados Unidos
 charilaos-paraskevopoulos;Charilaos Paraskevopoulos;Promitheas Patras;Greek Basketball League;22;Grecia
-periklis-kouroupakis;Periklis Kouroupakis;Promitheas Patras;Greek Basketball League;24;Grecia
-alex-antetokounmpo;Alex Antetokounmpo;Promitheas Patras;Greek Basketball League;25;Grecia
-evdoxios-kapetakis;Evdoxios Kapetakis;Promitheas Patras;Greek Basketball League;21;Grecia
-apostolos-nikolaidis;Apostolos Nikolaidis;Promitheas Patras;Greek Basketball League;20;Grecia
-sotiris-billis;Sotiris Billis;Promitheas Patras;Greek Basketball League;30;Grecia
 rocky-kreuser;Rocky Kreuser;Kolossos Rodas;Greek Basketball League;27;Estados Unidos
-payton-willis;Payton Willis;Kolossos Rodas;Greek Basketball League;29;Estados Unidos
-tyler-stevenson;Tyler Stevenson;Kolossos Rodas;Greek Basketball League;26;Estados Unidos
-devonte-upson;Devonte Upson;Kolossos Rodas;Greek Basketball League;33;Estados Unidos
-jordan-barnett;Jordan Barnett;Kolossos Rodas;Greek Basketball League;31;Estados Unidos
-ezra-manjon;Ezra Manjon;Kolossos Rodas;Greek Basketball League;26;Estados Unidos
 georgios-kamperidis;Georgios Kamperidis;Kolossos Rodas;Greek Basketball League;27;Grecia
-c-j-harris;C.J. Harris;Kolossos Rodas;Greek Basketball League;36;Estados Unidos
-nikos-tsiakmas;Nikos Tsiakmas;Kolossos Rodas;Greek Basketball League;27;Grecia
-zois-karampelas;Zois Karampelas;Kolossos Rodas;Greek Basketball League;25;Grecia
 vassilis-christidis;Vassilis Christidis;Kolossos Rodas;Greek Basketball League;28;Grecia
-alexandros-kalaitzakis;Alexandros Kalaitzakis;Kolossos Rodas;Greek Basketball League;23;Grecia
 ioannis-efstathiadis;Ioannis Efstathiadis;Kolossos Rodas;Greek Basketball League;23;Grecia
-justin-turner;Justin Turner;Karditsa;Greek Basketball League;28;Estados Unidos
-k-j-jackson;K.J. Jackson;Karditsa;Greek Basketball League;28;Estados Unidos
-jordan-mcrae;Jordan McRae;Karditsa;Greek Basketball League;35;Estados Unidos
-ja-vier-francis;Ja'Vier Francis;Karditsa;Greek Basketball League;23;Estados Unidos
-francis-okoro;Francis Okoro;Karditsa;Greek Basketball League;27;Nigeria
 chris-smith;Chris Smith;Karditsa;Greek Basketball League;27;Estados Unidos
-apostolos-roumoglou;Apostolos Roumoglou;Karditsa;Greek Basketball League;23;Grecia
-andreas-petropoulos;Andreas Petropoulos;Karditsa;Greek Basketball League;30;Grecia
 nikos-gikas;Nikos Gikas;Karditsa;Greek Basketball League;36;Grecia
-kostas-kampouridis;Kostas Kampouridis;Karditsa;Greek Basketball League;24;Grecia
 konstantinos-bilalis;Konstantinos Bilalis;Karditsa;Greek Basketball League;22;Grecia
 grigorios-prekas;Grigorios Prekas;Karditsa;Greek Basketball League;22;Grecia
-manolis-pasagiannis;Manolis Pasagiannis;Karditsa;Greek Basketball League;20;Grecia
-cleveland-melvin;Cleveland Melvin;Iraklis;Greek Basketball League;35;Estados Unidos
-hassan-diarra;Hassan Diarra;Iraklis;Greek Basketball League;25;Estados Unidos
 jake-forrester;Jake Forrester;Iraklis;Greek Basketball League;28;Estados Unidos
-cole-syllas;Cole Syllas;Iraklis;Greek Basketball League;26;Canadá
-jalen-lecque;Jalen Lecque;Iraklis;Greek Basketball League;26;Estados Unidos
-dontrez-styles;Dontrez Styles;Iraklis;Greek Basketball League;24;Estados Unidos
-sarantis-mastrogiannopoulos;Sarantis Mastrogiannopoulos;Iraklis;Greek Basketball League;29;Grecia
-noah-horchler;Noah Horchler;Iraklis;Greek Basketball League;29;Estados Unidos
 georgios-arnokouros;Georgios Arnokouros;Iraklis;Greek Basketball League;26;Grecia
-tasos-cook;Tasos Cook;Iraklis;Greek Basketball League;24;Grecia
-diamantis-slaftsakis;Diamantis Slaftsakis;Iraklis;Greek Basketball League;32;Grecia
 vasilis-mouratos;Vasilis Mouratos;Iraklis;Greek Basketball League;29;Grecia
-sotiris-stavrakopoulos;Sotiris Stavrakopoulos;Iraklis;Greek Basketball League;22;Grecia
-marios-giannikos;Marios Giannikos;Iraklis;Greek Basketball League;20;Grecia
-trey-drechsel;Trey Drechsel;Maroussi;Greek Basketball League;30;Estados Unidos
 jarrod-uthoff;Jarrod Uthoff;Maroussi;Greek Basketball League;33;Estados Unidos
 michail-lountzis;Michail Lountzis;Maroussi;Greek Basketball League;28;Grecia
 antonios-koniaris;Antonios Koniaris;Maroussi;Greek Basketball League;29;Grecia
-maksim-salash;Maksim Salash;Maroussi;Greek Basketball League;30;Bielorrusia
-zeb-jackson;Zeb Jackson;Maroussi;Greek Basketball League;25;Estados Unidos
-leonidas-kaselakis;Leonidas Kaselakis;Maroussi;Greek Basketball League;36;Grecia
-silvio-de-sousa;Silvio De Sousa;Maroussi;Greek Basketball League;28;Angola
-lance-ware;Lance Ware;Maroussi;Greek Basketball League;26;Estados Unidos
-nikos-touliatos;Nikos Touliatos;Maroussi;Greek Basketball League;21;Grecia
-christos-iordanou;Christos Iordanou;Maroussi;Greek Basketball League;28;Grecia
 georgios-tsakiris;Georgios Tsakiris;Maroussi;Greek Basketball League;19;Grecia
-christos-venetidis;Christos Venetidis;Maroussi;Greek Basketball League;18;Grecia
 jermaine-love-roberts;Jermaine Love-Roberts;Mykonos;Greek Basketball League;37;Estados Unidos
-devin-cannady;Devin Cannady;Mykonos;Greek Basketball League;30;Estados Unidos
-ronnie-harrell;Ronnie Harrell;Mykonos;Greek Basketball League;30;Estados Unidos
-dj-funderburk;DJ Funderburk;Mykonos;Greek Basketball League;29;Estados Unidos
-tyree-appleby;Tyree Appleby;Mykonos;Greek Basketball League;28;Estados Unidos
-khalid-moore;Khalid Moore;Mykonos;Greek Basketball League;26;Estados Unidos
 elijah-childs;Elijah Childs;Mykonos;Greek Basketball League;28;Estados Unidos
-hason-ward;Hason Ward;Mykonos;Greek Basketball League;26;Barbados
-filippos-tigkas;Filippos Tigkas;Mykonos;Greek Basketball League;24;Chipre
-dionysis-skoulidas;Dionysis Skoulidas;Mykonos;Greek Basketball League;29;Grecia
 konstantinos-iatridis;Konstantinos Iatridis;Mykonos;Greek Basketball League;25;Grecia
 vangelis-mantzaris;Vangelis Mantzaris;Mykonos;Greek Basketball League;36;Grecia
-kyriakos-petanidis;Kyriakos Petanidis;Mykonos;Greek Basketball League;25;Grecia
 vassilis-kavvadas;Vassilis Kavvadas;Mykonos;Greek Basketball League;35;Grecia
-giannis-sidiroilias;Giannis Sidiroilias;Mykonos;Greek Basketball League;25;Grecia
-de-vion-harmon;De'Vion Harmon;Doxa Lefkadas;Greek Basketball League;26;Estados Unidos
-trey-robinson;Trey Robinson;Doxa Lefkadas;Greek Basketball League;25;Estados Unidos
-nikos-arsenopoulos;Nikos Arsenopoulos;Doxa Lefkadas;Greek Basketball League;26;Grecia
 joshua-sharma;Joshua Sharma;Doxa Lefkadas;Greek Basketball League;30;Estados Unidos
-jakeenan-gant;Jakeenan Gant;Doxa Lefkadas;Greek Basketball League;30;Estados Unidos
-denver-jones;Denver Jones;Doxa Lefkadas;Greek Basketball League;26;Estados Unidos
-micah-parrish;Micah Parrish;Doxa Lefkadas;Greek Basketball League;26;Estados Unidos
-giannis-chatzinikolas;Giannis Chatzinikolas;Doxa Lefkadas;Greek Basketball League;31;Grecia
-michalis-tsairelis;Michalis Tsairelis;Doxa Lefkadas;Greek Basketball League;39;Grecia
-marios-poulianitis;Marios Poulianitis;Doxa Lefkadas;Greek Basketball League;27;Grecia
-giannis-sachpatzidis;Giannis Sachpatzidis;Doxa Lefkadas;Greek Basketball League;33;Grecia
 ioannis-fytros;Ioannis Fytros;Doxa Lefkadas;Greek Basketball League;23;Grecia
-tilemachos-vissariou;Tilemachos Vissariou;Doxa Lefkadas;Greek Basketball League;25;Grecia
-jordan-floyd;Jordan Floyd;Vikos Falcons;Greek Basketball League;29;Estados Unidos
-keshawn-justice;Keshawn Justice;Vikos Falcons;Greek Basketball League;27;Estados Unidos
 ioannis-agravanis;Ioannis Agravanis;Vikos Falcons;Greek Basketball League;28;Grecia
 william-mcnair;William McNair;Vikos Falcons;Greek Basketball League;26;Estados Unidos
-giannis-karakostas;Giannis Karakostas;Vikos Falcons;Greek Basketball League;23;Grecia
-allerik-freeman;Allerik Freeman;Vikos Falcons;Greek Basketball League;32;Estados Unidos
-kostas-gontikas;Kostas Gontikas;Vikos Falcons;Greek Basketball League;32;Grecia
-andreas-patrikis;Andreas Patrikis;Vikos Falcons;Greek Basketball League;20;Grecia
 ansley-almonor;Ansley Almonor;Vikos Falcons;Greek Basketball League;24;Estados Unidos
-aris-sotiriou;Aris Sotiriou;Vikos Falcons;Greek Basketball League;25;Grecia
-kostas-chantzis;Kostas Chantzis;Vikos Falcons;Greek Basketball League;20;Grecia
 dimitrios-georgiou;Dimitrios Georgiou;Vikos Falcons;Greek Basketball League;27;Grecia
 vassilis-patras;Vassilis Patras;Vikos Falcons;Greek Basketball League;29;Grecia
 qj-peterson;QJ Peterson;Karşıyaka;Basketbol Süper Ligi;32;Estados Unidos
 ishmael-el-amin;Ishmael El-Amin;Karşıyaka;Basketbol Süper Ligi;28;Estados Unidos
-rashard-kelly;Rashard Kelly;Karşıyaka;Basketbol Süper Ligi;31;Estados Unidos
-steven-enoch;Steven Enoch;Karşıyaka;Basketbol Süper Ligi;29;Armenia
 briante-weber;Briante Weber;Karşıyaka;Basketbol Süper Ligi;34;Estados Unidos
-yavuz-gultekin;Yavuz Gültekin;Karşıyaka;Basketbol Süper Ligi;26;Turquía
-markel-starks;Markel Starks;Karşıyaka;Basketbol Süper Ligi;36;Estados Unidos
-xavier-munford;Xavier Munford;Karşıyaka;Basketbol Süper Ligi;34;Estados Unidos
 muhaymin-mustafa;Muhaymin Mustafa;Karşıyaka;Basketbol Süper Ligi;28;Turquía
 hakan-say-l;Hakan Sayılı;Karşıyaka;Basketbol Süper Ligi;27;Turquía
 kendall-munson;Kendall Munson;Karşıyaka;Basketbol Süper Ligi;25;Estados Unidos
-yakuba-ouattara;Yakuba Ouattara;Karşıyaka;Basketbol Süper Ligi;35;Francia
 eylem-eminoglu;Eylem Eminoğlu;Karşıyaka;Basketbol Süper Ligi;21;Turquía
 egemen-yap-c;Egemen Yapıcı;Karşıyaka;Basketbol Süper Ligi;22;Turquía
 yal-n-y-ld-z;Yalın Yıldız;Karşıyaka;Basketbol Süper Ligi;19;Turquía
 khyri-thomas;Khyri Thomas;Petkimspor;Basketbol Süper Ligi;30;Estados Unidos
 vrenz-bleijenbergh;Vrenz Bleijenbergh;Petkimspor;Basketbol Süper Ligi;26;Bélgica
-olivier-hanlan;Olivier Hanlan;Petkimspor;Basketbol Süper Ligi;34;Canadá
 max-abmas;Max Abmas;Petkimspor;Basketbol Süper Ligi;25;Estados Unidos
 yigit-onan;Yiğit Onan;Petkimspor;Basketbol Süper Ligi;24;Turquía
-chris-horton;Chris Horton;Petkimspor;Basketbol Süper Ligi;32;Estados Unidos
 keandre-cook;Keandre Cook;Petkimspor;Basketbol Süper Ligi;29;Estados Unidos
 anzejs-pasecniks;Anžejs Pasečņiks;Petkimspor;Basketbol Süper Ligi;31;Letonia
 tibet-gorener;Tibet Görener;Petkimspor;Basketbol Süper Ligi;24;Turquía
@@ -1696,28 +636,21 @@ matt-mitchell;Matt Mitchell;Körfez Basket;Basketbol Süper Ligi;27;Estados Unid
 alex-reese;Alex Reese;Körfez Basket;Basketbol Süper Ligi;27;Estados Unidos
 berk-ak-n;Berk Akın;Körfez Basket;Basketbol Süper Ligi;21;Turquía
 altan-camoglu;Altan Çamoğlu;Körfez Basket;Basketbol Süper Ligi;22;Turquía
-paulius-danusevicius;Paulius Danusevicius;Körfez Basket;Basketbol Süper Ligi;25;Lituania
 mert-akay;Mert Akay;Körfez Basket;Basketbol Süper Ligi;26;Turquía
 atahan-demirtas;Atahan Demirtaş;Körfez Basket;Basketbol Süper Ligi;26;Turquía
 mert-emre-eksioglu;Mert Emre Ekşioğlu;Körfez Basket;Basketbol Süper Ligi;25;Turquía
 efe-sar-ca;Efe Sarıca;Körfez Basket;Basketbol Süper Ligi;24;Turquía
 john-meeks;John Meeks;Denizli Basket;Basketbol Süper Ligi;27;Estados Unidos
-brae-ivey;Brae Ivey;Denizli Basket;Basketbol Süper Ligi;30;Estados Unidos
 victor-bailey-jr;Victor Bailey Jr.;Denizli Basket;Basketbol Süper Ligi;28;Estados Unidos
-mahir-agva;Mahir Ağva;Denizli Basket;Basketbol Süper Ligi;30;Turquía
-marko-pecarski;Marko Pecarski;Denizli Basket;Basketbol Süper Ligi;27;Serbia
 erten-gazi;Erten Gazi;Denizli Basket;Basketbol Süper Ligi;29;Turquía
-ty-brewer;Ty Brewer;Denizli Basket;Basketbol Süper Ligi;26;Estados Unidos
 egemen-guven;Egemen Güven;Denizli Basket;Basketbol Süper Ligi;30;Turquía
 mustapha-amzil;Mustapha Amzil;Denizli Basket;Basketbol Süper Ligi;25;Finlandia
 jhonathan-dunn;Jhonathan Dunn;Denizli Basket;Basketbol Süper Ligi;29;Estados Unidos
 mustafa-sami-y-lmaz;Mustafa Sami Yılmaz;Denizli Basket;Basketbol Süper Ligi;21;Turquía
 yaman-alisan;Yaman Alişan;Denizli Basket;Basketbol Süper Ligi;20;Turquía
 ty-gordon;Ty Gordon;Bandırma Bordo;Basketbol Süper Ligi;28;Estados Unidos
-peyton-aldridge;Peyton Aldridge;Bandırma Bordo;Basketbol Süper Ligi;31;Estados Unidos
 zach-hankins;Zach Hankins;Bandırma Bordo;Basketbol Süper Ligi;30;Estados Unidos
 damien-jefferson;Damien Jefferson;Bandırma Bordo;Basketbol Süper Ligi;29;Estados Unidos
-okben-ulubay;Okben Ulubay;Bandırma Bordo;Basketbol Süper Ligi;30;Turquía
 alex-perez;Alex Perez;Bandırma Bordo;Basketbol Süper Ligi;33;México
 edon-maxhuni;Edon Maxhuni;Bandırma Bordo;Basketbol Süper Ligi;28;Finlandia
 boubacar-toure;Boubacar Touré;Bandırma Bordo;Basketbol Süper Ligi;31;Senegal
@@ -1728,26 +661,16 @@ berkay-s-n-rl-oglu;Berkay Sınırlıoğlu;Bandırma Bordo;Basketbol Süper Ligi;
 ozgur-sahin;Özgür Şahin;Bandırma Bordo;Basketbol Süper Ligi;34;Turquía
 dogan-bozveli;Doğan Bozveli;Bandırma Bordo;Basketbol Süper Ligi;21;Turquía
 mike-davis;Mike Davis;Esenler Erokspor;Basketbol Süper Ligi;30;Estados Unidos
-egehan-arna;Egehan Arna;Esenler Erokspor;Basketbol Süper Ligi;30;Turquía
 dallas-moore;Dallas Moore;Esenler Erokspor;Basketbol Süper Ligi;32;Estados Unidos
 james-webb-iii;James Webb III;Esenler Erokspor;Basketbol Süper Ligi;33;Estados Unidos
-kevin-yebo;Kevin Yebo;Esenler Erokspor;Basketbol Süper Ligi;30;Alemania
-errick-mccollum;Errick McCollum;Esenler Erokspor;Basketbol Süper Ligi;39;Estados Unidos
-amadou-sow;Amadou Sow;Esenler Erokspor;Basketbol Süper Ligi;28;Estados Unidos
-keye-van-der-vuurst;Keye van der Vuurst;Esenler Erokspor;Basketbol Süper Ligi;25;Países Bajos
-jordan-usher;Jordan Usher;Esenler Erokspor;Basketbol Süper Ligi;28;Estados Unidos
 muhsin-yasar;Muhsin Yaşar;Esenler Erokspor;Basketbol Süper Ligi;31;Turquía
 emre-melih-tunca;Emre Melih Tunca;Esenler Erokspor;Basketbol Süper Ligi;21;Turquía
 yunus-sons-rma;Yunus Sonsırma;Esenler Erokspor;Basketbol Süper Ligi;34;Turquía
-metehan-akyel;Metehan Akyel;Esenler Erokspor;Basketbol Süper Ligi;30;Turquía
-ismail-cem-ulusoy;İsmail Cem Ulusoy;Esenler Erokspor;Basketbol Süper Ligi;30;Turquía
 berkay-buyukbayrak;Berkay Büyükbayrak;Esenler Erokspor;Basketbol Süper Ligi;26;Turquía
 jordon-crawford;Jordon Crawford;Çayırova Belediyesi;Basketbol Süper Ligi;36;Estados Unidos
 fabian-white-jr;Fabian White Jr.;Çayırova Belediyesi;Basketbol Süper Ligi;28;Estados Unidos
 jeremy-simmons;Jeremy Simmons;Çayırova Belediyesi;Basketbol Süper Ligi;37;Estados Unidos
-rasheed-sulaimon;Rasheed Sulaimon;Çayırova Belediyesi;Basketbol Süper Ligi;32;Estados Unidos
 micha-soko-owski;Michał Sokołowski;Çayırova Belediyesi;Basketbol Süper Ligi;34;Polonia
-canberk-kus;Canberk Kuş;Çayırova Belediyesi;Basketbol Süper Ligi;30;Turquía
 enes-task-ran;Enes Taşkıran;Çayırova Belediyesi;Basketbol Süper Ligi;30;Turquía
 roberto-gallinat;Roberto Gallinat;Çayırova Belediyesi;Basketbol Süper Ligi;30;Estados Unidos
 kartal-ozm-zrak;Kartal Özmızrak;Çayırova Belediyesi;Basketbol Süper Ligi;31;Turquía
@@ -1756,17 +679,13 @@ nysier-brooks;Nysier Brooks;Çayırova Belediyesi;Basketbol Süper Ligi;30;Estad
 berkay-candan;Berkay Candan;Çayırova Belediyesi;Basketbol Süper Ligi;33;Turquía
 omer-al;Ömer Al;Çayırova Belediyesi;Basketbol Süper Ligi;29;Turquía
 muhammed-emin-kara;Muhammed Emin Kara;Çayırova Belediyesi;Basketbol Süper Ligi;20;Turquía
-brandon-taylor;Brandon Taylor;Bursaspor;Basketbol Süper Ligi;33;Estados Unidos
 will-cummings;Will Cummings;Bursaspor;Basketbol Süper Ligi;34;Estados Unidos
 javon-freeman-liberty;Javon Freeman-Liberty;Bursaspor;Basketbol Süper Ligi;27;Estados Unidos
 leyton-hammonds;Leyton Hammonds;Bursaspor;Basketbol Süper Ligi;32;Estados Unidos
 martynas-sajus;Martynas Sajus;Bursaspor;Basketbol Süper Ligi;31;Lituania
 efe-t-rpanc;Efe Tırpancı;Bursaspor;Basketbol Süper Ligi;27;Turquía
-bryce-brown;Bryce Brown;Bursaspor;Basketbol Süper Ligi;29;Estados Unidos
 michael-moore;Michael Moore;Bursaspor;Basketbol Süper Ligi;32;Estados Unidos
-nate-watson;Nate Watson;Bursaspor;Basketbol Süper Ligi;28;Estados Unidos
 warren-washington;Warren Washington;Bursaspor;Basketbol Süper Ligi;26;Estados Unidos
-omer-can-ilyasoglu;Ömer Can İlyasoğlu;Bursaspor;Basketbol Süper Ligi;26;Turquía
 bugra-cal;Buğra Çal;Bursaspor;Basketbol Süper Ligi;22;Turquía
 tevfik-akdamar;Tevfik Akdamar;Bursaspor;Basketbol Süper Ligi;32;Turquía
 mete-pacac;Mete Paçacı;Bursaspor;Basketbol Süper Ligi;19;Turquía
