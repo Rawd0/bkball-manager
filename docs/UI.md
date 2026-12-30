@@ -75,6 +75,7 @@ Finanzas, Club rival, Mi carrera (reputación, junta, ofertas, banquillos libres
 - Cabeceras de partido (portada, previa y acta): los dos equipos con su escudo y un degradado con los dos colores (`--a` y `--b`) sobre `--board`.
 - Contraste: 4,5:1 en textos y 3:1 en cifras grandes, también sobre las filas teñidas con el color del club.
 - Competiciones: cada una tiene su color de etiqueta (`.chip.c-EL`, `.c-EC`, `.c-BCL`, `.c-copa`, `.c-cfeb`; la liga usa el color del club).
+- Listas de quinteto y convocatoria (`LineupLists.tsx`, encima de `LineupEditor` y `SquadPanel` en Táctica y en la previa): un desplegable elige la que se ve y se edita; debajo, siempre en una frase, qué lista juega el próximo partido y por qué. Las reglas están en `src/game/lineups.ts`: la lista manda y `club.starters`/`club.squad` son su copia.
 - Filial: a sus jugadores se les reconoce por la etiqueta «Filial» (`p.youth`) en la convocatoria, los roles y el buscador. En sus partidos, el nombre del
   equipo es el del filial (llega en la API); el escudo y el color, los del club.
 - Ligas: nunca escribas «la Liga Endesa» a mano. El nombre, el artículo y las normas llegan en `club.league`, `state.leagues` y `GET /standings` (`rules`).

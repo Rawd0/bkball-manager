@@ -240,6 +240,16 @@ export interface TacticData {
   instructions: Record<string, PlayerInstructions>; options: TacticOptions;
   squad: string[] | null; matchSquad: string[]; matchStarters: string[];
   rules: { size: number; min: number; maxNonEu: number; minHomegrown: number };
+  lineups: LineupsData;
+}
+export type LineupUse = 'liga' | 'modestos' | 'copa' | 'europa';
+/** Listas de quinteto y convocatoria: la elegida, cuándo entra cada una y la del próximo partido */
+export interface LineupsData {
+  max: number; active: string; quotas: boolean; spare: string; modest: string[];
+  lists: { id: string; name: string; uses: LineupUse[]; auto: boolean }[];
+  gone: { name: string; by: string | null }[];
+  uses: { key: LineupUse; label: string; list: string | null }[];
+  next: { list: string; why: 'elegida' | 'asignada' | 'resto'; use: LineupUse; rival: string; date: string; comp: string; now: boolean } | null;
 }
 export interface PressItem { id: string; date: string; headline: string; body: string; tag: string; clubShort: string | null; clubColor: string | null; playerId?: string }
 export interface DatabaseInfo { id: string; name: string; description: string; real: boolean; country: string; leagues: { id: string; name: string; clubs: number }[]; clubs: number; players: number; source: string }

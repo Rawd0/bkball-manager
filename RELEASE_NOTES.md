@@ -1,3 +1,12 @@
+Listas de quinteto y convocatoria.
+
+- En Táctica y en la previa hay un desplegable con tus listas. Creas las que quieras (hasta ocho), con el nombre que quieras, y cada una guarda su quinteto y su convocatoria.
+- Una lista nueva puede empezar como copia de la que ves, con los mejores de cada puesto o con los suplentes, para dar descanso a los titulares.
+- Puedes decir en qué partidos se usa cada una: liga, liga contra rivales modestos, copas nacionales y Europa. Entra sola al llegar a la previa, y allí puedes cambiarla para ese partido.
+- Una lista solo para Europa no tiene que cumplir los cupos de la liga.
+- Si un titular se marcha del club, ocupa su puesto el mejor disponible y la lista te avisa.
+- Las listas que has cambiado se conservan de una temporada a otra.
+
 La ficha del jugador, por pestañas.
 
 - **Atributos**: atributos, cómo juega, posiciones y evolución.

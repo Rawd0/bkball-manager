@@ -3,6 +3,7 @@
 import { clearPressure } from './pressure.js';
 import { repriceStaff } from './club.js';
 import { sponsorBonuses } from './sponsors.js';
+import { dropLineups } from './lineups.js';
 import { leaveClub, payTeamBonus } from './finance.js';
 import { overall } from '../engine/engine.js';
 import { compInfo } from './competitions.js';
@@ -400,6 +401,7 @@ export function applyMove(w: World): boolean {
   w.userClubId = to;
   repriceStaff(w);
   w.clubs[to].boardConfidence = 60;
+  dropLineups(w.clubs[to]);
   w.clubs[to].starters = autoStarters(w, to);
   knowOwn(w);
   openStint(w, to);

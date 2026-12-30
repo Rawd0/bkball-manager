@@ -29,6 +29,8 @@ import { MATCHDAY_SQUAD, type ClubRecord, type Competition, type Fixture, type P
 import { addDays, champion, compOf, foreignTeam, nextDay, playoffWinner, standings } from '../game/season.js';
 import { fibaWindows } from '../game/national.js';
 import { userFixtureOn } from '../game/game.js';
+import { playsEurope } from '../game/lineups.js';
+import { lineupsView } from './lineupView.js';
 import { fatigueLabel, formLabel, lockerRoom, starterChemistry } from '../game/dynamics.js';
 import { clubComps, clubInfo, compInfo, groupTable } from '../game/competitions.js';
 import { euroOfPlan } from '../game/euroleague.js';
@@ -818,14 +820,15 @@ export function facilitiesView(w: World) {
 
 // ---------- Táctica y convocatoria ----------
 /** Comprueba una convocatoria manual: de 8 a 12 jugadores propios y los cupos de la liga */
-export function validateSquad(w: World, clubId: string, ids: string[]): string[] {
+export function validateSquad(w: World, clubId: string, ids: string[], quotas = true): string[] {
   const own = available(w, clubId);
   const set = [...new Set(ids)].filter(id => own.some(p => p.id === id));
   if (set.length < 8 || set.length > MATCHDAY_SQUAD) throw new Error(`La convocatoria debe tener entre 8 y ${MATCHDAY_SQUAD} jugadores (ahora ${set.length}).`);
+  if (!quotas) return set;
   const chosen = own.filter(p => set.includes(p.id));
   const ext = chosen.filter(p => licenseOf(p) === 'EXT').length;
   const rules = defOf(w.clubs[clubId]);
-  if (ext > rules.maxNonEu) throw new Error(`En liga y Copa solo puedes convocar ${rules.maxNonEu} extracomunitarios (llevas ${ext}).`);
+  if (ext > rules.maxNonEu) throw new Error(`En liga y Copa solo puedes convocar ${rules.maxNonEu} extracomunitarios (llevas ${ext}).${playsEurope(w, w.clubs[clubId]) ? ' Si esta lista es solo para Europa, asígnala a Europa y podrás convocar a todos.' : ''}`);
   const needJfl = Math.min(rules.minHomegrown, own.filter(p => licenseOf(p) === 'JFL').length);
   const jfl = chosen.filter(p => licenseOf(p) === 'JFL').length;
   if (jfl < needJfl) throw new Error(`Necesitas al menos ${needJfl} ${countryOfGame(w).quota} en la convocatoria (llevas ${jfl}).`);
@@ -921,7 +924,8 @@ const fullTactic = (t: Tactic) => ({
 export function tacticView(w: World) {
   const club = w.clubs[w.userClubId!];
   const own = available(w, club.id);
-  const team = matchTeam(w, club.id, true);
+  const lineups = lineupsView(w), quotas = lineups.quotas;
+  const team = matchTeam(w, club.id, quotas);
   const squad = club.squad?.filter(id => own.some(p => p.id === id)) ?? null;
   const systems = systemsOf(club);
   const active = activeSystem(club);
@@ -937,6 +941,8 @@ export function tacticView(w: World) {
       newcomer: isNewcomer(p),
       sys: Object.fromEntries(systems.map(s => [s.id, Math.round(famOf(p, club.id, s.id))])),
     }])),
+    /** Listas de quinteto y convocatoria; `starters` y `squad` son los de la elegida */
+    lineups,
     starters: club.starters, familiarity: Math.round(club.familiarity), autoRest: !!club.autoRest,
     instructions: club.instructions ?? {},
     options: TACTIC_OPTIONS,
@@ -946,8 +952,8 @@ export function tacticView(w: World) {
     matchSquad: team.players.map(p => p.id),
     matchStarters: team.starters,
     rules: {
-      size: MATCHDAY_SQUAD, min: 8, maxNonEu: defOf(club).maxNonEu,
-      minHomegrown: Math.min(defOf(club).minHomegrown, own.filter(p => licenseOf(p) === 'JFL').length),
+      size: MATCHDAY_SQUAD, min: 8, maxNonEu: quotas ? defOf(club).maxNonEu : 99,
+      minHomegrown: !quotas ? 0 : Math.min(defOf(club).minHomegrown, own.filter(p => licenseOf(p) === 'JFL').length),
     },
   };
 }

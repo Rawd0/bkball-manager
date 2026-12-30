@@ -15,6 +15,7 @@ import { liveStep, startLiveIfNeeded } from './live.js';
 import { pressArrival } from './press.js';
 import { initialScouts, knowOwn, payScouts } from './scouting.js';
 import { census } from './talent.js';
+import { dropLineups, lineupForMatch } from './lineups.js';
 import { roundPayments } from './economy.js';
 import { seasonTicketTalk } from './finance.js';
 import { initialStaff, payStaff, repriceStaff } from './club.js';
@@ -48,6 +49,7 @@ export function chooseClub(w: World, clubId: string): void {
   addNews(w, 'board', `Bienvenido a ${club.name}`,
     `Juega en ${defOf(club).the}. La junta espera ${goalText(club)}. Masa salarial permitida: ${fmtMoney(club.salaryBudget)} (ahora ${fmtMoney(payroll(w, clubId))}). Presupuesto de fichajes: ${fmtMoney(club.transferBudget)}. ` +
     'El mercado de agentes libres está abierto: revisa la plantilla y la táctica antes de empezar.');
+  dropLineups(club);
   club.starters = autoStarters(w, clubId);
   knowOwn(w);
   pressArrival(w);
@@ -122,8 +124,10 @@ function stepDay(w: World, opts: { live?: boolean }): ContinueResult {
   if (w.phase === 'preseason') { aiMarket(w, 'full'); sponsorAutoSign(w); w.phase = 'regular'; addNews(w, 'season', 'Arranca la liga regular', 'Empieza la temporada.', { important: false }); }
   const mine = userFixtureOn(w, next.day);
   if (mine && !(w.prematch?.fixtureId === mine.id && w.prematch.confirmed)) {
+    lineupForMatch(w, mine);
     prepareDay(w, next.day, weekly);
     if (!w.userClubId) return withAlerts({ phase: w.phase, message: 'Has sido destituido.', stop: 'phase' });
+    lineupForMatch(w, mine);
     w.prematch = { fixtureId: mine.id, confirmed: false };
     return withAlerts({ phase: w.phase, message: 'Previa del partido.', stop: 'preview' });
   }
@@ -183,11 +187,14 @@ function step(w: World, opts: { live?: boolean }): ContinueResult {
       const nx = nextDay(w);
       const mine = nx && userFixtureOn(w, nx.day);
       if (opts.live && mine && !(w.prematch?.fixtureId === mine.id && w.prematch.confirmed)) {
+        lineupForMatch(w, mine);
         prepareDay(w, nx.day, weekly);
         if (!w.userClubId) return { phase: w.phase, message: 'Has sido destituido.' };
+        lineupForMatch(w, mine);
         w.prematch = { fixtureId: mine.id, confirmed: false };
         return { phase: w.phase, message: 'Previa del partido.', stop: 'preview' };
       }
+      if (mine) lineupForMatch(w, mine);
       const lv = liveNow();
       if (lv) return lv;
       return playDay(w);

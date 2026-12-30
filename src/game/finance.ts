@@ -11,6 +11,7 @@ import type { ClubRecord, Objective, PlayerRecord, World } from './model.js';
 import { moodEvent } from './mood.js';
 import { activeLeagues, defOf, expectedPlace, fixtureLeague, homeGames, leagueClubs, type LeagueId, leagueIdOf, userLeague } from './leagues.js';
 import { compOf, standings } from './season.js';
+import { dropLineups } from './lineups.js';
 import { leaveSponsors } from './sponsors.js';
 import { addFinance, addNews, fmtMoney, lentBy, makeRng, nextId, payroll, roster, roundMoney } from './world.js';
 
@@ -434,6 +435,7 @@ export function leaveClub(w: World, clubId: string): void {
   const c = w.clubs[clubId];
   if (!c) return;
   leaveSponsors(w, c);
+  dropLineups(c);
   delete c.books; delete c.prices; delete c.campaigns; delete c.crisis; delete c.teamBonus; delete c.boardAsk; delete c.stAsked; delete c.bonusAsked;
   c.ticketPrice = refPrice(c);
 }

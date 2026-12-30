@@ -34,6 +34,7 @@ import { closeForeignLeagues } from './otherLeagues.js';
 import { arrivalGuide, destinationOf, relocate } from './relocate.js';
 import { knowOwn } from './scouting.js';
 import { newcomers } from './talent.js';
+import { summerLineups } from './lineups.js';
 import {
   addFinance, addNews, autoStarters, createPlayerRecord, emptyStats, fmtMoney, makeRng, marketSalary, payroll, roster, roundMoney, leagueMedian, setObjectives, squadLevel,
 } from './world.js';
@@ -310,6 +311,7 @@ export function startNewSeason(w: World): NewSeasonOutcome {
     c.starters = autoStarters(w, c.id);
     if (c.id !== user) c.boardConfidence = 70;
   }
+  if (w.clubs[user]) summerLineups(w, w.clubs[user]);
   w.userClubId = user;
   // Si has firmado por un club de otro país, la partida se muda antes de hacer el calendario
   if (abroad) relocate(w, abroad);

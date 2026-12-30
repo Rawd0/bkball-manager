@@ -5,6 +5,7 @@ import './Team.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, licenseName, licenseTag, quotaName, type PlanRule, type PlayerInstructions, type PlayerRow, type Tactic, type TacticData } from '../api';
 import { go, useGame } from '../App';
+import { LineupLists } from './LineupLists';
 import { visibleById } from '../history';
 import { Attr, Condition, Loading, PlayerAvatar, useChange, useLoad } from './shared';
 
@@ -30,6 +31,8 @@ export function useTacticDraft() {
   const selRef = useRef('');
   const [plan, setPlan] = useState<PlanRule[]>([]);
   const [starters, setStarters] = useState<string[]>([]);
+  // Lista a la que pertenecen el quinteto y la convocatoria que hay en pantalla
+  const [listId, setListId] = useState('');
   const [squadSel, setSquadSel] = useState<string[] | null>(null);
   const [instr, setInstr] = useState<Record<string, PlayerInstructions>>({});
   const [dirty, setDirty] = useState(false);
@@ -44,15 +47,16 @@ export function useTacticDraft() {
     selRef.current = id;
     setSel(id);
     setT(data.systems.find(x => x.id === id)!.tactic);
-    setPlan(data.gamePlan); setStarters(data.starters); setSquadSel(data.squad); setInstr(data.instructions); setDirty(false);
+    setPlan(data.gamePlan); setListId(data.lineups.active); setStarters(data.starters); setSquadSel(data.squad); setInstr(data.instructions); setDirty(false);
   }, [data]);
   const touch = <T,>(fn: (v: T) => void) => (v: T) => { fn(v); ver.current++; setDirty(true); };
-  const save = useCallback(async (quiet = true) => {
+  /** `insist`: vuelve a decir por qué no se guarda aunque ya se haya dicho (al pulsar algo que lo necesita) */
+  const save = useCallback(async (quiet = true, insist = false) => {
     const v = ver.current;
     setSaving(true);
     try {
       const r = await api.put<{ familiarity: number; familiarityLoss: number }>(`/api/saves/${saveId}/tactic`,
-        { tactic: t, systemId: selRef.current, starters, squad: squadSel, instructions: instr, gamePlan: plan });
+        { tactic: t, systemId: selRef.current, lineup: listId, starters, squad: squadSel, instructions: instr, gamePlan: plan });
       if (!quiet || r.familiarityLoss > 0) {
         notify(r.familiarityLoss > 0 ? `Cambio aplicado: os costará unos ${r.familiarityLoss} puntos de dominio de este sistema. Si lo dejas como estaba antes de entrenar, no pierdes nada.` : 'Táctica guardada.');
       }
@@ -60,12 +64,12 @@ export function useTacticDraft() {
       if (ver.current === v) { setDirty(false); reload(); }
       return true;
     } catch (e) {
-      if (failed.current !== v) notify((e as Error).message);
+      if (insist || failed.current !== v) notify((e as Error).message);
       failed.current = v;
       return false;
     }
     finally { setSaving(false); }
-  }, [saveId, t, starters, squadSel, instr, plan, notify, reload]);
+  }, [saveId, t, listId, starters, squadSel, instr, plan, notify, reload]);
   // Guardado automático: medio segundo después del último cambio
   useEffect(() => {
     if (!dirty || failed.current === ver.current) return;
@@ -79,7 +83,7 @@ export function useTacticDraft() {
   /** Cambia el sistema que se edita (guarda antes lo pendiente) */
   const select = async (id: string) => {
     if (id === selRef.current) return;
-    if (dirty && !(await save(true))) return;
+    if (dirty && !(await save(true, true))) return;
     selRef.current = id;
     setSel(id);
     const sys = data?.systems.find(x => x.id === id);
@@ -87,11 +91,11 @@ export function useTacticDraft() {
   };
   /** Acciones sobre los sistemas (se aplican al momento) */
   const system = async (fn: () => Promise<{ created?: string } | unknown>, ok: string) => {
-    if (dirty && !(await save(true))) return;
+    if (dirty && !(await save(true, true))) return;
     try {
       const r = await fn() as { created?: string };
       if (r?.created) selRef.current = r.created;
-      notify(ok);
+      if (ok) notify(ok);
       reload();
     } catch (e) { notify((e as Error).message); }
   };
@@ -201,7 +205,7 @@ export function SquadPanel({ d }: { d: TacticDraft }) {
       </p>
       <div className="quota">
         <span className={list.length > size || list.length < min ? 'bad' : ''}><b>{list.length}</b>/{size} convocados</span>
-        <span className={jfl < minHomegrown ? 'bad' : ''} title={`En la convocatoria hacen falta al menos ${minHomegrown} ${country.quota}`}>{quotaName(country)} <b>{jfl}</b> (mín. {minHomegrown})</span>
+        <span className={jfl < minHomegrown ? 'bad' : ''} title={minHomegrown > 0 ? `En la convocatoria hacen falta al menos ${minHomegrown} ${country.quota}` : 'Esta lista es para Europa: allí no hay mínimo'}>{quotaName(country)} <b>{jfl}</b>{minHomegrown > 0 && ` (mín. ${minHomegrown})`}</span>
         {maxNonEu < 99 && <span className={ext > maxNonEu ? 'bad' : ''} title="Extracomunitarios sin pasaporte comunitario">Extracomunitarios <b>{ext}</b> (máx. {maxNonEu})</span>}
       </div>
       <ul className="squad-list">
@@ -551,6 +555,7 @@ export function TacticPage({ open }: { open?: string }) {
       </div>
       {(tab === 'ataque' || tab === 'defensa' || tab === 'partido') && <SystemBar d={d} />}
       {tab === 'pizarra' && <BoardTab d={d} />}
+      {tab === 'equipo' && <LineupLists d={d} />}
       {tab === 'equipo' && <div className="tactic-grid"><LineupEditor d={d} /><SquadPanel d={d} /></div>}
       {tab === 'roles' && <RolesPanel />}
       {tab === 'ataque' && <div className="tactic-grid wide-left"><AttackEditor d={d} /><FamiliarityPanel d={d} /></div>}

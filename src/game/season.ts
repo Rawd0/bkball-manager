@@ -37,6 +37,7 @@ import { freeDay } from './calendar.js';
 import { resetTrainLogs, trainingDay } from './training.js';
 import { payPlayoffBonuses } from './contracts.js';
 import { assignPortraits } from './portraits.js';
+import { hasQuotas } from './lineups.js';
 export { addDays };
 
 /** Primer sábado en o después de la fecha */
@@ -191,7 +192,7 @@ export const compOf = (f: Fixture): CompId => f.comp ?? 'liga';
 /** Equipos listos para el motor (con cupos en liga y Copa) */
 export function fixtureTeams(w: World, f: Fixture): { home: Team; away: Team } {
   const comp = compOf(f);
-  const quotas = comp === 'liga' || comp === 'copa' || comp === 'super' || comp === 'cfeb';
+  const quotas = hasQuotas(comp);
   const home = isForeign(w, f.homeId) ? foreignTeam(w, f.homeId) : matchTeamWithState(w, f.homeId, quotas);
   const away = isForeign(w, f.awayId) ? foreignTeam(w, f.awayId) : matchTeamWithState(w, f.awayId, quotas);
   return { home, away };

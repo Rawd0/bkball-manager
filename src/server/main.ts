@@ -33,6 +33,8 @@ import { acceptCounter, cancelNegotiation, negotiationView, sendOffer, startNego
 import { setShortlist } from '../game/contracts.js';
 import { setSquadRole } from '../game/roles.js';
 import type { ContractRole } from '../game/model.js';
+import { activeLineup, createLineup, deleteLineup, hasQuotas, lineup, type LineupUse, onlyEurope, renameLineup, resolveLineup, saveLineup, setActiveLineup, setLineupUse } from '../game/lineups.js';
+import { pickPending } from './lineupView.js';
 import { activeSystem, createSystem, deleteSystem, editSystem, engineTactic, renameSystem, sanitizeTactic, setActiveSystem, setGamePlan, systemsOf, type PlanRule } from '../game/systems.js';
 import { createPlay, deletePlay, editPlay, playForEngine, playKnown, withPlays } from '../game/board.js';
 import { boardView } from './boardView.js';
@@ -191,7 +193,7 @@ export function buildServer(dataDir = DATA_DIR) {
       const user = userClub(w);
       const view = prematchView(w);
       if (!view) throw new Error('No hay ningún partido tuyo pendiente.');
-      const ids = matchTeam(w, user, true).players.map(p => p.id);
+      const ids = matchTeam(w, user, hasQuotas(view.fixture.comp)).players.map(p => p.id);
       preMatchTalk(w, view.fixture.id, view.fixture.date, String(req.body?.tone ?? '') as PreTone, ids, view.talk.gap);
       return prematchView(w);
     }, true));
@@ -371,10 +373,10 @@ export function buildServer(dataDir = DATA_DIR) {
       return tacticView(w);
     }));
 
-  app.put<{ Params: { id: string }; Body: { tactic?: Tactic; systemId?: string; activeSystem?: string; gamePlan?: PlanRule[]; starters?: string[]; autoRest?: boolean; squad?: string[] | null; instructions?: Record<string, PlayerInstructions> } }>('/api/saves/:id/tactic', async (req, reply) =>
+  app.put<{ Params: { id: string }; Body: { tactic?: Tactic; systemId?: string; activeSystem?: string; gamePlan?: PlanRule[]; starters?: string[]; autoRest?: boolean; squad?: string[] | null; lineup?: string; instructions?: Record<string, PlayerInstructions> } }>('/api/saves/:id/tactic', async (req, reply) =>
     withWorld(req.params.id, reply, w => {
       const club = w.clubs[userClub(w)];
-      let familiarityLoss = 0;
+      let familiarityLoss = 0, starters: string[] | undefined;
       if (req.body.activeSystem) setActiveSystem(w, club, String(req.body.activeSystem));
       const t = req.body.tactic;
       if (t) {
@@ -389,17 +391,25 @@ export function buildServer(dataDir = DATA_DIR) {
         const ids = [...new Set(req.body.starters)];
         const own = new Set(available(w, club.id).map(p => p.id));
         if (ids.length !== 5 || !ids.every(id => own.has(id))) throw new Error('El quinteto debe tener 5 jugadores de tu plantilla.');
-        club.starters = ids;
+        starters = ids;
       }
       if (typeof req.body.autoRest === 'boolean') club.autoRest = req.body.autoRest;
       if (req.body.instructions) club.instructions = cleanInstructions(w, club.id, req.body.instructions);
-      if (req.body.squad === null) delete club.squad;
-      else if (Array.isArray(req.body.squad)) club.squad = validateSquad(w, club.id, req.body.squad);
-      // Si hay convocatoria manual, los titulares tienen que estar en ella
-      if (club.squad) {
-        const missing = club.starters.filter(id => !club.squad!.includes(id));
-        if (missing.length && club.squad.length + missing.length > MATCHDAY_SQUAD) throw new Error('Los cinco titulares tienen que estar convocados: quita a algún suplente de la convocatoria.');
-        club.squad = [...club.squad, ...missing];
+      if (starters || req.body.squad !== undefined) {
+        // Se guarda en la lista que se está viendo (`lineup`; por defecto, la elegida). La convocatoria solo se comprueba si ha cambiado: lo que ya había no impide guardar lo demás
+        const own = new Set(available(w, club.id).map(p => p.id));
+        const list = req.body.lineup ? lineup(club, String(req.body.lineup)) : activeLineup(club), now = resolveLineup(w, club, list);
+        const before = now.squad?.filter(id => own.has(id)) ?? null;
+        let squad = req.body.squad === undefined ? before : Array.isArray(req.body.squad) ? req.body.squad : null;
+        if (squad && [...squad].sort().join() !== before?.slice().sort().join()) squad = validateSquad(w, club.id, squad, !onlyEurope(club, list.id));
+        const five = starters ?? now.starters;
+        // Si hay convocatoria manual, los titulares tienen que estar en ella
+        if (squad) {
+          const missing = five.filter(id => !squad!.includes(id));
+          if (missing.length && squad.length + missing.length > MATCHDAY_SQUAD) throw new Error('Los cinco titulares tienen que estar convocados: quita a algún suplente de la convocatoria.');
+          squad = [...squad, ...missing];
+        }
+        saveLineup(w, club, five, squad, list);
       }
       return { ...tacticView(w), familiarityLoss };
     }, true));
@@ -416,6 +426,27 @@ export function buildServer(dataDir = DATA_DIR) {
 
   app.delete<{ Params: { id: string; sid: string } }>('/api/saves/:id/tactic/systems/:sid', async (req, reply) =>
     withWorld(req.params.id, reply, w => { deleteSystem(w, w.clubs[userClub(w)], req.params.sid); return tacticView(w); }, true));
+
+  // ---------- Listas de quinteto y convocatoria ----------
+  app.post<{ Params: { id: string }; Body: { name?: string; from?: string; use?: string } }>('/api/saves/:id/tactic/lineups', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      const club = w.clubs[userClub(w)];
+      const l = createLineup(w, club, String(req.body?.name ?? ''), req.body?.from ? String(req.body.from) : undefined, req.body?.use ? String(req.body.use) as LineupUse : undefined);
+      pickPending(w, l.id);
+      return { ...tacticView(w), created: l.id };
+    }, true));
+  /** Cambia el nombre, la elige (y con `next`, la pone en el próximo partido) o la asigna a un tipo de partido */
+  app.put<{ Params: { id: string; lid: string }; Body: { name?: string; active?: boolean; next?: boolean } }>('/api/saves/:id/tactic/lineups/:lid', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      const club = w.clubs[userClub(w)], id = req.params.lid;
+      if (req.body?.name !== undefined) renameLineup(club, id, String(req.body.name));
+      if (req.body?.active || req.body?.next) { setActiveLineup(w, club, id); pickPending(w, id, !!req.body.next); }
+      return tacticView(w);
+    }, true));
+  app.delete<{ Params: { id: string; lid: string } }>('/api/saves/:id/tactic/lineups/:lid', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { deleteLineup(w, w.clubs[userClub(w)], req.params.lid); return tacticView(w); }, true));
+  app.put<{ Params: { id: string }; Body: { use?: string; list?: string | null } }>('/api/saves/:id/tactic/lineup-use', async (req, reply) =>
+    withWorld(req.params.id, reply, w => { setLineupUse(w.clubs[userClub(w)], String(req.body?.use ?? '') as LineupUse, req.body?.list ? String(req.body.list) : null); return tacticView(w); }, true));
 
   // ---------- Pizarra ----------
   app.get<{ Params: { id: string }; Querystring: { system?: string; five?: string } }>('/api/saves/:id/board', async (req, reply) =>

@@ -319,6 +319,14 @@ export interface ClubRecord {
   systems?: import('./systems.js').TacticSystem[];
   activeSystem?: string;
   gamePlan?: import('./systems.js').PlanRule[];
+  /** Listas de quinteto y convocatoria del usuario; `starters` y `squad` son la copia de la elegida */
+  lineups?: import('./lineups.js').LineupList[];
+  activeLineup?: string;
+  /** Lista asignada a cada tipo de partido, y la elegida a mano para un partido concreto */
+  lineupUse?: Partial<Record<import('./lineups.js').LineupUse, string>>;
+  lineupPick?: { fixture: string; list: string };
+  /** Última lista sin partidos asignados que eligió el usuario: juega lo que no tiene lista propia */
+  lineupBase?: string;
   projects?: FacilityProject[];
   arenaBase?: number;         // aforo original (las ampliaciones tienen un límite)
   pairMinutes: Record<string, number>; // minutos jugados juntos por cada pareja de jugadores ("idA|idB")

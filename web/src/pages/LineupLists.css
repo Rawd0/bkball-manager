@@ -1,0 +1,18 @@
+/* Listas de quinteto y convocatoria (Táctica y previa) */
+.ll { margin: 0 0 16px; display: grid; gap: 12px; }
+.ll p { margin: 0; }
+.ll select, .ll input { min-width: 0; width: 100%; min-height: 40px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); color: var(--ink); font: inherit; }
+.ll :is(select, input):focus-visible { outline: 3px solid #285da7; outline-offset: 1px; }
+.ll label > span { font-size: 13px; color: var(--ink-2); }
+.ll-top { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 16px; }
+.ll-pick { flex: 1 1 280px; max-width: 520px; display: grid; gap: 4px; }
+.ll-pick select { font: 600 18px var(--cond); }
+.ll-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ll-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); align-items: end; gap: 10px 14px; padding: 12px; background: var(--bg); border-radius: var(--radius); }
+.ll-form label, .ll-grid label { display: grid; gap: 4px; min-width: 0; }
+.ll-form-acts { display: flex; align-items: center; gap: 14px; min-height: 40px; }
+.ll-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.ll-warn { color: #74500b; }
+.ll-uses { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 12px 0 0; min-width: 0; }
+.ll-uses legend { float: left; width: 100%; padding: 0; margin-bottom: 8px; font: 600 17px var(--cond); }
+.ll-grid { clear: both; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px 14px; margin-bottom: 8px; }
