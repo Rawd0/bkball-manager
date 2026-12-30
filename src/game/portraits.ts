@@ -54,6 +54,10 @@ function pickFromBank(p: PlayerRecord, used: Set<string>, times: Map<string, num
   return (best(club, true) ?? best(generic, true) ?? best(generic, false) ?? best(items, false))?.file ?? null;
 }
 
+/** Si tiene foto real (con esa se queda: solo se cambian los retratos generados) */
+const hasPhoto = (w: World, p: PlayerRecord): boolean => !!w.database?.real && portraitIndex.real.has(photoKey(p.name));
+export const canChangePortrait = (w: World, p: PlayerRecord): boolean => !!portraitIndex.bank?.items.length && !hasPhoto(w, p);
+
 /** URL del retrato de un jugador (o null: la interfaz pinta la silueta) */
 export function portraitUrl(w: World, p: PlayerRecord): string | null {
   if (w.database?.real) {
@@ -73,15 +77,15 @@ export function assignPortraits(w: World): void {
   fillCountries(w);
   const items = portraitIndex.bank?.items;
   if (!items?.length) return;
-  if (w.portraitRule !== RULE) { for (const p of Object.values(w.players)) delete p.portrait; w.portraitRule = RULE; }
+  if (w.portraitRule !== RULE) { for (const p of Object.values(w.players)) if (!p.portraitPicked) delete p.portrait; w.portraitRule = RULE; }
   const byFile = new Map(items.map(i => [i.file, i])), byClub = new Map<string, Set<string>>(), times = new Map<string, number>();
-  const real = (p: PlayerRecord) => !!w.database?.real && portraitIndex.real.has(photoKey(p.name));
   const usedIn = (p: PlayerRecord) => { const id = p.teamId ?? p.abroad?.clubId ?? ''; if (!byClub.has(id)) byClub.set(id, new Set()); return byClub.get(id)!; };
   const todo: { p: PlayerRecord; same: Look | null }[] = [];
   for (const p of Object.values(w.players)) {
-    if (real(p)) continue;
+    if (hasPhoto(w, p)) continue;
     const i = p.portrait ? byFile.get(p.portrait) : undefined;
-    if (!i || yearsOff(i, p.age) > AGING) { todo.push({ p, same: i ? lookOf(i) : null }); continue; }
+    if (!i) delete p.portraitPicked;
+    if (!i || (!p.portraitPicked && yearsOff(i, p.age) > AGING)) { todo.push({ p, same: i ? lookOf(i) : null }); continue; }
     times.set(i.file, (times.get(i.file) ?? 0) + 1);
     if (p.teamId || p.abroad) usedIn(p).add(i.file);
   }
@@ -94,4 +98,29 @@ export function assignPortraits(w: World): void {
     times.set(f, (times.get(f) ?? 0) + 1);
     if (!free) usedIn(p).add(f);
   }
+}
+
+/** Los retratos generados que puede llevar: los genéricos y, si es de un club de aquí, los de ese club. Primero los que más le pegan */
+export function portraitOptions(w: World, p: PlayerRecord) {
+  const mates = new Map<string, string>();
+  const club = p.teamId ?? p.abroad?.clubId;
+  if (club) for (const x of Object.values(w.players)) if (x.id !== p.id && x.portrait && (x.teamId ?? x.abroad?.clubId) === club && !hasPhoto(w, x)) mates.set(x.portrait, x.name);
+  const mix = mixOf(p.country, p.nationality), build = buildOf(p.position), likely = (i: PortraitItem) => { const l = lookOf(i); return l ? mix[l] : 0; };
+  return (portraitIndex.bank?.items ?? []).filter(i => !i.club || i.club === p.teamId || i.file === p.portrait)
+    .map(i => ({ file: i.file, url: `/portraits/generated/${i.file}`, look: lookOf(i), years: i.years ?? null, fits: yearsOff(i, p.age) <= 2, mate: mates.get(i.file) ?? null,
+      score: yearsOff(i, p.age) * 20 - likely(i) - (i.build === build ? 6 : 0) }))
+    .sort((a, b) => a.score - b.score || a.file.localeCompare(b.file)).map(({ score: _, ...i }) => i);
+}
+
+/** Le pone un retrato generado o, sin archivo, lo devuelve al reparto automático */
+export function setPortrait(w: World, p: PlayerRecord, file: string | null): string {
+  if (!canChangePortrait(w, p)) throw new Error('Este jugador tiene foto real: solo se cambian los retratos generados.');
+  if (file === null) {
+    delete p.portraitPicked; delete p.portrait;
+    assignPortraits(w);
+    return `${p.name} vuelve al retrato automático.`;
+  }
+  if (!portraitOptions(w, p).some(i => i.file === file)) throw new Error('Ese retrato no está disponible.');
+  p.portrait = file; p.portraitPicked = true;
+  return `Retrato de ${p.name} cambiado.`;
 }

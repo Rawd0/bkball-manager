@@ -175,6 +175,8 @@ export interface PlayerRecord extends Player {
   recentMin?: number[];
   /** Retrato del banco generado que le tocó (archivo relativo a assets/portraits/generated) */
   portrait?: string;
+  /** Lo has elegido tú: el reparto automático no lo toca */
+  portraitPicked?: boolean;
   /** Último aviso de que está encantado con sus minutos */
   lastPraise?: string;
   /** Dominio de los sistemas de su club (0–100 por id de sistema). Si cambia de club, empieza de cero */

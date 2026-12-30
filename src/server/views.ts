@@ -15,7 +15,7 @@ import { activeLeagues, defOf, divisionName, fixtureLeague, goalText, hasLeague,
 import { careerOf } from '../game/career.js';
 import { benchOf } from '../game/jobs.js';
 import { foreignPrestige } from '../game/otherLeagues.js';
-import { portraitUrl } from '../game/portraits.js';
+import { canChangePortrait, portraitUrl } from '../game/portraits.js';
 import { mpgOf, recentMpg, roleMinutes, roleOf, roleStatus } from '../game/roles.js';
 import { gameFlow, shotList } from '../game/live.js';
 import { tendenciesOf } from '../engine/playbook.js';
@@ -253,6 +253,8 @@ export function playerDetail(w: World, p: PlayerRecord) {
       bonusPlayoffs: p.contract.bonusPlayoffs ?? 0, bonusTitle: p.contract.bonusTitle ?? 0,
     } : null,
     shortlisted: (w.shortlist ?? []).includes(p.id),
+    /** Lleva un retrato generado, que se puede cambiar por otro (las fotos reales, no) */
+    portraitChange: canChangePortrait(w, p),
     profile: styleView(w, p, k),
     /** Personalidad: de los tuyos siempre; de los demás, cuando ya se le conoce */
     traits: p.teamId === w.userClubId || k >= 50 ? traitView(p) : null,

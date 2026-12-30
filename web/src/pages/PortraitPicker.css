@@ -1,0 +1,14 @@
+.portrait-picker { margin-bottom: 16px; }
+.portrait-picker > p { margin-top: 10px; }
+.pp-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 18px; margin: 10px 0 14px; }
+.pp-filters label { display: grid; gap: 4px; font-size: 13px; }
+.pp-filters .pp-check { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.pp-filters > .muted { min-height: 40px; display: flex; align-items: center; }
+.pp-grid { list-style: none; margin: 0; padding: 6px; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 12px 8px; max-height: 420px; overflow-y: auto; }
+.pp-grid li { display: grid; justify-items: center; align-content: start; gap: 4px; min-width: 0; text-align: center; }
+.pp-grid small { font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; }
+.pp-grid button { width: 84px; height: 84px; padding: 0; border: 0; border-radius: 50%; background: #43586d; cursor: pointer; }
+.pp-grid img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.pp-grid button:hover:not(:disabled, .on) { box-shadow: 0 0 0 3px #8fa1b5; }
+.pp-grid button.on { box-shadow: 0 0 0 2px var(--panel, #fff), 0 0 0 5px var(--club); cursor: default; }
+.pp-grid button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }

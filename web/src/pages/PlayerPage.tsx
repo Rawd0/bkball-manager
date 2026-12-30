@@ -3,6 +3,7 @@ import { visibleById } from '../history';
 import './Team.css';
 import { api, LEAGUE_NAME, licenseName, longDate, money, NAT, type PlayerDetail, metres, seasonText } from '../api';
 import { useGame } from '../App';
+import { PortraitPicker } from './PortraitPicker';
 import { Attr, Condition, Knowledge, Loading, Trend, useChange, useLoad, useSort } from './shared';
 import { NegotiationPanel, ShortlistButton } from './Negotiation';
 import { ApproachPanel, LendPanel, LoanStatus } from './Approach';
@@ -14,7 +15,7 @@ import { MoodBar, MoodFactors, TalkPanel } from './LockerRoom';
 export function PlayerPage({ id }: { id: string }) {
   // Desde el buzón se llega con el club que lo pide cedido (#/jugador/ID?ceder=CLUB)
   const [wanted] = useState(() => new URLSearchParams(location.hash.split('?')[1] ?? '').get('ceder') ?? undefined);
-  const [lend, setLend] = useState(false);
+  const [lend, setLend] = useState(false), [faces, setFaces] = useState(false);
   useChange(() => { setLend(false); if (wanted) setTimeout(() => visibleById('ceder')?.scrollIntoView({ block: 'start' }), 400); }, [id, wanted]);
   const { saveId, state, refresh, notify } = useGame();
   const { data: p, error, reload } = useLoad<PlayerDetail>(`/api/saves/${saveId}/players/${id}`, [state.date]);
@@ -52,13 +53,14 @@ export function PlayerPage({ id }: { id: string }) {
             <path d="M21 54L28 50Q40 65 52 50L59 54L55 76Q40 83 25 76Z" fill="var(--club)" />
           </svg>
         )}
-        <div className="row-between"><h1>{p.name}</h1><span className="head-actions"><button className="btn" onClick={() => addToCompare(p.id)}>Comparar</button>{!mine && <ShortlistButton playerId={p.id} on={p.shortlisted} onChange={reload} />}</span></div>
+        <div className="row-between"><h1>{p.name}</h1><span className="head-actions"><button className="btn" onClick={() => addToCompare(p.id)}>Comparar</button>{p.portraitChange && <button className="btn" aria-expanded={faces} aria-controls="retratos" onClick={() => setFaces(!faces)}>Cambiar retrato</button>}{!mine && <ShortlistButton playerId={p.id} on={p.shortlisted} onChange={reload} />}</span></div>
         <p className="muted">
           {p.dorsal != null ? `#${p.dorsal}. ` : ''}{p.positionLong}, {p.age} años, {metres(p.heightCm)} m. {p.country ?? NAT[p.nationality]}{state.country.id !== 'esp' ? ` (${licenseName(p.license, state.country).toLowerCase()})` : p.nationality !== 'ESP' ? ` (${NAT[p.nationality].toLowerCase()})` : ''}{p.homegrown ? ', jugador de formación' : ''}.
           {' '}{p.abroad ? <>{p.abroad.name} ({p.abroad.country})</> : p.teamShort ? <a href={mine && p.youth ? '#/cantera' : '#/club/' + p.teamId}>{p.youth && p.filial?.team ? p.filial.team : p.teamShort}</a> : 'Agente libre'}.
           {p.youth && p.linked && ' Entrena con el primer equipo.'}{p.filial?.debut && ` Debutó con el primer equipo el ${longDate(p.filial.debut)}.`}
         </p>
       </div>
+      {faces && p.portraitChange && <PortraitPicker id={p.id} name={p.name} onChange={reload} onClose={() => setFaces(false)} />}
       <div className="player-grid">
         <div className="player-main">
         <section className="panel attrs">

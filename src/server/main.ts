@@ -54,7 +54,7 @@ import { DEFAULT_DATABASE, listDatabases, loadDatabase } from '../data/registry.
 import { search } from './search.js';
 import { Storage } from './storage.js';
 import { fetchPortraits, fetchStatus, loadPortraitIndex, portraitDirs, readSources } from './portraits.js';
-import { portraitIndex } from '../game/portraits.js';
+import { canChangePortrait, portraitIndex, portraitOptions, setPortrait } from '../game/portraits.js';
 import {
   clubPageView, clubSummary, fixturesView, teamStatus, freeAgentsView, gameView, leadersView, leagueView, playerDetail, playerRow, stateView,
   competitionView, competitionsView,
@@ -700,6 +700,15 @@ export function buildServer(dataDir = DATA_DIR) {
       return { ...r, view: rolesView(w) };
     }, true));
 
+  /** Retratos generados entre los que se puede elegir. Los jugadores con foto real no entran aquí */
+  const portraitPlayer = (w: World, pid: string) => { const p = w.players[pid]; if (!p) throw new Error('Jugador no encontrado.'); return p; };
+  app.get<{ Params: { id: string; pid: string } }>('/api/saves/:id/players/:pid/portraits', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      const p = portraitPlayer(w, req.params.pid);
+      return { current: p.portrait ?? null, picked: !!p.portraitPicked, items: canChangePortrait(w, p) ? portraitOptions(w, p) : [] };
+    }));
+  app.post<{ Params: { id: string; pid: string }; Body: { file?: string | null } }>('/api/saves/:id/players/:pid/portrait', async (req, reply) =>
+    withWorld(req.params.id, reply, w => ({ message: setPortrait(w, portraitPlayer(w, req.params.pid), req.body?.file == null ? null : String(req.body.file)) }), true));
   app.post<{ Params: { id: string; pid: string }; Body: { route?: string } }>('/api/saves/:id/players/:pid/naturalize', async (req, reply) =>
     withWorld(req.params.id, reply, w => ({ message: startNaturalization(w, req.params.pid, String(req.body?.route ?? '') as NatRoute) }), true));
   app.post<{ Params: { id: string }; Body: { playerId: string; on: boolean } }>('/api/saves/:id/shortlist', async (req, reply) =>

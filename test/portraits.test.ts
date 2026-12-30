@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { realDatabase } from '../src/data/realDatabase.js';
 import { createWorld, roster } from '../src/game/world.js';
 import { chooseClub } from '../src/game/game.js';
-import { assignPortraits, photoKey, portraitIndex, portraitUrl } from '../src/game/portraits.js';
+import { assignPortraits, canChangePortrait, photoKey, portraitIndex, portraitOptions, portraitUrl, setPortrait } from '../src/game/portraits.js';
 import { IMPORTS_EU, IMPORTS_EXT, NAMES } from '../src/engine/names.js';
 import { knownCountry } from '../src/game/looks.js';
 import { loadPortraitIndex, readSources } from '../src/server/portraits.js';
@@ -73,6 +73,22 @@ describe('retratos', { timeout: 60_000 }, () => {
     assignPortraits(w);
     expect(kid.portrait).not.toBe(was.file);
     expect([item(kid).skin, item(kid).hair]).toEqual([was.skin, was.hair]);
+    // Elegido a mano: ni la edad ni un reparto nuevo lo tocan, hasta volver al automático
+    const other = portraitOptions(w, kid).find(i => i.file !== kid.portrait && !i.fits)!;
+    setPortrait(w, kid, other.file);
+    delete w.portraitRule;
+    assignPortraits(w);
+    expect(kid.portrait).toBe(other.file);
+    expect(() => setPortrait(w, kid, 'clubs/uni/0001.webp')).toThrow();
+    expect(() => setPortrait(w, kid, '../real/x.jpg')).toThrow();
+    setPortrait(w, kid, null);
+    expect(kid.portraitPicked).toBeUndefined();
+    expect(portraitOptions(w, kid).find(i => i.file === kid.portrait)!.fits).toBe(true);
+    // Con foto real no se cambia
+    portraitIndex.real.set(photoKey(kid.name), 'x.jpg');
+    expect(canChangePortrait(w, kid)).toBe(false);
+    expect(() => setPortrait(w, kid, other.file)).toThrow(/foto real/);
+    portraitIndex.real.clear();
     // Las partidas de antes se reparten otra vez al abrirlas
     delete w.portraitRule; for (const p of all) p.portrait = 'generic/0001.webp';
     assignPortraits(w);

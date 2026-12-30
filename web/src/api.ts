@@ -166,6 +166,8 @@ export interface PlayerRow {
   attrs: Record<string, Shown>; asking?: number;
 }
 export interface PlayerDetail extends PlayerRow {
+  /** Lleva un retrato generado que se puede cambiar */
+  portraitChange: boolean;
   positionLong: string; potential: string; marketSalary: number | null; askingSalary: number | null;
   seasonChange: number | null; clause: number | null;
   positions: { position: number; name: string; value: number; label: string; natural: boolean }[] | null;

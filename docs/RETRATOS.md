@@ -113,6 +113,8 @@ assets/portraits/generated/
 - Cada jugador sin foto real recibe un retrato y se lo queda aunque cambie de club. A los canteranos les toca uno del banco de su club; al
   resto, del genérico. Se elige por el país de origen (cada país tiene su mezcla de aspectos en `src/game/looks.ts`; el nombre no cuenta), la
   edad y el físico, sin repetir en el mismo equipo y empezando por las caras menos usadas.
+- En la ficha, «Cambiar retrato» deja elegir otro del banco (nunca una foto real, y solo a quien no la tiene). El elegido a mano ya no cambia
+  solo.
 - Cuando la edad se aleja más de cuatro años de lo que aparenta la cara, pasa a otra mayor del mismo aspecto.
 - Se sirven en `/portraits/generated/<file>`; la API devuelve `portrait` (URL o `null`) en cada fila de jugador.
 - Sin `manifest.json` el juego sigue como ahora (silueta).

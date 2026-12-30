@@ -1,3 +1,10 @@
+Elige el retrato de cada jugador.
+
+- La ficha tiene un botón nuevo, «Cambiar retrato», para ponerle otra de las caras generadas. Puedes filtrar por aspecto y ver también las de otras edades.
+- Se avisa de las caras que ya lleva un compañero de equipo.
+- La que elijas se queda, aunque cumpla años o cambie de club. «Volver al automático» deshace el cambio.
+- Los jugadores con foto real no tienen el botón: conservan su foto.
+
 Retratos que pegan con cada jugador.
 
 - Los retratos generados se eligen ahora por el país de origen, la edad y el físico. Cada país tiene su mezcla de aspectos, y dos compañeros de equipo nunca llevan la misma cara.
