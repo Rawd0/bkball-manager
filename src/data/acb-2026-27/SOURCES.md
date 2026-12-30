@@ -4,6 +4,10 @@ Datos recogidos el 17 de diciembre de 2026 para uso privado.
 
 - Plantillas (nombre, posición, nacionalidad, altura, edad, dorsal): páginas de plantilla de cada club en acb.com
   (`https://acb.com/es/liga/equipos/<club>/plantilla`). Algunas eran copias de finales de octubre de 2026.
+- Licencia de cada jugador (`license`: `JFL` de formación, `EUR` comunitario, `FIBA` FIBA Europa, `COT` Cotonou, `EXT` extracomunitario): las mismas páginas,
+  consultadas el 31 de diciembre de 2026. Los JFL coinciden con la lista de cupos de Gigantes del Basket (13 de agosto de 2026). Los que ficharon después de la
+  copia de la página se han mirado en su ficha de acb.com (Radicevic, Apic, Sangare); Adams, Dibba, Weidemann, Delgado, Bamba y los canteranos españoles, por su
+  nacionalidad. Al partido van como mucho dos `EXT`; los `COT` y `FIBA` no ocupan esa plaza. `formed` es el país donde se formó, si no es el suyo.
 - Estadísticas por partido de la temporada 2026-27 (`stats.csv`, solo para poner al día partidas antiguas): páginas de estadísticas de cada club en acb.com
   (`https://acb.com/es/liga/equipos/<club>/estadisticas`). Muchas son de 1 a 5 jornadas, por eso pesan poco en los atributos.
 - Clasificación tras la jornada 12: `https://acb.com/es/liga/clasificacion`.

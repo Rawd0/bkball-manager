@@ -194,7 +194,8 @@ describe('fichajes para la temporada siguiente', { timeout: 240_000 }, () => {
   });
 
   it('un traspaso para el verano se paga en dos veces y se puede romper', () => {
-    const w = game(32), p = wanting(w, 45, x => licenseOf(x) !== 'EXT' && !notForSale(w, x))[0];
+    // Uno al que su club deje salir: con la estrella no se sienta a negociar
+    const w = game(32), p = wanting(w, 45, x => licenseOf(x) !== 'EXT' && !notForSale(w, x)).find(x => { const t = structuredClone(w); t.players[x.id].contract!.years = 3; return startNegotiation(t, x.id, futureAsk(t, t.players[x.id]), { next: true }).ok; })!;
     p.contract = { salary: p.contract!.salary, years: 3 };
     const ask = futureAsk(w, p), cash = w.clubs.uni.balance;
     expect(startNegotiation(w, p.id, Math.round(ask * 0.5), { next: true }).ok).toBe(false);

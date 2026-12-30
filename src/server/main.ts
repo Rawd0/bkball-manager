@@ -50,8 +50,8 @@ import { assignScout, cancelAssignment, criteriaLabel, hireScout, normalizeCrite
 import { makeOffer, releasePlayer } from '../game/market.js';
 import { MATCHDAY_SQUAD, type FilialRole, type World } from '../game/model.js';
 import { countryOfGame, reserveLeague } from '../game/countries.js';
-import { hasLeague, LEAGUES, type LeagueId, userLeague } from '../game/leagues.js';
-import { available, createWorld, matchTeam } from '../game/world.js';
+import { defOf, hasLeague, LEAGUES, type LeagueId, userLeague } from '../game/leagues.js';
+import { available, createWorld, licenseOf, matchTeam } from '../game/world.js';
 import { DEFAULT_DATABASE, listDatabases, loadDatabase } from '../data/registry.js';
 import { search } from './search.js';
 import { Storage } from './storage.js';
@@ -391,6 +391,8 @@ export function buildServer(dataDir = DATA_DIR) {
         const ids = [...new Set(req.body.starters)];
         const own = new Set(available(w, club.id).map(p => p.id));
         if (ids.length !== 5 || !ids.every(id => own.has(id))) throw new Error('El quinteto debe tener 5 jugadores de tu plantilla.');
+        const max = defOf(club).maxNonEu, list = req.body.lineup ? String(req.body.lineup) : activeLineup(club).id;
+        if (ids.join() !== club.starters.join() && !onlyEurope(club, list) && ids.filter(id => licenseOf(w.players[id]) === 'EXT').length > max) throw new Error(`En liga y copa solo pueden jugar ${max} extracomunitarios: el quinteto no puede llevar más.`);
         starters = ids;
       }
       if (typeof req.body.autoRest === 'boolean') club.autoRest = req.body.autoRest;

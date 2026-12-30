@@ -31,7 +31,7 @@ export function seasonsInSpain(p: PlayerRecord): number {
 }
 
 export function natOptions(w: World, p: PlayerRecord) {
-  const ext = p.nationality === 'EXT' && !p.passport;
+  const ext = p.nationality === 'EXT' && !p.passport && !p.homegrown;
   const ibero = IBERO.has(p.country ?? '');
   const need = ibero ? 2 : 5;
   const years = seasonsInSpain(p);

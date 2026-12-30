@@ -10,7 +10,7 @@ import { legacyAcbAttributes, nameKey, realDatabase } from './realDatabase.js';
 import { fictionalLower } from './fictional.js';
 import { febDatabase } from './febReal.js';
 import { Rng } from '../engine/rng.js';
-import type { DatabaseFile, PastSeason } from './schema.js';
+import type { DatabaseFile, DbPlayer, PastSeason } from './schema.js';
 
 type AttrKey = keyof Attributes;
 export interface Change { from: Attributes; to: Attributes; tend: Tendencies; past: PastSeason[] }
@@ -42,7 +42,25 @@ export const upgraded = (position: Position, attrs: Attributes, c: Change | unde
 
 /** Pone al día una base de datos personalizada hecha con una versión anterior (conserva lo editado a mano) */
 export function reviseDatabase(db: DatabaseFile): DatabaseFile {
-  return withFilials(withDivisions(reviseAttributes(db)));
+  return withLicenses(withFilials(withDivisions(reviseAttributes(db))));
+}
+
+type License = Pick<DbPlayer, 'homegrown' | 'formedIn' | 'passport' | 'country' | 'nationality'>;
+/** Licencia real de un jugador de la Liga Endesa (por su referencia y su nombre) */
+export function realLicense(p: { id: string; name: string }): License | null {
+  licenses ??= new Map(realDatabase().players.filter(x => /^r\d+$/.test(x.id)).map(x => [x.id, x]));
+  const d = licenses.get(p.id);
+  return d && nameKey(d.name) === nameKey(p.name) ? d : null;
+}
+let licenses: Map<string, DbPlayer> | null = null;
+
+/** Las bases reales hechas antes de la 0.43 daban por formados en España a los españoles y a nadie más. Lo retocado a mano no se toca */
+function withLicenses(db: DatabaseFile): DatabaseFile {
+  if (!db.real || (db.country && db.country !== 'esp') || db.licenses) return db;
+  return { ...db, licenses: true, players: db.players.map(p => {
+    const d = p.passport === undefined && !p.formedIn && p.homegrown === (p.nationality === 'ESP') ? realLicense(p) : null;
+    return d ? { ...p, homegrown: d.homegrown, country: d.country, ...(d.formedIn ? { formedIn: d.formedIn } : {}), ...(d.passport !== undefined ? { passport: d.passport } : {}) } : p;
+  }) };
 }
 
 /** Las bases reales hechas antes de la versión 0.31 no traían los filiales */

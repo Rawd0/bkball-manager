@@ -22,6 +22,7 @@ import { initialKnowledge, initialScouts, knowOwn } from './scouting.js';
 import { overall } from '../engine/engine.js';
 import { ENGINE_VERSION } from '../engine/params.js';
 import { reviseWorld } from './revision.js';
+import { fixLicenses } from './licenses.js';
 
 export function migrate(w: World): World {
   const original = w.schema ?? 1;
@@ -166,6 +167,8 @@ export function migrate(w: World): World {
     injuriesFromNews(w);
     if (w.database?.real) nameHistoryClubs(w);
   }
+  // v24: licencia real de cada jugador (de formación, comunitario o extracomunitario)
+  if ((w.schema ?? 1) < 24 && w.players && w.clubs && w.database?.real) fixLicenses(w);
   w.schema = SCHEMA;
   // Al abrir la partida, no al avanzar el día: si el banco de retratos ha cambiado, ya se ve
   if (w.players) assignPortraits(w);

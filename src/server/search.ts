@@ -93,7 +93,7 @@ const glossaryOf = (w: World): typeof GLOSSARY => {
   return [...GLOSSARY,
     inSpain(w) ? ['Jugador de formación', 'Formado en España: en liga y Copa hacen falta al menos cuatro en la convocatoria.', 'jfl cupo']
       : [`Cupo de ${c.quota}`, `En la convocatoria de liga y copa hacen falta al menos ${d.minHomegrown} ${c.quota}.`, 'jfl formacion nacionales cupo'],
-    ['Extracomunitario', d.maxNonEu < 99 ? `Sin pasaporte de la UE ni Cotonou: como mucho ${d.maxNonEu === 2 ? 'dos' : d.maxNonEu} por plantilla en la liga.` : `Sin pasaporte de la UE ni Cotonou. En ${d.the} no hay límite: lo que cuenta es el cupo de ${c.quota}.`, 'ext cupo licencia']];
+    ['Extracomunitario', d.maxNonEu < 99 ? `Sin pasaporte de la UE ni Cotonou: como mucho ${d.maxNonEu === 2 ? 'dos' : d.maxNonEu} en cada convocatoria de liga y copa. Con ese número en la plantilla no puedes fichar más.` : `Sin pasaporte de la UE ni Cotonou. En ${d.the} no hay límite: lo que cuenta es el cupo de ${c.quota}.`, 'ext cupo licencia']];
 };
 
 /** Distancia de edición (con cambios de orden) para perdonar erratas */

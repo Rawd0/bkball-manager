@@ -25,7 +25,7 @@ import {
   MATCHDAY_SQUAD, type ClubRecord, type Decision, type NewsLink, type Nationality, type NewsItem, type PlayerRecord, type SeasonStats, type World,
 } from './model.js';
 
-export const SCHEMA = 23;
+export const SCHEMA = 24;
 
 export function emptyStats(): SeasonStats {
   return { gp: 0, min: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, fg2m: 0, fg2a: 0, fg3m: 0, fg3a: 0, ftm: 0, fta: 0, pir: 0 };
@@ -137,12 +137,13 @@ export const facilityLevel = (level: number) => Math.max(1, Math.min(5, Math.rou
 
 /**
  * Las plantillas de partida pueden tener más extracomunitarios de los permitidos porque la base de datos
- * solo indica el país: a partir del tercero se supone que tienen pasaporte comunitario o Cotonou.
+ * solo indica el país: a partir del tercero se supone que tienen pasaporte comunitario o Cotonou. No se toca a aquellos cuya licencia
+ * real se conoce (`passport: false`): en la plantilla puede haber más, y a cada partido van como mucho los que permite la liga.
  * Se quedan como extracomunitarios los dos mejores (los que más cuesta naturalizar).
  */
 export function capNonEu(w: World, clubId: string): void {
   const ext = roster(w, clubId).filter(p => licenseOf(p) === 'EXT').sort((a, b) => overall(b) - overall(a));
-  for (const p of ext.slice(defOf(w.clubs[clubId]).maxNonEu)) p.passport = true;
+  for (const p of ext.slice(defOf(w.clubs[clubId]).maxNonEu)) if (p.passport !== false) p.passport = true;
 }
 
 /** Registro de club a partir de su definición y su plantilla (fija presupuesto, prestigio y finanzas) */
@@ -314,11 +315,12 @@ export function rankClubs(w: World, league: LeagueId): ClubRecord[] {
 export function autoStarters(w: World, clubId: string): string[] {
   const players = roster(w, clubId).sort((a, b) => overall(b) - overall(a));
   const chosen: string[] = [];
+  // No más extracomunitarios de los que caben en un partido de liga
+  let ext = defOf(w.clubs[clubId]).maxNonEu;
   for (const pos of [1, 2, 3, 4, 5] as Position[]) {
-    const pick = players.find(p => !chosen.includes(p.id) && p.position === pos)
-      ?? players.find(p => !chosen.includes(p.id) && Math.abs(p.position - pos) === 1)
-      ?? players.find(p => !chosen.includes(p.id));
-    if (pick) chosen.push(pick.id);
+    const free = players.filter(p => !chosen.includes(p.id)), legal = free.filter(p => ext > 0 || licenseOf(p) !== 'EXT'), list = legal.length ? legal : free;
+    const pick = list.find(p => p.position === pos) ?? list.find(p => Math.abs(p.position - pos) === 1) ?? list[0];
+    if (pick) { chosen.push(pick.id); if (licenseOf(pick) === 'EXT') ext--; }
   }
   return chosen;
 }
@@ -383,6 +385,15 @@ export function matchTeam(w: World, clubId: string, quotas = false): Team {
   if (quotas) {
     const rules = defOf(club);
     const out = () => players.filter(p => !squad.includes(p)).sort((a, b) => fitRating(b) - fitRating(a));
+    // Demasiados extracomunitarios de titulares: deja su sitio el de menos nivel al mejor de su puesto que no lo sea
+    for (let over = starters.filter(id => licenseOf(w.players[id]) === 'EXT').length - rules.maxNonEu; over > 0; over--) {
+      const worst = starters.map(id => w.players[id]).filter(p => licenseOf(p) === 'EXT').sort((a, b) => fitRating(a) - fitRating(b))[0];
+      const near = (p: PlayerRecord) => Math.min(2, Math.abs(p.position - worst.position));
+      const sub = players.filter(p => licenseOf(p) !== 'EXT' && !starters.includes(p.id)).sort((a, b) => near(a) - near(b) || fitRating(b) - fitRating(a))[0];
+      if (!sub) break;
+      starters = starters.map(id => (id === worst.id ? sub.id : id));
+      if (!squad.includes(sub)) squad = [...squad.filter(p => p !== worst), sub];
+    }
     // Máximo de extracomunitarios: fuera los suplentes extracomunitarios que sobren
     while (squad.filter(p => licenseOf(p) === 'EXT').length > rules.maxNonEu) {
       const drop = [...squad].reverse().find(p => licenseOf(p) === 'EXT' && !starters.includes(p.id));
