@@ -2,6 +2,7 @@
 // - Cada verano llegan juveniles a la cantera de cada club (más y mejores con buenas instalaciones y buen director).
 // - La cantera y el filial no cuentan en la plantilla del primer equipo; sus jugadores progresan jugando en el filial (filial.ts).
 // - Los jóvenes se pueden ceder a otro club de la liga para que jueguen minutos; vuelven al terminar la temporada.
+import { youngTarget } from './project.js';
 import { youthName } from '../engine/generator.js';
 import { rosterChanged, setAbroad, setLoan, setTeam, setYouth } from './rosters.js';
 import { overall } from '../engine/engine.js';
@@ -70,8 +71,7 @@ export function youthIntake(w: World, empty = false): void {
   }
 }
 
-/** Jóvenes de 21 años o menos que un club suele tener en el primer equipo (en la Liga Endesa real, 34 entre 18 clubes) */
-export const YOUNG_IN_FIRST = 2;
+/** Los jóvenes que quiere cada club en el primer equipo los marca su proyecto (project.ts): en la Liga Endesa real, 34 entre 18 clubes */
 
 /**
  * Verano (IA): suben los juveniles que ya están para jugar y, si no hay bastantes jóvenes en el primer equipo, los más prometedores
@@ -86,7 +86,7 @@ export function aiYouth(w: World): void {
     const limit = w.ligaU?.names[c.id] ? 22 : 21;
     for (const p of youthSquad(w, c.id).sort((a, b) => overall(b) - overall(a))) {
       const ready = overall(p) >= bar;
-      if (p.age >= 18 && (ready || (p.age >= 19 && young < YOUNG_IN_FIRST)) && roster(w, c.id).length < rosterMax(w, c.id)) { setYouth(p, false); young++; }
+      if (p.age >= 18 && (ready || (p.age >= 19 && young < youngTarget(w, c))) && roster(w, c.id).length < rosterMax(w, c.id)) { setYouth(p, false); young++; }
       else if (p.age >= limit) { setYouth(p, false); setTeam(p, null); p.contract = null; }
     }
   }

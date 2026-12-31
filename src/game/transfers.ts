@@ -3,6 +3,8 @@
 //   Un veterano caro o un jugador que no mejora a nadie puede no despertar interés: entonces solo queda rescindir.
 // - Poner a un jugador como transferible abarata las ofertas y las hace más frecuentes.
 // - Un talento que no está en venta también recibe ofertas (más altas) de clubes de aquí o de la Euroliga.
+import { fit, fitReason, posNeeds } from './project.js';
+import { leftBehind } from './market.js';
 import { levelIn } from './leagues.js';
 import { setAbroad, setTeam } from './rosters.js';
 import { overall } from '../engine/engine.js';
@@ -37,7 +39,9 @@ export function interestIn(w: World, p: PlayerRecord, summer = false): Interest[
     const scale = Math.max(1, payScale(w, c.id));
     if (c.salaryBudget - (summer ? r.reduce((t, x) => t + x.contract!.salary, 0) : payroll(w, c.id)) < Math.min(p.contract.salary, market * scale) * 0.8) continue;
     if (licenseOf(p) === 'EXT' && r.filter(x => licenseOf(x) === 'EXT').length >= maxNonEu(w, c.id)) continue;
-    const s = score(q - fifthBest(roster(w, c.id).map(x => overall(x))), scale);
+    // Más si le falta gente en su puesto y encaja con lo que busca; menos si lo tiene cubierto
+    const need = posNeeds(w, c.id).find(n => n.pos === p.position)!, like = Math.max(0.7, Math.min(1.3, 0.88 + Math.min(8, need.score) * 0.03 + fit(w, c, p) * 0.04 + (c.vacancy?.pos === p.position ? 0.12 : 0)));
+    const s = Math.min(1.25, score(q - fifthBest(roster(w, c.id).map(x => overall(x))), scale) * like);
     if (s >= 0.25) out.push({ clubId: c.id, name: c.name, foreign: false, score: s });
   }
   // Clubes europeos: solo se fijan en jugadores de nivel
@@ -131,11 +135,11 @@ function bid(w: World, p: PlayerRecord, buyer: Interest, fee: number, listed: bo
   // Un club de aquí no ofrece más de lo que tiene para fichajes
   fee = roundMoney(Math.max(25_000, c ? Math.min(c.transferBudget > 0 ? c.transferBudget : fee * 0.6, fee) : fee));
   const expires = new Date(Date.parse(w.date + 'T12:00:00Z') + 10 * 864e5).toISOString().slice(0, 10);
-  const offerId = nextId(w, 'of');
+  const offerId = nextId(w, 'of'), reason = c ? fitReason(w, c, p) : null;
   (w.offers ??= []).push({ id: offerId, playerId: p.id, clubId: buyer.clubId, fee, date: w.date, expires });
   addNews(w, 'transfer', `Oferta de ${buyer.name} por ${p.name}`,
     `${buyer.name}${buyer.foreign ? ` (${clubInfo(w, buyer.clubId).country ?? 'extranjero'})` : ''} ofrece ${fmtMoney(fee)} por ${p.name} (valor estimado ${fmtMoney(transferValue(p, w))}).` +
-    (listed ? ' Saben que está en venta y ajustan el precio.' : ' No estaba en venta: vienen a por él.') +
+    (listed ? ' Saben que está en venta y ajustan el precio.' : ' No estaba en venta: vienen a por él.') + (reason ? ` Lo quieren porque ${reason}.` : '') +
     ` Tienes hasta el ${expires.slice(8, 10)}/${expires.slice(5, 7)} para responder.`,
     { important: !listed, decision: {
       type: 'bid', payload: { offerId, playerId: p.id }, expires,
@@ -179,6 +183,7 @@ export function counterBid(w: World, offerId: string): { message: string; closed
 /** Venta a un club extranjero: el jugador pasa a su plantilla */
 export function sellAbroad(w: World, p: PlayerRecord, clubId: string, fee: number): void {
   const seller = w.clubs[p.teamId!];
+  leftBehind(w, seller.id, p, clubInfo(w, clubId).name);
   addFinance(w, seller.id, `Venta de ${p.name} a ${clubInfo(w, clubId).name}`, fee);
   logMove(w, p, { kind: 'traspaso', from: seller.id, to: clubId, fee });
   seller.transferBudget += roundMoney(fee * 0.5);

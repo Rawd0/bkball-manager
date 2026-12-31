@@ -1,4 +1,5 @@
 // Mercado: agentes libres, ofertas, despidos e IA de fichajes.
+import { fit, posNeeds, sellFactor } from './project.js';
 import { rosterChanged, setAbroad, setTeam, setYouth } from './rosters.js';
 import { signingsBlocked } from './finance.js';
 import { abroadRoster } from './abroad.js';
@@ -140,7 +141,7 @@ export function releasePlayer(w: World, clubId: string, playerId: string): Offer
 }
 
 /** Lo que valora un club al fichar: el nivel, con algo menos de interés por los veteranos y algo más por los jóvenes */
-const appeal = (p: PlayerRecord) => overall(p) - Math.max(0, p.age - 31) * 1.1 + (p.age <= 23 ? 1.5 : 0);
+const appeal = (w: World, clubId: string, p: PlayerRecord) => overall(p) - Math.max(0, p.age - 31) * 1.1 + (p.age <= 23 ? 1.5 : 0) + fit(w, w.clubs[clubId], p) * 0.6;
 
 /**
  * Ficha agentes libres asequibles para los puestos más flojos hasta llegar a `target` jugadores. Devuelve los fichados.
@@ -161,7 +162,7 @@ function fillSquad(w: World, clubId: string, target: number, rng: Rng, years: ()
       .filter(p => Math.abs(p.position - needPos) <= (rng.chance(0.7) ? 0 : 1))
       .map(p => ({ p, ask: askingSalary(w, p, clubId) }))
       .filter(o => o.ask <= room * Math.min(1, (spread ? 1.6 : 2) / (target - players.length)))
-      .sort((a, b) => appeal(b.p) - appeal(a.p));
+      .sort((a, b) => appeal(w, clubId, b.p) - appeal(w, clubId, a.p));
     const formed = shortOfLocals(w, clubId) ? options.find(o => o.p.homegrown) : undefined;
     let pick = formed ?? options[0];
     // Sin dinero para nadie más y con la plantilla corta, los demás clubes completan con un canterano
@@ -252,7 +253,7 @@ function squadUpkeep(w: World, clubId: string): void {
       .filter(p => overall(p) <= top && overall(p) > overall(eighth) + 2 && !(extFull && licenseOf(p) === 'EXT'))
       .map(p => ({ p, ask: askingSalary(w, p, clubId) }))
       .filter(o => o.ask <= room)
-      .sort((a, b) => appeal(b.p) - appeal(a.p))[0];
+      .sort((a, b) => appeal(w, clubId, b.p) - appeal(w, clubId, a.p))[0];
     if (!pick) break;
     sign(w, clubId, pick.p, pick.ask, 2);
   }
@@ -316,10 +317,18 @@ export function sellerAsk(w: World, p: PlayerRecord): number | null {
   const players = roster(w, p.teamId).sort((a, b) => overall(b) - overall(a));
   if (players.length <= ROSTER_MIN + 1) return null; // no vende si se queda corto
   const rank = players.findIndex(x => x.id === p.id);
-  const imp = rank < 3 ? 1.8 : rank < 6 ? 1.4 : 1.1;
+  const imp = (rank < 3 ? 1.8 : rank < 6 ? 1.4 : 1.1) * sellFactor(w, w.clubs[p.teamId], p, rank);
   // Con la liga en marcha, por un titular piden casi la cláusula
   if (w.phase !== 'preseason' && w.phase !== 'offseason' && stageOfClub(w, p.teamId) === 'regular' && rank < 5) return roundMoney(Math.max(transferValue(p, w) * imp * 1.4, releaseClause(p, w) * 0.8));
   return roundMoney(transferValue(p, w) * imp);
+}
+
+/** Si se va uno de los ocho primeros de un club de la máquina, ese club sale a buscarle sustituto */
+export function leftBehind(w: World, sellerId: string, p: PlayerRecord, to: string | null): void {
+  const c = w.clubs[sellerId];
+  if (!c || sellerId === w.userClubId) return;
+  const rank = roster(w, sellerId).filter(x => overall(x) > overall(p)).length;
+  if (rank < 8 && (!c.vacancy || overall(p) > c.vacancy.level)) c.vacancy = { pos: p.position, level: Math.round(overall(p)), name: p.name, to, since: w.date };
 }
 
 /** Traspaso. `plazos`: en cuántos pagos (cada seis meses); el vendedor de la máquina lo cobra todo ya */
@@ -339,6 +348,7 @@ export function executeTransfer(w: World, buyerId: string, p: PlayerRecord, fee:
       amount: i === plazos - 1 ? fee - first * (plazos - 1) : first, due: addDays(w.date, 182 * i) });
   }
   if (seller && sellerId) {
+    leftBehind(w, sellerId, p, buyer.name);
     addFinance(w, sellerId, `Venta de ${p.name} a ${buyer.short}`, fee);
     seller.transferBudget += roundMoney(fee * 0.5);
     seller.starters = seller.starters.filter(id => id !== p.id);
@@ -443,9 +453,8 @@ export function aiTransfers(w: World): void {
       const room = c.salaryBudget - payroll(w, c.id);
       // Quien ya gasta casi todo lo que puede no se mueve
       if (room < c.salaryBudget * 0.06 || mine.length < 5) continue;
-      const count = (pos: number) => mine.filter(p => p.position === pos).length;
       const scale = payScale(w, c.id);
-      const need = ([1, 2, 3, 4, 5] as Position[]).sort((a, b) => bestAt(mine, a) - bestAt(mine, b) + (count(a) - count(b)) * 2);
+      const urge = new Map(posNeeds(w, c.id).map(n => [n.pos, n]));
       const bar = overall(mine[Math.min(6, mine.length - 1)]) + 1;
       const extFull = nonEuCount(w, c.id) >= maxNonEu(w, c.id);
       const tight = localsTight(w, c.id), locals = shortOfLocals(w, c.id);
@@ -459,7 +468,7 @@ export function aiTransfers(w: World): void {
           const free = !p.teamId && !p.abroad;
           const ask = free ? 0 : askOf(p);
           const salary = Math.max(free ? askingSalary(w, p, c.id) : (p.contract?.salary ?? 0) * 1.05, marketSalary(p, w) * (free ? 0.9 : 1) * scale);
-          return { p, free, ask, salary, score: overall(p) - need.indexOf(p.position) * 1.5 + (free ? 1.5 : 0) };
+          return { p, free, ask, salary, score: overall(p) + Math.min(8, urge.get(p.position)!.score) * 0.8 - Math.max(0, urge.get(p.position)!.count - 2) * 1.5 + fit(w, c, p) + (free ? 1.5 : 0) };
         })
         .filter(o => o.ask != null && o.ask <= c.transferBudget * 0.9 && o.salary <= room && o.salary <= c.salaryBudget * 0.22)
         // Entre grandes no se venden a los titulares

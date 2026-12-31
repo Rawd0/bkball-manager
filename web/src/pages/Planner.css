@@ -1,0 +1,55 @@
+/* Planificador a tres temporadas */
+.plan { display: grid; gap: 16px; }
+.plan > * { margin: 0; min-width: 0; }
+.plan-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.plan-tabs .tabs { margin: 0; }
+.plan-years { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.plan-years .panel { margin: 0; display: grid; gap: 8px; align-content: start; }
+.plan-years p { margin: 0; }
+.plan-years h2 small { font: 400 14px var(--text); color: var(--ink-2); }
+.plan-pay b { font: 700 26px var(--cond); }
+.plan-pos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.plan-pos li { padding: 2px 9px; border-radius: 4px; background: #e4efe8; color: #1d5636; font-size: 14px; }
+.plan-pos li.few { background: #fdeccb; color: #6b4808; }
+.plan-pos li.none { background: #f7dcd9; color: #8d2b25; }
+.plan-warn { margin: 0; padding-left: 18px; color: var(--loss); font-weight: 500; font-size: 14px; }
+.plan-add { display: grid; gap: 8px; }
+.plan-add p { margin: 0; }
+.plan-add form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.plan-add label { display: grid; gap: 4px; flex: 0 1 440px; min-width: 0; }
+.plan-add label span { font-size: 13px; color: var(--ink-2); }
+.plan select, .plan input { min-height: 40px; min-width: 0; max-width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); color: var(--ink); font: inherit; }
+
+.plan-list { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 0 16px 12px; }
+.plan-place { margin: 16px 0 4px; font-size: 19px; }
+.plan-row { display: grid; grid-template-columns: minmax(230px, 1.5fr) repeat(3, minmax(104px, .7fr)) minmax(210px, 1.1fr); gap: 8px 10px; align-items: stretch; padding: 8px 0; border-top: 1px solid var(--line); }
+.plan-top { position: sticky; top: 78px; z-index: 2; background: var(--paper); font: 600 16px var(--cond); border-top: 0; border-bottom: 2px solid var(--line); }
+.plan-who { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.plan-who > span:nth-child(2) { display: grid; min-width: 0; }
+.plan-who a { font-weight: 600; }
+.plan-who small { color: var(--ink-2); line-height: 1.3; }
+.plan-who .plan-risk { color: #74500b; }
+.plan-row.target .plan-who a::after { content: ' (fichaje)'; font-weight: 400; color: var(--ink-2); }
+.plan-cell { border-radius: 4px; padding: 6px 9px; display: grid; align-content: center; background: #dde7f1; min-width: 0; }
+.plan-cell b { font: 600 17px var(--cond); }
+.plan-cell small { font-size: 12.5px; line-height: 1.25; }
+.plan-cell.s-renovado, .plan-cell.s-fichado, .plan-cell.s-sube { background: #d8ecdf; }
+.plan-cell.s-opcion { background: #fdeccb; }
+.plan-cell.s-fuera, .plan-cell.s-filial, .plan-cell.s-acaba { background: var(--bg); color: var(--ink-2); }
+.plan-cell.s-acaba { box-shadow: inset 3px 0 var(--loss); }
+.plan-when { display: none; }
+.plan-do { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.plan-do > select:first-child { flex: 1 1 190px; }
+.plan-salary { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.plan-salary input { width: 88px; }
+@media (max-width: 1180px) {
+  .plan-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .plan-who, .plan-do { grid-column: 1 / -1; }
+  .plan-top { display: none; }
+  .plan-when { display: block; color: var(--ink-2); }
+}
+@media (max-width: 760px) {
+  .plan-years { grid-template-columns: 1fr; }
+  .plan-list { padding: 0 12px 12px; }
+  .plan-cell { padding: 5px 7px; }
+}

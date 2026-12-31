@@ -29,6 +29,8 @@ import { closeEurope } from './euroleague.js';
 import { clubNameOf } from './jobs.js';
 import { abroadLeagueIds } from './abroadLeagues.js';
 import { coachesSummer } from './coaches.js';
+import { plannerSummer } from './planner.js';
+import { renewBias } from './project.js';
 import { initPreseason } from './preseason.js';
 import { countMissed, healDays } from './injuries.js';
 import { lineIn } from './lines.js';
@@ -214,7 +216,7 @@ function contracts(w: World, leaving: boolean) {
       const fits = payroll(w, club.id) - p.contract.salary + want <= club.salaryBudget * 1.02;
       // Los de formación (o nacionales) son el cupo: con los justos, se les renueva casi siempre
       const local = p.homegrown && localsTight(w, club.id) ? 0.85 : 0;
-      if (fits && p.age <= (rank < 5 ? 40 : rank < 8 ? 38 : 36) && rng.chance(Math.max(local, rank < 3 ? 0.88 : rank < 8 ? 0.72 : rank < 11 ? 0.45 : 0.2))) {
+      if (fits && p.age <= (rank < 5 ? 40 : rank < 8 ? 38 : 36) && rng.chance(Math.max(local, (rank < 3 ? 0.88 : rank < 8 ? 0.72 : rank < 11 ? 0.45 : 0.2) + renewBias(w, club, p)))) {
         const years = p.age >= 34 ? 1 : p.age >= 31 ? rng.int(1, 2) : rng.int(1, 3);
         p.contract = { salary: roundMoney(want), years };
         logMove(w, p, { kind: 'renovacion', from: club.id, to: club.id, salary: p.contract.salary, years });
@@ -324,6 +326,7 @@ export function startNewSeason(w: World): NewSeasonOutcome {
   buildSchedule(w);
   setupCompetitions(w);
   setupLigaU(w);
+  plannerSummer(w);
   w.pursuits = [];
   w.raids = [];
   w.courtships = []; w.suitors = []; w.loanTalks = {};

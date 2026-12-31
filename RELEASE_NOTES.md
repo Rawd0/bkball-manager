@@ -1,3 +1,14 @@
+Clubes que fichan con un proyecto y un planificador de plantilla a tres temporadas.
+
+- Cada club rival tiene un proyecto: ganar ya, crecer paso a paso, formar y vender o salvar la categoría. De él dependen a quién ficha, a quién renueva, cuánto pide por los suyos y cuántos jóvenes sube.
+- Al fichar miran también qué puestos tienen más flojos y si el jugador encaja con el estilo de su entrenador, siempre dentro de su dinero.
+- Si un club pierde a un jugador importante, sale a buscarle sustituto con parte del dinero de la venta. Eso puede dejar un hueco en otro equipo.
+- La prensa y las ofertas que recibes explican por qué lo quieren. En la ficha de cada club ves su proyecto y qué puestos busca: te ayuda a saber a quién vender.
+- Planificador, en el menú Club: plantilla, masa salarial, nivel, edad y jugadores por puesto de esta temporada y las dos siguientes.
+- Para cada jugador decides si renueva, sale o sube del filial, y puedes añadir fichajes desde tu lista de seguimiento o desde su ficha, con el sueldo que calcules. Todo se recalcula al momento.
+- Avisa si te pasas del límite salarial, si te faltan jugadores en un puesto o si no llegas a los cupos, y señala riesgos como una cláusula asequible o un jugador que quiere marcharse.
+- Puedes crear un segundo plan y comparar los dos. Es un borrador: no ficha, renueva ni vende a nadie. En verano avanza un año solo.
+
 Un informe que explica dónde se decidió cada partido, y rivales con entrenador y estilo propio.
 
 - Informe tras el partido, en la ficha de cada partido tuyo. Reparte la diferencia entre la calidad de los tiros, el acierto, el número de tiros y los libres, y las cuatro partes suman justo el resultado.

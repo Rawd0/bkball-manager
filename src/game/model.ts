@@ -45,7 +45,7 @@ export interface Pursuit {
   /** Club del jugador al empezar (null: libre). Si cambia, el interés se acaba */
   from: string | null;
   kind: 'libre' | 'temporal' | 'traspaso' | 'clausula';
-  why: 'lesion' | 'relevo' | 'mejora' | 'oportunidad';
+  why: 'lesion' | 'relevo' | 'mejora' | 'oportunidad' | 'sustituto';
   since: string; due: string;
   forId?: string; until?: string;
   fee?: number; salary: number;
@@ -265,6 +265,8 @@ export interface ClubRecord {
   tvIncome: number;           // por temporada
   arenaCapacity: number;
   arenaName?: string;
+  /** Se le ha ido un jugador importante y busca a otro para su puesto (solo los clubes de la máquina) */
+  vacancy?: { pos: import('../engine/types.js').Position; level: number; name: string; to: string | null; since: string };
   /** Con qué plan jugó su último partido contra ti */
   lastPlan?: { date: string } & import('./rival.js').PlanKey;
   /** Pretemporada: cuándo vuelve de vacaciones, hasta cuándo trabaja y su primer partido oficial */
@@ -666,6 +668,8 @@ export interface World {
   /** Lista de seguimiento de jugadores */
   shortlist?: string[];
   /** Promesas de minutos hechas a jugadores (se revisan a los 30 días) */
+  /** Planificador de plantilla a tres temporadas: uno o dos planes para comparar (planner.ts) */
+  planner?: import('./planner.js').Planner;
   /** Entrenadores de los demás clubes y los que están sin equipo (coaches.ts) */
   coaches?: import('./coaches.js').Coach[];
   /** Pretemporada del usuario (preseason.ts) */

@@ -262,7 +262,7 @@ function Wages({ d }: Acts) {
                 <b>{money(c.amount)}<small>{c.players} {c.players === 1 ? 'jugador' : 'jugadores'}{c.signed > 0 ? ` (${c.signed} ya ${c.signed === 1 ? 'fichado' : 'fichados'})` : ''}{c.options > 0 ? `, y ${money(c.optional)} en opciones` : ''}</small></b></li>
             ))}
           </ul>
-          <p className="muted small">Con el límite de este año ({money(d.board.salaryBudget)}), para la temporada que viene quedarían libres {money(Math.max(0, d.board.salaryBudget - (d.commitments[1]?.amount ?? 0)))}.</p>
+          <p className="muted small">Con el límite de este año ({money(d.board.salaryBudget)}), para la temporada que viene quedarían libres {money(Math.max(0, d.board.salaryBudget - (d.commitments[1]?.amount ?? 0)))}. <a href="#/planificador">Probar cambios en el planificador</a></p>
         </section>
       </div>
       <section className="panel">

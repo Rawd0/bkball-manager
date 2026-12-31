@@ -283,3 +283,9 @@ Todas las filas de jugador (`PlayerRow`) llevan `portrait`: URL del retrato o `n
 
 - `GET /games/:id` lleva `report` (`null` en partidos anteriores a la 0.47 y en los que no son tuyos): `{ side (0 local, 1 visitante), headline, factors [{ key, label, pts, text }] (suman la diferencia), good/bad { from, to (minutos), us, them, score, why [], five [{ id, name }] } \| null, turn, fives, shots { us, them }, plays, tip { title, text, link } }`. Se calcula una vez, al acabar (`src/game/matchReport.ts`).
 - `GET /prematch`: `rival.coach` y `rival.changes` (lo que cambia respecto al último partido contra ti). `GET /clubs/:id`: `coach`. Los dos son `{ name, tags [], vs { won, lost } \| null, time, past [], mood } \| null`.
+
+## Planificador y proyectos (0.48)
+
+- `GET /planner`: `{ active (0 o 1), plans [{ name, moves, targets, seasons [{ season, wages, players, locals, ext, level (1–20), age, at [5], best [5], warnings [] }] }], limit, rows [{ id, name, source ('plantilla'\|'cedido'\|'prestado'\|'filial'\|'acordado'\|'objetivo'), rating, action, years, option, ask, fee, cells [{ status, salary, level }], risks [] … }], shortlist, maxTargets }`.
+- `POST /planner`: una de `{ plan: 0\|1 }`, `{ copy: true }`, `{ drop: true }` o `{ playerId, move }`. `move`: `{ do: 'renovar', years, salary? }`, `{ do: 'salir'\|'subir', from }`, `{ do: 'fichar', from, years, salary? }` o `null` para quitarla. `from`: 0 ahora, 1 la próxima, 2 la siguiente. Devuelve `{ message, planner }`.
+- `GET /clubs/:id`: `project { label, text, needs [{ pos, why }] } \| null`.

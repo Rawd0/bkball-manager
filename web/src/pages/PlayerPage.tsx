@@ -44,6 +44,10 @@ export function PlayerPage({ id }: { id: string }) {
     } catch (e) { notify((e as Error).message, { label: 'Ver ojeadores', to: 'ojeo' }); }
   };
 
+  const plan = async () => {
+    try { const r = await api.post<{ message: string }>(`/api/saves/${saveId}/planner`, { playerId: p.id, move: { do: 'fichar', from: free ? 0 : 1, years: 2 } }); notify(r.message || `${p.name} ya estaba en el plan.`, { label: 'Ver el planificador', to: 'planificador' }); }
+    catch (e) { notify((e as Error).message, { label: 'Ver el planificador', to: 'planificador' }); }
+  };
   const act = async (url: string, body: unknown) => {
     try {
       const r = await api.post<{ ok: boolean; message: string }>(url, body);
@@ -72,7 +76,7 @@ export function PlayerPage({ id }: { id: string }) {
             <path d="M21 54L28 50Q40 65 52 50L59 54L55 76Q40 83 25 76Z" fill="var(--club)" />
           </svg>
         )}
-        <div className="row-between"><h1>{p.name}</h1><span className="head-actions">{deal && tab !== 'contrato' && <button className="btn primary" onClick={() => open('contrato')}>{deal}</button>}<button className="btn" onClick={() => addToCompare(p.id)}>Comparar</button>{p.portraitChange && <button className="btn" aria-expanded={faces} aria-controls="retratos" onClick={() => setFaces(!faces)}>Cambiar retrato</button>}{!mine && <ShortlistButton playerId={p.id} on={p.shortlisted} onChange={reload} />}</span></div>
+        <div className="row-between"><h1>{p.name}</h1><span className="head-actions">{deal && tab !== 'contrato' && <button className="btn primary" onClick={() => open('contrato')}>{deal}</button>}<button className="btn" onClick={() => addToCompare(p.id)}>Comparar</button>{p.portraitChange && <button className="btn" aria-expanded={faces} aria-controls="retratos" onClick={() => setFaces(!faces)}>Cambiar retrato</button>}{!mine && !p.own && !p.youth && <button className="btn" onClick={plan}>Al planificador</button>}{!mine && <ShortlistButton playerId={p.id} on={p.shortlisted} onChange={reload} />}</span></div>
         <p className="muted">
           {p.dorsal != null ? `#${p.dorsal}. ` : ''}{p.positionLong}, {p.age} años, {metres(p.heightCm)} m. {p.country ?? NAT[p.nationality]}{state.country.id !== 'esp' ? ` (${licenseName(p.license, state.country).toLowerCase()})` : p.license === 'JFL' ? ', jugador de formación' : ` (${licenseName(p.license, state.country).toLowerCase()})`}.
           {' '}{p.abroad ? <>{p.abroad.name} ({p.abroad.country})</> : p.teamShort ? <a href={mine && p.youth ? '#/cantera' : '#/club/' + p.teamId}>{p.youth && p.filial?.team ? p.filial.team : p.teamShort}</a> : 'Agente libre'}.

@@ -42,6 +42,7 @@ cd web && npm run build                # interfaz (incluye comprobación de tipo
   después a `rosterChanged()`. Con `BKBALL_CHECK=1` se comprueba el índice en cada lectura.
 - **Amistosos:** `w.fixtures` también tiene partidos con `comp: 'amistoso'` (`src/game/preseason.ts`). No son oficiales: quien cuente partidos, minutos, rachas o dinero tiene que dejarlos fuera (`isFriendly`).
 - **Entrenadores rivales:** `w.coaches` (`src/game/coaches.ts`); el plan de cada partido sale de `src/game/rival.ts`. Si un club cambia de manos (tu club, ascensos, mudanza), `syncCoaches` lo deja en orden.
+- **Proyecto de los clubes:** `src/game/project.ts` ordena los candidatos de la máquina (necesidad, proyecto y estilo). El dinero y los cupos se comprueban antes, en `market.ts` y `marketlife.ts`. El planificador (`src/game/planner.ts`) nunca toca la partida: solo `w.planner`.
 - **Países:** cada partida se juega en uno (`w.country`; sin valor, España). Todo lo que cambia de un país a otro está en `src/game/countries.ts` (nombre del cupo,
   copa, supercopa, júnior, medios) y en `LEAGUES` (formato, fechas, cupos, dinero, sueldos, estilo). No escribas «Liga Endesa», «Copa del Rey», «jugador de
   formación» ni «España» en un texto o una condición: usa `countryOfGame(w)`, `mainLeague(w)`, `inSpain(w)` e `isLocal(w, p)`. En España hay dos divisiones; en los

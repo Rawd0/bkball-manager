@@ -83,6 +83,7 @@ Grecia o Turquía como entrenador y director deportivo a la vez. Se juega en el 
   plantillas enteras; si están todos ocupados, los encargos esperan en cola. No afecta al rendimiento real.
 - **Cuerpo técnico y entrenamiento**: segundo entrenador, preparador físico y director de cantera con calidad y sueldo;
   plan semanal de entrenamiento día a día (sesión e intensidad) con plantillas propias.
+- **Planificador a tres temporadas** y clubes rivales que fichan según su proyecto, sus huecos y su entrenador.
 - **Informe del partido y entrenadores rivales**: dónde se decidió cada partido y qué probar; cada rival juega según su entrenador.
 - **Forma física y pretemporada**: el ritmo se gana entrenando y jugando y se pierde parado; se eligen las fechas, la carga,
   los amistosos y un torneo antes de empezar.

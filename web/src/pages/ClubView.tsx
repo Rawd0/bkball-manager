@@ -8,6 +8,7 @@ import { Attr, Crest, Loading, PlayerAvatar, PlayerTable, useLoad, useSort } fro
 import { MoveList, type Move } from './MarketNews';
 
 interface ClubPage {
+  project: { label: string; text: string; needs: { pos: string; why: string }[] } | null;
   coach: CoachInfo | null;
   id: string; name: string; short: string; color: string; foreign: boolean; own: boolean; place: string; bare: boolean; local: boolean; opening: boolean; lastSeason: { place: number; teams: number; league: string } | null; league: { id: string; name: string } | null;
   arena: { name: string | null; capacity: number } | null; position: number | null; record: string | null; prestige: number; payroll: number; objective: string | null;
@@ -60,6 +61,7 @@ export function ClubView({ id }: { id: string }) {
         </div>
       </div>
       <ClubSummaryBar items={facts} />
+      {c.project && <section className="panel"><h2>Proyecto</h2><p><strong>{c.project.label}.</strong> {c.project.text}</p>{c.project.needs.length > 0 && <p className="small">Ahora busca: {c.project.needs.map(n => `${n.pos.toLowerCase()} (${n.why})`).join(' y ')}.</p>}</section>}
       {c.coach && <section className="panel"><h2>Entrenador</h2><Coach c={c.coach} /></section>}
       {c.opening && <p className="panel">Busca entrenador para la próxima temporada. <a href="#/carrera">Ver los banquillos libres</a></p>}
       {c.bare && <p className="panel muted">Esa división no se juega en la partida, así que no hay plantilla ni resultados.{c.local && ` Cada verano suben los mejores a ${state.leagues[0].the}: si asciende, llegará con sus jugadores.`}</p>}

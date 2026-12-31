@@ -1,4 +1,5 @@
 // Conversión del estado interno a lo que ve la interfaz (escala 1–20, sin datos ocultos).
+import { posNeeds, PROJECT, projectOf } from '../game/project.js';
 import { coachOf, styleTags } from '../game/coaches.js';
 import type { MatchReport, Stretch } from '../game/matchReport.js';
 import { authority, losing, planKey, rivalTactic } from '../game/rival.js';
@@ -363,6 +364,8 @@ export function clubPageView(w: World, id: string) {
     id, name: info.name, short: info.short, color: info.color, foreign: info.foreign, own: id === user,
     place: c ? c.city : x!.league ? `${x!.city ?? ''}, ${divisionName(x!.league)}` : x!.city ? `${x!.city}, ${x!.country}` : x!.country,
     coach: c ? coachView(w, id) : null,
+    /** A qué aspira y qué puestos quiere reforzar (los demás clubes de la partida) */
+    project: c && id !== user ? { ...PROJECT[projectOf(w, c)], needs: posNeeds(w, id).filter(n => n.score >= 4 || n.pos === c.vacancy?.pos).slice(0, 2).map(n => ({ pos: POS_LONG[n.pos], why: n.pos === c.vacancy?.pos ? `se fue ${c.vacancy.name}` : n.count < 2 ? 'tiene poca gente' : 'es donde menos nivel tiene' })) } : null,
     /** Solo el nombre: juega en una división de la que no hay jugadores */
     bare: !c && !!x!.bare, local: !!c || x!.country === countryOfGame(w).name,
     /** Cómo quedó la temporada pasada en su liga, si es de otro país, y si busca entrenador este verano */

@@ -36,6 +36,7 @@ const SECTIONS: { title: string; sub: string; to: string; words: string }[] = [
   { title: 'Táctica', sub: 'Quinteto, sistemas, defensa, plan de partido e instrucciones', to: 'tactica', words: 'quinteto sistema defensa zona pick and roll convocatoria titulares plan instrucciones ritmo' },
   { title: 'Pizarra', sub: 'Dibuja tus jugadas, mira las del libro y cómo defendéis', to: 'tactica/pizarra', words: 'jugadas dibujar cuaderno sistema propio bloqueo corte pase emparejamientos defensa movimientos' },
   { title: 'Entrenamiento', sub: 'Semana, enfoques y progresión', to: 'entrenamiento', words: 'entrenar semana carga progresion evolucion atributos descanso' },
+  { title: 'Planificador', sub: 'Plantilla y sueldos de las tres próximas temporadas', to: 'planificador', words: 'planificar futuro contratos renovaciones masa salarial plan temporadas proyecto' },
   { title: 'Pretemporada', sub: 'Fechas, plan de trabajo, amistosos y torneo', to: 'pretemporada', words: 'amistosos torneo agosto preparacion forma fisica vacaciones' },
   { title: 'Cantera', sub: 'Filial, promesas y cesiones', to: 'cantera', words: 'juveniles jovenes filial promesas cedidos cesion junior' },
   { title: 'Cuerpo técnico', sub: 'Ayudantes, preparador y médico', to: 'cuerpo-tecnico', words: 'staff ayudante entrenador preparador fisico medico doctor' },

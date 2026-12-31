@@ -81,6 +81,7 @@ Finanzas, Club rival, Mi carrera (reputación, junta, ofertas, banquillos libres
 - Pretemporada (`Preseason.tsx`): un calendario por semanas con el día de cada cosa; los días con borde son botones para poner un amistoso.
 - Informe del partido (`MatchReport.tsx`): titular, reparto de la diferencia, dos tramos y una propuesta. Lo demás va tras un botón. Los marcadores del informe se escriben siempre con tu equipo primero.
 - Entrenador rival (`Coach.tsx`), en la previa y en la ficha del club.
+- Planificador (`Planner.tsx`): una fila por jugador con tres casillas (una por temporada) y la decisión al final. Azul, contrato; verde, decisión del plan; ámbar, opción; gris, no está. Se guarda solo.
 - Filial: a sus jugadores se les reconoce por la etiqueta «Filial» (`p.youth`) en la convocatoria, los roles y el buscador. En sus partidos, el nombre del
   equipo es el del filial (llega en la API); el escudo y el color, los del club.
 - Ligas: nunca escribas «la Liga Endesa» a mano. El nombre, el artículo y las normas llegan en `club.league`, `state.leagues` y `GET /standings` (`rules`).

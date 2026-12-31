@@ -24,6 +24,8 @@ import { loansDaily } from './loans.js';
 import { addPress } from './press.js';
 import { maybeStrike, pressureDaily } from './pressure.js';
 import { standings } from './season.js';
+import { coachOf } from './coaches.js';
+import { fit, fitReason, posNeeds } from './project.js';
 import { interestIn, marketInterest } from './transfers.js';
 import { addFinance, addNews, freeAgents, fmtMoney, licenseOf, makeRng, marketSalary, nextId, nonEuCount, payroll, roster, roundMoney } from './world.js';
 
@@ -82,7 +84,13 @@ function clubNeed(w: World, c: ClubRecord): Need | null {
   }
   const hole = ([1, 2, 3, 4, 5] as Position[]).find(pos => at(pos).length === 0) ?? ([1, 2, 3, 4, 5] as Position[]).find(pos => at(pos).length < 2 && list.length < 12);
   if (hole) return { pos: hole, why: 'relevo', bar: tenth - 6, top: eighth + 10, chance: 0.1 };
-  const weakest = ([1, 2, 3, 4, 5] as Position[]).sort((a, b) => overallAt(at(a)) - overallAt(at(b)))[0];
+  // Se le fue alguien importante: mes y medio buscando a otro para ese puesto, con el dinero de la venta
+  if (c.vacancy) {
+    const v = c.vacancy, better = at(v.pos).filter(p => overall(p) >= v.level - 2).length;
+    if (better || Date.parse(w.date) - Date.parse(v.since) > 45 * 864e5) delete c.vacancy;
+    else return { pos: v.pos, why: 'sustituto', bar: tenth, top: v.level + 5, chance: 0.2 };
+  }
+  const weakest = posNeeds(w, c.id)[0].pos;
   if (live(w, c.id)) {
     const table = standings(w, leagueIdOf(w, c.id));
     const i = table.findIndex(r => r.clubId === c.id);
@@ -101,7 +109,6 @@ const outgoing = (w: World, c: ClubRecord, list: PlayerRecord[]) => {
   return [...list].reverse().find(q => !q.loan && q.age > 21 && !longOut(q) && q.contract && !q.contract.until && !(keep && q.homegrown));
 };
 const spare = (w: World, c: ClubRecord, list: PlayerRecord[]) => (live(w, c.id) && list.length >= 12 ? (outgoing(w, c, list)?.contract?.salary ?? 0) * 0.9 : 0);
-const overallAt = (l: PlayerRecord[]) => l.map(p => overall(p)).sort((a, b) => b - a)[0] ?? 0;
 
 interface Target { p: PlayerRecord; kind: Pursuit['kind']; fee: number; salary: number; score: number }
 
@@ -129,7 +136,7 @@ function targets(w: World, c: ClubRecord, need: Need): Target[] {
     const q = overall(p);
     if (q < need.bar || q > need.top || q > top) continue;
     if (licenseOf(p) === 'EXT' && extFull && (need.why === 'lesion' || !worstExt || q < overall(worstExt) + 3)) continue;
-    const base = (q - need.bar) - off * 3;
+    const base = (q - need.bar) - off * 3 + fit(w, c, p);
     if (!p.teamId && !p.abroad) {
       const ask = askingSalary(w, p, c.id);
       if (ask > room) continue;
@@ -217,6 +224,8 @@ function complete(w: World, c: ClubRecord, p: PlayerRecord, x: Pursuit, rng: Rng
     sign(w, c.id, p, x.salary, x.kind === 'temporal' || p.age >= 31 || live(w, c.id) ? 1 : 2, 0, x.kind === 'temporal' ? x.until : undefined);
     if (x.forId && p.contract) p.contract.forId = x.forId;
   }
+  const lost = c.vacancy?.pos === p.position ? c.vacancy : null, reason = x.why === 'lesion' ? null : fitReason(w, c, p);
+  if (lost) delete c.vacancy;
   const hurt = x.forId ? w.players[x.forId]?.name : null;
   const money = x.fee ? ` por ${fmtMoney(x.fee)}` : '';
   addPress(w, {
@@ -225,7 +234,7 @@ function complete(w: World, c: ClubRecord, p: PlayerRecord, x: Pursuit, rng: Rng
       : x.kind === 'clausula' ? `${c.name} paga la cláusula de ${p.name}`
         : rng.pick([`${c.name} ficha a ${p.name}`, `${p.name}, nuevo jugador de ${c.name}`, `Oficial: ${p.name} firma por ${c.name}`]),
     body: x.why === 'lesion' ? `Firma hasta el ${dm(x.until ?? w.date)} mientras se recupera ${hurt ?? 'el lesionado'}.`
-      : `${from ? `Llega desde ${from}${money}.` : 'Estaba sin equipo.'} ${x.why === 'mejora' ? 'El club busca una reacción en la segunda parte de la temporada.' : x.why === 'relevo' ? `Les faltaba ${POS_NAME[p.position]}.` : 'Un refuerzo para la rotación.'}`,
+      : `${from ? `Llega desde ${from}${money}.` : 'Estaba sin equipo.'} ${x.why === 'sustituto' && lost ? `Ocupará el sitio de ${lost.name}${lost.to ? `, que se fue a ${lost.to}` : ''}.` : x.why === 'mejora' ? 'El club busca una reacción en la segunda parte de la temporada.' : x.why === 'relevo' ? `Les faltaba ${POS_NAME[p.position]}.` : 'Un refuerzo para la rotación.'}${reason ? ` ${coachOf(w, c.id)?.name ?? 'El club'} lo quería porque ${reason}.` : ''}`,
   });
 }
 
@@ -350,14 +359,15 @@ function rumours(w: World, rng: Rng): void {
     const p = w.players[x.playerId], c = w.clubs[x.clubId];
     if (x.rumour || !p || !c || x.since === w.date || !rng.chance(0.03 + c.prestige / 900 + (overall(p) - 62) / 300)) continue;
     x.rumour = true;
+    const why = x.why === 'lesion' ? null : fitReason(w, c, p);
     const from = x.from ? clubInfo(w, x.from).name : null;
     publish(c.id, p, rng.pick([`${c.name} va a por ${p.name}`, `${p.name}, en la agenda de ${c.name}`, `${c.name} negocia con ${p.name}`]),
-      `${x.why === 'lesion' ? 'Busca un recambio para su lesionado.' : x.why === 'relevo' ? `Le falta ${POS_NAME[p.position]}.` : x.why === 'mejora' ? 'Los resultados no acompañan y quiere reforzarse.' : 'Tiene margen salarial para un refuerzo.'} ${from ? `Ahora juega en ${from}.` : 'Está sin equipo.'}`, true);
+      `${x.why === 'lesion' ? 'Busca un recambio para su lesionado.' : x.why === 'relevo' ? `Le falta ${POS_NAME[p.position]}.` : x.why === 'sustituto' ? `Busca a alguien para el sitio de ${c.vacancy?.name ?? 'un jugador que se ha ido'}.` : x.why === 'mejora' ? 'Los resultados no acompañan y quiere reforzarse.' : 'Tiene margen salarial para un refuerzo.'} ${from ? `Ahora juega en ${from}.` : 'Está sin equipo.'}${why ? ` Les gusta porque ${why}.` : ''}`, true);
   }
   // Y los que no son verdad
   if (rng.chance(0.045)) {
     const c = rng.pick(Object.values(w.clubs).filter(x => x.id !== w.userClubId));
-    const list = byLevel(Object.values(w.players).filter(p => !p.youth && p.teamId !== c.id && Math.abs(overall(p) - overallAt(roster(w, c.id))) < 10)).slice(0, 40);
+    const list = byLevel(Object.values(w.players).filter(p => !p.youth && p.teamId !== c.id && Math.abs(overall(p) - (overall(byLevel(roster(w, c.id))[0] ?? p))) < 10)).slice(0, 40);
     if (list.length) {
       const p = rng.pick(list);
       publish(c.id, p, rng.pick([`¿${p.name} a ${c.name}?`, `Suena ${p.name} para ${c.name}`]), 'Fuentes cercanas al jugador lo dan como posible, aunque el club no lo confirma.', false);

@@ -10,6 +10,7 @@ import { Live } from './pages/Live';
 import { StatsPage } from './pages/Stats';
 import { Scouting } from './pages/Scouting';
 import { Staff } from './pages/Staff';
+import { Planner } from './pages/Planner';
 import { Preseason } from './pages/Preseason';
 import { Training } from './pages/Training';
 import { Facilities } from './pages/Facilities';
@@ -117,7 +118,7 @@ const NAV: { title: string; links: [string, string][] }[] = [
     ['calendario', 'Calendario'], ['clasificacion', 'Clasificación'], ['competiciones', 'Copa y Europa'], ['estadisticas', 'Estadísticas'],
   ] },
   { title: 'Club', links: [
-    ['mercado', 'Mercado'], ['ojeo', 'Ojeo'], ['instalaciones', 'Instalaciones'], ['finanzas', 'Finanzas'],
+    ['planificador', 'Planificador'], ['mercado', 'Mercado'], ['ojeo', 'Ojeo'], ['instalaciones', 'Instalaciones'], ['finanzas', 'Finanzas'],
   ] },
   { title: 'Entrenador', links: [['carrera', 'Mi carrera']] },
 ];
@@ -143,6 +144,7 @@ const Page = memo(function Page({ hash }: { hash: string }) {
     case 'cuerpo-tecnico': return <Staff />;
     case 'entrenamiento': return <Training />;
     case 'pretemporada': return <Preseason />;
+    case 'planificador': return <Planner />;
     case 'instalaciones': return <Facilities />;
     case 'directo': return <Live key={state.date} />;
     case 'previa': return <Prematch />;
