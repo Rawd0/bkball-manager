@@ -1,4 +1,5 @@
 // Calendario, jornadas, clasificación y playoffs.
+import { prepareRival } from './rival.js';
 import { debuts, filialDay, filialWeekly } from './filial.js';
 import { withRosters } from './rosters.js';
 import { juniorBetween } from './junior.js';
@@ -195,7 +196,7 @@ export function fixtureTeams(w: World, f: Fixture): { home: Team; away: Team } {
   const quotas = hasQuotas(comp);
   const home = isForeign(w, f.homeId) ? foreignTeam(w, f.homeId) : matchTeamWithState(w, f.homeId, quotas);
   const away = isForeign(w, f.awayId) ? foreignTeam(w, f.awayId) : matchTeamWithState(w, f.awayId, quotas);
-  return { home, away };
+  return { home: prepareRival(w, home, away.id, f.date), away: prepareRival(w, away, home.id, f.date) };
 }
 
 /** Siguiente día con partidos y lo que se juega ese día */

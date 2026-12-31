@@ -1,4 +1,5 @@
 // Conversión del estado interno a lo que ve la interfaz (escala 1–20, sin datos ocultos).
+import { rivalTactic } from '../game/rival.js';
 import { entryView, nextEurope } from './europeView.js';
 import { filialLine, uLabel } from './filialView.js';
 import { filialName, inLigaU } from '../game/filial.js';
@@ -1059,16 +1060,16 @@ export function prematchView(w: World) {
   // Informe del cuerpo técnico sobre el rival (más detallado cuanto mejor se le conoce)
   const report: string[] = [];
   const known = rivals.length ? rivals.reduce((a, r) => a + r.knowledge, 0) / rivals.length : 0;
-  if (!foreign) {
-    const rc = w.clubs[rivalId];
-    const plays = Object.entries(rc.tactic.plays).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0));
+  const plan = foreign ? null : rivalTactic(w, rivalId, user, f.date, activeSystem(w.clubs[rivalId]).tactic);
+  if (plan) {
+    const plays = Object.entries(plan.plays).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0));
     const playName = (k: string) => TACTIC_OPTIONS.plays.find(x => x.key === k)?.label.toLowerCase() ?? k;
     const ps = roster(w, rivalId);
     const avg = (k: keyof Attributes) => ps.reduce((a, p) => a + p.attrs[k], 0) / Math.max(1, ps.length);
     const mineAvg = (k: keyof Attributes) => roster(w, user).reduce((a, p) => a + p.attrs[k], 0) / Math.max(1, roster(w, user).length);
     if (known >= 25) report.push(`Lo que más juegan es ${playName(plays[0][0])}, y después ${playName(plays[1][0])}.`);
-    if (known >= 25 && rc.tactic.pace > 0.6) report.push('Les gusta correr: cuidado con las pérdidas y el balance defensivo.');
-    if (known >= 25 && rc.tactic.pace < 0.35) report.push('Juegan posesiones largas: un ritmo alto puede sacarles de su sitio.');
+    if (known >= 25 && plan.pace > 0.6) report.push('Les gusta correr: cuidado con las pérdidas y el balance defensivo.');
+    if (known >= 25 && plan.pace < 0.35) report.push('Juegan posesiones largas: un ritmo alto puede sacarles de su sitio.');
     if (avg('three') > mineAvg('three') + 4) report.push('Tiran mejor de tres que nosotros: una zona les daría tiros que meten.');
     if (avg('defReb') + avg('offReb') > mineAvg('defReb') + mineAvg('offReb') + 6) report.push('Nos superan en el rebote: cerrar el rebote defensivo será clave.');
     if (avg('interiorDef') > mineAvg('interiorDef') + 4) report.push('Defienden bien la pintura: conviene mover el balón y buscar el tiro exterior.');
@@ -1092,8 +1093,8 @@ export function prematchView(w: World) {
   const mine = roster(w, user).filter(p => !p.injury);
   const label = (list: { key: string; label: string }[], k?: string) => list.find(x => x.key === k)?.label ?? '';
   let tactic: { plays: { label: string; pct: number }[]; defense: string; pnr: string; pace: string; defFocus: string } | null = null;
-  if (!foreign && depth >= 40) {
-    const t: Tactic = systemsOf(w.clubs[rivalId]).length ? activeSystem(w.clubs[rivalId]).tactic : w.clubs[rivalId].tactic;
+  if (plan && depth >= 40) {
+    const t = plan;
     const plays = Object.entries(t.plays).filter(([, v]) => (v ?? 0) > 0) as [string, number][];
     const sum = plays.reduce((a, [, v]) => a + v, 0) || 1;
     tactic = {
