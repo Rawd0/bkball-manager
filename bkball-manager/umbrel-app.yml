@@ -4,7 +4,7 @@ name: BKBALL MANAGER
 tagline: Juego de gestión de baloncesto europeo, en tu propio servidor
 icon: https://raw.githubusercontent.com/Rawd0/bkball-manager/main/web/public/icon.svg
 category: Gaming
-version: "0.44.0"
+version: "0.45.0"
 port: 8742
 description: >-
   Dirige un club de la Liga Endesa, la Primera FEB o las ligas de Italia, Alemania, Francia,
@@ -24,6 +24,14 @@ repo: https://github.com/Rawd0/bkball-manager
 support: https://github.com/Rawd0/bkball-manager/issues
 gallery: []
 releaseNotes: >-
+  Extracomunitarios: el límite de dos es por convocatoria, como en la liga real.
+
+  - En la Liga Endesa puedes tener en la plantilla los extracomunitarios que quieras. A cada partido de liga y copa van dos como mucho; en Europa, todos.
+  - Vale para fichajes, traspasos, intercambios, cesiones, acuerdos para el verano y canteranos que subes al primer equipo.
+  - Si ya tienes dos y negocias con otro, la negociación te lo recuerda, pero no te frena.
+  - Los demás clubes de la Liga Endesa pueden tener tres si juegan en Europa, y dos si no.
+  - En Primera FEB no cambia nada: allí el límite de dos es de la plantilla.
+
   Más fotos y un banco de retratos completo.
 
   - 1.089 fotos oficiales más, de la Liga Endesa, la Primera y la Segunda FEB, los filiales y las ligas de Alemania, Grecia, Italia, Turquía y Francia. Ya la tienen 1.829 de los 2.512 jugadores. El servidor las descarga solo al arrancar; puede tardar unos minutos.
