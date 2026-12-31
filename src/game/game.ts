@@ -5,6 +5,7 @@ import { sponsorAutoSign, sponsorOnNewClub } from './sponsors.js';
 import { ROSTER_MIN, type World } from './model.js';
 import { canChoose, expireJobOffers, openStint } from './career.js';
 import { aiMarket } from './market.js';
+import { initPreseason, isFriendly } from './preseason.js';
 import { endSeason, startNewSeason } from './offseason.js';
 import { activeLeagues, defOf, goalText, leagueClubs, leagueOf, stageOf, userLeague } from './leagues.js';
 import { assignPortraits } from './portraits.js';
@@ -45,7 +46,8 @@ export function chooseClub(w: World, clubId: string): void {
     if (!w.champions.length) w.talent ??= census(w);
   }
   joinLigaU(w);
-  w.phase = !w.fixtures.some(f => f.result) ? 'preseason' : stageOf(w, leagueOf(club)) === 'regular' ? 'regular' : 'playoffs';
+  w.phase = !w.fixtures.some(f => f.result && !isFriendly(f)) ? 'preseason' : stageOf(w, leagueOf(club)) === 'regular' ? 'regular' : 'playoffs';
+  if (w.phase === 'preseason') initPreseason(w);
   addNews(w, 'board', `Bienvenido a ${club.name}`,
     `Juega en ${defOf(club).the}. La junta espera ${goalText(club)}. Masa salarial permitida: ${fmtMoney(club.salaryBudget)} (ahora ${fmtMoney(payroll(w, clubId))}). Presupuesto de fichajes: ${fmtMoney(club.transferBudget)}. ` +
     'El mercado de agentes libres está abierto: revisa la plantilla y la táctica antes de empezar.');
@@ -121,7 +123,7 @@ function stepDay(w: World, opts: { live?: boolean }): ContinueResult {
     return withAlerts({ phase: w.phase, message: 'Día de entrenamiento.' });
   }
   // Día de partidos
-  if (w.phase === 'preseason') { aiMarket(w, 'full'); sponsorAutoSign(w); w.phase = 'regular'; addNews(w, 'season', 'Arranca la liga regular', 'Empieza la temporada.', { important: false }); }
+  if (w.phase === 'preseason' && !next.today.every(isFriendly)) { aiMarket(w, 'full'); sponsorAutoSign(w); w.phase = 'regular'; addNews(w, 'season', 'Arranca la liga regular', 'Empieza la temporada.', { important: false }); }
   const mine = userFixtureOn(w, next.day);
   if (mine && !(w.prematch?.fixtureId === mine.id && w.prematch.confirmed)) {
     lineupForMatch(w, mine);
@@ -133,7 +135,7 @@ function stepDay(w: World, opts: { live?: boolean }): ContinueResult {
   }
   const r = advance(w, opts);
   if (r.live) return { ...r, stop: 'live' };
-  if (w.phase !== 'regular' && w.phase !== 'playoffs') return withAlerts({ ...r, stop: 'phase' });
+  if (w.phase !== 'regular' && w.phase !== 'playoffs' && !next.today.every(isFriendly)) return withAlerts({ ...r, stop: 'phase' });
   return withAlerts(r.userGameId ? { ...r, stop: 'game' } : r);
 }
 
@@ -171,38 +173,38 @@ function step(w: World, opts: { live?: boolean }): ContinueResult {
   switch (w.phase) {
     case 'chooseClub':
       throw new Error('Elige primero un club.');
-    case 'preseason': {
+    case 'preseason':
+      if (nextDay(w)?.today.every(isFriendly)) return matchday();
       aiMarket(w, 'full');
       sponsorAutoSign(w);
       w.phase = 'regular';
-      const lv = liveNow();
-      if (lv) return { ...lv, message: 'Arranca la liga regular.' };
-      const r = playNextDay(w, weekly);
-      return { phase: w.phase, message: 'Arranca la liga regular.', userGameId: r.userGameId };
-    }
+      { const r = matchday(); return r.stop ? r : { ...r, message: 'Arranca la liga regular.' }; }
     case 'regular':
-    case 'playoffs': {
-      if (w.live) return { phase: w.phase, message: 'Tienes un partido en directo a medias.', live: true };
-      // Un partido tuyo nunca se juega sin pasar antes por la previa (también si se avanza por eventos)
-      const nx = nextDay(w);
-      const mine = nx && userFixtureOn(w, nx.day);
-      if (opts.live && mine && !(w.prematch?.fixtureId === mine.id && w.prematch.confirmed)) {
-        lineupForMatch(w, mine);
-        prepareDay(w, nx.day, weekly);
-        if (!w.userClubId) return { phase: w.phase, message: 'Has sido destituido.' };
-        lineupForMatch(w, mine);
-        w.prematch = { fixtureId: mine.id, confirmed: false };
-        return { phase: w.phase, message: 'Previa del partido.', stop: 'preview' };
-      }
-      if (mine) lineupForMatch(w, mine);
-      const lv = liveNow();
-      if (lv) return lv;
-      return playDay(w);
-    }
+    case 'playoffs':
+      return matchday();
     case 'offseason': {
       const out = startNewSeason(w);
       return { phase: w.phase, message: out.fired ? 'Has sido destituido.' : 'Nueva temporada.' };
     }
+  }
+
+  function matchday(): ContinueResult {
+    if (w.live) return { phase: w.phase, message: 'Tienes un partido en directo a medias.', live: true };
+    // Un partido tuyo nunca se juega sin pasar antes por la previa (también si se avanza por eventos)
+    const nx = nextDay(w);
+    const mine = nx && userFixtureOn(w, nx.day);
+    if (opts.live && mine && !(w.prematch?.fixtureId === mine.id && w.prematch.confirmed)) {
+      lineupForMatch(w, mine);
+      prepareDay(w, nx.day, weekly);
+      if (!w.userClubId) return { phase: w.phase, message: 'Has sido destituido.' };
+      lineupForMatch(w, mine);
+      w.prematch = { fixtureId: mine.id, confirmed: false };
+      return { phase: w.phase, message: 'Previa del partido.', stop: 'preview' };
+    }
+    if (mine) lineupForMatch(w, mine);
+    const lv = liveNow();
+    if (lv) return lv;
+    return playDay(w);
   }
 }
 

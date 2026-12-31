@@ -7,6 +7,7 @@
 // Los partidos se juegan con el motor. Los minutos hacen crecer a los jóvenes (development.ts) y el director de cantera cuenta en el
 // buzón lo que pasa. Los del filial pueden ir convocados con el primer equipo sin dejar de jugar aquí («vinculados»), y los más
 // jóvenes del primer equipo bajan a coger ritmo.
+import { fitnessMatch } from './fitness.js';
 import { knowledgeFromGame } from './scouting.js';
 import { ligaUPlayers, ligaUTeams } from '../data/ligaU.js';
 import { nameKey } from '../data/realDatabase.js';
@@ -254,6 +255,7 @@ function playU(w: World, u: LigaU, f: UFixture, quiet = false): void {
       if (quiet || team.id !== w.userClubId) continue;
       p.condition = Math.max(20, p.condition - min * 0.6 * (1.35 - p.attrs.stamina / 100));
       p.fatigue = Math.min(100, (p.fatigue ?? 0) + min * 0.5 * (1.4 - p.attrs.stamina / 100));
+      if (!p.youth) fitnessMatch(p, min);
       if (!p.youth) p.morale = Math.min(100, p.morale + Math.min(0.8, min / 40));
     }
   }

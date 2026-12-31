@@ -157,6 +157,11 @@ El directo no guarda el estado del motor: guarda semilla, equipos y decisiones, 
 | --- | --- |
 | `GET /staff` | `{ staff [{ role ('assistant'|'fitness'|'doctor'|'youth'), roleName, member }], pool [], training { focus, intensity }, focusOptions, intensityOptions }` |
 | `POST /staff/hire`, `POST /staff/release` | `{ staffId }` → vista del cuerpo técnico |
+| `GET /preseason` | Pretemporada (`src/server/preseasonView.ts`). `{ active: false, first }` o `{ active: true, over, begun, ready, today, first (primer partido oficial), opening, state, plan { start, end, weeks, focus, intensity }, starts [días posibles], weeksMax, focuses, from/now { shape, fam }, league (forma media de los demás), money, games [FixtureView + tournament, removable], max, days [días libres para un amistoso], rivals [{ id, name, country, diff, level, home: euros \| null (no viaja), away }], tournament, offers, report, players }` |
+| `PUT /preseason` | `{ start?, weeks?, focus?: 'equilibrada'\|'fisica'\|'tactica'\|'rodaje', intensity? }` → `{ message, preseason, state }`, como todas las de abajo. El día de inicio solo se cambia antes de empezar |
+| `POST /preseason/auto` | La prepara el ayudante |
+| `POST /preseason/friendly` · `DELETE /preseason/friendly/:fid` | `{ rivalId, date, home }` pone un amistoso; el otro lo anula |
+| `POST /preseason/tournament` · `DELETE /preseason/tournament` | `{ tournamentId }` acepta (u organiza) un torneo; el otro lo deja |
 | `GET /training` | `TrainingView`: `{ week [7 días desde el lunes: { date, past, today, plan { session, intensity }, match { rival, home, comp } \| null, actual { session, intensity, auto } \| null }], templates [{ id, name, days[7], builtin }], maxTemplates, sessions [{ key: 'auto'\|'descanso'\|'recuperacion'\|'partido'\|'tactica'\|'tiro'\|'defensa'\|'fisico'\|'creacion'\|'equilibrado', label, text }], intensities, prep { date, level 0–100 } \| null, systems [{ id, name, active, familiarity }], team { focus, intensity } (los usan los días automáticos), focusOptions, intensityOptions, loadOptions, factors, players [PlayerRow + potential, seasonChange, plan, fam, famLabel, newcomer, gains, losses] }` |
 | `PUT /training` | `{ week?: [7 × { session, intensity }], applyTemplate?: id, saveTemplate?: nombre (guarda el plan actual; sobrescribe si existe), deleteTemplate?: id, focus?, intensity?, player?: { id, focus?: string \| null, load? } }`. Devuelve `TrainingView` |
 | `GET /facilities` | `{ levels { training, youth, commercial }, arena { capacity, name, max }, projects [], options [{ kind, name, level, target, cost, months, available, reason }], balance, confidence }` |
@@ -269,3 +274,7 @@ o (rival), play, shot, x, y, made, pts, dunk, blocked, and1, n, s (tiros libres:
 | `POST /api/portraits/reload` | Relee las carpetas y el manifiesto |
 
 Todas las filas de jugador (`PlayerRow`) llevan `portrait`: URL del retrato o `null` (silueta).
+
+## Forma física (0.46)
+
+`PlayerRow` lleva `shape` (0–100), `shapeLabel`, `loadLabel` (carga de la semana frente a la del mes) y `safeMinutes` (minutos que le convienen si está corto; `null` si no hay límite). `TeamStatus.shape` es la media de los doce mejores. `State.preseason` dice si hay pretemporada que preparar. Los amistosos son partidos con `comp: 'amistoso'`.

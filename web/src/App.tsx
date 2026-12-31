@@ -10,6 +10,7 @@ import { Live } from './pages/Live';
 import { StatsPage } from './pages/Stats';
 import { Scouting } from './pages/Scouting';
 import { Staff } from './pages/Staff';
+import { Preseason } from './pages/Preseason';
 import { Training } from './pages/Training';
 import { Facilities } from './pages/Facilities';
 import { Youth } from './pages/Youth';
@@ -109,7 +110,7 @@ export function App() {
 const NAV: { title: string; links: [string, string][] }[] = [
   { title: 'Actualidad', links: [['buzon', 'Buzón']] },
   { title: 'Equipo', links: [
-    ['plantilla', 'Plantilla'], ['vestuario', 'Vestuario'], ['comparar', 'Comparar'], ['tactica', 'Táctica'], ['entrenamiento', 'Entrenamiento'],
+    ['plantilla', 'Plantilla'], ['vestuario', 'Vestuario'], ['comparar', 'Comparar'], ['tactica', 'Táctica'], ['entrenamiento', 'Entrenamiento'], ['pretemporada', 'Pretemporada'],
     ['cantera', 'Cantera'], ['cuerpo-tecnico', 'Cuerpo técnico'],
   ] },
   { title: 'Competición', links: [
@@ -141,6 +142,7 @@ const Page = memo(function Page({ hash }: { hash: string }) {
     case 'cantera': return <Youth />;
     case 'cuerpo-tecnico': return <Staff />;
     case 'entrenamiento': return <Training />;
+    case 'pretemporada': return <Preseason />;
     case 'instalaciones': return <Facilities />;
     case 'directo': return <Live key={state.date} />;
     case 'previa': return <Prematch />;
@@ -274,7 +276,7 @@ function Shell({ onExit }: { onExit: () => void }) {
         {NAV.map(group => (
           <section key={group.title}>
             <h2>{group.title}</h2>
-            {group.links.map(([k, label]) => {
+            {group.links.filter(([k]) => k !== 'pretemporada' || state.preseason || page === k).map(([k, label]) => {
               const active = page === k || (page === 'inicio' && k === 'buzon');
               return (
                 <a key={k} href={'#/' + k} aria-current={active ? 'page' : undefined} className={active ? 'on' : ''}>

@@ -8,7 +8,8 @@ import type { PlayerRecord, World } from './model.js';
 import { ROLE_INFO } from './negotiation.js';
 import { has } from './personality.js';
 import { positionFitAll } from './positions.js';
-import { recentMpg, roleOf } from './roles.js';
+import { addDays } from './dates.js';
+import { minutesSince, recentMpg, roleOf } from './roles.js';
 import { standings } from './season.js';
 import { marketSalary, roster } from './world.js';
 
@@ -29,7 +30,7 @@ export function moodContext(w: World, clubId: string, locker = 66): MoodContext 
   const c = w.clubs[clubId], list = roster(w, clubId);
   const table = standings(w, leagueIdOf(w, clubId));
   const i = table.findIndex(r => r.clubId === clubId);
-  const last = w.fixtures.filter(f => f.result && (f.homeId === clubId || f.awayId === clubId)).sort((a, b) => a.date.localeCompare(b.date)).slice(-5);
+  const last = w.fixtures.filter(f => f.result && f.comp !== 'amistoso' && (f.homeId === clubId || f.awayId === clubId)).sort((a, b) => a.date.localeCompare(b.date)).slice(-5);
   const won = last.filter(f => (f.homeId === clubId) === (f.result!.home > f.result!.away)).length;
   const ratios = list.filter(p => p.contract).map(p => p.contract!.salary / Math.max(1, marketSalary(p, w))).sort((a, b) => a - b);
   return {
@@ -85,11 +86,16 @@ export function moodFactors(w: World, p: PlayerRecord, ctx: MoodContext): MoodFa
     const fit = slot >= 0 ? positionFitAll(p)[(slot + 1) as 1] ?? 100 : 100;
     if (fit < 70) add('puesto', 'Fuera de su puesto', -5, 'Sale de titular en un puesto que no es el suyo.');
     const promise = (w.promises ?? []).find(x => x.playerId === p.id);
-    if (promise) add('promesa', 'Promesa pendiente', 3, promise.kind === 'renovar' ? 'Le prometiste hablar de su renovación.' : `Le prometiste ${promise.minutes} minutos.`);
+    if (promise) add('promesa', 'Promesa pendiente', 3, promise.kind === 'renovar' ? 'Le prometiste hablar de su renovación.' : promiseText(w, p, promise));
     if (w.clubs[ctx.clubId].captain === p.id) add('capitan', 'Capitán', 4, 'Llevar el brazalete le hace sentirse importante.');
   }
   for (const e of p.moodEvents ?? []) if (e.until >= w.date) add(e.key, e.label, e.value, `Hasta el ${e.until.slice(8, 10)}/${e.until.slice(5, 7)}.`);
   return out.sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+}
+
+function promiseText(w: World, p: PlayerRecord, pr: { date: string; minutes: number }): string {
+  const s = minutesSince(w, p, pr.date), ends = addDays(pr.date, 30);
+  return `Le prometiste ${pr.minutes} minutos (hasta el ${ends.slice(8, 10)}/${ends.slice(5, 7)}). ${s.games ? `Lleva ${s.mpg.toFixed(1).replace('.', ',')} de media en ${s.games} ${s.games === 1 ? 'partido' : 'partidos'}.` : 'Aún no hay partidos que cuenten.'}`;
 }
 
 /** Moral a la que tiende (0–100) */

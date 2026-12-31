@@ -6,6 +6,10 @@ import { learnPlays } from './board.js';
 import { famTraining } from './systems.js';
 import type { ClubRecord, TrainingFocus, TrainingIntensity, World } from './model.js';
 import { addDays } from './dates.js';
+import { fitnessDay, playerLoad, summerShape } from './fitness.js';
+import { closedDoor, holiday, PRE_LOAD, preSession, preState } from './preseason.js';
+import { roster } from './rosters.js';
+import { staffQuality } from './club.js';
 
 export type Session = 'auto' | 'descanso' | 'recuperacion' | 'partido' | 'tactica' | 'tiro' | 'defensa' | 'fisico' | 'creacion' | 'equilibrado';
 export type RealSession = Exclude<Session, 'auto'>;
@@ -58,15 +62,26 @@ export const dayIndex = (date: string) => (new Date(date + 'T12:00:00Z').getUTCD
 const playsOn = (w: World, clubId: string, date: string) =>
   w.fixtures.some(f => f.date === date && (f.homeId === clubId || f.awayId === clubId));
 
+/** Partido, o uno de los amistosos que los demás clubes juegan sin que se simulen */
+const plays = (w: World, c: ClubRecord, date: string) => playsOn(w, c.id, date) || closedDoor(w, c, date);
+
 /** Sesión real de un club un día: null si juega ese día */
-export function sessionOn(w: World, c: ClubRecord, date: string): { session: RealSession; intensity: TrainingIntensity; auto: boolean } | null {
-  if (playsOn(w, c.id, date)) return null;
+export function sessionOn(w: World, c: ClubRecord, date: string): { session: RealSession; intensity: TrainingIntensity; auto: boolean; pre?: 'vacaciones' | 'pretemporada' } | null {
+  if (plays(w, c, date)) return null;
+  const pre = preState(c, w.season, date);
+  if (pre === 'vacaciones') return { session: 'descanso', intensity: 'normal', auto: true, pre };
   const plan = weekOf(c)[dayIndex(date)];
   const base = c.training?.intensity ?? 'normal';
-  if (plan.session !== 'auto') return { session: plan.session, intensity: plan.intensity, auto: false };
+  if (plan.session !== 'auto') return { session: plan.session, intensity: plan.intensity, auto: false, ...(pre ? { pre } : {}) };
   const general = (c.training?.focus ?? 'equilibrado') as RealSession;
-  if (playsOn(w, c.id, addDays(date, -1))) return { session: 'recuperacion', intensity: 'suave', auto: true };
-  if (playsOn(w, c.id, addDays(date, 1))) return { session: 'partido', intensity: 'normal', auto: true };
+  // En pretemporada, el día antes de un amistoso solo se afloja
+  if (pre && !plays(w, c, addDays(date, -1))) {
+    const s = preSession(w, c, dayIndex(date));
+    if (!plays(w, c, addDays(date, 1))) return { session: s.session as RealSession, intensity: s.intensity, auto: true, pre };
+    return { session: s.session === 'fisico' ? 'tactica' : s.session as RealSession, intensity: 'suave', auto: true, pre };
+  }
+  if (plays(w, c, addDays(date, -1))) return { session: 'recuperacion', intensity: 'suave', auto: true };
+  if (plays(w, c, addDays(date, 1))) return { session: 'partido', intensity: 'normal', auto: true };
   if (dayIndex(date) === 6) return { session: 'descanso', intensity: 'normal', auto: true };
   return { session: general, intensity: base, auto: true };
 }
@@ -86,6 +101,12 @@ export function trainingDay(w: World, date: string): void {
   for (const c of Object.values(w.clubs)) {
     const log = (c.trainLog ??= { days: 0, dev: 0, focus: {} });
     const s = sessionOn(w, c, date);
+    const q = staffQuality(w, c.id, 'fitness');
+    for (const p of roster(w, c.id)) {
+      p.fit ??= preState(c, w.season, date) ? summerShape(w, p) : undefined;
+      fitnessDay(w, p, s ? playerLoad(p, s.session, s.intensity, s.pre === 'pretemporada' ? PRE_LOAD : 1) : 0, q);
+      if (s?.pre === 'vacaciones') holiday(p);
+    }
     log.days++;
     if (!s) { log.dev += MATCH_DEV; continue; }
     const info = SESSION_INFO[s.session];

@@ -103,6 +103,17 @@ function trackRating(w: World, p: PlayerRecord, d: number): void {
   if (list.length > 36) list.splice(0, list.length - 36);
 }
 
+/**
+ * Cuánto participa un jugador (0–1) para su progresión: minutos por partido en todas las competiciones oficiales. Quien no juega tiene
+ * el mínimo de los entrenamientos, así que debutar con pocos minutos nunca le perjudica.
+ */
+export const TRAINING_ONLY = 0.3;
+export function participation(p: PlayerRecord): number {
+  const lines = p.teamId ? Object.values(p.lines ?? {}) : [];
+  const gp = lines.reduce((s, l) => s + l.gp, 0) || p.stats.gp, min = lines.length ? lines.reduce((s, l) => s + l.min, 0) : p.stats.min;
+  return gp ? clamp(min / gp / 22, TRAINING_ONLY, 1) : TRAINING_ONLY;
+}
+
 export function developAll(w: World, months: number): void {
   if (months <= 0) return;
   const rng = makeRng(w);
@@ -117,7 +128,7 @@ export function developAll(w: World, months: number): void {
   for (const p of Object.values(w.players)) {
     // Minutos por partido de la temporada (más de 20 = rol importante). En el filial cuentan los del último mes, algo menos que los
     // del primer equipo; sin Liga U (en verano o en los clubes que no la juegan), lo normal en una cantera
-    const first = p.stats.gp ? clamp(p.stats.min / p.stats.gp / 22, 0, 1) : 0.3, u = filialShare(p);
+    const first = participation(p), u = filialShare(p);
     const share = p.youth ? clamp((u ?? 0.55) + (p.stats.gp ? first * 0.4 : 0), 0, 1) : u === null ? first : clamp(Math.max(first, u) + Math.min(first, u) * 0.3, 0, 1);
     delete p.uMonth;
     let d = 0;

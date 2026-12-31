@@ -32,6 +32,8 @@ import { fibaWindows } from '../game/national.js';
 import { userFixtureOn } from '../game/game.js';
 import { playsEurope } from '../game/lineups.js';
 import { lineupsView } from './lineupView.js';
+import { loadLabel, safeMinutes, shapeLabel, shapeOf } from '../game/fitness.js';
+import { teamShape } from '../game/preseason.js';
 import { fatigueLabel, formLabel, lockerRoom, starterChemistry } from '../game/dynamics.js';
 import { clubComps, clubInfo, compInfo, groupTable } from '../game/competitions.js';
 import { euroOfPlan } from '../game/euroleague.js';
@@ -123,6 +125,8 @@ export function playerRow(w: World, p: PlayerRecord) {
     morale: Math.round(p.morale),
     condition: Math.round(p.condition),
     fatigue: Math.round(p.fatigue ?? 0),
+    /** Forma física (lo rodado que está), carga de la semana y minutos que le convienen si está corto */
+    shape: Math.round(shapeOf(p)), shapeLabel: shapeLabel(shapeOf(p)), loadLabel: loadLabel(p), safeMinutes: safeMinutes(p),
     injury: p.injury && p.injury.daysLeft > 0 ? { type: p.injury.type, severity: p.injury.severity, daysLeft: p.injury.daysLeft } : null,
     fatigueLabel: fatigueLabel(p.fatigue ?? 0),
     license: licenseOf(p),
@@ -391,6 +395,7 @@ export function teamStatus(w: World, clubId: string) {
     lockerRoom: Math.round(lockerRoom(w, clubId)),
     condition: Math.round(avgCond),
     fatigue: Math.round(avgFatigue),
+    shape: teamShape(w, clubId),
     quotas: {
       homegrown: players.filter(p => licenseOf(p) === 'JFL').length, minHomegrown: rules.minHomegrown,
       nonEu: players.filter(p => licenseOf(p) === 'EXT').length, maxNonEu: rules.maxNonEu, nonEuByMatch: !!rules.nonEuByMatch,
@@ -420,6 +425,8 @@ export function stateView(w: World) {
     club: user ? clubSummary(w, user) : null,
     status: user ? teamStatus(w, user.id) : null,
     database: w.database,
+    /** Hay pretemporada que preparar o en marcha */
+    preseason: !!user?.pre && user.pre.season === w.season && w.date < user.pre.first,
     /** País de la partida, con el nombre de su cupo, sus copas y sus categorías inferiores */
     country: countryView(w),
     nextFixture: fx(next) ?? null,
@@ -1006,7 +1013,7 @@ export function trainingView(w: World) {
       plan: plan[i],
       match: f ? { rival: clubInfo(w, f.homeId === c.id ? f.awayId : f.homeId).short, home: f.homeId === c.id, comp: compOf(f) } : null,
       /** Lo que se entrenará de verdad (con «automático» ya resuelto) */
-      actual: real ? { session: real.session, intensity: real.intensity, auto: real.auto } : null,
+      actual: real ? { session: real.session, intensity: real.intensity, auto: real.auto, pre: real.pre ?? null } : null,
     };
   });
   const prep = c.prep && c.prep.date >= w.date ? { date: c.prep.date, level: Math.round(c.prep.level * 100) } : null;

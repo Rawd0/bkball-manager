@@ -75,10 +75,10 @@ export interface ClubSummary {
   boardConfidence: number; objective: string; position: number; rosterSize: number; transferBudget: number; strength?: number; arenaName?: string | null;
 }
 export interface TeamStatus {
-  familiarity: number; starterChemistry: number; lockerRoom: number; condition: number; fatigue?: number;
+  familiarity: number; starterChemistry: number; lockerRoom: number; condition: number; shape: number; fatigue?: number;
   quotas?: { homegrown: number; minHomegrown: number; nonEu: number; maxNonEu: number; /** El tope es por convocatoria, no por plantilla */ nonEuByMatch: boolean };
 }
-export type CompId = 'liga' | 'super' | 'copa' | 'cfeb' | 'EL' | 'EC' | 'BCL';
+export type CompId = 'amistoso' | 'liga' | 'super' | 'copa' | 'cfeb' | 'EL' | 'EC' | 'BCL';
 export interface FixtureSide { id: string; name: string; short: string; color: string; foreign: boolean; country?: string | null }
 export interface FixtureView {
   id: string; date: string; round: number; phase: 'regular' | 'playoff' | 'group' | 'ko'; seriesId?: string | null;
@@ -123,8 +123,10 @@ export const licenseTag = (l: 'JFL' | 'COM' | 'EXT', c: CountryRef): string => (
 export const quotaName = (c: CountryRef): string => (c.id === 'esp' ? 'Formación' : c.formed);
 /** Nombre corto de una competición, para las etiquetas del calendario */
 export const compShort = (comp: string, c: CountryRef): string =>
-  ({ ...EUROPE, liga: 'Liga', copa: c.cup.short, super: c.superCup.short, cfeb: 'Copa', U: c.reserve } as Record<string, string>)[comp] ?? comp;
+  ({ ...EUROPE, amistoso: 'Amistoso', liga: 'Liga', copa: c.cup.short, super: c.superCup.short, cfeb: 'Copa', U: c.reserve } as Record<string, string>)[comp] ?? comp;
 export interface State {
+  /** Hay pretemporada que preparar o en marcha */
+  preseason: boolean;
   id: string; managerName: string; season: number; date: string; phase: string;
   club: ClubSummary | null; status: TeamStatus | null; database: { id: string; name: string; real: boolean };
   nextFixture: FixtureView | null; lastFixture: FixtureView | null; unread: number;
@@ -159,6 +161,8 @@ export interface PlayerRow {
   id: string; name: string; pos: string; position: number; age: number; heightCm: number; nationality: string; /** Lo que se ve en las tablas: el país si es el de la liga (ITA), y si no, UE o EXT */ origin: string; homegrown: boolean;
   portrait: string | null;
   rating: Shown; ratingRaw: number; knowledge: number; own: boolean; morale: number; condition: number; form: number; formLabel: string; rapport: number;
+  /** Forma física, y minutos que le convienen si está corto */
+  shape: number; shapeLabel: string; loadLabel: string; safeMinutes: number | null;
   fatigue: number; fatigueLabel: string; license: 'JFL' | 'COM' | 'EXT'; injury?: Injury | null;
   posFit?: Record<number, { value: number; label: string }> | null;
   /** Club extranjero en el que juega */

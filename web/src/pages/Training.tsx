@@ -2,7 +2,7 @@ import './Team.css';
 import { useState } from 'react';
 import { api, compShort, type PlayerRow } from '../api';
 import { useGame } from '../App';
-import { Attr, Condition, Loading, useLoad, useSort } from './shared';
+import { Attr, Condition, Loading, Shape, useLoad, useSort } from './shared';
 
 interface Delta { key: string; label: string; d: number }
 interface TrainingPlayer extends PlayerRow {
@@ -209,7 +209,7 @@ export function Training() {
           <table className="grid tr-table">
             <thead>
               <tr>
-                {ts.th('Jugador', 'name', p => p.name, 'l')}{ts.th('Edad', 'age', p => p.age)}{ts.th('Media', 'rating', p => (p.rating == null ? null : Array.isArray(p.rating) ? (p.rating[0] + p.rating[1]) / 2 : p.rating), '')}{ts.th('Estado', 'cond', p => p.condition, 'l')}
+                {ts.th('Jugador', 'name', p => p.name, 'l')}{ts.th('Edad', 'age', p => p.age)}{ts.th('Media', 'rating', p => (p.rating == null ? null : Array.isArray(p.rating) ? (p.rating[0] + p.rating[1]) / 2 : p.rating), '')}{ts.th('Frescura', 'cond', p => p.condition, 'l')}{ts.th('Forma física', 'shape', p => p.shape, 'l')}
                 {ts.th('Sistema', 'fam', p => p.fam, 'l', 'Dominio del sistema')}<th className="l">Enfoque</th><th className="l">Carga</th>{ts.th('Esta temporada', 'evo', p => p.seasonChange, 'l')}
               </tr>
             </thead>
@@ -220,6 +220,7 @@ export function Training() {
                   <td className="r">{p.age}</td>
                   <td><Attr v={p.rating} /></td>
                   <td className="l"><Condition v={p.condition} fatigue={p.fatigue} label={p.fatigueLabel} injury={p.injury} /></td>
+                  <td className="l"><Shape p={p} /><small className="tr-load">Carga: {p.loadLabel.toLowerCase()}</small></td>
                   <td className="l tr-fam" title={p.famLabel}>
                     <span className="know-bar"><i style={{ width: p.fam + '%' }} /></span><small>{p.newcomer ? 'Recién llegado' : p.famLabel}</small>
                   </td>

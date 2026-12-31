@@ -5,6 +5,7 @@ import type { GameResult } from '../engine/types.js';
 import type { PlayerRecord, World } from './model.js';
 import { loadOf, staffQuality } from './club.js';
 import { addDays } from './dates.js';
+import { fitnessRisk, safeMinutes, shapeOf } from './fitness.js';
 import { dayEffects } from './training.js';
 import { addNews, makeRng } from './world.js';
 
@@ -34,7 +35,7 @@ export function hurt(w: World, p: PlayerRecord, type: string, severity: Injury['
 }
 /** Partidos de su equipo desde que se lesionó (o desde la última cuenta) que aún no se han sumado */
 export const gamesMissed = (w: World, p: PlayerRecord, l: PastInjury, until?: string): number => (p.teamId
-  ? w.fixtures.filter(f => f.result && (f.homeId === p.teamId || f.awayId === p.teamId) && f.date > (l.counted ?? l.from) && (!until || f.date < until)).length : 0);
+  ? w.fixtures.filter(f => f.result && f.comp !== 'amistoso' && (f.homeId === p.teamId || f.awayId === p.teamId) && f.date > (l.counted ?? l.from) && (!until || f.date < until)).length : 0);
 /** Suma los partidos que se ha perdido por la lesión que tiene (hasta hoy, sin contar el día en que vuelve) */
 export function countMissed(w: World, p: PlayerRecord, until?: string): void {
   const l = p.injuries?.at(-1);
@@ -68,7 +69,7 @@ export function injuryRisk(w: World, p: PlayerRecord, minutes: number): number {
   const intensity = 1;
   void club;
   return 0.0065 * (minutes / 28) * (1 + (p.fatigue ?? 0) / 45) * (1.25 - p.attrs.stamina / 200)
-    * (p.age >= 31 ? 1.25 : 1) * intensity * loadOf(p).risk * (1.15 - doctor / 70);
+    * (p.age >= 31 ? 1.25 : 1) * intensity * loadOf(p).risk * fitnessRisk(p) * (1.15 - doctor / 70);
 }
 
 /** Tras un partido: diagnóstico de los que se han lesionado en la pista (el riesgo lo aplica el motor minuto a minuto) */
@@ -96,17 +97,24 @@ export function injuriesAfterGame(w: World, game: GameResult, homeId: string, aw
   }
 }
 
-/** Recuperación diaria de los lesionados */
-export function healDays(w: World, days: number): void {
+/** Vuelve, pero no como si nada: con cuántos minutos conviene empezar */
+function comeback(p: PlayerRecord): string {
+  const m = safeMinutes(p), s = Math.round(shapeOf(p));
+  return m === null ? ` Su forma física es del ${s} %: puede entrar en la rotación normal.`
+    : ` Su forma física ha bajado al ${s} %: los primeros partidos no le conviene pasar de ${m} minutos. Entrenando y jugando la irá recuperando.`;
+}
+
+/** Recuperación de los lesionados durante `days` días contados desde `from` */
+export function healDays(w: World, days: number, from = w.date): void {
   if (days <= 0) return;
   for (const p of Object.values(w.players)) {
     if (!p.injury) continue;
-    const back = addDays(w.date, Math.max(0, p.injury.daysLeft));
+    const back = addDays(from, Math.max(0, p.injury.daysLeft));
     p.injury.daysLeft -= days;
     if (p.injury.daysLeft <= 0) {
       const l = p.injuries?.at(-1);
       if (l && !l.to) { countMissed(w, p, back); l.to = back; delete l.counted; }
-      if (p.teamId === w.userClubId) addNews(w, 'medical', `Alta médica: ${p.name}`, `${p.name} se ha recuperado de su ${p.injury.type.toLowerCase()} y ya puede jugar.`,
+      if (p.teamId === w.userClubId) addNews(w, 'medical', `Alta médica: ${p.name}`, `${p.name} se ha recuperado de su ${p.injury.type.toLowerCase()} y ya puede jugar.${comeback(p)}`,
         { important: false, links: [{ label: `Ver la ficha de ${p.name}`, to: `jugador/${p.id}?ver=lesiones` }, { label: 'Ir a la táctica', to: 'tactica' }] });
       delete p.injury;
     }
@@ -160,7 +168,7 @@ export function injuriesFromNews(w: World): void {
     else if (!i && last && !last.to) last.to = addDays(last.from, last.days);
     // Los partidos perdidos, solo de esta temporada: es el calendario que hay
     for (const l of p.injuries ?? []) if (l.to && p.teamId && !p.youth && l.from >= `${w.season}-08-01`) {
-      l.missed = w.fixtures.filter(f => f.result && (f.homeId === p.teamId || f.awayId === p.teamId) && f.date > l.from && f.date < l.to!).length;
+      l.missed = w.fixtures.filter(f => f.result && f.comp !== 'amistoso' && (f.homeId === p.teamId || f.awayId === p.teamId) && f.date > l.from && f.date < l.to!).length;
     }
   }
   w.injuriesSince = w.date;

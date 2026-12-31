@@ -28,6 +28,7 @@ import { agingOut, archiveFilial, setupLigaU, U22_MAX } from './filial.js';
 import { closeEurope } from './euroleague.js';
 import { clubNameOf } from './jobs.js';
 import { abroadLeagueIds } from './abroadLeagues.js';
+import { initPreseason } from './preseason.js';
 import { countMissed, healDays } from './injuries.js';
 import { lineIn } from './lines.js';
 import { closeForeignLeagues } from './otherLeagues.js';
@@ -161,6 +162,8 @@ function archiveStats(w: World) {
     }
     // Una lesión que sigue en verano: los partidos que se ha perdido se cuentan antes de que cambie el calendario
     if (p.injury) countMissed(w, p);
+    // Minutos de todo el curso: cuántos se arrastran al verano siguiente (dynamics.ts)
+    p.fatigue = Math.min(22, Object.values(p.lines ?? {}).reduce((s, l) => s + l.min, 0) / 110);
     p.stats = emptyStats();
     delete p.lines;
   }
@@ -334,6 +337,7 @@ export function startNewSeason(w: World): NewSeasonOutcome {
       ` Te llaman ${careerOf(w).jobOffers.map(id => clubNameOf(w, id)).join(', ')}: elige tu nuevo banquillo.`, { important: true });
   } else {
     w.phase = 'preseason';
+    initPreseason(w);
     const c = w.clubs[w.userClubId!];
     seasonTicketTalk(w);
     if (moved) sponsorOnNewClub(w); else if (!c.sponsor) makeSponsorOffers(w); else w.sponsorOffers = [];

@@ -5,7 +5,7 @@ import './PlayerPage.css';
 import { api, dayText, licenseName, longDate, money, NAT, type PlayerDetail, metres } from '../api';
 import { useGame } from '../App';
 import { PortraitPicker } from './PortraitPicker';
-import { Attr, Condition, Knowledge, Loading, PlayerAvatar, Trend, useChange, useLoad } from './shared';
+import { Attr, Condition, Knowledge, Loading, PlayerAvatar, Shape, Trend, useChange, useLoad } from './shared';
 import { NegotiationPanel, ShortlistButton } from './Negotiation';
 import { ApproachPanel, LendPanel, LoanStatus } from './Approach';
 import { addToCompare } from './Compare';
@@ -83,8 +83,9 @@ export function PlayerPage({ id }: { id: string }) {
       <dl className="pl-strip">
         <div><dt>Media</dt><dd><Attr v={p.rating} /></dd></div>
         <div><dt>Proyección</dt><dd>{p.potential}</dd></div>
-        <div><dt>Estado físico</dt><dd><Condition v={p.condition} injury={p.injury} /></dd></div>
-        <div><dt>Forma</dt><dd><Trend v={p.form} label={p.formLabel} /></dd></div>
+        <div><dt>Frescura</dt><dd><Condition v={p.condition} fatigue={p.fatigue} label={p.fatigueLabel} injury={p.injury} /></dd></div>
+        <div><dt>Forma física</dt><dd><Shape p={p} /></dd></div>
+        <div><dt>Racha</dt><dd><Trend v={p.form} label={p.formLabel} /></dd></div>
         {p.seasonChange != null && <div><dt>Esta temporada</dt><dd className={p.seasonChange > 0.05 ? 'pos-n' : p.seasonChange < -0.05 ? 'neg' : ''}>{p.seasonChange > 0 ? '+' : ''}{p.seasonChange.toLocaleString('es-ES')} de media</dd></div>}
         {p.recentPir.length > 0 && <div><dt>Últimas valoraciones</dt><dd className="recent">{p.recentPir.map((v, i) => <span key={i} className={v >= 15 ? 'hi' : v < 5 ? 'lo' : ''}>{v}</span>)}</dd></div>}
       </dl>

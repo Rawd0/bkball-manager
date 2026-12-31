@@ -123,7 +123,7 @@ describe('de Málaga a Atenas y vuelta', { timeout: 240_000 }, () => {
     expect(w.licenses!.esp).toEqual(licences);
     // El Unicaja sigue adelante con una plantilla completa, y sus asuntos ya no te llegan
     expect(abroadRoster(w, 'uni').length).toBeGreaterThanOrEqual(12);
-    expect(w.news.filter(n => n.decision && !n.decision.resolved && n.decision.type !== 'national').map(n => n.decision!.type)).toEqual(['abonos']);
+    expect(w.news.filter(n => n.decision && !n.decision.resolved && n.decision.type !== 'national').map(n => n.decision!.type)).toEqual(['abonos', 'pretemporada']);
     expect(w.news.filter(n => n.date === w.date).some(n => n.title === 'Nuevos juveniles en la cantera')).toBe(false);
     expect(w.press[0]).toMatchObject({ clubId: 'x-aek', tag: 'equipo' });
     expect(w.press[0].body).toContain('deja España para dirigir por primera vez en Grecia');

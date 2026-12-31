@@ -53,12 +53,22 @@ export function Morale({ v }: { v: number }) {
   return <span className={'morale m' + Math.min(4, Math.floor(v / 20))} title={`Moral ${Math.round(v)}/100`}>{label}</span>;
 }
 
-/** Estado físico como barra corta; la parte rayada es lo que bloquea el cansancio acumulado */
+/** Forma física: solo se dice cuando está corto o en plenitud; el número, siempre al pasar por encima */
+export function ShapeTag({ p }: { p: Pick<PlayerRow, 'shape' | 'shapeLabel' | 'safeMinutes'> }) {
+  const cls = p.safeMinutes !== null ? ' low' : p.shape >= 86 ? ' top' : '';
+  return <span className={'shape-tag' + cls} title={`Forma física ${p.shape} %. ${p.shapeLabel}${p.safeMinutes !== null ? `: no le convienen más de ${p.safeMinutes} minutos` : ''}`}>{p.safeMinutes !== null ? `Forma ${p.shape} %, hasta ${p.safeMinutes} min` : `Forma ${p.shape} %`}</span>;
+}
+/** Forma física en número y palabra, para tablas y ficha */
+export function Shape({ p }: { p: Pick<PlayerRow, 'shape' | 'shapeLabel' | 'loadLabel' | 'safeMinutes'> }) {
+  return <span className={'shape' + (p.shape < 65 ? ' bad' : p.shape < 74 ? ' mid' : '')} title={`${p.shapeLabel}. Carga de la semana: ${p.loadLabel.toLowerCase()}${p.safeMinutes !== null ? `. No le convienen más de ${p.safeMinutes} minutos` : ''}`}><b>{p.shape} %</b> {p.shapeLabel}</span>;
+}
+
+/** Frescura (lo descansado que está) como barra corta; la parte rayada es lo que bloquea el cansancio acumulado */
 export function Condition({ v, fatigue = 0, label, injury }: { v: number; fatigue?: number; label?: string; injury?: Injury | null }) {
   if (injury) return <InjuryBadge injury={injury} />;
   const cls = v >= 85 ? 'good' : v >= 65 ? 'mid' : 'bad';
   const cap = Math.round(fatigue * 0.6);
-  const title = `Estado físico ${v}%` + (fatigue >= 10 ? `. Cansancio acumulado: ${label ?? fatigue} (no pasa del ${100 - cap}% hasta que descanse)` : '');
+  const title = `Frescura ${v}%` + (fatigue >= 10 ? `. Cansancio acumulado: ${label ?? fatigue} (no pasa del ${100 - cap}% hasta que descanse)` : '');
   return (
     <span className="cond" role="img" aria-label={title} title={title}>
       <span className="cond-bar">
@@ -105,7 +115,8 @@ export function TeamStatusPanel({ status }: { status: TeamStatus }) {
         <Gauge label="Dominio del sistema" v={status.familiarity} hint="Sube con cada partido; baja si cambias mucho la táctica" />
         <Gauge label="Química del quinteto" v={status.starterChemistry} hint="Minutos que los titulares han jugado juntos" />
         <Gauge label="Vestuario" v={status.lockerRoom} hint="Moral del grupo; los descontentos restan" />
-        <Gauge label="Estado físico" v={status.condition} hint={(status.fatigue ?? 0) >= 15
+        <Gauge label="Forma física" v={status.shape} hint={status.shape >= 74 ? 'El equipo está rodado' : 'Le falta ritmo: sube entrenando y con partidos'} />
+        <Gauge label="Frescura" v={status.condition} hint={(status.fatigue ?? 0) >= 15
           ? `Cansancio acumulado medio ${status.fatigue}: con dos partidos por semana hay que rotar`
           : 'Media de la plantilla; se recupera con los días de descanso'} />
       </div>
@@ -212,8 +223,9 @@ export function PlayerTable({ players, starters, extra, showTeam, lead }: {
             {th('Alt.', 'heightCm')}
             <th className="l">{country.id === 'esp' ? 'Licencia' : 'Origen'}</th>
             {th('Media', 'ratingRaw')}
-            {th('Físico', 'condition', 'l')}
-            {th('Forma', 'form', 'l')}
+            {th('Frescura', 'condition', 'l')}
+            {th('Forma física', 'shape', 'l')}
+            {th('Racha', 'form', 'l')}
             {th('Moral', 'morale', 'l')}
             {th('PJ', 'gp')}
             {th('Min', 'min')}
@@ -242,6 +254,7 @@ export function PlayerTable({ players, starters, extra, showTeam, lead }: {
               <td className="l" title={licenseName(p.license, country)}>{p.origin}</td>
               <td className="r"><Attr v={p.rating} /></td>
               <td className="l"><Condition v={p.condition} fatigue={p.fatigue} label={p.fatigueLabel} injury={p.injury} /></td>
+              <td className="l"><Shape p={p} /></td>
               <td className="l"><Trend v={p.form} label={p.formLabel} /></td>
               <td className="l">{p.own ? <Morale v={p.morale} /> : <span className="muted" title="Solo se conoce la moral de tus jugadores">—</span>}</td>
               <td className="r">{p.gp}</td>

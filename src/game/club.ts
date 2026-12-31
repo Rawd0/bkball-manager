@@ -210,7 +210,7 @@ const installment = (p: FacilityProject, months: number) =>
   Math.min(p.cost - p.paid, Math.round(p.cost * 0.7 / MONTHS[p.kind] * months));
 
 export function investments(w: World, c: ClubRecord): ForeignClub['investments'] {
-  return { date: w.date, facilities: c.facilities, arenaBase: c.arenaBase, projects: c.projects };
+  return { date: w.date, facilities: c.facilities, arenaBase: c.arenaBase, projects: c.projects, balance: Math.round(c.balance), ...(c.bankLoans?.length ? { bankLoans: c.bankLoans } : {}) };
 }
 
 /** En el extranjero los plazos corren a cargo de la economía simplificada del club.

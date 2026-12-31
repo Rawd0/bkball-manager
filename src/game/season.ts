@@ -1,4 +1,5 @@
 // Calendario, jornadas, clasificación y playoffs.
+import { friendliesAfterDay, isFriendly, preseasonReport, rivalFriendlies } from './preseason.js';
 import { prepareRival } from './rival.js';
 import { debuts, filialDay, filialWeekly } from './filial.js';
 import { withRosters } from './rosters.js';
@@ -221,11 +222,15 @@ function prepare(w: World, day: string, weeklyHook: (w: World) => void): void {
   // preparación del partido) y algún riesgo de lesión. Los días de partido no hay sesión.
   for (let i = 1; i <= days; i++) {
     const date = addDays(before, i);
+    w.date = date;
     recover(w, 1, date);
+    // Primero las altas del día: quien se lesiona hoy empieza a contar mañana
+    healDays(w, 1, addDays(date, -1));
     trainingDay(w, date);
     trainingInjuries(w, date);
+    rivalFriendlies(w, date);
   }
-  healDays(w, days);
+  w.date = day;
   assignPortraits(w);
   // El mercado se mueve día a día, también si se avanza de golpe
   for (let i = 1; i <= days; i++) { w.date = addDays(before, i); marketDaily(w); filialDay(w, w.date); filialWeekly(w); }
@@ -247,6 +252,7 @@ function prepare(w: World, day: string, weeklyHook: (w: World) => void): void {
   if (before < jan && day >= jan) for (const c of Object.values(w.clubs)) boardBudgets(w, c, 'january');
   weeklyHook(w);
   if (w.phase === 'regular' || w.phase === 'playoffs') playAbroadLeagues(w, day);
+  preseasonReport(w);
   w.preparedDay = day;
 }
 
@@ -318,9 +324,11 @@ export function playFixture(w: World, f: Fixture): GameResult | null {
   // solo de los últimos partidos del jugador, para que la partida guardada no crezca demasiado
   const { pairSeconds: _h, ...homeLine } = rest.home;
   const { pairSeconds: _a, ...awayLine } = rest.away;
+  // Los amistosos entre otros clubes no guardan ficha
+  if (comp === 'amistoso' && !isUser) f.result.gameId = '';
   const box = { ...rest, home: homeLine, away: awayLine };
   const shown = new Set(events.flatMap(e => e.d?.own ?? []));
-  w.games[gameId] = {
+  if (f.result.gameId) w.games[gameId] = {
     id: gameId, date: f.date, homeId: f.homeId, awayId: f.awayId, box, events: isUser ? events : undefined,
     ...(shown.size ? { drawn: Object.fromEntries(Object.entries(drawn).filter(([id]) => shown.has(id))) } : {}),
   };
@@ -334,13 +342,12 @@ export function playFixture(w: World, f: Fixture): GameResult | null {
     accumulateStats(w, game.home.players);
     accumulateStats(w, game.away.players);
   }
-  afterGame(w, game, f.homeId, f.awayId);
+  afterGame(w, game, f.homeId, f.awayId, comp === 'amistoso');
   knowledgeFromGame(w, game, f.homeId, f.awayId);
   injuriesAfterGame(w, game, f.homeId, f.awayId);
-  if (isUser) debuts(w, (f.homeId === w.userClubId ? game.home : game.away).players, gameId);
+  if (isUser && comp !== 'amistoso') debuts(w, (f.homeId === w.userClubId ? game.home : game.away).players, gameId);
   const margin = game.home.pts - game.away.pts;
-  fanMoodAfterGame(w, f.homeId, margin > 0, margin);
-  fanMoodAfterGame(w, f.awayId, margin < 0, -margin);
+  if (comp !== 'amistoso') { fanMoodAfterGame(w, f.homeId, margin > 0, margin); fanMoodAfterGame(w, f.awayId, margin < 0, -margin); }
   if (comp === 'liga') gateIncome(w, f); else compGameMoney(w, f);
   if (isUser) {
     const userHome = f.homeId === w.userClubId;
@@ -350,7 +357,7 @@ export function playFixture(w: World, f: Fixture): GameResult | null {
     const opp = clubInfo(w, userHome ? f.awayId : f.homeId);
     const top = [...us.players].sort((a, b) => pir(b) - pir(a))[0];
     const where = f.neutral ? 'ante' : userHome ? 'ante' : 'en la pista de';
-    const compText = comp === 'liga' ? '' : ` (${roundText(w, comp, f.label)})`;
+    const compText = comp === 'liga' ? '' : comp === 'amistoso' ? ' (amistoso)' : ` (${roundText(w, comp, f.label)})`;
     addNews(w, 'match', `${won ? 'Victoria' : 'Derrota'} ${where} ${opp.name} (${us.pts}-${them.pts})${compText}`,
       `${top.name} fue el mejor de tu equipo con ${top.pts} puntos y ${pir(top)} de valoración.`,
       { links: [{ label: 'Ver el partido', to: `partido/${gameId}` }] });
@@ -527,6 +534,7 @@ function playDate(w: World, weeklyHook: (w: World) => void): AdvanceResult {
     const game = playFixture(w, f);
     res.played.push(f.id);
     if (f.homeId === w.userClubId || f.awayId === w.userClubId) res.userGameId = f.result!.gameId || undefined;
+    if (isFriendly(f)) continue;
     if (compOf(f) !== 'liga') { compPlayed.push({ f, game }); continue; }
     if (game) played.push({ game, homeId: f.homeId, awayId: f.awayId, round: f.round, playoff: f.phase === 'playoff', league: fixtureLeague(f) });
     if (f.seriesId) {
@@ -540,7 +548,8 @@ function playDate(w: World, weeklyHook: (w: World) => void): AdvanceResult {
   const ligaRound = w.feb ? fullRound(w, today, 'acb')?.round : undefined;
   if (ligaRound) febRound(w, ligaRound);
   if (compPlayed.length) pressCompetition(w, compPlayed);
-  competitionsAfterDay(w, today.filter(f => compOf(f) !== 'liga'));
+  competitionsAfterDay(w, today.filter(f => compOf(f) !== 'liga' && !isFriendly(f)));
+  friendliesAfterDay(w, today.filter(isFriendly));
   for (const id of activeLeagues(w)) {
     const stage = stageOf(w, id);
     if (stage === 'regular' && w.fixtures.every(f => f.phase !== 'regular' || compOf(f) !== 'liga' || fixtureLeague(f) !== id || f.result)) startPlayoffs(w, id);

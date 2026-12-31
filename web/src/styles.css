@@ -317,6 +317,10 @@ input[type=range] { width: 100%; accent-color: var(--club); }
 .cond-bar { display: inline-block; width: 44px; height: 6px; border-radius: 3px; background: #e6eaee; overflow: hidden; }
 .cond-bar i { display: block; height: 100%; }
 .cond-bar .good { background: var(--win); } .cond-bar .mid { background: var(--amber); } .cond-bar .bad { background: var(--loss); }
+/* Forma física */
+.shape { white-space: nowrap; font-size: 13.5px; } .shape b { font-variant-numeric: tabular-nums; } .shape.mid b { color: #74500b; } .shape.bad b { color: var(--loss); }
+.shape-tag { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; } .shape-tag.low { color: #74500b; font-weight: 600; } .shape-tag.top { color: var(--win); font-weight: 600; }
+.tr-load { display: block; color: var(--ink-2); }
 .cond-v { font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; min-width: 34px; }
 .trend { display: inline-flex; gap: 5px; align-items: center; font-size: 13px; }
 .trend b { font-size: 15px; }
@@ -353,6 +357,7 @@ input[type=range] { width: 100%; accent-color: var(--club); }
 .chip.c-EL { background: #f26522; color: #fff; }
 .chip.c-EC { background: #1f4fa3; color: #fff; }
 .chip.c-BCL { background: #0c2340; color: #fff; }
+.chip.c-amistoso { background: #dde7f1; color: #17202b; }
 .chip.c-copa { background: var(--amber); color: #17202b; }
 .chip.c-super { background: #c9a227; color: #17202b; }
 .chip.c-cfeb { background: #6b3fa0; color: #fff; }

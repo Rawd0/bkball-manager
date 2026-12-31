@@ -38,6 +38,8 @@ import { pickPending } from './lineupView.js';
 import { activeSystem, createSystem, deleteSystem, editSystem, engineTactic, renameSystem, sanitizeTactic, setActiveSystem, setGamePlan, systemsOf, type PlanRule } from '../game/systems.js';
 import { createPlay, deletePlay, editPlay, playForEngine, playKnown, withPlays } from '../game/board.js';
 import { boardView } from './boardView.js';
+import { addFriendly, autoPreseason, joinTournament, leaveTournament, type PreFocus, type PrePlan, removeFriendly, setPrePlan } from '../game/preseason.js';
+import { preseasonView } from './preseasonView.js';
 import { cleanWeek, deleteTemplate, saveTemplate, templateById, weekOf, type DayPlan } from '../game/training.js';
 import { setPrices } from '../game/economy.js';
 import { askBoard, repayLoan, runCampaign, shiftBudget, takeLoan, type AskKind, type CampaignKey } from '../game/finance.js';
@@ -583,6 +585,18 @@ export function buildServer(dataDir = DATA_DIR) {
     withWorld(req.params.id, reply, w => { userClub(w); hireStaff(w, String(req.body?.staffId)); return staffView(w); }, true));
   app.post<{ Params: { id: string }; Body: { staffId: string } }>('/api/saves/:id/staff/release', async (req, reply) =>
     withWorld(req.params.id, reply, w => { userClub(w); releaseStaff(w, String(req.body?.staffId)); return staffView(w); }, true));
+  // ---------- Pretemporada ----------
+  type S = { Params: { id: string } };
+  app.get<S>('/api/saves/:id/preseason', async (req, reply) => withWorld(req.params.id, reply, w => { userClub(w); return preseasonView(w); }));
+  const pre = (fn: (w: World, b: Record<string, unknown>) => string) => async (req: { params: unknown; body?: unknown }, reply: FastifyReply) =>
+    withWorld((req.params as { id: string }).id, reply, w => { userClub(w); const message = fn(w, { ...(req.params as object), ...((req.body as object) ?? {}) }); return { message, preseason: preseasonView(w), state: stateView(w) }; }, true);
+  app.put<S>('/api/saves/:id/preseason', pre((w, b) => setPrePlan(w, { ...(typeof b.start === 'string' ? { start: b.start } : {}), ...(b.weeks !== undefined ? { weeks: Number(b.weeks) } : {}), ...(b.focus ? { focus: b.focus as PreFocus } : {}), ...(b.intensity ? { intensity: b.intensity as PrePlan['intensity'] } : {}) })));
+  app.post<S>('/api/saves/:id/preseason/auto', pre(w => autoPreseason(w)));
+  app.post<S>('/api/saves/:id/preseason/friendly', pre((w, b) => addFriendly(w, String(b.rivalId ?? ''), String(b.date ?? ''), !!b.home)));
+  app.delete<S>('/api/saves/:id/preseason/friendly/:fid', pre((w, b) => removeFriendly(w, String(b.fid))));
+  app.post<S>('/api/saves/:id/preseason/tournament', pre((w, b) => joinTournament(w, String(b.tournamentId ?? ''))));
+  app.delete<S>('/api/saves/:id/preseason/tournament', pre(w => leaveTournament(w)));
+
   app.get<{ Params: { id: string } }>('/api/saves/:id/training', async (req, reply) =>
     withWorld(req.params.id, reply, w => { userClub(w); return trainingView(w); }));
   app.put<{ Params: { id: string }; Body: { focus?: string; intensity?: string; week?: DayPlan[]; applyTemplate?: string; saveTemplate?: string; deleteTemplate?: string; player?: { id: string; focus?: string | null; load?: string } } }>('/api/saves/:id/training', async (req, reply) =>

@@ -17,12 +17,13 @@ import { stockFilials } from './filial.js';
 import { initEconomy } from './economy.js';
 import { leagueIds, leagueOf, LEAGUES, type LeagueId, type PoolId, POOLS, theDivision } from './leagues.js';
 import { aiMarket, refillFreeAgents } from './market.js';
-import type { ClubRecord, ForeignClub, World } from './model.js';
+import { monthsBetween, passYears } from './development.js';
+import type { ClubRecord, ForeignClub, PlayerRecord, World } from './model.js';
 import { foreignLeague } from './otherLeagues.js';
 import { abroadRoster, rosterChanged, setAbroad, setTeam, setYouth } from './rosters.js';
 import { activeSystem, setFam } from './systems.js';
 import { census, widen } from './talent.js';
-import { addNews, autoStarters, capNonEu, clubRecord, createPlayerRecord, makeRng, roster, setObjectives, squadStrength, youthSquad } from './world.js';
+import { addNews, autoStarters, capNonEu, clubRecord, createPlayerRecord, emptyStats, makeRng, roster, setObjectives, squadStrength, youthSquad } from './world.js';
 import { LEVEL_TO_OVERALL } from '../engine/generator.js';
 import { youthIntake } from './youth.js';
 
@@ -35,10 +36,11 @@ export function destinationOf(w: World, clubId: string): CountryId | null {
 /** De club completo a club de fuera. Los del filial con edad o talento para ello se quedan; el resto no se sigue */
 function leave(w: World, c: ClubRecord): void {
   const league = leagueOf(c), first = roster(w, c.id), kids = youthSquad(w, c.id).sort((a, b) => overall(b) - overall(a));
+  const academy: PlayerRecord[] = [];
   const bar = [...first].sort((a, b) => overall(b) - overall(a))[9], floor = bar ? overall(bar) : 50;
   for (const p of kids) {
     if ((p.age >= 18 && first.length < 14) || (p.age >= 17 && p.potential >= floor + 8)) { setYouth(p, false); first.push(p); }
-    else { delete w.players[p.id]; rosterChanged(); }
+    else { academy.push(p); delete w.players[p.id]; rosterChanged(); }
   }
   for (const p of first) {
     // Los cedidos vuelven con su dueño
@@ -54,9 +56,26 @@ function leave(w: World, c: ClubRecord): void {
     id: c.id, name: c.name, short: c.short, country: countryOfGame(w).name, color: c.color, level, norm: Math.round((level + (worldClub(c.id)?.level ?? level)) / 2), seeded: true,
     ...(LEAGUES[league].tier === 1 ? { top: league } : { league }),
     size: Math.round((45 + c.prestige / 3.8) * 10) / 10, city: c.city, arenaCapacity: c.arenaCapacity, arenaName: c.arenaName,
-    investments: investments(w, c),
+    investments: { ...investments(w, c)!, academy },
   };
   delete w.clubs[c.id];
+}
+
+/** Temporada de una fecha (las mudanzas son en agosto, con el curso nuevo) */
+const seasonOf = (date: string) => Number(date.slice(0, 4)) - (date.slice(5) < '08-01' ? 1 : 0);
+
+/** Los canteranos que se quedaron vuelven con los años que hayan pasado; los que ya no tienen edad de filial han hecho su vida */
+function returnAcademy(w: World, c: ClubRecord, kids: PlayerRecord[], years: number): void {
+  for (const p of kids) {
+    if (p.age + years > 21 || w.players[p.id]) continue;
+    p.age += years;
+    passYears(p, years);
+    delete p.injury;
+    p.stats = emptyStats(); delete p.lines;
+    p.ovrSeasonStart = overall(p); p.attrsSeasonStart = { ...p.attrs };
+    w.players[p.id] = p;
+    setTeam(p, c.id); setYouth(p, true);
+  }
 }
 
 /** De club de fuera a club completo, con los jugadores que tenga */
@@ -69,6 +88,15 @@ function arrive(w: World, f: ForeignClub, league: LeagueId): void {
   w.clubs[f.id] = club;
   capNonEu(w, f.id);
   initEconomy(w, club);
+  const saved = f.investments;
+  if (saved) {
+    // La caja, como se dejó (unos números rojos los ha tapado la entidad entretanto) y lo que quede de los préstamos
+    if (saved.balance !== undefined) club.balance = Math.max(0, saved.balance);
+    const months = monthsBetween(saved.date, w.date);
+    const loans = (saved.bankLoans ?? []).filter(l => l.months - monthsBetween(l.start, w.date) > 0).map(l => ({ ...l, left: Math.max(0, l.left - l.monthly * months) })).filter(l => l.left > 0);
+    if (loans.length) club.bankLoans = loans;
+    returnAcademy(w, club, saved.academy ?? [], w.season - seasonOf(saved.date));
+  }
   // Es un equipo hecho, no uno recién formado
   const sys = activeSystem(club).id;
   for (const p of list) setFam(p, f.id, sys, 66);

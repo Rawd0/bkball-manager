@@ -7,7 +7,7 @@ import { api, licenseName, licenseTag, quotaName, type PlanRule, type PlayerInst
 import { go, useGame } from '../App';
 import { LineupLists } from './LineupLists';
 import { visibleById } from '../history';
-import { Attr, Condition, Loading, PlayerAvatar, useChange, useLoad } from './shared';
+import { Attr, Condition, Loading, PlayerAvatar, ShapeTag, useChange, useLoad } from './shared';
 
 const SLIDERS: { key: 'pace' | 'shotBias' | 'offRebFocus'; label: string; low: string; high: string; min: number }[] = [
   { key: 'pace', label: 'Ritmo', low: 'Posesiones largas', high: 'Correr siempre', min: 0 },
@@ -153,6 +153,7 @@ export function LineupEditor({ d }: { d: TacticDraft }) {
               </select></div>
               {p && <Attr v={p.rating} />}
               {p && <Condition v={p.condition} fatigue={p.fatigue} label={p.fatigueLabel} injury={p.injury} />}
+              {p && !p.injury && p.safeMinutes !== null && <ShapeTag p={p} />}
               {p && p.position !== i + 1 && (
                 <span className={'oop' + ((p.posFit?.[i + 1]?.value ?? 0) < 70 ? ' bad' : '')}>
                   Fuera de su puesto: {p.posFit?.[i + 1] ? p.posFit[i + 1].label.toLowerCase() : 'no es su sitio'}. Rinde menos en tiro, defensa y manejo.
@@ -166,7 +167,7 @@ export function LineupEditor({ d }: { d: TacticDraft }) {
       {d.data && (
         <label className="check">
           <input type="checkbox" checked={d.data.autoRest} onChange={e => toggleRest(e.target.checked)} />
-          <span><strong>Rotación automática</strong><small>Si un titular llega muy cansado (estado físico por debajo del 62 %), sale de inicio un suplente de su posición.</small></span>
+          <span><strong>Rotación automática</strong><small>Si un titular llega muy cansado (frescura por debajo del 62 %), sale de inicio un suplente de su posición.</small></span>
         </label>
       )}
     </section>

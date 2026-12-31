@@ -7,11 +7,12 @@ import {
   ST_SHARE, arenaMonth, estimateSeasonTickets, euroComp, expectedGate, gateKind, ledgerTotals, loanMonth, merchMonth, partnerIncome, projection, refFor, refPrice,
   type FinCat, type GateKind,
 } from './economy.js';
-import type { ClubRecord, Objective, PlayerRecord, World } from './model.js';
+import type { ClubRecord, Fixture, Objective, PlayerRecord, World } from './model.js';
 import { moodEvent } from './mood.js';
 import { activeLeagues, defOf, expectedPlace, fixtureLeague, homeGames, leagueClubs, type LeagueId, leagueIdOf, userLeague } from './leagues.js';
-import { compOf, standings } from './season.js';
+import { compOf, fullRound, standings } from './season.js';
 import { dropLineups } from './lineups.js';
+import { friendlyMoney } from './preseason.js';
 import { leaveSponsors } from './sponsors.js';
 import { addFinance, addNews, fmtMoney, lentBy, makeRng, nextId, payroll, roster, roundMoney } from './world.js';
 
@@ -47,6 +48,13 @@ export function closeSeason(w: World): void {
 // ---------- Previsión de caja ----------
 export interface CashPoint { ym: string; income: number; expense: number; end: number }
 
+/** Días que faltan en los que se paga una jornada: los que tienen una jornada casi entera. Un partido aplazado suelto no es otra jornada */
+export function payDays(w: World, league: LeagueId, until = '9999'): string[] {
+  const byDay = new Map<string, Fixture[]>();
+  for (const f of w.fixtures) if (!f.result && f.date >= w.date && f.date <= until && f.phase === 'regular' && compOf(f) === 'liga') byDay.set(f.date, [...(byDay.get(f.date) ?? []), f]);
+  return [...byDay].filter(([, l]) => fullRound(w, l, league)).map(([d]) => d);
+}
+
 /** Lo que está previsto que entre y salga cada mes hasta el 30 de junio, con lo que ya se sabe hoy (sin playoffs) */
 export function cashForecast(w: World, c: ClubRecord): { points: CashPoint[]; end: number; low: CashPoint | null } {
   const last = `${w.season + 1}-06`;
@@ -58,7 +66,7 @@ export function cashForecast(w: World, c: ClubRecord): { points: CashPoint[]; en
   const mine = (id: string) => id === c.id;
   // Jornadas de liga que faltan: sueldos, patrocinadores, televisión y entidad se pagan por jornada
   const league = leagueIdOf(w, c.id), n = homeGames(c) * 2;
-  const rounds = new Set(w.fixtures.filter(f => compOf(f) === 'liga' && fixtureLeague(f) === league && f.phase === 'regular' && !f.result && !(f.date === w.date && w.preparedDay === w.date)).map(f => f.date));
+  const rounds = payDays(w, league).filter(d => !(d === w.date && w.preparedDay === w.date));
   const staff = (w.scouts ?? []).reduce((s, x) => s + x.salary, 0) + (w.staff ?? []).reduce((s, x) => s + x.salary, 0);
   for (const d of rounds) {
     add(d, (c.sponsorIncome + partnerIncome(c) + c.tvIncome + (c.ownerSupport ?? 0)) / n);
@@ -68,6 +76,7 @@ export function cashForecast(w: World, c: ClubRecord): { points: CashPoint[]; en
   for (const f of w.fixtures) {
     if (f.result || f.date < w.date) continue;
     const comp = compOf(f);
+    if (comp === 'amistoso') { if (f.group !== 'torneo' && (mine(f.homeId) || mine(f.awayId))) add(f.date, friendlyMoney(w, c, mine(f.homeId) ? f.awayId : f.homeId, mine(f.homeId))); continue; }
     if (mine(f.homeId) && !f.neutral) { const g = expectedGate(w, f); add(f.date, g.walk * g.perHead); add(f.date, -(3000 + g.attendance * 1.6)); }
     if (mine(f.awayId) && (comp === 'EL' || comp === 'EC' || comp === 'BCL')) add(f.date, -MONEY[comp].travel);
   }
@@ -457,7 +466,7 @@ export interface PricePoint { price: number; people: number; revenue: number }
 
 /** Partidos en casa de cada tipo, y lo que dejaría de media cada precio */
 export function gateCurve(w: World, c: ClubRecord, kind: GateKind): { points: PricePoint[]; games: number; left: number; sample: string[] } | null {
-  const all = w.fixtures.filter(f => f.homeId === c.id && !f.neutral && gateKind(w, f) === kind);
+  const all = w.fixtures.filter(f => f.homeId === c.id && !f.neutral && f.comp !== 'amistoso' && gateKind(w, f) === kind);
   let list = all.filter(f => !f.result);
   if (!list.length) list = all;
   if (!list.length && kind === 'playoff') {
@@ -495,6 +504,11 @@ export function upcoming(w: World, c: ClubRecord): Upcoming[] {
   for (const f of w.fixtures) {
     if (f.result || f.date < w.date || f.date > until) continue;
     const comp = compOf(f);
+    if (comp === 'amistoso') {
+      const rival = f.homeId === c.id ? f.awayId : f.homeId;
+      if (f.group !== 'torneo' && (f.homeId === c.id || f.awayId === c.id)) out.push({ date: f.date, text: `Amistoso contra ${clubInfo(w, rival).name}`, amount: friendlyMoney(w, c, rival, f.homeId === c.id) });
+      continue;
+    }
     if (f.homeId === c.id && !f.neutral) {
       const g = expectedGate(w, f), opp = clubInfo(w, f.awayId).name;
       out.push({ date: f.date, text: `Taquilla contra ${opp}`, amount: Math.round(g.walk * g.perHead - 3000 - g.attendance * 1.6), home: { opp, kind: g.kind, price: g.price, people: g.attendance, capacity: c.arenaCapacity } });
@@ -502,7 +516,7 @@ export function upcoming(w: World, c: ClubRecord): Upcoming[] {
     if (f.awayId === c.id && (comp === 'EL' || comp === 'EC' || comp === 'BCL')) out.push({ date: f.date, text: `Viaje a ${clubInfo(w, f.homeId).name}`, amount: -MONEY[comp].travel });
   }
   const league = leagueIdOf(w, c.id);
-  const rounds = [...new Set(w.fixtures.filter(f => compOf(f) === 'liga' && fixtureLeague(f) === league && f.phase === 'regular' && !f.result && f.date >= w.date && f.date <= until).map(f => f.date))];
+  const rounds = payDays(w, league, until);
   if (rounds.length) {
     const staff = (w.scouts ?? []).reduce((s, x) => s + x.salary, 0) + (w.staff ?? []).reduce((s, x) => s + x.salary, 0);
     out.push({ date: rounds.sort()[0], text: rounds.length === 1 ? 'Nóminas de la jornada' : `Nóminas de cada jornada (${rounds.length} hasta el ${until.slice(8, 10)}/${until.slice(5, 7)})`, amount: -Math.round((payroll(w, c.id) + staff) / (homeGames(c) * 2)) });

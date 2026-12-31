@@ -74,7 +74,11 @@ describe('API', () => {
     expect((await post(`/api/saves/${id}/club`, { clubId: 'val' })).statusCode).toBe(200);
     // Continuar se detiene en el primer partido de Valencia, que se juega en directo
     let r = (await post(`/api/saves/${id}/continue`)).json();
-    for (let i = 0; i < 10 && !r.live; i++) r = (await post(`/api/saves/${id}/continue`)).json();
+    for (let i = 0; i < 10 && !r.live; i++) {
+      // También el primer partido pasa por la previa
+      if (r.stop === 'preview') await post(`/api/saves/${id}/prematch/confirm`);
+      r = (await post(`/api/saves/${id}/continue`)).json();
+    }
     expect(r.live).toBe(true);
     expect(r.state.phase).toBe('regular');
     const step = (await post(`/api/saves/${id}/live/step`, { mode: 10 })).json();

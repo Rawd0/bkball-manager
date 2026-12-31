@@ -1,5 +1,5 @@
 /* Indicadores de equipo y comparativa del acta y el directo */
-.status-row:has(.gauge) { gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
+.status-row:has(.gauge) { gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)); }
 .panel .status-row:has(.gauge) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .status-row .gauge {
   padding: 12px; align-content: start; gap: 6px;

@@ -26,7 +26,7 @@ const MODEST_GAP = 5;
 
 const isEurope = (comp: CompId) => comp === 'EL' || comp === 'EC' || comp === 'BCL';
 /** Competiciones con cupos de jugadores de formación y extracomunitarios */
-export const hasQuotas = (comp: CompId) => !isEurope(comp);
+export const hasQuotas = (comp: CompId) => !isEurope(comp) && comp !== 'amistoso';
 const cleanName = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, 32);
 
 /** Listas del club; si no tiene, la primera sale del quinteto y la convocatoria que haya */
@@ -177,6 +177,7 @@ export function modestRivals(w: World, c: ClubRecord): ClubRecord[] {
 export function useOf(w: World, c: ClubRecord, f: Fixture): LineupUse {
   const comp = f.comp ?? 'liga';
   if (isEurope(comp)) return 'europa';
+  if (comp === 'amistoso') return 'liga';
   if (comp !== 'liga') return 'copa';
   const rival = f.homeId === c.id ? f.awayId : f.homeId;
   return modestRivals(w, c).some(x => x.id === rival) ? 'modestos' : 'liga';

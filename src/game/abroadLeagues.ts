@@ -159,10 +159,10 @@ export function fillEurope(w: World): void {
     // Los del mismo día en que se empezó a guardar pueden estar ya sumados: se sabe por los puntos que tiene apuntados el equipo
     const noted = new Map<string, number>(), due = new Map<string, number>(), plus = (m: Map<string, number>, k: string, v: number) => m.set(k, (m.get(k) ?? 0) + v);
     for (const p of Object.values(w.players)) for (const [comp, l] of Object.entries(p.lines ?? {})) plus(noted, key(comp, l.team), l.pts);
-    for (const f of w.fixtures) if (f.result && (f.result.gameId || f.date > from.date)) { plus(due, key(f.comp, f.homeId), f.result.home); plus(due, key(f.comp, f.awayId), f.result.away); }
+    for (const f of w.fixtures) if (f.comp !== 'amistoso' && f.result && (f.result.gameId || f.date > from.date)) { plus(due, key(f.comp, f.homeId), f.result.home); plus(due, key(f.comp, f.awayId), f.result.away); }
     const saved = (f: Fixture) => f.date === from.date && (noted.get(key(f.comp, f.homeId)) ?? 0) >= (due.get(key(f.comp, f.homeId)) ?? 0) + f.result!.home;
     for (const f of w.fixtures) {
-      if ((f.comp ?? 'liga') === 'liga' || !f.result || f.result.gameId || f.date > from.date || w.clubs[f.homeId] || w.clubs[f.awayId] || saved(f)) continue;
+      if ((f.comp ?? 'liga') === 'liga' || f.comp === 'amistoso' || !f.result || f.result.gameId || f.date > from.date || w.clubs[f.homeId] || w.clubs[f.awayId] || saved(f)) continue;
       const { home, away } = f.result, off = (g: GameResult) => Math.abs(g.home.pts - home) + Math.abs(g.away.pts - away);
       const a = foreignTeam(w, f.homeId), b = foreignTeam(w, f.awayId);
       if (a.players.length < 8 || b.players.length < 8) continue;

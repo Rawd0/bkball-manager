@@ -160,6 +160,12 @@ export interface PlayerRecord extends Player {
   injury?: import('./injuries.js').Injury;
   /** Todas sus lesiones, de la más antigua a la última (la actual también está) */
   injuries?: import('./injuries.js').PastInjury[];
+  /** Forma física y carga de las últimas semanas (fitness.ts). Ausente: en forma normal */
+  fit?: import('./fitness.js').Fit;
+  /** Último aviso por estar corto de forma */
+  fitNotice?: string;
+  /** Último cambio de papel en la plantilla */
+  roleChanged?: string;
   /** Convocado con su selección en la ventana FIBA en curso */
   callUp?: { country: string; until: string };    // valoración global al empezar la temporada (para ver su evolución)         // extracomunitario con pasaporte comunitario o Cotonou (no ocupa plaza de extracomunitario)
   form: number;               // racha de rendimiento, −10 (muy mala) a +10 (excelente)
@@ -259,6 +265,8 @@ export interface ClubRecord {
   tvIncome: number;           // por temporada
   arenaCapacity: number;
   arenaName?: string;
+  /** Pretemporada: cuándo vuelve de vacaciones, hasta cuándo trabaja y su primer partido oficial */
+  pre?: { season: number; start: string; end: string; first: string };
   ticketPrice: number;        // precio medio de entrada
   fanBase: number;            // abonados/afición potencial
   tactic: Tactic;
@@ -350,7 +358,7 @@ export interface GameScore {
 }
 
 /** Competición de un partido: liga, supercopa, copa (del Rey o España FEB) o competición europea */
-export type CompId = 'liga' | 'super' | 'copa' | 'cfeb' | 'EL' | 'EC' | 'BCL';
+export type CompId = 'amistoso' | 'liga' | 'super' | 'copa' | 'cfeb' | 'EL' | 'EC' | 'BCL';
 
 export interface Fixture {
   id: string;
@@ -395,6 +403,11 @@ export interface ForeignClub {
     facilities?: ClubRecord['facilities'];
     arenaBase?: number;
     projects?: FacilityProject[];
+    /** Caja y deuda con el banco al dejar de llevar sus cuentas */
+    balance?: number;
+    bankLoans?: ClubRecord['bankLoans'];
+    /** Cantera guardada tal cual hasta que se vuelva al país */
+    academy?: PlayerRecord[];
   };
   id: string;
   name: string;
@@ -525,7 +538,7 @@ export interface NewsItem {
 export interface NewsLink { label: string; to: string }
 
 export interface Decision {
-  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national' | 'listing' | 'clause' | 'leave' | 'temp' | 'discipline' | 'press' | 'restall' | 'partner' | 'crisis' | 'primas' | 'abonos' | 'filial' | 'strike' | 'loan' | 'loanbuy' | 'loanask';
+  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national' | 'listing' | 'clause' | 'leave' | 'temp' | 'discipline' | 'press' | 'restall' | 'partner' | 'crisis' | 'primas' | 'abonos' | 'filial' | 'strike' | 'loan' | 'loanbuy' | 'loanask' | 'pretemporada' | 'forma';
   options: { key: string; label: string; hint?: string; link?: string }[];
   payload?: Record<string, string>;
   /** Opción elegida (o 'expired' si caducó) */
@@ -649,6 +662,8 @@ export interface World {
   /** Lista de seguimiento de jugadores */
   shortlist?: string[];
   /** Promesas de minutos hechas a jugadores (se revisan a los 30 días) */
+  /** Pretemporada del usuario (preseason.ts) */
+  preseason?: import('./preseason.js').Preseason;
   promises?: { playerId: string; date: string; minutes: number; kind?: 'minutos' | 'renovar' }[];
   /** Gestión del grupo: últimas reuniones y actividades, incidentes de disciplina y ruedas de prensa */
   people?: import('./people.js').PeopleState;

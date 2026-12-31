@@ -31,6 +31,7 @@ function add(p: PlayerRecord, key: string, team: string, l: PlayerLine): void {
 }
 /** Suma un partido a las estadísticas de su competición */
 export function addLines(w: World, f: Fixture, game: Pick<GameResult, 'home' | 'away'>): void {
+  if (f.comp === 'amistoso') return;
   const key = lineKey(f);
   for (const [team, id] of [[game.home, f.homeId], [game.away, f.awayId]] as const) for (const l of team.players) {
     const p = w.players[l.playerId];

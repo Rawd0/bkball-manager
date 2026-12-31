@@ -40,6 +40,7 @@ const EURO_INFO: Record<EuroId | 'cfeb', CompDef> = {
 /** Nombre e importancia de una competición: la copa y la supercopa son las del país donde se juega la partida (o del que se indique) */
 export function compInfo(w: Pick<World, 'country'>, id: Exclude<CompId, 'liga'>, country: World['country'] = w.country): CompDef {
   const c = countryOfGame({ country });
+  if (id === 'amistoso') return { name: 'Amistoso', short: 'Amistoso', prestige: 0 } as CompDef;
   if (id === 'copa') return { ...c.cup, prestige: 60 };
   if (id === 'super') return { ...c.superCup, prestige: 40 };
   return EURO_INFO[id];
@@ -867,7 +868,7 @@ export function competitionsAfterDay(w: World, played: Fixture[]): void {
 
 // ---------- Ingresos y gastos de un partido de competición ----------
 export function compGameMoney(w: World, f: Fixture): void {
-  if (!f.comp || f.comp === 'liga') return;
+  if (!f.comp || f.comp === 'liga' || f.comp === 'amistoso') return;
   const comp = f.comp;
   if (!f.neutral && w.clubs[f.homeId]) {
     const club = w.clubs[f.homeId];

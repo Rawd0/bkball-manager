@@ -9,6 +9,7 @@
 //    menos pérdidas, mejor selección de tiro y más asistencias.
 import { talkBoost } from './talks.js';
 import { captainOf, influence } from './mood.js';
+import { fitnessDay, fitnessEffect, fitnessMatch, fitnessRecovery, safeMinutes, summerShape } from './fitness.js';
 import { has, irregularDelta } from './personality.js';
 import { roleMinutes, roleOf } from './roles.js';
 import { overall, pir } from '../engine/engine.js';
@@ -77,10 +78,11 @@ export function matchTeamWithState(w: World, clubId: string, quotas = false): Te
   const players: Player[] = base.players.map(p => {
     const rec = w.players[p.id];
     // Forma y moral; los irregulares, además, tienen días; los competitivos crecen en playoffs
-    const d = performanceDelta(rec) + irregularDelta(rec, w.date) + (w.phase === 'playoffs' && has(rec, 'competitivo') ? 3 : 0) + talkBoost(w, rec.id);
-    if (Math.abs(d) < 0.5) return p;
+    const d = performanceDelta(rec) + irregularDelta(rec, w.date) + fitnessEffect(rec).delta + (w.phase === 'playoffs' && has(rec, 'competitivo') ? 3 : 0) + talkBoost(w, rec.id);
+    const legs = fitnessEffect(rec).stamina;
+    if (Math.abs(d) < 0.5 && Math.abs(legs) < 0.5) return p;
     const attrs = { ...p.attrs };
-    for (const k of Object.keys(attrs) as (keyof typeof attrs)[]) attrs[k] = clamp(Math.round(attrs[k] + d), 1, 99);
+    for (const k of Object.keys(attrs) as (keyof typeof attrs)[]) attrs[k] = clamp(Math.round(attrs[k] + d + (k === 'stamina' ? legs : 0)), 1, 99);
     return { ...p, attrs };
   });
   const pairChem: Record<string, number> = {};
@@ -88,7 +90,7 @@ export function matchTeamWithState(w: World, clubId: string, quotas = false): Te
     pairChem[pairKey(players[i].id, players[j].id)] = pairChemistry(club, players[i].id, players[j].id);
   }
   const energy: Record<string, number> = {};
-  for (const p of players) energy[p.id] = 0.55 + 0.45 * (w.players[p.id].condition / 100);
+  for (const p of players) energy[p.id] = (0.55 + 0.45 * (w.players[p.id].condition / 100)) * fitnessEffect(w.players[p.id]).energy;
   const prep = club.prep?.date === w.date ? club.prep.level : 0;
   return {
     ...base,
@@ -99,7 +101,7 @@ export function matchTeamWithState(w: World, clubId: string, quotas = false): Te
       familiarity: club.familiarity / 100, lockerRoom: lockerRoom(w, clubId) / 100, pairChem, energy,
       playerFam: famMaps(w, clubId, players.map(p => p.id)), prep,
       injury: Object.fromEntries(players.map(p => [p.id, injuryRisk(w, w.players[p.id], 40)])),
-      minutes: Object.fromEntries(players.map(p => [p.id, expectedMinutes(w, w.players[p.id])])),
+      minutes: Object.fromEntries(players.map(p => [p.id, Math.min(expectedMinutes(w, w.players[p.id]), safeMinutes(w.players[p.id]) ?? 40)])),
       clutch: Object.fromEntries(players.flatMap(p => { const r = w.players[p.id]; const c = has(r, 'clutch') ? 1 : has(r, 'frio') ? -1 : 0; return c ? [[p.id, c]] : []; })),
       leaders: players.filter(p => has(w.players[p.id], 'lider')).map(p => p.id),
     },
@@ -143,7 +145,7 @@ export function expectedPir30(p: PlayerRecord): number {
 }
 
 /** Actualiza todo tras un partido */
-export function afterGame(w: World, game: GameResult, homeId: string, awayId: string): void {
+export function afterGame(w: World, game: GameResult, homeId: string, awayId: string, friendly = false): void {
   const homeWon = game.home.pts > game.away.pts;
   // Ventaja del local antes de jugar, en puntos de nivel: la alegría o el disgusto dependen de lo que se esperaba
   const edge = clubLevel(w, homeId) - clubLevel(w, awayId) + 3;
@@ -156,7 +158,7 @@ export function afterGame(w: World, game: GameResult, homeId: string, awayId: st
       const glue = k.split('|').some(id => w.players[id] && has(w.players[id], 'integrador')) ? 1.5 : 1;
       club.pairMinutes[k] = (club.pairMinutes[k] ?? 0) + (secs / 60) * glue;
     }
-    benchMinutes(w, clubId, new Set(line.players.map(l => l.playerId)));
+    if (!friendly) benchMinutes(w, clubId, new Set(line.players.map(l => l.playerId)));
     // Dominio del sistema: cada jugador aprende según los minutos que juega con él
     famAfterGame(w, clubId, line.players);
     if (clubId === w.userClubId) playsAfterGame(w, line);
@@ -171,6 +173,9 @@ export function afterGame(w: World, game: GameResult, homeId: string, awayId: st
       p.condition = clamp(p.condition - minutes * 0.75 * (1.35 - p.attrs.stamina / 100), 20, 100);
       // Cansancio acumulado: se recupera despacio, así que jugar mucho y seguido pasa factura
       p.fatigue = clamp((p.fatigue ?? 0) + minutes * 0.7 * (1.4 - p.attrs.stamina / 100), 0, 100);
+      fitnessMatch(p, minutes);
+      // Los amistosos cansan, dan ritmo y unen, pero no cuentan para la racha, la moral ni los minutos prometidos
+      if (friendly) continue;
       // Forma: valoración por minuto frente a lo esperado
       if (minutes >= 6) {
         const perf = (pir(l) / minutes) * 30;
@@ -205,13 +210,18 @@ export function recover(w: World, days: number, date?: string): void {
   if (days <= 0) return;
   const ctxs = new Map<string, ReturnType<typeof recoveryContext> & { session: number }>();
   for (const p of Object.values(w.players)) {
-    if (!p.teamId) { p.condition = 100; p.fatigue = 0; continue; }
+    if (!p.teamId) {
+      p.condition = 100; p.fatigue = 0;
+      // Sin equipo se entrena por su cuenta: mantiene algo, pero llega corto a su nuevo club
+      if (!p.abroad) for (let d = 0; d < days; d++) fitnessDay(w, p, 0.25); else delete p.fit;
+      continue;
+    }
     if (!ctxs.has(p.teamId)) {
       const session = date ? dayEffects(w, w.clubs[p.teamId], date).recovery : 1;
       ctxs.set(p.teamId, { ...recoveryContext(w, p.teamId), session });
     }
     const ctx = ctxs.get(p.teamId)!;
-    const rate = (6 + p.attrs.stamina / 25 + ctx.conditionBonus) * (0.6 + 0.4 * ctx.session); // 8–10 puntos por día
+    const rate = (6 + p.attrs.stamina / 25 + ctx.conditionBonus) * (0.6 + 0.4 * ctx.session) * fitnessRecovery(p); // 8–10 puntos por día
     let f = p.fatigue ?? 0;
     const lm = loadOf(p).recovery;
     for (let d = 0; d < days; d++) f = Math.max(0, f - (2 + f * 0.06) * ctx.fatigueMult * lm * ctx.session);
@@ -235,8 +245,10 @@ export function newSeasonReset(w: World): void {
   seasonFamDecay(w);
   summerPlays(w);
   for (const p of Object.values(w.players)) {
-    p.condition = 100;
-    p.fatigue = 0;
+    // Quien ha jugado mucho vuelve con algo de cansancio: necesita más vacaciones o una carga suave
+    p.fatigue = p.teamId ? clamp((p.fatigue ?? 0), 0, 22) : 0;
+    p.condition = maxCondition(p);
+    if (p.teamId) p.fit = summerShape(w, p); else delete p.fit;
     p.form = 0;
     p.recentPir = [];
     // Año nuevo, vida nueva: las vacaciones calman los disgustos y las euforias

@@ -12,6 +12,9 @@ import { overall } from '../engine/engine.js';
 import type { NewsItem, World } from './model.js';
 import { answerBid } from './market.js';
 import { addDays } from './dates.js';
+import { minutesSince } from './roles.js';
+import { shapeOf } from './fitness.js';
+import { autoPreseason, preState } from './preseason.js';
 import { addNews, roster } from './world.js';
 import { contractsDaily } from './contracts.js';
 import { moodEvent } from './mood.js';
@@ -41,10 +44,11 @@ export function inboxDaily(w: World): void {
   // Fin de los descansos pactados
   for (const p of mine) {
     if (p.plan?.restUntil && p.plan.restUntil <= w.date) {
+      const extra = p.plan.load === 'extra';
       delete p.plan.restUntil;
-      if (p.plan.load === 'descanso') delete p.plan.load;
+      delete p.plan.load;
       if (!p.plan.focus && !p.plan.load) delete p.plan;
-      addNews(w, 'staff', `${p.name} vuelve al trabajo normal`, `Termina su semana de descanso activo. Cansancio acumulado: ${Math.round(p.fatigue ?? 0)}.`, { from: 'Preparador físico', important: false });
+      addNews(w, 'staff', `${p.name} vuelve al trabajo normal`, extra ? `Termina su trabajo físico extra. Forma física: ${Math.round(shapeOf(p))} %.` : `Termina su semana de descanso activo. Cansancio acumulado: ${Math.round(p.fatigue ?? 0)}.`, { from: 'Preparador físico', important: false });
     }
   }
 
@@ -69,6 +73,24 @@ export function inboxDaily(w: World): void {
           { key: 'keep', label: all.length === 1 ? 'Que siga entrenando normal' : 'Que sigan entrenando normal' },
         ],
       } });
+  }
+
+  // Los que se quedan cortos de forma por jugar poco o venir de una lesión: un aviso para todos, como mucho cada cuarenta días por jugador
+  if (w.phase === 'regular' && !preState(w.clubs[user], w.season, w.date)) {
+    const low = mine.filter(p => !p.injury && !p.callUp && shapeOf(p) < 63 && p.plan?.load !== 'extra' && (p.fatigue ?? 0) < 30 && !recent(p.fitNotice, 40));
+    if (low.length) {
+      for (const p of low) p.fitNotice = w.date;
+      const names = low.map(p => `${p.name} (${Math.round(shapeOf(p))} %)`), one = low.length === 1;
+      addNews(w, 'staff', one ? `${low[0].name} está corto de forma` : `${low.length} jugadores están cortos de forma`,
+        `${one ? names[0] : `${names.slice(0, -1).join(', ')} y ${names.at(-1)}`} ${one ? 'necesita' : 'necesitan'} ritmo: con esta forma ${one ? 'se cansa' : 'se cansan'} antes y ${one ? 'se arriesga' : 'se arriesgan'} más a lesionarse. Se recupera jugando minutos poco a poco y con trabajo físico extra.`,
+        { from: 'Preparador físico', important: false, links: [{ label: 'Ir a entrenamiento', to: 'entrenamiento' }], decision: {
+          type: 'forma', payload: { ids: low.map(p => p.id).join(',') }, expires: addDays(w.date, 7),
+          options: [
+            { key: 'extra', label: 'Dos semanas de trabajo físico extra', hint: 'Recuperan antes la forma, con algo más de cansancio.' },
+            { key: 'keep', label: 'Que sigan con la carga normal' },
+          ],
+        } });
+    }
   }
 
   // Jugadores descontentos que piden minutos
@@ -104,19 +126,22 @@ export function inboxDaily(w: World): void {
       addNews(w, 'player', `${q.name}: «Me dijiste que hablaríamos»`, 'Le aseguraste que querías renovarle y nadie se ha sentado con su agente. Está dolido.', { from: q.name, important: true, links: [{ label: `Negociar con ${q.name}`, to: 'jugador/' + q.id }] });
       continue;
     }
-    if (daysBetween(pr.date, w.date) < 30) continue;
+    const p = w.players[pr.playerId], left = !p || p.teamId !== user, open = daysBetween(pr.date, w.date);
+    if (open < 30 && !left) continue;
+    // Solo cuenta lo jugado desde la promesa. Si ha estado lesionado o el equipo no ha jugado, se espera a que haya tres partidos
+    const since = left ? null : minutesSince(w, p, pr.date);
+    if (since && since.games < 3 && open < 90) continue;
     w.promises = (w.promises ?? []).filter(x => x !== pr);
-    const p = w.players[pr.playerId];
-    if (!p || p.teamId !== user) continue;
-    const mpg = p.stats.gp ? p.stats.min / p.stats.gp : 0;
+    if (!since || since.games < 3) continue;
+    const mpg = since.mpg, said = `${mpg.toFixed(1).replace('.', ',')} minutos de media en los ${since.games} partidos desde entonces${since.injured ? ` (sin contar ${since.injured} que se perdió lesionado)` : ''}`;
     if (mpg >= pr.minutes - 3) {
       p.morale = Math.min(100, p.morale + 5);
       moodEvent(w, p, 'promesa', 'Cumpliste tu palabra', 5, addDays(w.date, 40));
-      addNews(w, 'player', `${p.name} está satisfecho`, `Has cumplido lo que le prometiste: ahora juega ${mpg.toFixed(1).replace('.', ',')} minutos.`, { from: p.name, important: false });
+      addNews(w, 'player', `${p.name} está satisfecho`, `Has cumplido lo que le prometiste: ${said}.`, { from: p.name, important: false });
     } else {
       p.morale = Math.max(0, p.morale - 15);
       moodEvent(w, p, 'promesa-rota', 'No cumpliste los minutos prometidos', -11, addDays(w.date, 60));
-      addNews(w, 'player', `${p.name} se siente engañado`, `Le prometiste ${pr.minutes} minutos y juega ${mpg.toFixed(1).replace('.', ',')}. Su moral cae y el vestuario lo nota.`, { from: p.name, important: true });
+      addNews(w, 'player', `${p.name} se siente engañado`, `Le prometiste ${pr.minutes} minutos y ha tenido ${said}. Su moral cae y el vestuario lo nota.`, { from: p.name, important: true });
     }
   }
 
@@ -184,6 +209,15 @@ export function decide(w: World, newsId: string, option: string): { ok: boolean;
       message = pick.length ? `Descanso activo hasta el ${addDays(w.date, 7).slice(8, 10)}/${addDays(w.date, 7).slice(5, 7)}: ${pick.map(q => q.name).join(', ')}.` : 'Siguen con la carga normal.';
       break;
     }
+    case 'pretemporada':
+      message = option === 'auto' ? autoPreseason(w) : 'Decide las fechas, la carga y los amistosos en Pretemporada.';
+      break;
+    case 'forma': {
+      const l = (d.payload!.ids ?? '').split(',').map(id => w.players[id]).filter(q => q && q.teamId === w.userClubId && !q.injury);
+      if (option === 'extra') for (const q of l) q.plan = { ...q.plan, load: 'extra', restUntil: addDays(w.date, 14) };
+      message = option === 'extra' ? `Trabajo físico extra hasta el ${addDays(w.date, 14).slice(8, 10)}/${addDays(w.date, 14).slice(5, 7)}: ${l.map(q => q.name).join(', ')}.` : 'Siguen con la carga normal.';
+      break;
+    }
     case 'rest':
       if (p && option === 'rest') {
         p.plan = { ...p.plan, load: 'descanso', restUntil: addDays(w.date, 7) };
@@ -194,7 +228,7 @@ export function decide(w: World, newsId: string, option: string): { ok: boolean;
       if (p && option === 'promise') {
         p.morale = Math.min(100, p.morale + 10);
         (w.promises ??= []).push({ playerId: p.id, date: w.date, minutes: Number(d.payload!.minutes) });
-        message = `${p.name} se va contento. Tienes un mes para darle esos minutos.`;
+        message = `${p.name} se va contento. Tienes un mes para darle esos minutos: cuentan todos los partidos oficiales desde hoy en los que esté sano.`;
       } else if (p) {
         p.morale = Math.max(0, p.morale - 5);
         message = `${p.name} acepta, pero no le ha gustado.`;

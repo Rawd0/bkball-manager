@@ -6,9 +6,10 @@ import type { PlayerRecord, World } from './model.js';
 import { addDays } from './season.js';
 import { copaThursday } from './competitions.js';
 import { onOrAfter } from './dates.js';
+import { fitnessMatch } from './fitness.js';
 import { hurt, injuryRisk } from './injuries.js';
 import { addNews, makeRng } from './world.js';
-import { capNaturalized, careerOf, countryOf, nationalSquad, userWindow } from './career.js';
+import { capNaturalized, careerOf, countryOf, nationalSquad, overtime, userWindow } from './career.js';
 
 const OPPONENTS = ['Letonia', 'Georgia', 'Ucrania', 'Bélgica', 'Polonia', 'Montenegro', 'Bosnia', 'Islandia', 'Países Bajos', 'Chequia'];
 
@@ -50,6 +51,7 @@ function playWindow(w: World, end: string): void {
     called.forEach((p, i) => {
       const minutes = i < 8 ? rng.range(15, 28) : rng.range(0, 10);
       p.fatigue = Math.min(100, (p.fatigue ?? 0) + minutes * 0.5);
+      fitnessMatch(p, minutes);
       p.morale = Math.min(100, p.morale + 4);
       if (rng.chance(injuryRisk(w, p, minutes) * 2)) {
         const days = rng.int(5, 25);
@@ -66,7 +68,7 @@ function playWindow(w: World, end: string): void {
         const opp = rng.pick(OPPONENTS.filter(x => x !== home));
         const margin = Math.round((level - rng.range(64, 72)) * 1.6 + rng.normal(0, 10));
         const us = Math.round(rng.normal(80, 7));
-        return { opp, us, them: Math.max(50, us - margin) };
+        return { opp, ...overtime(rng, us, Math.max(50, us - margin)) };
       });
       const text = games.map(g => `${g.us > g.them ? 'Victoria' : 'Derrota'} ante ${g.opp} (${g.us}-${g.them})`).join('. ');
       w.press.unshift({ id: `fiba-${end}`, date: end, tag: 'liga', headline: games.every(g => g.us > g.them) ? `Pleno de ${home} en la ventana FIBA` : `${home} cierra la ventana FIBA`, body: `${text}. Convocados: ${called.map(p => p.name).join(', ')}.` });

@@ -83,6 +83,8 @@ Grecia o Turquía como entrenador y director deportivo a la vez. Se juega en el 
   plantillas enteras; si están todos ocupados, los encargos esperan en cola. No afecta al rendimiento real.
 - **Cuerpo técnico y entrenamiento**: segundo entrenador, preparador físico y director de cantera con calidad y sueldo;
   plan semanal de entrenamiento día a día (sesión e intensidad) con plantillas propias.
+- **Forma física y pretemporada**: el ritmo se gana entrenando y jugando y se pierde parado; se eligen las fechas, la carga,
+  los amistosos y un torneo antes de empezar.
 - **Instalaciones**: ciudad deportiva, cantera, zona comercial y ampliación del pabellón, con obras que aprueba la junta.
 - **Filial en la Liga U**: los segundos equipos de la Liga Endesa juegan la temporada entera (dos fases y final a seis) con sus jugadores reales. Los
   minutos los hacen crecer; hasta cuatro pueden entrenar con el primer equipo e ir convocados sin dejar el filial, y los jóvenes de arriba bajan a coger ritmo.

@@ -28,7 +28,7 @@ export interface SeasonRecord {
   repDelta: number;
 }
 export interface Stint { clubId: string; clubName: string; from: string; to?: string; reason?: 'destituido' | 'fichado por otro club' }
-export interface NationalGame { date: string; event: string; opp: string; us: number; them: number }
+export interface NationalGame { date: string; event: string; opp: string; us: number; them: number; ot?: boolean }
 export interface Career {
   reputation: number;
   history: SeasonRecord[];
@@ -283,6 +283,13 @@ export function setNationalSquad(w: World, ids: string[]): void {
   c.national.squad = clean;
 }
 
+/** Un empate se juega en una prórroga: cinco minutos más, con las mismas opciones para los dos */
+export function overtime(rng: { int(a: number, b: number): number; chance(p: number): boolean }, us: number, them: number): { us: number; them: number; ot?: boolean } {
+  if (us !== them) return { us, them };
+  const low = rng.int(5, 11), high = low + rng.int(1, 6), won = rng.chance(0.5);
+  return { us: us + (won ? high : low), them: them + (won ? low : high), ot: true };
+}
+
 /** Partido de selección: diferencia de nivel más azar (y un plus por la mano del seleccionador) */
 export function nationalGame(w: World, ours: number, theirs: number, event: string, opp: string, date: string): NationalGame {
   const rng = makeRng(w);
@@ -290,7 +297,7 @@ export function nationalGame(w: World, ours: number, theirs: number, event: stri
   const margin = Math.round((ours - theirs) * 1.7 + (rep - 50) / 25 + rng.normal(0, 9));
   const us = Math.round(rng.normal(80, 7));
   const them = Math.max(48, us - margin);
-  const g: NationalGame = { date, event, opp, us: us === them ? us + 2 : us, them };
+  const g: NationalGame = { date, event, opp, ...overtime(rng, us, them) };
   const c = careerOf(w);
   c.nationalLog = [g, ...c.nationalLog].slice(0, 40);
   return g;

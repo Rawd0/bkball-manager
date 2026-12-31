@@ -1,0 +1,29 @@
+/* Resumen de quién juega, en la previa */
+.ml { display: grid; gap: 12px; margin-bottom: 16px; }
+.ml p { margin: 0; }
+.ml-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.ml-pick { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ml-pick span { font-size: 13px; color: var(--ink-2); }
+.ml-pick select { min-height: 40px; min-width: 0; max-width: 240px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); color: var(--ink); font: 600 16px var(--cond); }
+.ml-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.ml-five { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-block: 1px solid var(--line); }
+.ml-five li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; padding: 10px; min-width: 0; }
+.ml-five li + li { border-left: 1px solid var(--line); }
+.ml-who { display: grid; min-width: 0; font-weight: 600; line-height: 1.2; }
+.ml-who small { font-weight: 400; color: var(--ink-2); }
+.ml-who a { overflow-wrap: anywhere; }
+.ml-state { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.ml-warn, .ml-notes { margin: 0; padding-left: 18px; display: grid; gap: 3px; font-size: 14px; }
+.ml-warn { color: var(--loss); font-weight: 500; }
+@media (max-width: 1080px) {
+  .ml-five { grid-template-columns: 1fr; }
+  .ml-five li { grid-template-columns: auto minmax(0, 1fr) auto auto; padding: 6px 0; }
+  .ml-five li + li { border-left: 0; border-top: 1px solid var(--line); }
+  .ml-state { grid-column: auto; }
+}
+@media (max-width: 620px) {
+  .ml-five li { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .ml-state { grid-column: 2 / -1; }
+  .ml-acts, .ml-acts .btn, .ml-pick { width: 100%; margin-left: 0; }
+  .ml-pick select { flex: 1; max-width: none; }
+}

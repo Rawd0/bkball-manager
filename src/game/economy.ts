@@ -212,6 +212,7 @@ export function crowdFor(w: World, f: Fixture): { attendance: number; walk: numb
  */
 export function crowdEdge(w: World, f: Fixture): number {
   if (f.neutral) return 0;
+  if (f.comp === 'amistoso') return 0.6;
   const c = w.clubs[f.homeId];
   if (!c) return 1.05; // clubes extranjeros
   const crowd = crowdFor(w, f)!;

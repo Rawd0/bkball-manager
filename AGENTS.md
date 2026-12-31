@@ -40,6 +40,7 @@ cd web && npm run build                # interfaz (incluye comprobación de tipo
 
 - **Plantillas:** cualquier cambio de equipo, filial o cesión en `src/game` pasa por `setTeam`, `setYouth`, `setAbroad` y `setLoan` (`rosters.ts`), o llama
   después a `rosterChanged()`. Con `BKBALL_CHECK=1` se comprueba el índice en cada lectura.
+- **Amistosos:** `w.fixtures` también tiene partidos con `comp: 'amistoso'` (`src/game/preseason.ts`). No son oficiales: quien cuente partidos, minutos, rachas o dinero tiene que dejarlos fuera (`isFriendly`).
 - **Países:** cada partida se juega en uno (`w.country`; sin valor, España). Todo lo que cambia de un país a otro está en `src/game/countries.ts` (nombre del cupo,
   copa, supercopa, júnior, medios) y en `LEAGUES` (formato, fechas, cupos, dinero, sueldos, estilo). No escribas «Liga Endesa», «Copa del Rey», «jugador de
   formación» ni «España» en un texto o una condición: usa `countryOfGame(w)`, `mainLeague(w)`, `inSpain(w)` e `isLocal(w, p)`. En España hay dos divisiones; en los

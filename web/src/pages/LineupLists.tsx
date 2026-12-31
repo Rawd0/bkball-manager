@@ -12,6 +12,7 @@ export function LineupLists({ d }: { d: TacticDraft }) {
   const L = d.data!.lineups;
   const base = `/api/saves/${saveId}/tactic`;
   const [form, setForm] = useState<'nueva' | 'nombre' | null>(null);
+  const [uses, setUses] = useState(false);
   const [name, setName] = useState('');
   const [from, setFrom] = useState('copia');
   const [use, setUse] = useState<LineupUse | ''>('');
@@ -86,7 +87,10 @@ export function LineupLists({ d }: { d: TacticDraft }) {
         </div>
       )}
 
-      {L.lists.length > 1 ? (
+      {L.lists.length > 1 && (
+        <p className="ll-sum">{L.uses.filter(u => u.list).map(u => `${u.label}: «${nameOf(u.list!)}»`).join('. ') || 'Ninguna lista tiene partidos asignados'}. <button className="link" aria-expanded={uses} onClick={() => setUses(!uses)}>{uses ? 'Ocultar en qué partidos se usa cada una' : 'Elegir en qué partidos se usa cada una'}</button></p>
+      )}
+      {L.lists.length > 1 ? uses && (
         <fieldset className="ll-uses">
           <legend>En qué partidos se usa cada una</legend>
           <div className="ll-grid">

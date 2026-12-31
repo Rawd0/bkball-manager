@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { avg, api, clubVars, longDate, type FixtureView, type PlayerRow } from '../api';
 import { go, useGame, type ContinueResponse } from '../App';
 import { Attr, Crest, Loading, PlayerAvatar, useLoad, useSort } from './shared';
-import { LineupLists } from './LineupLists';
-import { AttackEditor, DefenseEditor, GameOptionsEditor, GamePlanEditor, InstructionsEditor, LineupEditor, SquadPanel, SystemBar, useTacticDraft } from './TacticPage';
+import { MatchLineup } from './MatchLineup';
+import { AttackEditor, DefenseEditor, GameOptionsEditor, GamePlanEditor, InstructionsEditor, SystemBar, useTacticDraft } from './TacticPage';
 
 interface Standing { w: number; l: number; streak: string; last5: string }
 interface RivalPlayer { id: string; name: string; portrait?: string | null; pos: string; position: number; rating: number | [number, number] | null; pts: number; reb: number; ast: number; knowledge: number; injury: boolean }
@@ -202,8 +202,7 @@ export function Prematch() {
           )}
         </section>
       )}
-      {step === 'equipo' && <LineupLists d={d} />}
-      {step === 'equipo' && <div className="tactic-grid"><LineupEditor d={d} /><SquadPanel d={d} /></div>}
+      {step === 'equipo' && <MatchLineup d={d} />}
       {step === 'roles' && <RolesPanel />}
       {step === 'sistemas' && (
         <div className="playbook">
