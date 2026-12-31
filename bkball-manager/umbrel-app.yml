@@ -4,7 +4,7 @@ name: BKBALL MANAGER
 tagline: Juego de gestión de baloncesto europeo, en tu propio servidor
 icon: https://raw.githubusercontent.com/Rawd0/bkball-manager/main/web/public/icon.svg
 category: Gaming
-version: "0.45.0"
+version: "0.46.0"
 port: 8742
 description: >-
   Dirige un club de la Liga Endesa, la Primera FEB o las ligas de Italia, Alemania, Francia,
@@ -24,6 +24,25 @@ repo: https://github.com/Rawd0/bkball-manager
 support: https://github.com/Rawd0/bkball-manager/issues
 gallery: []
 releaseNotes: >-
+  Forma física, pretemporada de verdad, una previa más ligera y los errores del informe de análisis corregidos.
+
+  - Forma física: cada jugador tiene ahora lo rodado que está, además de lo descansado que llega (frescura) y el cansancio acumulado. Sube con el entrenamiento, sobre todo el físico, y con los minutos; baja con las vacaciones, las lesiones y sin jugar.
+  - Quien está corto de forma se cansa antes, rinde algo menos, se recupera peor y se lesiona más. También sube el riesgo si la carga aumenta de golpe. Tras una lesión, el parte médico dice con cuántos minutos conviene volver, y el asistente lo tiene en cuenta en los cambios.
+  - Se ve en la plantilla, la ficha, el entrenamiento, la previa y el estado del equipo. El preparador físico avisa de los que se quedan cortos y puede darles trabajo extra.
+  - Pretemporada: eliges qué día vuelve la plantilla, cuántas semanas trabaja, en qué se centra y con qué carga. Hasta ocho partidos: amistosos contra cualquier club, en casa o fuera, y un torneo de cuatro equipos por invitación o en tu pista. También puede prepararla tu ayudante.
+  - Los amistosos se juegan como cualquier partido y dan ritmo, química, dominio del sistema y algo de dinero, pero también cansan y puede haber lesiones. No cuentan para estadísticas ni promesas. Los demás clubes hacen también su pretemporada.
+  - Previa: el quinteto y la convocatoria salen resumidos en un solo bloque, con avisos si algo falla. Los editores y las listas guardadas se abren con un botón.
+  - Cargar el rebote ofensivo con todo el equipo ya no es la mejor opción siempre: deja más contraataques al rival.
+  - Guardar la táctica sin cambiar la defensa del bloqueo ya no altera el partido.
+  - Los rivales preparan mejor el partido: atacan según sus jugadores, defienden según tus últimos partidos y cambian de plan si van perdiendo o ganando claro.
+  - Las lesiones de un entrenamiento ya no pueden darse de alta antes de producirse si se avanzan varios días.
+  - La promesa de minutos se mide solo con los partidos jugados desde que la haces, en todas las competiciones y sin contar los que se pierde lesionado.
+  - Repetir el mismo papel a un jugador ya no le disgusta otra vez.
+  - Un joven que debuta con pocos minutos ya no progresa menos que si no jugara. Cuentan los minutos de todas las competiciones.
+  - La previsión de caja ya no cambia porque se aplace un partido de otros equipos.
+  - Los empates de las selecciones se deciden en una prórroga igualada.
+  - Al irte a otro país y volver, siguen la cantera, la caja, los préstamos, las instalaciones y las obras.
+
   Extracomunitarios: el límite de dos es por convocatoria, como en la liga real.
 
   - En la Liga Endesa puedes tener en la plantilla los extracomunitarios que quieras. A cada partido de liga y copa van dos como mucho; en Europa, todos.
