@@ -76,7 +76,7 @@ export interface ClubSummary {
 }
 export interface TeamStatus {
   familiarity: number; starterChemistry: number; lockerRoom: number; condition: number; fatigue?: number;
-  quotas?: { homegrown: number; minHomegrown: number; nonEu: number; maxNonEu: number };
+  quotas?: { homegrown: number; minHomegrown: number; nonEu: number; maxNonEu: number; /** El tope es por convocatoria, no por plantilla */ nonEuByMatch: boolean };
 }
 export type CompId = 'liga' | 'super' | 'copa' | 'cfeb' | 'EL' | 'EC' | 'BCL';
 export interface FixtureSide { id: string; name: string; short: string; color: string; foreign: boolean; country?: string | null }

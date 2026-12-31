@@ -5,17 +5,31 @@
 //  - Liga Endesa: empezada la liga, un jugador solo puede pasar de un club a otro si deja el suyo antes del 28 de febrero. Los agentes
 //    libres y los que vienen de otra liga se pueden inscribir hasta los playoffs.
 //  - Primera FEB: el 28 de febrero se cierran todas las inscripciones.
-import { clubInfo } from './competitions.js';
+import { clubComps, clubInfo } from './competitions.js';
 import { defOf, leagueIdOf, mainLeague, stageOfClub } from './leagues.js';
 import type { MarketMove, PlayerRecord, World } from './model.js';
 import { overall } from '../engine/engine.js';
-import { leagueMedian, nextId, roster } from './world.js';
+import { leagueMedian, licenseOf, nextId, nonEuCount, roster } from './world.js';
 
 export const MAX_INSCRIPTIONS = 20;
 
-/** Fichas de la plantilla y plazas de extracomunitario que permite la liga de un club */
+/** Fichas de la plantilla que permite la liga de un club */
 export const rosterMax = (w: World, clubId: string) => defOf(w.clubs[clubId]).rosterMax;
-export const maxNonEu = (w: World, clubId: string) => defOf(w.clubs[clubId]).maxNonEu;
+/**
+ * Extracomunitarios que un club puede tener en la plantilla. En la Liga Endesa no hay tope (el de dos es por convocatoria): tú decides.
+ * Los clubes de la máquina no pagan a quien no puede jugar: dos, o tres si juegan en Europa, donde no hay cupos.
+ */
+export const maxNonEu = (w: World, clubId: string): number => {
+  const def = defOf(w.clubs[clubId]);
+  if (!def.nonEuByMatch) return def.maxNonEu;
+  return clubId === w.userClubId ? 99 : def.maxNonEu + (clubComps(w, clubId).some(c => ['EL', 'EC', 'BCL'].includes(c.id)) ? 1 : 0);
+};
+/** Aviso al fichar a otro extracomunitario con las plazas de la convocatoria ya ocupadas (null: no hace falta) */
+export function nonEuNotice(w: World, clubId: string, p: PlayerRecord): string | null {
+  const def = defOf(w.clubs[clubId]), n = nonEuCount(w, clubId);
+  if (!def.nonEuByMatch || p.teamId === clubId || licenseOf(p) !== 'EXT' || n < def.maxNonEu) return null;
+  return `Ya tienes ${n} extracomunitarios. Puedes ficharle, pero a cada partido de liga y copa solo pueden ir ${def.maxNonEu}; en Europa no hay límite.`;
+}
 
 /** ¿Le faltan jugadores de formación (o nacionales, fuera de España) para llenar el cupo de la convocatoria? */
 export const shortOfLocals = (w: World, clubId: string, spare = 0) => roster(w, clubId).filter(p => p.homegrown).length < defOf(w.clubs[clubId]).minHomegrown + spare;

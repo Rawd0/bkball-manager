@@ -11,7 +11,7 @@ import { countryOfGame, inSpain } from './countries.js';
 import type { PlayerRecord, World } from './model.js';
 import { activeLeagues, defOf, leagueOf, type LeagueId } from './leagues.js';
 import { staffQuality } from './club.js';
-import { rosterMax } from './moves.js';
+import { maxNonEu, rosterMax } from './moves.js';
 import { addNews, autoStarters, createPlayerRecord, leagueMedian, licenseOf, makeRng, nameTaken, nonEuCount, roster, youthSquad } from './world.js';
 
 export const YOUTH_MAX = 20;
@@ -103,8 +103,8 @@ export function promote(w: World, playerId: string): string {
   if (!p.youth) throw new Error(`${p.name} ya está en el primer equipo.`);
   const max = rosterMax(w, p.teamId!), pay = Math.min(30_000, defOf(w.clubs[p.teamId!]).minSalary);
   if (roster(w, p.teamId!).length >= max) throw new Error(`El primer equipo ya tiene ${max} jugadores.`);
-  const rules = defOf(w.clubs[p.teamId!]);
-  if (licenseOf(p) === 'EXT' && nonEuCount(w, p.teamId!) >= rules.maxNonEu) throw new Error(`${p.name} ocuparía plaza de extracomunitario y ya tienes ${rules.maxNonEu}.`);
+  const ext = maxNonEu(w, p.teamId!);
+  if (licenseOf(p) === 'EXT' && nonEuCount(w, p.teamId!) >= ext) throw new Error(`${p.name} ocuparía plaza de extracomunitario y ya tienes ${ext}.`);
   setYouth(p, false);
   delete p.linked;
   p.academy = p.teamId!;

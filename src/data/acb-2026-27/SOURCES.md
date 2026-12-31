@@ -42,9 +42,8 @@ El formato de la Euroliga desde 2027-28 está en `../europe-2026-27/SOURCES.md`.
 - Eurocup: grupos del sorteo de julio de 2026 (Eurohoops, «EuroCup draw sets the 2026-27 regular season groups»).
 - Basketball Champions League: grupos del sorteo (Eurohoops y FIBA); ganadores de la fase previa: Salon Vilpas y RASTA Vechta.
 - Copa del Rey 2027: Roig Arena de Valencia, del 18 al 21 de febrero.
-- Cupos de la Liga Endesa: mínimo de 4 jugadores de formación en la convocatoria y máximo de 2 extracomunitarios.
-  La base de datos no indica pasaportes: a partir del tercer extracomunitario de cada plantilla se supone pasaporte comunitario
-  o Cotonou, y como «formación» solo cuentan los jugadores españoles (algunos formados en España con otra nacionalidad no figuran).
+- Cupos de la Liga Endesa: mínimo de 4 jugadores de formación y máximo de 2 extracomunitarios en la convocatoria; en la plantilla puede
+  haber más extracomunitarios (El Ideal Gallego, «¿Qué es un 'cupo'?», 20 de junio de 2026).
 - Los clubes extranjeros llevan su nombre real y, desde la versión 0.11.0, su plantilla real 2026-27 (ver `../europe-2026-27/SOURCES.md`).
   Su nivel sigue siendo un valor de juego.
 

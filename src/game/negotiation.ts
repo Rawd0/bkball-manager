@@ -11,7 +11,7 @@ import { clubInfo } from './competitions.js';
 import { addDays } from './dates.js';
 import { askingSalary, defaultClause, executeTransfer, homePrestige, releaseClause, sellerAsk, settle, sign, transferValue } from './market.js';
 import { abroadRoster } from './abroad.js';
-import { canInscribe, logMove, MAX_INSCRIPTIONS, maxNonEu, refusesDivision, rosterMax, windowClosed } from './moves.js';
+import { canInscribe, logMove, MAX_INSCRIPTIONS, maxNonEu, nonEuNotice, refusesDivision, rosterMax, windowClosed } from './moves.js';
 import { futureOf, futureOptions, futureProblem, nextSeason, ownerOf, seasonName, signFuture } from './futures.js';
 import { courtshipSigned, notForSale, priceFor, relationWith } from './pressure.js';
 import { type ContractRole, type PlayerRecord, type World } from './model.js';
@@ -548,5 +548,7 @@ export function negotiationView(w: World, playerId: string) {
       : windowClosed(w, clubId, p) ? windowClosed(w, clubId, p)
       : roster(w, clubId).length >= rosterMax(w, clubId) ? `Tu plantilla está llena (${rosterMax(w, clubId)}). Para firmarle tendrás que dar de baja o vender a alguien.`
       : licenseOf(p) === 'EXT' && nonEuCount(w, clubId) >= maxNonEu(w, clubId) ? `Ya tienes ${maxNonEu(w, clubId)} extracomunitarios: para firmarle tendrás que liberar una plaza.` : null,
+    /** Aviso que no impide firmar: los extracomunitarios de más no caben en la convocatoria de liga */
+    notice: nonEuNotice(w, clubId, p),
   };
 }

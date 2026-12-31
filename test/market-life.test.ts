@@ -9,7 +9,7 @@ import { notForSale } from '../src/game/pressure.js';
 import { loanIn, loanQuote } from '../src/game/loans.js';
 import { completeSquad, missingPlayers, sellerAsk, sign, waitingDiscount } from '../src/game/market.js';
 import { marketDaily } from '../src/game/marketlife.js';
-import { canInscribe, canSign, inscriptions, MAX_INSCRIPTIONS } from '../src/game/moves.js';
+import { canInscribe, canSign, inscriptions, MAX_INSCRIPTIONS, maxNonEu } from '../src/game/moves.js';
 import { acceptCounter, activeNegotiation, startNegotiation, tidyNegotiations } from '../src/game/negotiation.js';
 import { counterBid } from '../src/game/transfers.js';
 import { setTeam } from '../src/game/rosters.js';
@@ -26,8 +26,8 @@ describe('mercado vivo', () => {
   it('los demás clubes fichan durante la temporada sin saltarse las reglas', () => {
     const w = game(9);
     let g = 0;
-    // Baskonia y Real Madrid empiezan con más de dos extracomunitarios, como en la realidad: no pueden sumar ninguno más
-    const ext = new Map(Object.keys(w.clubs).map(id => [id, Math.max(2, nonEuCount(w, id))]));
+    // Dos extracomunitarios, o tres si juegan en Europa; Baskonia empieza con cuatro, como en la realidad, y no puede sumar ninguno más
+    const ext = new Map(Object.keys(w.clubs).map(id => [id, Math.max(maxNonEu(w, id), nonEuCount(w, id))]));
     while (w.phase !== 'offseason' && (w.phase as string) !== 'chooseClub' && g++ < 260) {
       advance(w);
       if (w.phase !== 'regular') continue;

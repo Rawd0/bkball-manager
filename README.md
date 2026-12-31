@@ -28,7 +28,7 @@ Grecia o Turquía como entrenador y director deportivo a la vez. Se juega en el 
   franquicia, tres con licencia de tres años, los dos finalistas de la Eurocup y un invitado, y en junio ya sabes qué te toca. Los clubes y las vías de
   entrada aún no son oficiales: se han seguido las previsiones de la prensa (ver `src/data/europe-2026-27/SOURCES.md`).
 - **Doble calendario**: el cansancio acumulado limita el estado físico de quien juega mucho y seguido; rotación automática opcional.
-- **Cupos** de cada liga: en España, mínimo de 4 jugadores de formación por convocatoria y máximo de 2 extracomunitarios; en las demás, un mínimo de nacionales.
+- **Cupos** de cada liga: en España, mínimo de 4 jugadores de formación por convocatoria y máximo de 2 extracomunitarios (en la Liga Endesa, por convocatoria; en Primera FEB, por plantilla); en las demás, un mínimo de nacionales.
 - **Listas de quinteto y convocatoria**: las que quieras, con nombre, y en qué partidos entra cada una (liga, rivales modestos, copas, Europa).
 - **Mercado de tus jugadores**: transferibles con interés realista (si nadie los quiere, solo queda rescindir) y ofertas por
   tus talentos aunque no estén en venta; comparador de jugadores propios y ajenos; salarios calibrados con datos publicados.

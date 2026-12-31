@@ -691,6 +691,6 @@ export interface World {
 export const ROSTER_MAX = 18;
 export const ROSTER_MIN = 10;
 export const MATCHDAY_SQUAD = 12;
-/** Cupos en liga y copa: mínimo de jugadores de formación en la convocatoria y máximo de extracomunitarios en la plantilla */
+/** Cupos en liga y copa: mínimo de jugadores de formación en la convocatoria y máximo de extracomunitarios */
 export const MIN_HOMEGROWN = 4;
 export const MAX_NON_EU = 2;

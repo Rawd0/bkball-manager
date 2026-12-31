@@ -22,7 +22,7 @@ interface NegView {
   odds: { playoffs: number; title: number };
   budgets: { salary: number; payroll: number; transfer: number };
   minClause: number;
-  blocker: string | null;
+  blocker: string | null; notice: string | null;
   closed: string | null; next: { season: string; wages: number; players: number };
   temporary: boolean; seller: string | null; swaps: { id: string; name: string }[]; swapName: string | null;
 }
@@ -65,6 +65,7 @@ export function NegotiationPanel({ playerId, name, mode, transfer, onDone }: {
       <section className="panel nego">
         <h2>{title}</h2>
         {v.blocker && !v.blockedUntil && <p className="tr-explain">{v.blocker}</p>}
+        {v.notice && <p className="tr-explain">{v.notice}</p>}
         {v.blockedUntil ? (
           <p className="tr-explain">Su agente rompió las negociaciones y no quiere hablar hasta el {dm(v.blockedUntil)}.</p>
         ) : (
@@ -121,6 +122,7 @@ export function NegotiationPanel({ playerId, name, mode, transfer, onDone }: {
         <span className="muted small">Hasta el {dm(n.expires)}</span>
       </div>
       {v.blocker && <p className="tr-explain">{v.blocker}</p>}
+      {v.notice && <p className="tr-explain">{v.notice}</p>}
       {n.rival && <p className="nego-rival" role="status"><strong>{n.rival.name}</strong> también le quiere: ofrece unos {money(n.rival.salary)} al año. Responde antes del {dm(n.rival.until)} o puede irse con ellos.</p>}
       {n.fee != null && <p className="muted small">Pactado con su club: <strong>{money(n.fee)}</strong>{n.next ? ', una cuarta parte al firmar y el resto en agosto' : n.plazos && n.plazos > 1 ? ` en ${n.plazos} plazos` : ' al firmar'}{v.swapName ? ` y ${v.swapName}` : ''}.</p>}
       <div className="patience" title="Si se agota, el agente rompe las negociaciones">

@@ -112,7 +112,8 @@ export function TeamStatusPanel({ status }: { status: TeamStatus }) {
       {q && (
         <p className="quotas">
           <span className={q.homegrown < q.minHomegrown ? 'neg' : ''}>{quotaName(country)}: {q.homegrown} (mínimo {q.minHomegrown} por convocatoria)</span>
-          {q.maxNonEu < 99 && <span className={q.nonEu > q.maxNonEu ? 'neg' : ''}>Extracomunitarios: {q.nonEu} de {q.maxNonEu}</span>}
+          {q.maxNonEu < 99 && (q.nonEuByMatch ? <span>Extracomunitarios: {q.nonEu} (máximo {q.maxNonEu} por convocatoria de liga y copa)</span>
+            : <span className={q.nonEu > q.maxNonEu ? 'neg' : ''}>Extracomunitarios: {q.nonEu} de {q.maxNonEu}</span>)}
         </p>
       )}
     </>

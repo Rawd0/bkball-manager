@@ -392,7 +392,7 @@ export function teamStatus(w: World, clubId: string) {
     fatigue: Math.round(avgFatigue),
     quotas: {
       homegrown: players.filter(p => licenseOf(p) === 'JFL').length, minHomegrown: rules.minHomegrown,
-      nonEu: players.filter(p => licenseOf(p) === 'EXT').length, maxNonEu: rules.maxNonEu,
+      nonEu: players.filter(p => licenseOf(p) === 'EXT').length, maxNonEu: rules.maxNonEu, nonEuByMatch: !!rules.nonEuByMatch,
     },
   };
 }

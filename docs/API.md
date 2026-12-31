@@ -224,7 +224,8 @@ ticketPrice, fanBase, boardConfidence, objective, position, rosterSize`
 
 **TeamStatus**: `familiarity` (dominio del sistema), `starterChemistry` (química del quinteto), `lockerRoom` (vestuario),
 `condition` (estado físico medio), `fatigue` (cansancio acumulado medio). Todos 0–100. Además
-`quotas: { homegrown, minHomegrown, nonEu, maxNonEu }` (cupos de liga y Copa).
+`quotas: { homegrown, minHomegrown, nonEu, maxNonEu, nonEuByMatch }` (cupos de liga y Copa; con `nonEuByMatch`, el tope de extracomunitarios es por
+convocatoria y en la plantilla no hay límite).
 
 **PlayerRow**: `id, name, pos ('B'|'E'|'A'|'AP'|'P'), position (1–5), age, heightCm, nationality ('ESP'|'UE'|'EXT'), origin (la etiqueta que se enseña: en España, la licencia; fuera, las siglas del país para los suyos y `nationality` para los demás), homegrown (cuenta para el cupo),
 rating (1–20, horquilla o null según el conocimiento), ratingRaw (para ordenar), knowledge, own, morale, condition, fatigue, fatigueLabel, license ('JFL' formado en el país de la partida | 'COM' comunitario | 'EXT' extracomunitario), form, formLabel, rapport, abroad (`{ clubId, name, country }` si juega en un club extranjero), posFit (solo tuyos: `{ [1-5]: { value, label } }`), injury (`{ type, severity: 'leve'|'moderada'|'grave', daysLeft }` o null), teamId, teamShort, league (id o null), salary, years,

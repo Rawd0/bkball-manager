@@ -3,7 +3,12 @@ import { realDatabase } from '../src/data/realDatabase.js';
 import { realAbroadPlayers } from '../src/data/europeReal.js';
 import { reviseDatabase } from '../src/data/upgrade.js';
 import { chooseClub } from '../src/game/game.js';
+import { overall } from '../src/engine/engine.js';
+import { makeOffer } from '../src/game/market.js';
 import { migrate } from '../src/game/migrate.js';
+import { maxNonEu } from '../src/game/moves.js';
+import { negotiationView } from '../src/game/negotiation.js';
+import { setTeam } from '../src/game/rosters.js';
 import type { World } from '../src/game/model.js';
 import { autoStarters, createWorld, licenseOf, matchTeam, roster } from '../src/game/world.js';
 
@@ -37,6 +42,30 @@ describe('licencia real de cada jugador', { timeout: 120_000 }, () => {
       expect(t.starters.every(x => t.players.some(p => p.id === x))).toBe(true);
       expect(ext(matchTeam(w, id, false).starters)).toBe(ext(five));
     }
+  });
+
+  it('en la Liga Endesa se puede fichar a más de dos extracomunitarios; a cada partido de liga van dos y a los de Europa, todos', () => {
+    const w = createWorld(74, 'T', 'l4', realDatabase());
+    chooseClub(w, 'uni');
+    const c = w.clubs.uni, ext = () => roster(w, 'uni').filter(p => licenseOf(p) === 'EXT');
+    c.salaryBudget += 60_000_000; c.balance += 60_000_000; c.transferBudget = 20_000_000;
+    // La plantilla real está llena: se hace hueco
+    for (const p of roster(w, 'uni').filter(p => licenseOf(p) === 'COM').slice(0, 4)) { setTeam(p, null); p.contract = null; }
+    expect(ext()).toHaveLength(2);
+    const free = () => Object.values(w.players).filter(p => !p.teamId && !p.abroad && !p.youth && licenseOf(p) === 'EXT').sort((a, b) => overall(b) - overall(a));
+    while (free().length < 2) { const p = roster(w, 'bkn').find(x => licenseOf(x) === 'EXT')!; setTeam(p, null); p.contract = null; }
+    const [a, b] = free();
+    expect(negotiationView(w, a.id)).toMatchObject({ blocker: null, notice: expect.stringMatching(/Ya tienes 2 extracomunitarios.*solo pueden ir 2/) });
+    for (const p of [a, b]) { const r = makeOffer(w, 'uni', p.id, 6_000_000, 2); expect(r.ok, r.message).toBe(true); }
+    expect(ext()).toHaveLength(4);
+    const n = (q: boolean, five = c.starters) => { c.starters = five; const t = matchTeam(w, 'uni', q); expect(new Set(t.starters).size).toBe(5); return t.players.filter(p => licenseOf(w.players[p.id]) === 'EXT').length; };
+    expect(n(true)).toBeLessThanOrEqual(2);
+    // Con los cuatro de titulares, en Europa juegan todos y en liga se quedan en dos
+    const five = [...ext(), roster(w, 'uni').find(p => licenseOf(p) === 'JFL')!].map(p => p.id);
+    expect(n(false, five)).toBe(4);
+    expect(n(true, five)).toBe(2);
+    // Los clubes de la máquina: dos, o tres si juegan en Europa. En Primera FEB el tope es de la plantilla
+    expect(['uni', 'val', 'cor', 'est'].map(id => maxNonEu(w, id))).toEqual([99, 3, 2, 2]);
   });
 
   it('las partidas y las bases anteriores se corrigen, sin tocar lo editado a mano', () => {

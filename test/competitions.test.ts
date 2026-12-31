@@ -113,15 +113,15 @@ describe('competiciones', { timeout: 120_000 }, () => {
       expect(recs.filter(p => licenseOf(p) === 'EXT').length).toBeLessThanOrEqual(MAX_NON_EU);
       expect(team.players.length).toBeLessThanOrEqual(12);
     }
-    // No se puede fichar un tercer extracomunitario
-    const club = w.clubs.bar;
+    // Un tercer extracomunitario: tú sí puedes ficharle (la prueba de los fichajes, en licencias.test.ts); en Primera FEB no se puede
+    const club = w.clubs.est;
     club.salaryBudget += 20_000_000;
-    while (nonEuCount(w, 'bar') < MAX_NON_EU) {
+    while (nonEuCount(w, 'est') < MAX_NON_EU) {
       const p = Object.values(w.players).find(x => !x.teamId && licenseOf(x) === 'EXT')!;
-      p.teamId = 'bar';
+      p.teamId = 'est';
     }
     const ext = Object.values(w.players).find(x => !x.teamId && licenseOf(x) === 'EXT')!;
-    const r = makeOffer(w, 'bar', ext.id, 5_000_000, 2);
+    const r = makeOffer(w, 'est', ext.id, 5_000_000, 2);
     expect(r.ok).toBe(false);
     expect(r.message).toMatch(/extracomunitarios/);
   });

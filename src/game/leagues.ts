@@ -52,6 +52,8 @@ export interface LeagueDef {
   rosterMax: number;
   minHomegrown: number;
   maxNonEu: number;
+  /** El límite de extracomunitarios es solo por convocatoria: en la plantilla puede haber los que el club quiera (Liga Endesa) */
+  nonEuByMatch?: boolean;
   /** Lo que se cierra el 28 de febrero: los fichajes entre clubes de la liga o todas las inscripciones */
   deadline: 'liga' | 'todo';
   /** Televisión por temporada, sueldo mínimo y masa salarial de los más modestos */
@@ -83,7 +85,7 @@ export const LEAGUES: Record<LeagueId, LeagueDef> = {
   acb: {
     id: 'acb', country: 'España', tier: 1, name: 'Liga Endesa', the: 'la Liga Endesa', short: 'ACB',
     playoffs: [1, 8], format: { pairs: TOP8, best: { QF: 3, SF: 5, F: 5 }, gaps: GAPS }, start: '09-26', up: 0, down: 2, below: 'feb',
-    rosterMax: 18, minHomegrown: 4, maxNonEu: 2, deadline: 'liga',
+    rosterMax: 18, minHomegrown: 4, maxNonEu: 2, nonEuByMatch: true, deadline: 'liga',
     tv: 1_200_000, minSalary: 40_000, payBase: 2_500_000, wages: 1, crowd: 1, costs: 1, below1: 0, typical: 56, prestige: [95.5, 10.5, 1],
     goals: [2, 8, 14], expected: { title: 2, playoffs: 6, midtable: 11, avoidRelegation: 15 },
     goalText: { title: 'luchar por el título', playoffs: 'entrar en los playoffs', midtable: 'quedar en la zona media', avoidRelegation: 'evitar el descenso' },
