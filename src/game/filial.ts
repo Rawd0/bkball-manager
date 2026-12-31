@@ -7,6 +7,7 @@
 // Los partidos se juegan con el motor. Los minutos hacen crecer a los jóvenes (development.ts) y el director de cantera cuenta en el
 // buzón lo que pasa. Los del filial pueden ir convocados con el primer equipo sin dejar de jugar aquí («vinculados»), y los más
 // jóvenes del primer equipo bajan a coger ritmo.
+import { matchReport } from './matchReport.js';
 import { fitnessMatch } from './fitness.js';
 import { knowledgeFromGame } from './scouting.js';
 import { ligaUPlayers, ligaUTeams } from '../data/ligaU.js';
@@ -270,10 +271,11 @@ function playU(w: World, u: LigaU, f: UFixture, quiet = false): void {
 /** Se guarda el acta de los partidos del filial del usuario y el jugada a jugada de los tres últimos */
 function store(w: World, f: UFixture, game: GameResult): void {
   const { events, ...rest } = game;
-  const { pairSeconds: _h, ...home } = rest.home, { pairSeconds: _a, ...away } = rest.away;
+  const { pairSeconds: _h, fives: _hf, ...home } = rest.home, { pairSeconds: _a, fives: _af, ...away } = rest.away;
+  const report = matchReport(game, f.homeId === w.userClubId ? 0 : 1);
   const id = `g${f.id}`;
   f.gameId = id;
-  w.games[id] = { id, date: f.date, homeId: f.homeId, awayId: f.awayId, box: { ...rest, home, away }, events, filial: true };
+  w.games[id] = { id, date: f.date, homeId: f.homeId, awayId: f.awayId, box: { ...rest, home, away }, events, filial: true, ...(report ? { report } : {}) };
   for (const g of Object.values(w.games).filter(x => x.filial && x.events).sort((a, b) => b.date.localeCompare(a.date)).slice(3)) delete g.events;
 }
 

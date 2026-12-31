@@ -5,6 +5,7 @@ import { sponsorAutoSign, sponsorOnNewClub } from './sponsors.js';
 import { ROSTER_MIN, type World } from './model.js';
 import { canChoose, expireJobOffers, openStint } from './career.js';
 import { aiMarket } from './market.js';
+import { syncCoaches } from './coaches.js';
 import { initPreseason, isFriendly } from './preseason.js';
 import { endSeason, startNewSeason } from './offseason.js';
 import { activeLeagues, defOf, goalText, leagueClubs, leagueOf, stageOf, userLeague } from './leagues.js';
@@ -47,6 +48,7 @@ export function chooseClub(w: World, clubId: string): void {
   }
   joinLigaU(w);
   w.phase = !w.fixtures.some(f => f.result && !isFriendly(f)) ? 'preseason' : stageOf(w, leagueOf(club)) === 'regular' ? 'regular' : 'playoffs';
+  syncCoaches(w);
   if (w.phase === 'preseason') initPreseason(w);
   addNews(w, 'board', `Bienvenido a ${club.name}`,
     `Juega en ${defOf(club).the}. La junta espera ${goalText(club)}. Masa salarial permitida: ${fmtMoney(club.salaryBudget)} (ahora ${fmtMoney(payroll(w, clubId))}). Presupuesto de fichajes: ${fmtMoney(club.transferBudget)}. ` +

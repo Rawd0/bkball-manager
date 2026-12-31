@@ -28,6 +28,7 @@ import { agingOut, archiveFilial, setupLigaU, U22_MAX } from './filial.js';
 import { closeEurope } from './euroleague.js';
 import { clubNameOf } from './jobs.js';
 import { abroadLeagueIds } from './abroadLeagues.js';
+import { coachesSummer } from './coaches.js';
 import { initPreseason } from './preseason.js';
 import { countMissed, healDays } from './injuries.js';
 import { lineIn } from './lines.js';
@@ -345,6 +346,7 @@ export function startNewSeason(w: World): NewSeasonOutcome {
       `Objetivo: ${goalText(c)}. Masa salarial permitida: ${fmtMoney(c.salaryBudget)} (ahora ${fmtMoney(payroll(w, w.userClubId!))}). Presupuesto de fichajes: ${fmtMoney(c.transferBudget)}.`);
   }
   if (abroad) arrivalGuide(w);
+  coachesSummer(w);
   careerOf(w).openings = [];
   const log = abroad ? undefined : w.promotions?.find(x => x.season === w.season - 1);
   const l = (x: { name: string }[]) => x.map(y => y.name).join(' y ').replace(/ y (?=.* y )/g, ', ');

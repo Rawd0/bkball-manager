@@ -162,7 +162,7 @@ function initTeam(team: Team): TState {
     timeoutsUsed: { h1: 0, h2: 0, ot: {} }, lastTimeoutTick: -100, base: team.tactic, planIdx: -1, planAuto: true,
     seen: { threeA: 0, threeM: 0, inA: 0, inM: 0, pts: 0, poss: 0 }, lastThink: 0, zoneTrial: null, running: null, heat: new Map(),
     extra: { paint: 0, fast: 0, second: 0, offTo: 0, bench: 0, maxLead: 0, bestRun: 0 },
-    line: { teamId: team.id, name: team.name, pts: 0, possessions: 0, quarters: [], players: [], pairSeconds: {} },
+    line: { teamId: team.id, name: team.name, pts: 0, possessions: 0, quarters: [], players: [], pairSeconds: {}, fives: {} },
   };
 }
 
@@ -345,6 +345,8 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
     const top = Math.max(0.7, 1 - (st.line.seconds / 60) * PARAMS.wearPerMinute * (1.35 - st.p.attrs.stamina / 100) / 0.75);
     st.energy = Math.max(st.energy, Math.min(top, st.energy + gain));
   };
+  /** Lo que lleva el quinteto que está ahora en pista */
+  const five = (t: TState) => ((t.line.fives ??= {})[[...t.onCourt].sort().join('|')] ??= { s: 0, pf: 0, pa: 0, n: 0, d: 0 });
   const runClock = (seconds: number) => {
     const s = Math.min(seconds, clock);
     clock -= s;
@@ -352,6 +354,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       const pace = t.tac.pace;
       const pairs = t.line.pairSeconds!;
       const on = t.onCourt;
+      five(t).s += s;
       for (let i = 0; i < on.length; i++) for (let j = i + 1; j < on.length; j++) {
         const k = pairKey(on[i], on[j]);
         pairs[k] = (pairs[k] ?? 0) + s;
@@ -384,6 +387,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
     runPts += pts;
     shooter.line.pts += pts;
     t.line.pts += pts;
+    five(t).pf += pts; five(other(t)).pa += pts;
     const x = t.extra;
     if (paint) x.paint += pts;
     if (origin.fast) x.fast += pts;
@@ -851,7 +855,8 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       : shotType === 'post' ? 'tiro desde el poste' : 'bandeja';
     const playText = own ? (run ? ` («${own.play.name}»)` : ` tras romperse «${own.play.name}»`) : play === 'transition' ? ' en contraataque' : play === 'putback' ? ' tras rebote'
       : play === 'post' && shotType !== 'post' ? ' tras pase desde el poste' : ` (${PLAY_NAMES[play as PlayType]})`;
-    const detail = (extra: Partial<EventDetail>): EventDetail => ({ k: 'shot', p: shooter.p.id, o: defender.p.id, play, ...(run ? { own: own!.play.id } : {}), shot: shotType, x: round1(at.x), y: round1(at.y), ...extra });
+    let quality = pMake;
+    const detail = (extra: Partial<EventDetail>): EventDetail => ({ k: 'shot', q: Math.round(quality * 100) / 100, p: shooter.p.id, o: defender.p.id, play, ...(run ? { own: own!.play.id } : {}), shot: shotType, x: round1(at.x), y: round1(at.y), ...extra });
     if (own) for (const k of [own.play.id, ...(run ? [shooter.p.id] : [])]) off.heat.set(k, (off.heat.get(k) ?? 0) + 1);
     /** Con más gente cerca del aro hay más rebote de ataque; con todos fuera, menos */
     const crowd = run ? 0.92 + 0.07 * own!.read.crash : 1;
@@ -885,6 +890,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
     // 6. Tapón
     if (is3) shooter.line.fg3a++; else shooter.line.fg2a++;
     const pBlock = style.blk * PARAMS.blockRate[shotType] * Math.pow(Math.max(...defCourt.map(st => st.p.attrs.block)) / 60, 1.3);
+    quality = pMake * (1 - pBlock);
     if (rng.chance(pBlock)) {
       const blocker = rng.weighted(defCourt, defCourt.map(st => Math.pow(st.p.attrs.block + 2, 2)));
       blocker.line.blk++;
@@ -1094,6 +1100,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       const off = teams[possessionTeam];
       const def = teams[1 - possessionTeam];
       off.line.possessions++;
+      five(off).n++; five(def).d++;
       origin = { fast: transitionNext, second: false, offTo: fromTurnover };
       const before = off.line.pts;
       if (off.heat.size) for (const [k, v] of off.heat) off.heat.set(k, v * 0.93);

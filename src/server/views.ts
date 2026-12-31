@@ -1,5 +1,7 @@
 // Conversión del estado interno a lo que ve la interfaz (escala 1–20, sin datos ocultos).
-import { rivalTactic } from '../game/rival.js';
+import { coachOf, styleTags } from '../game/coaches.js';
+import type { MatchReport, Stretch } from '../game/matchReport.js';
+import { authority, losing, planKey, rivalTactic } from '../game/rival.js';
 import { entryView, nextEurope } from './europeView.js';
 import { filialLine, uLabel } from './filialView.js';
 import { filialName, inLigaU } from '../game/filial.js';
@@ -360,6 +362,7 @@ export function clubPageView(w: World, id: string) {
   return {
     id, name: info.name, short: info.short, color: info.color, foreign: info.foreign, own: id === user,
     place: c ? c.city : x!.league ? `${x!.city ?? ''}, ${divisionName(x!.league)}` : x!.city ? `${x!.city}, ${x!.country}` : x!.country,
+    coach: c ? coachView(w, id) : null,
     /** Solo el nombre: juega en una división de la que no hay jugadores */
     bare: !c && !!x!.bare, local: !!c || x!.country === countryOfGame(w).name,
     /** Cómo quedó la temporada pasada en su liga, si es de otro país, y si busca entrenador este verano */
@@ -529,6 +532,39 @@ export function seriesView(w: World, league: LeagueId = userLeague(w)) {
   }));
 }
 
+const PLAY_LABEL: Record<string, string> = { transition: 'Contraataque', putback: 'Tras rebote de ataque' };
+function reportView(w: World, r: MatchReport, lines: PlayerLine[]) {
+  const who = (id: string) => ({ id, name: lines.find(l => l.playerId === id)?.name ?? w.players[id]?.name ?? '—' });
+  const run = (s: Stretch | null) => s && { ...s, five: s.five.map(who) };
+  return { ...r, good: run(r.good), bad: run(r.bad), fives: r.fives.map(f => ({ ...f, players: f.ids.map(who).sort((a, b) => (w.players[a.id]?.position ?? 3) - (w.players[b.id]?.position ?? 3)) })),
+    plays: r.plays.map(p => ({ ...p, label: TACTIC_OPTIONS.plays.find(x => x.key === p.key)?.label ?? PLAY_LABEL[p.key] ?? p.key })) };
+}
+
+/** Entrenador de un club para la previa y su ficha */
+export function coachView(w: World, clubId: string) {
+  const c = coachOf(w, clubId);
+  if (!c) return null;
+  const years = w.season - (c.log.at(-1)?.from ?? w.season);
+  return {
+    name: c.name, tags: styleTags(c), vs: c.vs ? { won: c.vs[1], lost: c.vs[0] } : null, since: c.since,
+    time: c.early ? 'Ya estaba en el club cuando empezaste la partida' : years > 0 ? `${years + 1}.ª temporada en el club` : c.since.slice(5) > '09-15' || c.since.slice(5) < '07-01' ? 'Llegó con la temporada empezada' : 'Primera temporada en el club',
+    past: c.log.slice(0, -1).map(l => l.club).reverse().slice(0, 3),
+    /** ¿Está imponiendo su idea o cediendo? */
+    mood: losing(w, clubId, w.date) ? 'Lleva una mala racha: ha simplificado el juego y se adapta más a lo que tiene.' : authority(w, c, w.date) < 0.45 && years === 0 ? 'Aún no ha impuesto del todo su idea.' : null,
+  };
+}
+
+/** Qué ha cambiado en su plan desde el último partido contra ti */
+function planChanges(w: World, clubId: string, now: Tactic): string[] {
+  const last = w.clubs[clubId]?.lastPlan, k = planKey(now);
+  if (!last || last.date.slice(0, 4) < String(w.season)) return [];
+  const out: string[] = [], opt = (l: { key: string; label: string }[], key: string) => (l.find(x => x.key === key)?.label ?? key).toLowerCase();
+  if (last.pnr !== k.pnr) out.push(`contra el bloqueo directo pasan de «${opt(TACTIC_OPTIONS.pnrCoverage, last.pnr)}» a «${opt(TACTIC_OPTIONS.pnrCoverage, k.pnr)}»`);
+  if (last.focus !== k.focus) out.push(k.focus === 'negar_triple' ? 'van a salir más a los tiradores' : k.focus === 'cerrar_zona' ? 'van a cerrar más la zona' : 'vuelven a una defensa equilibrada');
+  if (last.pace !== k.pace) out.push(k.pace === 'alto' ? 'quieren correr más' : k.pace === 'lento' ? 'quieren jugar más despacio' : 'jugarán a un ritmo normal');
+  return out;
+}
+
 export function gameView(w: World, gameId: string) {
   const g = w.games[gameId];
   if (!g) return null;
@@ -563,6 +599,8 @@ export function gameView(w: World, gameId: string) {
     /** Evolución del marcador y tiros (partidos jugados desde la versión 0.24) */
     flow: events.length ? gameFlow(events, f?.neutral ? 0 : 3) : null,
     shots: detailed ? shotList(events, g.homeId) : null,
+    /** Dónde se decidió, visto desde tu lado */
+    report: g.report ? reportView(w, g.report, (g.report.side ? box.away : box.home).players) : null,
   };
 }
 
@@ -1150,7 +1188,7 @@ export function prematchView(w: World) {
   return {
     fixture: fixtureView(w, f),
     confirmed: w.prematch?.fixtureId === f.id && w.prematch.confirmed,
-    rival: { ...info, foreign, standing: row(rivalId), likelyStarters },
+    rival: { ...info, foreign, standing: row(rivalId), likelyStarters, coach: coachView(w, rivalId), changes: plan && depth >= 40 ? planChanges(w, rivalId, plan) : [] },
     me: { standing: row(user) },
     rivals, report, scouting, talk, h2h, live: w.liveMode !== 'off',
   };

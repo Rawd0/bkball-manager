@@ -91,7 +91,7 @@ function arrive(w: World, f: ForeignClub, league: LeagueId): void {
   const saved = f.investments;
   if (saved) {
     // La caja, como se dejó (unos números rojos los ha tapado la entidad entretanto) y lo que quede de los préstamos
-    if (saved.balance !== undefined) club.balance = Math.max(0, saved.balance);
+    if (saved.balance !== undefined) club.balance = Math.max(Math.round(club.balance * 0.25), saved.balance);
     const months = monthsBetween(saved.date, w.date);
     const loans = (saved.bankLoans ?? []).filter(l => l.months - monthsBetween(l.start, w.date) > 0).map(l => ({ ...l, left: Math.max(0, l.left - l.monthly * months) })).filter(l => l.left > 0);
     if (loans.length) club.bankLoans = loans;

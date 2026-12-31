@@ -278,3 +278,8 @@ Todas las filas de jugador (`PlayerRow`) llevan `portrait`: URL del retrato o `n
 ## Forma física (0.46)
 
 `PlayerRow` lleva `shape` (0–100), `shapeLabel`, `loadLabel` (carga de la semana frente a la del mes) y `safeMinutes` (minutos que le convienen si está corto; `null` si no hay límite). `TeamStatus.shape` es la media de los doce mejores. `State.preseason` dice si hay pretemporada que preparar. Los amistosos son partidos con `comp: 'amistoso'`.
+
+## Informe del partido y entrenadores (0.47)
+
+- `GET /games/:id` lleva `report` (`null` en partidos anteriores a la 0.47 y en los que no son tuyos): `{ side (0 local, 1 visitante), headline, factors [{ key, label, pts, text }] (suman la diferencia), good/bad { from, to (minutos), us, them, score, why [], five [{ id, name }] } \| null, turn, fives, shots { us, them }, plays, tip { title, text, link } }`. Se calcula una vez, al acabar (`src/game/matchReport.ts`).
+- `GET /prematch`: `rival.coach` y `rival.changes` (lo que cambia respecto al último partido contra ti). `GET /clubs/:id`: `coach`. Los dos son `{ name, tags [], vs { won, lost } \| null, time, past [], mood } \| null`.

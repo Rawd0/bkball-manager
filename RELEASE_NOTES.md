@@ -1,3 +1,16 @@
+Un informe que explica dónde se decidió cada partido, y rivales con entrenador y estilo propio.
+
+- Informe tras el partido, en la ficha de cada partido tuyo. Reparte la diferencia entre la calidad de los tiros, el acierto, el número de tiros y los libres, y las cuatro partes suman justo el resultado.
+- Señala vuestro mejor momento y el peor, con lo que pasó y quién estaba en pista, y cuándo se puso alguien por delante para siempre.
+- Propone una sola cosa que probar, con enlace a la pantalla donde se cambia. Si generasteis buenos tiros y no entraron, te lo dice.
+- Con un botón se ven los quintetos, los tiros que entraron frente a los esperados y cuánto dio cada jugada. El resumen llega también al buzón.
+- Cada club rival tiene entrenador. En la Liga Endesa, la Primera FEB y Turquía los nombres son reales; en Italia, Alemania, Francia y Grecia, inventados. El estilo de todos es inventado.
+- Su estilo decide el ritmo, la defensa del bloqueo, la presión, el rebote, la rotación, los minutos de los jóvenes y cuánto arriesgan si van perdiendo. Lo imponen con el tiempo y según su plantilla.
+- Si pierden contigo y os volvéis a ver pronto, como en una eliminatoria, los más flexibles cambian el plan. La previa te dice qué ha cambiado.
+- Los clubes que van muy mal destituyen a su entrenador, y en verano también hay cambios. Cuando uno se va a otro equipo, se lleva su estilo.
+- Lo ves en la previa y en la ficha de cada club, con vuestro balance.
+- El informe sale en los partidos que juegues desde esta versión.
+
 Forma física, pretemporada de verdad, una previa más ligera y los errores del informe de análisis corregidos.
 
 - Forma física: cada jugador tiene ahora lo rodado que está, además de lo descansado que llega (frescura) y el cansancio acumulado. Sube con el entrenamiento, sobre todo el físico, y con los minutos; baja con las vacaciones, las lesiones y sin jugar.

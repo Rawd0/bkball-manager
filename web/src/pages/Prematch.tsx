@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { avg, api, clubVars, longDate, type FixtureView, type PlayerRow } from '../api';
 import { go, useGame, type ContinueResponse } from '../App';
 import { Attr, Crest, Loading, PlayerAvatar, useLoad, useSort } from './shared';
+import { Coach, type CoachInfo } from './Coach';
 import { MatchLineup } from './MatchLineup';
 import { AttackEditor, DefenseEditor, GameOptionsEditor, GamePlanEditor, InstructionsEditor, SystemBar, useTacticDraft } from './TacticPage';
 
@@ -11,7 +12,7 @@ interface Standing { w: number; l: number; streak: string; last5: string }
 interface RivalPlayer { id: string; name: string; portrait?: string | null; pos: string; position: number; rating: number | [number, number] | null; pts: number; reb: number; ast: number; knowledge: number; injury: boolean }
 interface PrematchView {
   fixture: FixtureView; confirmed: boolean; live: boolean;
-  rival: { id: string; name: string; short: string; color: string; foreign: boolean; standing: Standing | null; likelyStarters: string[] };
+  rival: { id: string; name: string; short: string; color: string; foreign: boolean; standing: Standing | null; likelyStarters: string[]; coach: CoachInfo | null; changes: string[] };
   me: { standing: Standing | null };
   rivals: RivalPlayer[]; report: string[];
   scouting: Scouting; talk: TalkInfo;
@@ -127,6 +128,7 @@ export function Prematch() {
           <section className="panel">
             <h2>Informe del cuerpo técnico</h2>
             <p className="muted small">{data.scouting.depthLabel}: depende de lo ojeado y de tu asistente (calidad {data.scouting.assistant} de 20).</p>
+            {data.rival.coach && <><h3 className="sub">Su entrenador</h3><Coach c={data.rival.coach} changes={data.rival.changes} /></>}
             {data.scouting.tactic && (
               <dl className="pm-facts">
                 <dt>Jugadas</dt><dd>{data.scouting.tactic.plays.map(p => `${p.label} (${p.pct} %)`).join(', ')}</dd>

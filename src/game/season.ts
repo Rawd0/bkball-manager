@@ -1,6 +1,8 @@
 // Calendario, jornadas, clasificación y playoffs.
 import { friendliesAfterDay, isFriendly, preseasonReport, rivalFriendlies } from './preseason.js';
-import { prepareRival } from './rival.js';
+import { coachesMonthly, coachFaced } from './coaches.js';
+import { matchReport } from './matchReport.js';
+import { planKey, prepareRival } from './rival.js';
 import { debuts, filialDay, filialWeekly } from './filial.js';
 import { withRosters } from './rosters.js';
 import { juniorBetween } from './junior.js';
@@ -10,7 +12,7 @@ import { abroadTeam } from './abroad.js';
 import { playAbroadLeagues } from './abroadLeagues.js';
 import { pir, simulateGame } from '../engine/engine.js';
 import type { PlayerLine } from '../engine/types.js';
-import type { GameResult, Team } from '../engine/types.js';
+import type { GameResult, Tactic, Team } from '../engine/types.js';
 import { defaultTactic } from '../engine/generator.js';
 import { COUNTRIES, countryOfLeague } from './countries.js';
 import { activeLeagues, fixtureLeague, leagueClubs, leagueIdOf, leagueIds, LEAGUES, type LeagueId, matchStyle, seriesLeague, stageOf, theDivision, userLeague } from './leagues.js';
@@ -244,7 +246,7 @@ function prepare(w: World, day: string, weeklyHook: (w: World) => void): void {
   juniorBetween(w, before, day);
   monthlyEconomy(w, months);
   monthlyFacilities(w, months);
-  if (months > 0) monthlyClose(w);
+  if (months > 0) { monthlyClose(w); coachesMonthly(w); }
   scoutingDays(w, days);
   // Campaña de abonos al empezar la temporada y revisión de presupuestos en enero
   if (w.phase !== 'offseason' && day >= `${w.season}-09-01`) seasonTicketCampaign(w);
@@ -302,11 +304,13 @@ export function playFixture(w: World, f: Fixture): GameResult | null {
     f.result = { home: r.home, away: r.away, gameId: '', ot: r.ot };
     return null;
   }
-  let game: GameResult, drawn: Record<string, BoardPlay> = {};
+  let game: GameResult, drawn: Record<string, BoardPlay> = {}, plan: Tactic | undefined;
+  const rivalId = f.homeId === w.userClubId ? f.awayId : f.homeId;
   if (w.live && w.live.fixtureId === f.id) {
     // Partido jugado en directo: se reconstruye con sus decisiones y se termina si quedaba algo
     game = rebuildLive(w.live).runToEnd();
     drawn = drawnPlays([w.live.home, w.live.away], w.live.actions);
+    plan = (w.live.home.id === rivalId ? w.live.home : w.live.away).tactic;
     delete w.live;
   } else {
     const { home, away } = fixtureTeams(w, f);
@@ -315,21 +319,24 @@ export function playFixture(w: World, f: Fixture): GameResult | null {
     // En los partidos simulados del usuario, el asistente lleva los tiempos muertos y los finales; el resto los dirige la máquina
     const coach = [f.homeId, f.awayId].map(id => (id === w.userClubId ? 'asistente' : 'ia')) as ['ia' | 'asistente', 'ia' | 'asistente'];
     game = simulateGame(home, away, seed, { events: isUser, coach, homeEdge: crowdEdge(w, f), style: matchStyle(f) });
-    if (isUser) drawn = drawnPlays([home, away]);
+    if (isUser) { drawn = drawnPlays([home, away]); plan = (home.id === rivalId ? home : away).tactic; }
   }
   const gameId = nextId(w, 'g');
   f.result = { home: game.home.pts, away: game.away.pts, gameId, ot: game.periods > 4 };
   const { events, ...rest } = game;
   // Se guarda la ficha sin los minutos por pareja (solo sirven para la química) y el jugada a jugada
   // solo de los últimos partidos del jugador, para que la partida guardada no crezca demasiado
-  const { pairSeconds: _h, ...homeLine } = rest.home;
-  const { pairSeconds: _a, ...awayLine } = rest.away;
+  const { pairSeconds: _h, fives: _hf, ...homeLine } = rest.home;
+  const { pairSeconds: _a, fives: _af, ...awayLine } = rest.away;
+  const report = isUser ? matchReport(game, f.homeId === w.userClubId ? 0 : 1) : null;
+  if (isUser && plan && w.clubs[rivalId]) w.clubs[rivalId].lastPlan = { date: f.date, ...planKey(plan) };
+  if (isUser && comp !== 'amistoso') coachFaced(w, rivalId, (game.home.pts > game.away.pts) === (f.homeId === rivalId));
   // Los amistosos entre otros clubes no guardan ficha
   if (comp === 'amistoso' && !isUser) f.result.gameId = '';
   const box = { ...rest, home: homeLine, away: awayLine };
   const shown = new Set(events.flatMap(e => e.d?.own ?? []));
   if (f.result.gameId) w.games[gameId] = {
-    id: gameId, date: f.date, homeId: f.homeId, awayId: f.awayId, box, events: isUser ? events : undefined,
+    id: gameId, date: f.date, homeId: f.homeId, awayId: f.awayId, box, ...(report ? { report } : {}), events: isUser ? events : undefined,
     ...(shown.size ? { drawn: Object.fromEntries(Object.entries(drawn).filter(([id]) => shown.has(id))) } : {}),
   };
   pruneBoxes(w, f.date);
@@ -359,7 +366,7 @@ export function playFixture(w: World, f: Fixture): GameResult | null {
     const where = f.neutral ? 'ante' : userHome ? 'ante' : 'en la pista de';
     const compText = comp === 'liga' ? '' : comp === 'amistoso' ? ' (amistoso)' : ` (${roundText(w, comp, f.label)})`;
     addNews(w, 'match', `${won ? 'Victoria' : 'Derrota'} ${where} ${opp.name} (${us.pts}-${them.pts})${compText}`,
-      `${top.name} fue el mejor de tu equipo con ${top.pts} puntos y ${pir(top)} de valoración.`,
+      `${top.name} fue el mejor de tu equipo con ${top.pts} puntos y ${pir(top)} de valoración.${report ? ` ${report.headline} Para probar: ${report.tip.title.charAt(0).toLowerCase() + report.tip.title.slice(1)}.` : ''}`,
       { links: [{ label: 'Ver el partido', to: `partido/${gameId}` }] });
   }
   return game;

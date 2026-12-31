@@ -1,0 +1,33 @@
+/* Informe tras el partido */
+.mr { display: grid; gap: 14px; justify-items: start; }
+.mr > * { margin: 0; max-width: 100%; min-width: 0; }
+.mr > :not(.btn) { width: 100%; }
+.mr p { margin: 0; }
+.mr-lead { font-size: 17px; max-width: 75ch; }
+.mr-factors { list-style: none; padding: 0; }
+.mr-factors li { display: grid; grid-template-columns: 170px 180px 44px minmax(0, 1fr); gap: 4px 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+.mr-factors b { font: 700 20px var(--cond); text-align: right; }
+.mr-factors small { color: var(--ink-2); font-size: 13.5px; }
+.mr-bar { position: relative; height: 12px; background: linear-gradient(90deg, transparent calc(50% - 1px), var(--ink-2) 0 calc(50% + 1px), transparent 0), #eef1f4; border-radius: 2px; }
+.mr-bar i { position: absolute; top: 0; bottom: 0; }
+.mr-bar .pos { left: 50%; background: var(--win); } .mr-bar .neg { right: 50%; background: var(--loss); }
+.mr-runs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px 28px; }
+.mr-runs > div { display: grid; gap: 6px; align-content: start; border-top: 3px solid var(--win); padding-top: 10px; }
+.mr-runs > .bad { border-color: var(--loss); }
+.mr-runs p b { font: 700 22px var(--cond); }
+.mr-runs ul { margin: 0; padding-left: 18px; }
+.mr-runs small { color: var(--ink-2); }
+.mr-tip { background: var(--bg); border-radius: var(--radius); padding: 12px 14px; display: grid; gap: 4px; }
+.mr-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 14px 28px; }
+.mr-more > div { min-width: 0; }
+.mr-more td.l { white-space: normal; }
+#mr-more:empty { display: none; }
+@media (max-width: 900px) {
+  .mr-factors li { grid-template-columns: minmax(0, 1fr) 90px 40px; }
+  .mr-factors small { grid-column: 1 / -1; }
+}
+/* Entrenador rival: previa y ficha del club */
+.coach { display: grid; gap: 4px; margin: 0 0 14px; }
+.coach p { margin: 0; }
+.coach-tags { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.coach-tags li { padding: 3px 9px; background: var(--bg); border-radius: 4px; font-size: 13.5px; }

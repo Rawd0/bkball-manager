@@ -214,7 +214,10 @@ export interface TeamLine {
   own?: Record<string, { name: string; n: number; clean: number; pts: number }>;
   /** Segundos jugados juntos por cada pareja ("idA|idB") */
   pairSeconds?: Record<string, number>;
+  /** Cada quinteto que ha estado en pista ("idA|idB|…", ordenados): segundos, puntos a favor y en contra y posesiones de ataque y de defensa */
+  fives?: Record<string, FiveLine>;
 }
+export interface FiveLine { s: number; pf: number; pa: number; n: number; d: number }
 
 export type ShotType = 'rim' | 'post' | 'mid' | 'three';
 
@@ -235,6 +238,8 @@ export interface EventDetail {
   /** Metros desde el centro (x, −7,5 a 7,5) y desde la línea de fondo (y, 0 a 14) del aro que se ataca */
   x?: number; y?: number;
   made?: boolean;
+  /** Probabilidad de que entrara ese tiro (para distinguir un buen tiro fallado de uno forzado) */
+  q?: number;
   pts?: number;
   dunk?: boolean;
   blocked?: boolean;

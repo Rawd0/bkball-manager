@@ -21,6 +21,7 @@ import { initialStaff } from './club.js';
 import { initialKnowledge, initialScouts, knowOwn } from './scouting.js';
 import { overall } from '../engine/engine.js';
 import { ENGINE_VERSION } from '../engine/params.js';
+import { syncCoaches } from './coaches.js';
 import { initPreseason } from './preseason.js';
 import { reviseWorld } from './revision.js';
 import { fixLicenses } from './licenses.js';
@@ -172,6 +173,8 @@ export function migrate(w: World): World {
   if ((w.schema ?? 1) < 24 && w.players && w.clubs && w.database?.real) fixLicenses(w);
   // 0.46: quien está en pretemporada ya puede organizarla
   if ((w.schema ?? 1) < 25 && w.phase === 'preseason' && w.userClubId) initPreseason(w);
+  // 0.47: los demás clubes tienen entrenador
+  if (!w.coaches?.length && w.phase !== 'chooseClub') syncCoaches(w);
   w.schema = SCHEMA;
   // Al abrir la partida, no al avanzar el día: si el banco de retratos ha cambiado, ya se ve
   if (w.players) assignPortraits(w);

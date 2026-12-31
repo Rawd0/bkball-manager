@@ -79,6 +79,8 @@ Finanzas, Club rival, Mi carrera (reputación, junta, ofertas, banquillos libres
 - Previa, «Convocatoria y quinteto» (`MatchLineup.tsx`): un solo bloque con la lista, los cinco titulares, el banquillo y los avisos. `LineupLists` y los editores están cerrados y se abren con su botón. No añadir más bloques abiertos a ese paso.
 - Palabras del estado de un jugador, siempre las mismas: «Frescura» (`condition`, lo descansado que está), «Cansancio» (`fatigue`), «Forma física» (`shape`, lo rodado que está) y «Racha» (`form`, cómo rinde). `Shape` para tablas y ficha, `ShapeTag` donde solo importa si está corto.
 - Pretemporada (`Preseason.tsx`): un calendario por semanas con el día de cada cosa; los días con borde son botones para poner un amistoso.
+- Informe del partido (`MatchReport.tsx`): titular, reparto de la diferencia, dos tramos y una propuesta. Lo demás va tras un botón. Los marcadores del informe se escriben siempre con tu equipo primero.
+- Entrenador rival (`Coach.tsx`), en la previa y en la ficha del club.
 - Filial: a sus jugadores se les reconoce por la etiqueta «Filial» (`p.youth`) en la convocatoria, los roles y el buscador. En sus partidos, el nombre del
   equipo es el del filial (llega en la API); el escudo y el color, los del club.
 - Ligas: nunca escribas «la Liga Endesa» a mano. El nombre, el artículo y las normas llegan en `club.league`, `state.leagues` y `GET /standings` (`rules`).

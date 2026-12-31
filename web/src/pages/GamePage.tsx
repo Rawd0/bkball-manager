@@ -1,6 +1,7 @@
 import type { BoardPlay } from '../../../src/engine/board';
 import './Competition.css';
 import type { CSSProperties } from 'react';
+import { MatchReport, type Report } from './MatchReport';
 import { Replay } from './Replay';
 import { clubVars, longDate } from '../api';
 import { useGame } from '../App';
@@ -17,10 +18,11 @@ interface Side { pts: number; quarters: number[]; possessions: number; players: 
 export interface Game {
   id: string; date: string; compName: string; label: string | null; neutral: boolean; home: Side; away: Side; periods: number; events: CourtEvent[];
   attendance: number | null; capacity: number | null; leadChanges: number | null; ties: number | null; injuries: { id: string; name: string }[];
-  flow: Flow | null; shots: Shot[] | null;
+  flow: Flow | null; shots: Shot[] | null; report: Report | null;
   drawn?: Record<string, BoardPlay>; ownPlays?: { id: string; name: string; n: number; clean: number; pts: number }[];
 }
 
+const pick = (g: Game, side: 0 | 1) => { const s = side ? g.away : g.home; return { short: s.club.short, pts: s.pts }; };
 const chartSide = (s: Side) => ({ id: s.club.id, name: s.club.name, short: s.club.short, color: s.club.color, players: s.players.map(p => ({ id: p.playerId, name: p.name })), extra: s.extra });
 
 
@@ -85,6 +87,7 @@ export function GamePage({ id }: { id: string }) {
         <p className="sb-date">{g.label ?? g.compName}. {longDate(g.date)}{g.neutral ? ', pista neutral' : ''}. {g.home.possessions} posesiones por equipo.{g.attendance ? ` ${g.attendance.toLocaleString('es-ES')} espectadores${g.capacity ? ` (${Math.round((g.attendance / g.capacity) * 100)} % del aforo)` : ''}.` : ''}</p>
       </div>
       <Figures g={g} />
+      {g.report && <MatchReport key={g.id} r={g.report} us={pick(g, g.report.side)} them={pick(g, g.report.side ? 0 : 1)} />}
       {g.events.length > 0 && <Replay key={saveId + ':' + id} game={g} />}
       {g.injuries.length > 0 && <p className="panel">Lesionados durante el partido: {g.injuries.map((p, i) => <span key={p.id}>{i > 0 && ', '}<a href={'#/jugador/' + p.id}>{p.name}</a></span>)}.</p>}
       {g.flow && g.flow.length > 2 && (

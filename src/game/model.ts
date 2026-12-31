@@ -265,6 +265,8 @@ export interface ClubRecord {
   tvIncome: number;           // por temporada
   arenaCapacity: number;
   arenaName?: string;
+  /** Con qué plan jugó su último partido contra ti */
+  lastPlan?: { date: string } & import('./rival.js').PlanKey;
   /** Pretemporada: cuándo vuelve de vacaciones, hasta cuándo trabaja y su primer partido oficial */
   pre?: { season: number; start: string; end: string; first: string };
   ticketPrice: number;        // precio medio de entrada
@@ -559,6 +561,8 @@ export interface StoredGame {
   awayId: string;
   box: unknown;               // GameResult sin eventos
   events?: unknown;           // solo los partidos del jugador
+  /** Informe de tu ayudante (partidos desde la 0.47) */
+  report?: import('./matchReport.js').MatchReport;
   /** Partido de la Liga U */
   filial?: boolean;
   /** Dibujo de las jugadas de la pizarra que salen en `events`, tal y como eran ese día */
@@ -662,6 +666,8 @@ export interface World {
   /** Lista de seguimiento de jugadores */
   shortlist?: string[];
   /** Promesas de minutos hechas a jugadores (se revisan a los 30 días) */
+  /** Entrenadores de los demás clubes y los que están sin equipo (coaches.ts) */
+  coaches?: import('./coaches.js').Coach[];
   /** Pretemporada del usuario (preseason.ts) */
   preseason?: import('./preseason.js').Preseason;
   promises?: { playerId: string; date: string; minutes: number; kind?: 'minutos' | 'renovar' }[];
