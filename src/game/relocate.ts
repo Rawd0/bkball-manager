@@ -10,7 +10,7 @@ import { EUROPE_2026 } from '../data/europe.js';
 import { lowerClubList } from '../data/ligasReal.js';
 import { worldClub, worldClubs } from '../data/worldClubs.js';
 import { ensureAbroad } from './abroad.js';
-import { refreshStaffPool } from './club.js';
+import { investments, restoreInvestments, refreshStaffPool } from './club.js';
 import { COUNTRIES, countryByName, countryIdOf, countryOfGame, type CountryId, inSpain, isLocal, reserveLeague } from './countries.js';
 import { installDivisions } from './divisions.js';
 import { stockFilials } from './filial.js';
@@ -54,6 +54,7 @@ function leave(w: World, c: ClubRecord): void {
     id: c.id, name: c.name, short: c.short, country: countryOfGame(w).name, color: c.color, level, norm: Math.round((level + (worldClub(c.id)?.level ?? level)) / 2), seeded: true,
     ...(LEAGUES[league].tier === 1 ? { top: league } : { league }),
     size: Math.round((45 + c.prestige / 3.8) * 10) / 10, city: c.city, arenaCapacity: c.arenaCapacity, arenaName: c.arenaName,
+    investments: investments(w, c),
   };
   delete w.clubs[c.id];
 }
@@ -64,6 +65,7 @@ function arrive(w: World, f: ForeignClub, league: LeagueId): void {
   for (const p of list) { setAbroad(p, undefined); setTeam(p, f.id); p.joined = w.date; p.rapport = 60; p.morale = 70; }
   delete w.foreign.clubs[f.id];
   const club = clubRecord(w, { id: f.id, league, name: f.name, short: f.short, city: f.city ?? '', color: f.color, level: f.size ?? f.level, arenaCapacity: f.arenaCapacity ?? 5000, arenaName: f.arenaName }, list);
+  restoreInvestments(w, club, f);
   w.clubs[f.id] = club;
   capNonEu(w, f.id);
   initEconomy(w, club);

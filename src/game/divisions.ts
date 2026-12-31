@@ -4,7 +4,7 @@
 // los jugadores que ya tenía y completa la plantilla en el mercado, y el que baja sale de la partida.
 // Los clubes de la bolsa son clubes de fuera (`w.foreign`, id «x-es-…») con jugadores de verdad: se pueden ojear y fichar, juegan
 // la Copa España FEB y, cuando ascienden, pasan a ser clubes completos. Al bajar de la Primera FEB, al revés.
-import { repriceStaff } from './club.js';
+import { investments, restoreInvestments, repriceStaff } from './club.js';
 import { fictionalLower } from '../data/fictional.js';
 import { febDatabase } from '../data/febReal.js';
 import { nameKey } from '../data/realDatabase.js';
@@ -123,7 +123,7 @@ function toPool(w: World, id: string): string {
   for (const p of first) { setTeam(p, null); setAbroad(p, { clubId: key }); p.contract = { salary: roundMoney(Math.max(20_000, salaryForLevel(overall(p)) * 0.6)), years: Math.max(1, Math.min(2, p.contract?.years ?? 1)) }; }
   w.foreign.clubs[key] = {
     id: key, name: c.name, short: c.short, country: 'España', color: c.color, level: Math.round(top10(first) - 10), seeded: true,
-    league: 'feb2', size: Math.max(42, c.level - 2), city: c.city, arenaCapacity: c.arenaCapacity, arenaName: c.arenaName,
+    league: 'feb2', investments: investments(w, c), size: Math.max(42, c.level - 2), city: c.city, arenaCapacity: c.arenaCapacity, arenaName: c.arenaName,
   };
   delete w.clubs[id];
   return key;
@@ -137,6 +137,7 @@ function fromPool(w: World, key: string, league: LeagueId): ClubRecord {
   const list = abroadRoster(w, key);
   for (const p of list) { setAbroad(p, undefined); setTeam(p, id); p.joined = w.date; }
   const club = clubRecord(w, { id, league, name: f.name, short: f.short, city: f.city ?? '', color: f.color, level: Math.max(48, (f.size ?? 46) + 2), arenaCapacity: f.arenaCapacity ?? 2500, arenaName: f.arenaName }, list);
+  restoreInvestments(w, club, f);
   w.clubs[id] = club;
   delete w.foreign.clubs[key];
   capNonEu(w, id);
@@ -276,7 +277,7 @@ function singleDivision(w: World, floor: number): SummerMoves {
       else letGo(w, x, p);
     }
     w.foreign.clubs[x] = { id: x, name: c.name, short: c.short, country: def.country, color: c.color, level: Math.max(40, c.level - 7), seeded: true, bare: true,
-      league: pool, size: Math.max(44, c.level - 2), city: c.city, arenaCapacity: c.arenaCapacity, arenaName: c.arenaName };
+      league: pool, investments: investments(w, c), size: Math.max(44, c.level - 2), city: c.city, arenaCapacity: c.arenaCapacity, arenaName: c.arenaName };
     delete w.clubs[x];
   }
   const up = candidates.map(c => ({ c, s: (c.size ?? c.level) + rng.normal(0, 3) })).sort((a, b) => b.s - a.s).slice(0, out.down.length);
@@ -284,6 +285,7 @@ function singleDivision(w: World, floor: number): SummerMoves {
     delete w.foreign.clubs[c.id];
     // Llega con ocho jugadores de los que tenía, algo por debajo de los modestos de la división; el resto los pone el mercado
     const club = createClub(w, rng, { id: c.id, name: c.name, short: c.short, city: c.city ?? '', color: c.color, level: Math.max(49, (c.size ?? 48) + 1), league: id, arenaCapacity: c.arenaCapacity, arenaName: c.arenaName }, floor - 2.5, 8);
+    restoreInvestments(w, club, c);
     settleBlock(w, club);
     log.up.push({ from: pool, to: id, clubId: club.id, name: club.name, how: 'ascenso' });
     out.up.push(club.id);

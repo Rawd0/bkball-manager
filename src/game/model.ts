@@ -389,6 +389,13 @@ export interface Series {
 
 /** Club extranjero de una competición europea (la plantilla se genera cada temporada) */
 export interface ForeignClub {
+  /** Inversiones al dejar de simular la economía completa. Ausente en partidas antiguas. */
+  investments?: {
+    date: string;
+    facilities?: ClubRecord['facilities'];
+    arenaBase?: number;
+    projects?: FacilityProject[];
+  };
   id: string;
   name: string;
   short: string;

@@ -12,7 +12,8 @@ import { countryOfGame, inSpain } from './countries.js';
 import { defOf, homeGames, LEAGUES, userLeague } from './leagues.js';
 import { scoutSalary } from './scouting.js';
 import { trainedMix } from './training.js';
-import type { ClubRecord, FacilityKind, PlayerRecord, StaffMember, StaffRole, TrainingFocus, TrainingIntensity, TrainingLoad, World } from './model.js';
+import { monthsBetween } from './development.js';
+import type { ForeignClub, FacilityProject, ClubRecord, FacilityKind, PlayerRecord, StaffMember, StaffRole, TrainingFocus, TrainingIntensity, TrainingLoad, World } from './model.js';
 import { addFinance, addNews, fmtMoney, makeRng, nextId, payroll, roundMoney } from './world.js';
 
 type AttrKey = keyof Attributes;
@@ -205,6 +206,30 @@ export function requestFacility(w: World, c: ClubRecord, kind: FacilityKind): st
   return `La junta aprueba la obra: ${FACILITY_NAME[kind].toLowerCase()} por ${fmtMoney(opt.cost)}. Estará lista en unos ${opt.months} meses.`;
 }
 
+const installment = (p: FacilityProject, months: number) =>
+  Math.min(p.cost - p.paid, Math.round(p.cost * 0.7 / MONTHS[p.kind] * months));
+
+export function investments(w: World, c: ClubRecord): ForeignClub['investments'] {
+  return { date: w.date, facilities: c.facilities, arenaBase: c.arenaBase, projects: c.projects };
+}
+
+/** En el extranjero los plazos corren a cargo de la economía simplificada del club.
+ * Al volver solo se presupuestan los pendientes. Respetar el aforo original impide
+ * ganar otros 5.000 asientos cada vez que se cambia de país. */
+export function restoreInvestments(w: World, c: ClubRecord, f: ForeignClub): void {
+  const saved = f.investments;
+  if (!saved) return;
+  if (saved.facilities) c.facilities = { ...saved.facilities };
+  c.arenaBase = saved.arenaBase ?? c.arenaCapacity;
+  const months = monthsBetween(saved.date, w.date);
+  for (const p of saved.projects ?? []) {
+    if (p.end > w.date) {
+      (c.projects ??= []).push({ ...p, paid: p.paid + installment(p, months) });
+    } else if (p.kind === 'arena') c.arenaCapacity = p.target;
+    else (c.facilities ??= { training: 2, youth: 2, commercial: 2 })[p.kind] = p.target;
+  }
+}
+
 /** Cada mes: pagos de las obras, obras terminadas y mantenimiento de las instalaciones */
 export function monthlyFacilities(w: World, months: number): void {
   if (months <= 0) return;
@@ -212,8 +237,7 @@ export function monthlyFacilities(w: World, months: number): void {
     const lv = c.facilities ?? { training: 2, youth: 2, commercial: 2 };
     addFinance(w, c.id, 'Mantenimiento de instalaciones (mes)', -months * (lv.training + lv.youth + lv.commercial) * 8000 * defOf(c).costs);
     for (const p of [...(c.projects ?? [])]) {
-      const total = Math.max(1, MONTHS[p.kind]);
-      const due = Math.min(p.cost - p.paid, Math.round((p.cost * 0.7 / total) * months));
+      const due = installment(p, months);
       if (due > 0) { addFinance(w, c.id, `Obra: ${FACILITY_NAME[p.kind].toLowerCase()} (plazo)`, -due); p.paid += due; }
       if (w.date >= p.end) {
         if (p.cost > p.paid) { addFinance(w, c.id, `Obra: ${FACILITY_NAME[p.kind].toLowerCase()} (último pago)`, -(p.cost - p.paid)); p.paid = p.cost; }
