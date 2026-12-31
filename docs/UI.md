@@ -83,6 +83,7 @@ Finanzas, Club rival, Mi carrera (reputación, junta, ofertas, banquillos libres
 - Entrenador rival (`Coach.tsx`), en la previa y en la ficha del club.
 - Planificador (`Planner.tsx`): una fila por jugador con tres casillas (una por temporada) y la decisión al final. Azul, contrato; verde, decisión del plan; ámbar, opción; gris, no está. Se guarda solo.
 - Historias (`Stories.tsx`): una tarjeta por historia con sus hechos en orden y el último destacado. Agentes (`Agents.tsx`): pestaña de Mercado; el panel de negociación enseña al del jugador (`AgentNote`).
+- Proyección (`Projection.tsx`): barra de 20 con la media actual llena y la horquilla del techo rayada; debajo, las revisiones con su motivo.
 - Filial: a sus jugadores se les reconoce por la etiqueta «Filial» (`p.youth`) en la convocatoria, los roles y el buscador. En sus partidos, el nombre del
   equipo es el del filial (llega en la API); el escudo y el color, los del club.
 - Ligas: nunca escribas «la Liga Endesa» a mano. El nombre, el artículo y las normas llegan en `club.league`, `state.leagues` y `GET /standings` (`rules`).

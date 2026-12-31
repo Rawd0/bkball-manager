@@ -10,6 +10,7 @@ import { NegotiationPanel, ShortlistButton } from './Negotiation';
 import { ApproachPanel, LendPanel, LoanStatus } from './Approach';
 import { addToCompare } from './Compare';
 import { Radar } from './Radar';
+import { Projection } from './Projection';
 import { RatingTrack } from './PlayerGames';
 import { MoodBar, MoodFactors, TalkPanel } from './LockerRoom';
 import { CareerTab, InjuriesTab } from './PlayerCareer';
@@ -157,6 +158,7 @@ export function PlayerPage({ id }: { id: string }) {
               </>
             ) : <p className="muted small">Hace falta ojearle más para saber en qué otros puestos puede jugar. Su posición natural: {p.positionLong.toLowerCase()}.</p>}
           </section>
+          {p.outlook && p.age < 29 && <Projection o={p.outlook} name={p.name} />}
           <RatingTrack track={p.track} />
           </div>
         </div>

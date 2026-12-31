@@ -174,7 +174,10 @@ export interface PlayerRow {
 export interface PlayerDetail extends PlayerRow {
   /** Lleva un retrato generado que se puede cambiar */
   portraitChange: boolean;
-  positionLong: string; potential: string; marketSalary: number | null; askingSalary: number | null;
+  positionLong: string; potential: string;
+  /** Horquilla del techo (1–20) según el cuerpo técnico y cómo ha ido cambiando */
+  outlook: { lo: number; hi: number; label: string; now: number; closed: boolean; mine: boolean; changes: { date: string; from: string; to: string; dir: -1 | 0 | 1; why: string }[] } | null;
+  marketSalary: number | null; askingSalary: number | null;
   seasonChange: number | null; clause: number | null; clauseAgreed: boolean;
   positions: { position: number; name: string; value: number; label: string; natural: boolean }[] | null;
   transfer: { clause: number; value: number | null; onLoan: boolean } | null; scouting: { kind: 'player' | 'club'; queued?: boolean; daysLeft: number } | null;

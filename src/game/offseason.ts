@@ -20,6 +20,7 @@ import { aiMarket, aiTransfers, payScale, refillFreeAgents, settle } from './mar
 import { localsTight, logMove } from './moves.js';
 import { buildSchedule, champion, playoffWinner, standings } from './season.js';
 import { clubInfo, setupCompetitions } from './competitions.js';
+import { reviewProjections } from './projection.js';
 import { developAll } from './development.js';
 import { boardBudgets, summerCommercial } from './economy.js';
 import { aiYouth, returnLoans, youthIntake } from './youth.js';
@@ -273,6 +274,7 @@ export function startNewSeason(w: World): NewSeasonOutcome {
   closeEurope(w, new Set(goingDown(mainLeague(w), w.lastTable ?? [])));
   closeSeason(w);
   summerTournament(w);
+  reviewProjections(w, 'verano');
   archiveStats(w);
   archiveFilial(w);
   newSeasonReset(w);

@@ -23,7 +23,7 @@ export function plannerView(w: World) {
     return {
       id: p.id, name: p.name, portrait: portraitUrl(w, p), position: p.position, pos: POS[p.position], age: p.age, license: licenseOf(p), source,
       where: p.teamId && p.teamId !== id ? clubInfo(w, p.teamId).name : p.abroad ? clubInfo(w, p.abroad.clubId).name : null,
-      rating: known.rating, potential: own ? potentialText(p) : null,
+      rating: known.rating, potential: own ? potentialText(w, p) : null,
       action: a, years: p.contract?.until ? 1 : p.contract?.years ?? 0, option: p.contract?.option && p.contract.option !== 'none' ? p.contract.option : null,
       ask: salaryGuess(w, p), fee: source === 'objetivo' ? feeGuess(w, p) : 0,
       cells: cs.map(x => ({ ...x, level: own || known.k >= 60 ? Math.round(x.level / 5) : null })),

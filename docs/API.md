@@ -297,3 +297,7 @@ Todas las filas de jugador (`PlayerRow`) llevan `portrait`: URL del retrato o `n
 - `GET /negotiation/:playerId`: `agent { id, name, agency, trust, label, effect, guarantee, memory }`.
 - `GET /prematch`: `stories` (hasta dos frases). `GET /market/live`: cada rumor lleva `state { key ('abierto'\|'si'\|'no'\|'frio'), text }`.
 - Decisiones nuevas del buzón: `agente` (te ofrecen a un cliente) e `historia` (el agente de un cedido pregunta por su regreso).
+
+## Proyección (0.50)
+
+- `GET /players/:id`: `outlook { lo, hi, label, now, closed, mine, changes [{ date, from, to, dir (-1, 0, 1), why }] } | null` (escala de 1 a 20; nulo si no se le conoce lo bastante). `potential` sigue siendo un texto, ahora con la horquilla: «Buen margen de mejora, techo de 13 a 16».

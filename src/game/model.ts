@@ -135,6 +135,10 @@ export interface PlayerRecord extends Player {
   ovrSeasonStart?: number;
   /** Atributos al empezar la temporada, para ver la evolución en Entrenamiento */
   attrsSeasonStart?: Attributes;
+  /** Techo con el que empezó, antes de las revisiones */
+  firstPotential?: number;
+  /** Revisiones de su proyección, de la última a la primera (projection.ts): solo de los tuyos y los que sigues */
+  outlook?: import('./projection.js').OutlookChange[];
   /** Media (1–100) al cierre de cada mes, para ver la evolución: [AAAA-MM, media] */
   track?: [string, number][];
   /** Plan individual: enfoque propio (sin él, el del equipo) y carga de trabajo */

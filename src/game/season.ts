@@ -26,6 +26,7 @@ import { addLines } from './lines.js';
 import { addFinance, addNews, makeRng, nextId, roster } from './world.js';
 import type { BoardPlay } from '../engine/board.js';
 import { drawnPlays, rebuildLive } from './live.js';
+import { reviewProjections } from './projection.js';
 import { developAll, monthsBetween } from './development.js';
 import { boardBudgets, crowdEdge, fanMoodAfterGame, homeGate, monthlyEconomy, seasonTicketCampaign } from './economy.js';
 import { marketDaily } from './marketlife.js';
@@ -241,6 +242,8 @@ function prepare(w: World, day: string, weeklyHook: (w: World) => void): void {
   // Cada día con su fecha: los demás clubes se ponen al día los lunes, también si se avanza de partido en partido
   if (w.phase === 'regular' || w.phase === 'playoffs') for (let i = 1; i <= days; i++) moodDaily(w, id => lockerRoom(w, id), addDays(before, i));
   inboxDaily(w);
+  // Con la primera mitad del curso jugada, se revisa hasta dónde puede llegar cada joven
+  if (before.slice(0, 7) < `${w.season + 1}-01` && day >= `${w.season + 1}-01-01`) reviewProjections(w, 'enero');
   developAll(w, months);
   if (months > 0) resetTrainLogs(w);
   fibaWindowsBetween(w, before, day);

@@ -192,7 +192,7 @@ export function Training() {
             <div><dt>Preparador físico</dt><dd>{f.fitness}/20, {qText(f.fitness)}</dd></div>
             <div><dt>Médico</dt><dd>{f.doctor}/20, {qText(f.doctor)}</dd></div>
           </dl>
-          <p className="muted small">La ciudad deportiva y el segundo entrenador aceleran la progresión; el preparador físico, la recuperación; el médico reduce las lesiones. Los jóvenes que juegan minutos progresan más; a partir de los 30, el físico empieza a bajar.</p>
+          <p className="muted small">La ciudad deportiva y el segundo entrenador aceleran la progresión; el preparador físico, la recuperación; el médico reduce las lesiones. Hasta los 25 años, la proyección se revisa en enero y al acabar la temporada. Los jóvenes que juegan minutos progresan más; a partir de los 30, el físico empieza a bajar.</p>
           <p className="small">Para mejorarlos: <a href="#/cuerpo-tecnico">contrata técnicos</a> o <a href="#/instalaciones">amplía la ciudad deportiva</a>.</p>
         </section>
       </div>

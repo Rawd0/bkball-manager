@@ -1,3 +1,13 @@
+La proyección de los jóvenes cambia con lo que hacen.
+
+- Hasta los 25 años, el techo de cada jugador se revisa dos veces por temporada: en enero y al acabar el curso. Un joven puede superar lo que se esperaba de él o quedarse corto.
+- Cuentan cómo rinde para su nivel, cuántos minutos juega, las lesiones largas, su carácter y una parte de maduración que nadie controla. En los del filial valen sus partidos con el filial.
+- Vale para todos los jugadores de la partida, no solo para los tuyos. Lo que suben unos lo bajan otros, así que el nivel general del juego no cambia.
+- La ficha enseña ahora una horquilla con el techo estimado y cómo ha ido cambiando, con el motivo de cada revisión. Es una estimación de tu cuerpo técnico, no una promesa.
+- La horquilla es más estrecha con un buen director de cantera (en el filial) o segundo entrenador (en el primer equipo) y según el jugador cumple años. En los demás clubes, cuanto más le ojees.
+- Tras cada revisión llega un resumen al buzón con los que apuntan más alto y los que bajan, también los de tu lista de seguimiento si los conoces bien.
+- En tu partida actual, la primera revisión llegará en enero o al acabar la temporada, lo que toque antes.
+
 Agentes que recuerdan cómo los tratas e historias que vuelven.
 
 - Cada jugador tiene un agente, y cada agente lleva a varios. Recuerdan si cumples los minutos y los papeles pactados, cómo negocias y cómo tratas a sus cedidos.

@@ -41,6 +41,7 @@ import { fatigueLabel, formLabel, lockerRoom, starterChemistry } from '../game/d
 import { clubComps, clubInfo, compInfo, groupTable } from '../game/competitions.js';
 import { euroOfPlan } from '../game/euroleague.js';
 import { countryOfGame, inSpain, reserveLeague } from '../game/countries.js';
+import { isMine, outlookOf, outlookText, rangeText, REVIEW_AGE } from '../game/projection.js';
 import { rumourState } from './storiesView.js';
 import { storiesFor, storyLine } from '../game/stories.js';
 import { available, freeAgents, licenseOf, marketSalary, matchTeam, payroll, roster, youthSquad } from '../game/world.js';
@@ -93,13 +94,13 @@ export const ATTR_GROUPS: { group: string; attrs: { key: keyof Attributes; label
   { group: 'Mental', attrs: [{ key: 'iq', label: 'IQ baloncestístico' }, { key: 'clutch', label: 'Concentración' }] },
 ];
 
-export function potentialText(p: PlayerRecord): string {
-  const gap = p.potential - overall(p);
-  if (p.age >= 29 || gap < 2) return 'Ha tocado techo';
-  if (gap < 6) return 'Puede mejorar algo';
-  if (gap < 12) return 'Buen margen de mejora';
-  return 'Gran proyección';
+/** Horquilla del techo y sus revisiones, para la ficha */
+function outlookView(w: World, p: PlayerRecord) {
+  const o = outlookOf(w, p);
+  return { ...o, now: Math.max(1, Math.round(overall(p) / 5)), closed: p.age > REVIEW_AGE, mine: isMine(w, p), changes: (p.outlook ?? []).map(c => ({ date: c.date, from: rangeText(c.from), to: rangeText(c.to), dir: c.dir, why: c.why })) };
 }
+/** Proyección según el cuerpo técnico: una horquilla, nunca el techo de verdad */
+export const potentialText = outlookText;
 
 /** Atributos y media tal como los conoce el jugador de BKBALL (exactos, en horquilla o desconocidos) */
 export function knownAttrs(w: World, p: PlayerRecord) {
@@ -255,13 +256,14 @@ export function playerDetail(w: World, p: PlayerRecord) {
   const row = playerRow(w, p);
   const k = row.knowledge;
   const assignment = (w.assignments ?? []).find(a => (a.kind === 'player' && a.targetId === p.id) || (a.kind === 'club' && (a.targetId === p.teamId || a.targetId === p.abroad?.clubId)));
-  const devKnown = p.teamId === w.userClubId || k >= 60;
+  const devKnown = p.teamId === w.userClubId || k >= 60, mine = isMine(w, p);
   return {
     ...row,
     // Polivalencia: exacta en los tuyos; en los demás, cuando ya se le conoce bien
     positions: p.teamId === w.userClubId || k >= 45 ? positionFit(p) : null,
     positionLong: POS_LONG[p.position],
-    potential: potentialKnown(k) ? potentialText(p) : 'Sin informe de ojeo',
+    potential: mine || potentialKnown(k) ? potentialText(w, p) : 'Sin informe de ojeo',
+    outlook: mine || potentialKnown(k) ? outlookView(w, p) : null,
     marketSalary: devKnown ? marketSalary(p, w) : null,
     log: gameLog(w, p.id), track: devKnown ? ratingTrack(p) : [],
     seasonChange: devKnown && p.ovrSeasonStart != null ? Math.round((overall(p) - p.ovrSeasonStart) / 5 * 10) / 10 : null,
@@ -1035,7 +1037,7 @@ export function trainingView(w: World) {
       .filter(x => Math.abs(x.d) >= 0.2).sort((a, b) => b.d - a.d) : [];
     return {
       ...playerRow(w, p),
-      potential: potentialText(p),
+      potential: potentialText(w, p),
       seasonChange: p.ovrSeasonStart != null ? Math.round((overall(p) - p.ovrSeasonStart) / 5 * 10) / 10 : null,
       plan: { focus: p.plan?.focus ?? null, load: p.plan?.load ?? 'normal' },
       /** Dominio del sistema activo */

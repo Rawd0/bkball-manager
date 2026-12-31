@@ -2,6 +2,7 @@
 // ficha, renueva ni vende a nadie: es un borrador. Se pueden tener dos planes y compararlos.
 import { overall } from '../engine/engine.js';
 import type { Position } from '../engine/types.js';
+import { ceilingGuess } from './projection.js';
 import { ageCurve } from './development.js';
 import { defOf } from './leagues.js';
 import { askingSalary, releaseClause, sellerAsk, transferValue } from './market.js';
@@ -53,7 +54,7 @@ export function feeGuess(w: World, p: PlayerRecord): number {
 /** Nivel dentro de unos años, a ojo: los jóvenes suben según su margen (en tramos, sin afinar) y los veteranos bajan */
 export function futureLevel(p: PlayerRecord, years: number): number {
   let v = overall(p);
-  const gap = p.potential - v, room = p.age >= 29 || gap < 2 ? 0 : gap < 6 ? 4 : gap < 12 ? 9 : 14, top = v + room;
+  const gap = ceilingGuess(p) - v, room = p.age >= 29 || gap < 2 ? 0 : gap < 6 ? 4 : gap < 12 ? 9 : 14, top = v + room;
   for (let i = 0; i < years; i++) {
     const c = ageCurve(p.age + i);
     v = c > 0 ? v + (top - v) * 0.38 * c : v + c * 3.2;

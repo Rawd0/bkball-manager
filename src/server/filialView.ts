@@ -70,7 +70,7 @@ export function ligaUView(w: World) {
 
 export function youthView(w: World) {
   const id = w.userClubId!;
-  const detail = (p: PlayerRecord) => ({ ...playerRow(w, p), potential: potentialText(p), u: filialLine(p.uStats), change: p.ovrSeasonStart != null ? r1((overall(p) - p.ovrSeasonStart) / 5) : null });
+  const detail = (p: PlayerRecord) => ({ ...playerRow(w, p), potential: potentialText(w, p), u: filialLine(p.uStats), change: p.ovrSeasonStart != null ? r1((overall(p) - p.ovrSeasonStart) / 5) : null });
   return {
     max: YOUTH_MAX, loanMaxAge: LOAN_MAX_AGE, u22: U22_MAX, size: FILIAL_SIZE, linkedMax: LINKED_MAX, linked: linkedPlayers(w, id).length,
     team: filialTeamView(w), room: defOf(w.clubs[id]).rosterMax - roster(w, id).length,
