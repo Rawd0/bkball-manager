@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, money } from '../api';
 import { useGame } from '../App';
 import { useChange, useLoad } from './shared';
+import './Stories.css';
 
 type Role = 'estrella' | 'titular' | 'rotacion' | 'proyecto' | 'suplente';
 interface Terms {
@@ -24,6 +25,7 @@ interface NegView {
   minClause: number;
   blocker: string | null; notice: string | null;
   closed: string | null; next: { season: string; wages: number; players: number };
+  agent: { id: string; name: string; agency: string; label: string; trust: number; effect: string | null; guarantee: string | null; memory: { date: string; text: string; good: boolean }[] };
   temporary: boolean; seller: string | null; swaps: { id: string; name: string }[]; swapName: string | null;
 }
 const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
@@ -64,6 +66,7 @@ export function NegotiationPanel({ playerId, name, mode, transfer, onDone }: {
     return (
       <section className="panel nego">
         <h2>{title}</h2>
+        <AgentNote a={v.agent} />
         {v.blocker && !v.blockedUntil && <p className="tr-explain">{v.blocker}</p>}
         {v.notice && <p className="tr-explain">{v.notice}</p>}
         {v.blockedUntil ? (
@@ -121,6 +124,7 @@ export function NegotiationPanel({ playerId, name, mode, transfer, onDone }: {
         <h2>{n.next ? `Para la temporada ${v.next.season}` : title}</h2>
         <span className="muted small">Hasta el {dm(n.expires)}</span>
       </div>
+      <AgentNote a={v.agent} />
       {v.blocker && <p className="tr-explain">{v.blocker}</p>}
       {v.notice && <p className="tr-explain">{v.notice}</p>}
       {n.rival && <p className="nego-rival" role="status"><strong>{n.rival.name}</strong> también le quiere: ofrece unos {money(n.rival.salary)} al año. Responde antes del {dm(n.rival.until)} o puede irse con ellos.</p>}
@@ -205,6 +209,17 @@ export function NegotiationPanel({ playerId, name, mode, transfer, onDone }: {
         </form>
       )}
     </section>
+  );
+}
+
+/** Quién lleva al jugador y qué recuerda de ti */
+function AgentNote({ a }: { a: NegView['agent'] }) {
+  return (
+    <div className={'nego-agent' + (a.guarantee || a.trust <= 40 ? ' warn' : '')}>
+      <p>Lo lleva <b>{a.name}</b> ({a.agency}). Relación contigo: <a href="#/mercado?tab=agentes">{a.label.toLowerCase()}</a>.{a.effect && ` ${a.effect}`}</p>
+      {a.guarantee && <p>{a.guarantee}</p>}
+      {!a.guarantee && a.memory.length > 0 && <ul className="ag-log">{a.memory.slice(0, 2).map((m, i) => <li key={i} className={m.good ? 'up' : ''}>{m.text}</li>)}</ul>}
+    </div>
   );
 }
 

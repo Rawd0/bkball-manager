@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { money, type PlayerRow } from '../api';
 import { useGame } from '../App';
 import { Loading, PlayerTable, useLoad } from './shared';
+import { Agents } from './Agents';
 import { QuickActions } from './Quick';
 import { deskCount, MarketDeals, MarketNews, type MarketLive } from './MarketNews';
 
@@ -17,12 +18,12 @@ type Row = PlayerRow & { transfer?: { clause: number; value: number | null; onLo
 export function Market() {
   const { saveId, state } = useGame();
   const ext = state.status?.quotas?.maxNonEu ?? 2;
-  type Tab = 'news' | 'free' | 'contract' | 'watch' | 'deals';
+  type Tab = 'news' | 'free' | 'contract' | 'watch' | 'deals' | 'agentes';
   const tabFromHash = (): Tab | null => {
     const t = new URLSearchParams(location.hash.split('?')[1] ?? '').get('tab');
     if (t === 'offers') return 'deals';
     if (t === 'europe') return 'contract';
-    return t && ['news', 'free', 'contract', 'watch', 'deals'].includes(t) ? (t as Tab) : null;
+    return t && ['news', 'free', 'contract', 'watch', 'deals', 'agentes'].includes(t) ? (t as Tab) : null;
   };
   // Dónde juegan los que tienen contrato: una liga de la partida, la Segunda FEB, el resto de Europa o un país
   const whereFromHash = () => { const q = new URLSearchParams(location.hash.split('?')[1] ?? ''); return q.get('tab') === 'europe' ? 'europa' : q.get('where'); };
@@ -77,11 +78,12 @@ export function Market() {
           <button role="tab" aria-selected={tab === 'free'} className={tab === 'free' ? 'on' : ''} onClick={() => setTab('free')}>Agentes libres</button>
           <button role="tab" aria-selected={tab === 'contract'} className={tab === 'contract' ? 'on' : ''} onClick={() => setTab('contract')}>Con contrato</button>
           <button role="tab" aria-selected={tab === 'watch'} className={tab === 'watch' ? 'on' : ''} onClick={() => setTab('watch')}>Seguimiento</button>
+          <button role="tab" aria-selected={tab === 'agentes'} className={tab === 'agentes' ? 'on' : ''} onClick={() => setTab('agentes')}>Agentes</button>
         </div>
       </div>
       <ClubSummaryBar items={[['Margen salarial', money(room)], ['Para fichajes', money(club.transferBudget)], ['Plazas ocupadas', `${club.rosterSize} de ${club.rosterMax}`], ['Inscripciones', live ? (live.inscriptions.used ? `${live.inscriptions.used} de ${live.inscriptions.max}` : `Hasta ${live.inscriptions.max}`) : '…'],
         [live?.window.allCloses ? 'Plazo para inscribir' : 'Fichajes entre clubes de la liga', !live ? '…' : live.window.closed ? 'Cerrados' : !live.window.domestic ? 'Cerrados desde el 28/02' : live.window.daysLeft != null ? `Quedan ${live.window.daysLeft} días` : 'Abiertos']]} />
-      {needs && tab !== 'deals' && tab !== 'news' && (
+      {needs && tab !== 'deals' && tab !== 'agentes' && tab !== 'news' && (
         <section className="mk-needs" aria-label="Necesidades de tu plantilla">
           {needs.map(n => (
             <button key={n.position} className={'mk-need ' + n.need + (pos === n.pos ? ' on' : '')} title={n.note}
@@ -93,7 +95,7 @@ export function Market() {
           ))}
         </section>
       )}
-      {tab === 'news' ? <MarketNews /> : tab === 'deals' ? <MarketDeals /> : !data ? <Loading error={error} /> : (
+      {tab === 'news' ? <MarketNews /> : tab === 'deals' ? <MarketDeals /> : tab === 'agentes' ? <Agents /> : !data ? <Loading error={error} /> : (
         <>
           <p className="muted">{tab === 'watch'
             ? 'Tu lista de seguimiento: márcalos con «Seguir» en su ficha. Te avisamos si quedan libres o cambian de club.'

@@ -19,6 +19,7 @@ import { activeLeagues, fixtureLeague, leagueClubs, leagueIdOf, leagueIds, LEAGU
 import type { CompId, Fixture, Series, World } from './model.js';
 import { afterGame, lockerRoom, matchTeamWithState, recover, usualCohesion } from './dynamics.js';
 import { moodDaily } from './mood.js';
+import { storiesAfterMatch } from './stories.js';
 import { pressAfterDay, pressCompetition } from './press.js';
 import { clubInfo, compGameMoney, compInfo, competitionsAfterDay, copaThursday, isForeign, pokalWeekends, quickResult } from './competitions.js';
 import { addLines } from './lines.js';
@@ -537,9 +538,11 @@ function playDate(w: World, weeklyHook: (w: World) => void): AdvanceResult {
   const res: AdvanceResult = { played: [], phase: w.phase };
   const played: Parameters<typeof pressAfterDay>[1] = [];
   const compPlayed: { f: Fixture; game: GameResult | null }[] = [];
+  let ownGame: GameResult | null = null;
   for (const f of today) {
     const game = playFixture(w, f);
     res.played.push(f.id);
+    if (f.homeId === w.userClubId || f.awayId === w.userClubId) ownGame = game;
     if (f.homeId === w.userClubId || f.awayId === w.userClubId) res.userGameId = f.result!.gameId || undefined;
     if (isFriendly(f)) continue;
     if (compOf(f) !== 'liga') { compPlayed.push({ f, game }); continue; }
@@ -562,6 +565,8 @@ function playDate(w: World, weeklyHook: (w: World) => void): AdvanceResult {
     if (stage === 'regular' && w.fixtures.every(f => f.phase !== 'regular' || compOf(f) !== 'liga' || fixtureLeague(f) !== id || f.result)) startPlayoffs(w, id);
     else if (stage === 'playoffs' && today.some(f => f.phase === 'playoff' && fixtureLeague(f) === id)) advanceSeries(w, id, day);
   }
+  const mine = today.find(f => f.homeId === w.userClubId || f.awayId === w.userClubId);
+  if (mine) storiesAfterMatch(w, mine, ownGame);
   res.phase = w.phase;
   return res;
 }

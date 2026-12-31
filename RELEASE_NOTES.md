@@ -1,3 +1,16 @@
+Agentes que recuerdan cómo los tratas e historias que vuelven.
+
+- Cada jugador tiene un agente, y cada agente lleva a varios. Recuerdan si cumples los minutos y los papeles pactados, cómo negocias y cómo tratas a sus cedidos.
+- Si un agente se fía de ti, pide algo menos, tiene más paciencia y a veces te ofrece a un joven cedido o a un jugador libre antes que a nadie.
+- Si le fallas, pide más, tiene menos paciencia y no firma sin una garantía: opción de año para el jugador o una prima por adelantado. Se arregla cumpliendo con alguno de los suyos.
+- Los ves a todos en Mercado, pestaña Agentes, con lo que recuerda cada uno. Al negociar, el panel dice quién lleva al jugador y cómo está la relación.
+- Historias, nueva sección debajo del Buzón: cesiones de jóvenes, exjugadores, fichajes que no salieron, promesas rotas, rivales que te eliminaron y tu antiguo club.
+- Vuelven cuando hay motivo: un partido contra ellos, un cambio de equipo o quedar libre. Las que no se mueven se cierran solas.
+- Si un cedido tuyo destaca, su agente pregunta por su regreso. Si le prometes sitio, en enero de la temporada siguiente se comprueba.
+- La víspera, la prensa recupera el contexto y puede preguntarte por ello. La previa lo resume en una o dos líneas.
+- Los rumores dicen en qué quedaron: confirmado, no se cumplió o se ha enfriado.
+- Los nombres de los agentes son inventados. En las partidas ya empezadas todos parten de una relación normal y las historias empiezan desde ahora.
+
 Clubes que fichan con un proyecto y un planificador de plantilla a tres temporadas.
 
 - Cada club rival tiene un proyecto: ganar ya, crecer paso a paso, formar y vender o salvar la categoría. De él dependen a quién ficha, a quién renueva, cuánto pide por los suyos y cuántos jóvenes sube.

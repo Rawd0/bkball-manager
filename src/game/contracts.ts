@@ -2,6 +2,7 @@
 // También los avisos de la lista de seguimiento.
 import type { PlayerRecord, World } from './model.js';
 import { ROLE_INFO, tidyNegotiations } from './negotiation.js';
+import { remember } from './agents.js';
 import { has } from './personality.js';
 import { recentMpg, roleOf } from './roles.js';
 import { addDays } from './dates.js';
@@ -35,7 +36,11 @@ export function contractsDaily(w: World): void {
       continue;
     }
     if (mpg >= info.minutes - 4) {
-      if (promised) p.morale = Math.min(100, p.morale + 2);
+      if (promised) {
+        p.morale = Math.min(100, p.morale + 2);
+        // A mitad de curso, el agente ve que el papel pactado era verdad
+        if (w.date.slice(5, 7) === '02') remember(w, p, 'cumplida', 3, `${p.name} tiene el papel que pactasteis.`);
+      }
       continue;
     }
     // Por debajo: si se le prometió, se queja seguro; si no, solo los ambiciosos o los que ya están tocados
@@ -48,6 +53,7 @@ export function contractsDaily(w: World): void {
     const temper = has(p, 'ambicioso') || has(p, 'conflictivo') ? 1.4 : has(p, 'leal') ? 0.6 : 1;
     p.morale = Math.max(0, p.morale - Math.round((gap > 10 ? 8 : 5) * (promised ? 1 : 0.6) * temper));
     p.rapport = Math.max(0, (p.rapport ?? 50) - Math.round(4 * temper));
+    if (promised) remember(w, p, 'rol', info.level <= 1 ? -1 : -4, `${p.name} firmó como ${info.label.toLowerCase()} y juega bastante menos.`);
     addNews(w, 'player', promised ? `${p.name}: «Me prometiste otro papel»` : `${p.name} quiere más minutos`,
       promised
         ? `${p.name} firmó como ${info.label.toLowerCase()} (unos ${info.minutes} minutos) y está jugando ${mpg.toFixed(1).replace('.', ',')}. Su moral baja y su agente ya ha llamado.`

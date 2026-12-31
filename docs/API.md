@@ -289,3 +289,11 @@ Todas las filas de jugador (`PlayerRow`) llevan `portrait`: URL del retrato o `n
 - `GET /planner`: `{ active (0 o 1), plans [{ name, moves, targets, seasons [{ season, wages, players, locals, ext, level (1–20), age, at [5], best [5], warnings [] }] }], limit, rows [{ id, name, source ('plantilla'\|'cedido'\|'prestado'\|'filial'\|'acordado'\|'objetivo'), rating, action, years, option, ask, fee, cells [{ status, salary, level }], risks [] … }], shortlist, maxTargets }`.
 - `POST /planner`: una de `{ plan: 0\|1 }`, `{ copy: true }`, `{ drop: true }` o `{ playerId, move }`. `move`: `{ do: 'renovar', years, salary? }`, `{ do: 'salir'\|'subir', from }`, `{ do: 'fichar', from, years, salary? }` o `null` para quitarla. `from`: 0 ahora, 1 la próxima, 2 la siguiente. Devuelve `{ message, planner }`.
 - `GET /clubs/:id`: `project { label, text, needs [{ pos, why }] } \| null`.
+
+## Agentes e historias (0.49)
+
+- `GET /stories`: `{ open, closed }`, cada una con `{ id, kind ('cesion'\|'ex'\|'fallido'\|'rival'\|'promesa'\|'banquillo'), label, title, since, last, closed, next (qué la haría volver), player, club, beats [{ date, text }] }`.
+- `GET /agents`: `[{ id, name, agency, style { label, text }, trust (0–100, 50 = neutral), label, effect, guarantee, clients, log [{ date, text, delta }] }]`.
+- `GET /negotiation/:playerId`: `agent { id, name, agency, trust, label, effect, guarantee, memory }`.
+- `GET /prematch`: `stories` (hasta dos frases). `GET /market/live`: cada rumor lleva `state { key ('abierto'\|'si'\|'no'\|'frio'), text }`.
+- Decisiones nuevas del buzón: `agente` (te ofrecen a un cliente) e `historia` (el agente de un cedido pregunta por su regreso).

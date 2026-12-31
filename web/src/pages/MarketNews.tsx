@@ -15,7 +15,7 @@ export interface MarketLive {
   /** Plazos: `why` dice por qué está cerrado y `allCloses`, si el 28 de febrero se cierra todo (Primera FEB) */
   window: { domestic: boolean; why: string | null; allCloses: boolean; until: string | null; daysLeft: number | null; closed: boolean };
   inscriptions: { used: number; max: number };
-  rumours: { id: string; date: string; headline: string; body: string; outlet: string; trust: number; club: Side | null; player: Mini & { team: string | null; own: boolean } }[];
+  rumours: { id: string; date: string; headline: string; body: string; outlet: string; trust: number; state: { key: 'abierto' | 'si' | 'no' | 'frio'; text: string }; club: Side | null; player: Mini & { team: string | null; own: boolean } }[];
   moves: Move[];
   negotiations: { id: string; kind: 'free' | 'transfer' | 'renew'; next: 'libre' | 'traspaso' | null; expires: string; patience: number; fee: number | null; salary: number | null; years: number | null; rival: { name: string; salary: number; until: string } | null; player: Mini }[];
   offers: { id: string; fee: number; value: number; expires: string; countered?: boolean; club: Side; player: { id: string; name: string; pos: string; age: number; salary: number | null; portrait?: string | null } }[];
@@ -80,6 +80,7 @@ export function MarketNews() {
                 <div>
                   <a href={'#/jugador/' + r.player.id}><strong>{r.headline}</strong></a>
                   <p>{r.body}{r.player.own ? ' Es de tu plantilla.' : ''}</p>
+                  <p className={'ru-state s-' + r.state.key}>{r.state.text}</p>
                   <small><span className={'ru-trust t' + r.trust} title={TRUST[r.trust]} aria-label={`Fiabilidad: ${TRUST[r.trust].toLowerCase()}`}>{[1, 2, 3].map(i => <i key={i} className={i <= r.trust ? 'on' : ''} />)}</span>{r.outlet}, {shortDate(r.date)}</small>
                 </div>
               </li>

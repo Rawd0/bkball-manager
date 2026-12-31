@@ -10,6 +10,7 @@ import { Live } from './pages/Live';
 import { StatsPage } from './pages/Stats';
 import { Scouting } from './pages/Scouting';
 import { Staff } from './pages/Staff';
+import { Stories } from './pages/Stories';
 import { Planner } from './pages/Planner';
 import { Preseason } from './pages/Preseason';
 import { Training } from './pages/Training';
@@ -109,7 +110,7 @@ export function App() {
 
 // ---------- Estructura con marcador superior y menú lateral ----------
 const NAV: { title: string; links: [string, string][] }[] = [
-  { title: 'Actualidad', links: [['buzon', 'Buzón']] },
+  { title: 'Actualidad', links: [['buzon', 'Buzón'], ['historias', 'Historias']] },
   { title: 'Equipo', links: [
     ['plantilla', 'Plantilla'], ['vestuario', 'Vestuario'], ['comparar', 'Comparar'], ['tactica', 'Táctica'], ['entrenamiento', 'Entrenamiento'], ['pretemporada', 'Pretemporada'],
     ['cantera', 'Cantera'], ['cuerpo-tecnico', 'Cuerpo técnico'],
@@ -144,6 +145,7 @@ const Page = memo(function Page({ hash }: { hash: string }) {
     case 'cuerpo-tecnico': return <Staff />;
     case 'entrenamiento': return <Training />;
     case 'pretemporada': return <Preseason />;
+    case 'historias': return <Stories />;
     case 'planificador': return <Planner />;
     case 'instalaciones': return <Facilities />;
     case 'directo': return <Live key={state.date} />;

@@ -20,6 +20,7 @@ import { defOf, expectedPlace, leagueIdOf, leagueOf, levelIn, stageOfClub, userL
 import { activeNegotiation, type Negotiation } from './negotiation.js';
 import { has } from './personality.js';
 import { futureOf, futuresDaily, rivalSignsFuture } from './futures.js';
+import { remember } from './agents.js';
 import { loansDaily } from './loans.js';
 import { addPress } from './press.js';
 import { maybeStrike, pressureDaily } from './pressure.js';
@@ -505,6 +506,7 @@ export function answerWantOut(w: World, p: PlayerRecord, option: string, payload
     p.listed = { since: w.date, warned: false };
     p.wantsOut = w.date;
     p.morale = Math.min(100, p.morale + 8);
+    remember(w, p, 'gesto', 3, `${p.name} pidió salir y no le pusiste trabas.`);
     return `${p.name} está en la lista de transferibles. Agradece que no le pongas trabas.`;
   }
   if (option === 'talk') {
@@ -513,6 +515,7 @@ export function answerWantOut(w: World, p: PlayerRecord, option: string, payload
     p.wantsOut = w.date; p.morale = Math.max(0, p.morale - 4); p.rapport = Math.max(0, p.rapport - 4);
     return `${p.name} no cambia de idea: quiere irse.`;
   }
+  remember(w, p, 'gesto', -4, `${p.name} pidió salir y te negaste.`);
   p.wantsOut = w.date;
   p.morale = Math.max(0, p.morale - 8);
   p.rapport = Math.max(0, p.rapport - 12);

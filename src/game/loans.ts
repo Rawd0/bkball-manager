@@ -17,6 +17,7 @@ import { ROSTER_MIN, type ContractRole, type LoanDeal, type PlayerRecord, type W
 import { moodEvent } from './mood.js';
 import { canInscribe, canSign, inscriptions, logMove, MAX_INSCRIPTIONS, maxNonEu, refusesDivision, rosterMax, windowClosed } from './moves.js';
 import { ROLE_INFO, ROLES } from './negotiation.js';
+import { favorFor, remember } from './agents.js';
 import { has } from './personality.js';
 import { hurtRelation, relationWith, roleIn } from './pressure.js';
 import { recentMpg } from './roles.js';
@@ -94,7 +95,7 @@ function lenderSums(w: World, p: PlayerRecord, t: LoanTerms) {
   const want = cost * (young ? 0.75 : 0.95) + value * (young ? 0.05 : 0.03) - rel * 400;
   const minutes = (ROLE_INFO[t.role].minutes - minutesNow(w, p)) * value * (young ? 0.006 : 0.0015);
   const buy = t.buy === 'no' ? 0 : t.buy === 'obligacion' ? clamp((t.price - value * 0.9) * 0.35, -value * 0.4, value * 0.12) : clamp((t.price - value * 1.1) * 0.12, -value * 0.25, value * 0.03);
-  return { want: Math.max(10_000, want), offer: cost * (t.share / 100) + t.fee + clamp(minutes, -value * 0.05, value * 0.09) + buy + (t.recall ? value * 0.015 : 0), cost, value };
+  return { want: Math.max(10_000, want * (favorFor(w, p) ? 0.85 : 1)), offer: cost * (t.share / 100) + t.fee + clamp(minutes, -value * 0.05, value * 0.09) + buy + (t.recall ? value * 0.015 : 0), cost, value };
 }
 /** Papel mínimo con el que el jugador aceptaría venir */
 function wantsRole(w: World, p: PlayerRecord): ContractRole {
@@ -361,6 +362,7 @@ function monthlyIn(w: World): void {
     d.broken = (d.broken ?? 0) + 1;
     p.morale = Math.max(0, p.morale - 8); p.rapport = Math.max(0, p.rapport - 5);
     hurtRelation(w, p.loan!.from, 8);
+    remember(w, p, 'rol', -4, `${p.name} vino cedido para jugar y no tiene los minutos pactados.`);
     const links = [{ label: p.name, to: 'jugador/' + p.id }, { label: 'Ir a la táctica', to: 'tactica' }], base = `Lo cedió para que jugara unos ${promised} minutos y contigo está en ${n1(m)}.`;
     if (d.broken < 2) addNews(w, 'transfer', `${owner.name} se queja por ${p.name}`, `${base} ${d.recall ? 'Si el mes que viene sigue igual, se lo lleva.' : 'Si el mes que viene sigue igual, tendrás que compensarle.'}`, { important: true, from: owner.name, links });
     else if (d.recall) {
@@ -408,6 +410,11 @@ export function answerLoanAsk(w: World, payload: Record<string, string>, option:
 export function loanPurchases(w: World): void {
   const user = w.userClubId;
   if (!user) return;
+  // Una cesión que salió bien es lo que más anima a un agente a ofrecerte otro joven
+  for (const p of [...roster(w, user).filter(q => q.loan?.deal), ...lentBy(w, user).filter(q => q.loan!.deal)]) {
+    const here = p.teamId === user, d = p.loan!.deal!, m = p.stats.gp ? p.stats.min / p.stats.gp : 0;
+    if (p.stats.gp >= 8 && !d.broken && m >= ROLE_INFO[d.role].minutes - 4) remember(w, p, 'cesion', 6, here ? `${p.name} jugó lo pactado mientras estuvo cedido contigo.` : `Le buscaste a ${p.name} una cesión en la que jugó.`);
+  }
   for (const p of roster(w, user).filter(q => q.loan?.deal?.buy && !(w.futures ?? []).some(f => f.playerId === q.id))) {
     const b = p.loan!.deal!.buy!, owner = clubInfo(w, p.loan!.from).name;
     if (b.kind === 'obligacion') { buyLoaned(w, p, user); addNews(w, 'transfer', `${p.name} ya es tuyo`, `Se cumple la obligación de compra: pagas ${fmtMoney(b.price)} a ${owner}.`, { important: true, links: [{ label: p.name, to: 'jugador/' + p.id }] }); continue; }

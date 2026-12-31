@@ -10,6 +10,7 @@ import { newYouth, promote } from './youth.js';
 import { canInscribe, divisionBar, inscriptions, localsTight, logMove, MAX_INSCRIPTIONS, maxNonEu, refusesDivision, rosterMax, shortOfLocals, windowClosed } from './moves.js';
 import { activeLeagues, defOf, stageOfClub } from './leagues.js';
 import { clubInfo } from './competitions.js';
+import { remember } from './agents.js';
 import { overall } from '../engine/engine.js';
 import type { Rng } from '../engine/rng.js';
 import type { Position } from '../engine/types.js';
@@ -127,6 +128,7 @@ export function releasePlayer(w: World, clubId: string, playerId: string): Offer
   if (roster(w, clubId).length <= ROSTER_MIN) return { ok: false, message: `La plantilla no puede bajar de ${ROSTER_MIN} jugadores.` };
   inscriptions(w, clubId);
   const cost = releaseCost(w, p);
+  if (clubId === w.userClubId && !p.wantsOut && !p.contract?.until) remember(w, p, 'baja', -4, `Diste de baja a ${p.name} con contrato en vigor.`);
   addFinance(w, clubId, `Indemnización a ${p.name}`, -cost);
   logMove(w, p, { kind: 'baja', from: clubId, to: null });
   setTeam(p, null);

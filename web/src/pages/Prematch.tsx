@@ -1,5 +1,6 @@
 import { RolesPanel } from './Roles';
 import './Home.css';
+import './Stories.css';
 import { useState } from 'react';
 import { avg, api, clubVars, longDate, type FixtureView, type PlayerRow } from '../api';
 import { go, useGame, type ContinueResponse } from '../App';
@@ -16,6 +17,7 @@ interface PrematchView {
   me: { standing: Standing | null };
   rivals: RivalPlayer[]; report: string[];
   scouting: Scouting; talk: TalkInfo;
+  stories: string[];
   h2h: { date: string; home: string; away: string; score: string; gameId: string | null }[];
 }
 
@@ -118,6 +120,8 @@ export function Prematch() {
           {busy ? 'Saliendo a la pista…' : data.live ? 'Confirmar y jugar en directo' : 'Confirmar y jugar'}
         </button>
       </section>
+
+      {data.stories.length > 0 && <ul className="pm-tales" aria-label="Lo que hay detrás del partido">{data.stories.map(s => <li key={s}>{s}</li>)}</ul>}
 
       <div className="tabs page-tabs" role="tablist" aria-label="Pasos de la previa">
         {STEPS.map(([k, label]) => <button key={k} role="tab" aria-selected={step === k} className={step === k ? 'on' : ''} onClick={() => setStep(k)}>{label}</button>)}

@@ -41,6 +41,8 @@ import { fatigueLabel, formLabel, lockerRoom, starterChemistry } from '../game/d
 import { clubComps, clubInfo, compInfo, groupTable } from '../game/competitions.js';
 import { euroOfPlan } from '../game/euroleague.js';
 import { countryOfGame, inSpain, reserveLeague } from '../game/countries.js';
+import { rumourState } from './storiesView.js';
+import { storiesFor, storyLine } from '../game/stories.js';
 import { available, freeAgents, licenseOf, marketSalary, matchTeam, payroll, roster, youthSquad } from '../game/world.js';
 import { ROLES, LOAD_LABEL, focusAttrs, staffQuality as sq, ARENA_MAX_EXTRA, FACILITY_NAME, FOCUS_LABEL, INTENSITY_LABEL, ROLE_NAME, facilityOptions, staffQuality, trainingOf } from '../game/club.js';
 import { positionFit } from '../game/positions.js';
@@ -828,7 +830,7 @@ export function marketLiveView(w: World) {
     rumours: w.press.filter(p => p.trust && p.playerId && w.players[p.playerId] && Date.parse(w.date) - Date.parse(p.date) <= 60 * 864e5).slice(0, 14).map(p => {
       const pl = w.players[p.playerId!];
       const at = pl.teamId ?? pl.abroad?.clubId ?? null;
-      return { id: p.id, date: p.date, headline: p.headline, body: p.body, outlet: p.outlet ?? '', trust: p.trust!, club: p.clubId ? clubInfo(w, p.clubId) : null,
+      return { id: p.id, date: p.date, headline: p.headline, body: p.body, outlet: p.outlet ?? '', trust: p.trust!, state: rumourState(w, p), club: p.clubId ? clubInfo(w, p.clubId) : null,
         player: { id: pl.id, name: pl.name, pos: POS[pl.position], age: pl.age, portrait: portraitUrl(w, pl), team: at ? clubInfo(w, at).short : null, own: pl.teamId === user } };
     }),
     moves: movesView(w, { limit: 110 }),
@@ -1088,7 +1090,7 @@ export function prematchView(w: World) {
   const f = next ? userFixtureOn(w, next.day) : undefined;
   if (!f) return null;
   const rivalId = f.homeId === user ? f.awayId : f.homeId;
-  const info = clubInfo(w, rivalId);
+  const info = clubInfo(w, rivalId), tales = f.comp === 'amistoso' ? [] : storiesFor(w, f).slice(0, 2);
   const foreign = !w.clubs[rivalId];
   // Cada equipo, en la clasificación de su liga (en copa pueden ser de distinta división)
   const tables = new Map(activeLeagues(w).map(id => [id, standings(w, id)]));
@@ -1193,7 +1195,7 @@ export function prematchView(w: World) {
     confirmed: w.prematch?.fixtureId === f.id && w.prematch.confirmed,
     rival: { ...info, foreign, standing: row(rivalId), likelyStarters, coach: coachView(w, rivalId), changes: plan && depth >= 40 ? planChanges(w, rivalId, plan) : [] },
     me: { standing: row(user) },
-    rivals, report, scouting, talk, h2h, live: w.liveMode !== 'off',
+    rivals, report, scouting, talk, h2h, stories: tales.map(s => storyLine(w, s)), live: w.liveMode !== 'off',
   };
 }
 

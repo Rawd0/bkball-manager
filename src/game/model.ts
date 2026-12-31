@@ -542,7 +542,7 @@ export interface NewsItem {
 export interface NewsLink { label: string; to: string }
 
 export interface Decision {
-  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national' | 'listing' | 'clause' | 'leave' | 'temp' | 'discipline' | 'press' | 'restall' | 'partner' | 'crisis' | 'primas' | 'abonos' | 'filial' | 'strike' | 'loan' | 'loanbuy' | 'loanask' | 'pretemporada' | 'forma';
+  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national' | 'listing' | 'clause' | 'leave' | 'temp' | 'discipline' | 'press' | 'restall' | 'partner' | 'crisis' | 'primas' | 'abonos' | 'filial' | 'strike' | 'loan' | 'loanbuy' | 'loanask' | 'pretemporada' | 'forma' | 'agente' | 'historia';
   options: { key: string; label: string; hint?: string; link?: string }[];
   payload?: Record<string, string>;
   /** Opción elegida (o 'expired' si caducó) */
@@ -670,6 +670,10 @@ export interface World {
   /** Promesas de minutos hechas a jugadores (se revisan a los 30 días) */
   /** Planificador de plantilla a tres temporadas: uno o dos planes para comparar (planner.ts) */
   planner?: import('./planner.js').Planner;
+  /** Lo que recuerdan de ti los agentes de los jugadores (agents.ts) */
+  agents?: import('./agents.js').AgentBook;
+  /** Historias abiertas y cerradas (stories.ts) */
+  stories?: import('./stories.js').Stories;
   /** Entrenadores de los demás clubes y los que están sin equipo (coaches.ts) */
   coaches?: import('./coaches.js').Coach[];
   /** Pretemporada del usuario (preseason.ts) */

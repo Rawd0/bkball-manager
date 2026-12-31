@@ -5,6 +5,7 @@
 //  - Liga Endesa: empezada la liga, un jugador solo puede pasar de un club a otro si deja el suyo antes del 28 de febrero. Los agentes
 //    libres y los que vienen de otra liga se pueden inscribir hasta los playoffs.
 //  - Primera FEB: el 28 de febrero se cierran todas las inscripciones.
+import { storyMove } from './stories.js';
 import { clubComps, clubInfo } from './competitions.js';
 import { defOf, leagueIdOf, mainLeague, stageOfClub } from './leagues.js';
 import type { MarketMove, PlayerRecord, World } from './model.js';
@@ -85,6 +86,7 @@ export function canInscribe(w: World, clubId: string, playerId: string): boolean
 /** Apunta un movimiento (la interfaz los enseña en Mercado y en la ficha de cada club) */
 export function logMove(w: World, p: PlayerRecord, m: Pick<MarketMove, 'kind'> & Partial<MarketMove> & { from: string | null; to: string | null }): void {
   const name = (id: string | null) => (id ? clubInfo(w, id).name : null);
+  storyMove(w, p, m);
   (w.moves ??= []).unshift({
     id: nextId(w, 'mv'), date: w.date, season: w.season, playerId: p.id, name: p.name, pos: p.position, age: p.age, ovr: Math.round(overall(p)),
     fromName: name(m.from), toName: name(m.to), ...m,

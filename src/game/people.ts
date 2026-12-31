@@ -6,6 +6,7 @@ import { pairKey } from '../engine/types.js';
 import { clubInfo } from './competitions.js';
 import { addDays } from './dates.js';
 import type { PlayerRecord, World } from './model.js';
+import { storyQuestion } from './stories.js';
 import { captainOf, influence, moodContext, moodEvent, type MoodContext } from './mood.js';
 import { lockerRoom } from './dynamics.js';
 import { has, TRAITS, traitsOf, type Trait } from './personality.js';
@@ -320,6 +321,30 @@ export const QUESTIONS: Record<string, Question> = {
       ganar: { label: 'Aquí nadie tiene el puesto asegurado', hint: 'Gusta a los competitivos y a la junta. A él, no.', run: (w, p) => { if (p) { moodEvent(w, p, 'prensa', 'Le señalaste en público', -6, addDays(w.date, 20)); bump(p, -4, -6); } team(w, 0.5, 'Todos tienen que ganarse el puesto', 8, q => (has(q, 'competitivo') ? 1.5 : 0)); board(w, 1); return 'Un aviso a navegantes que no ha pasado desapercibido.'; } },
     },
   },
+  ex: {
+    title: 'Preguntas por un viejo conocido', ask: () => '',
+    answers: {
+      carino: { label: 'Le deseo lo mejor, menos mañana', hint: 'Gusta a la afición y en el vestuario.', run: w => { fans(w, 0.008); team(w, 1, 'Buenas palabras para un excompañero', 6); return 'Un mensaje elegante que cae bien.'; } },
+      mios: { label: 'Prefiero hablar de los que están aquí', hint: 'Lo agradecen los tuyos.', run: w => { team(w, 2, 'Los defendiste en público', 8); return 'A los tuyos les ha gustado.'; } },
+      rival: { label: 'Mañana es un rival más', hint: 'Enchufa a los competitivos.', run: w => { team(w, 0.4, 'Tus palabras antes del partido', 5, p => (has(p, 'competitivo') ? 2.5 : 0)); return 'Sin sentimentalismos.'; } },
+    },
+  },
+  cuenta: {
+    title: 'Preguntas por una cuenta pendiente', ask: () => '',
+    answers: {
+      revancha: { label: 'Claro que hay ganas de revancha', hint: 'Anima a la afición y a los competitivos. A los que se encogen les pesa.', run: w => { team(w, 1, 'Pediste revancha', 5, p => (has(p, 'competitivo') || has(p, 'clutch') ? 2.5 : has(p, 'frio') ? -3 : 0)); fans(w, 0.015); return 'El partido se calienta.'; } },
+      aprender: { label: 'Aprendimos de aquello', hint: 'Gusta a la junta y a los profesionales.', run: w => { team(w, 0.8, 'Hablaste de aprender', 7, p => (has(p, 'profesional') ? 1.5 : 0)); board(w, 1); return 'Un mensaje maduro.'; } },
+      pasado: { label: 'El pasado no juega', hint: 'Quita presión a los jóvenes.', run: w => { team(w, 0.8, 'Quitaste presión', 5, p => (p.age <= 22 || has(p, 'frio') ? 1.5 : 0)); return 'Le quitas importancia.'; } },
+    },
+  },
+  banquillo: {
+    title: 'Preguntas por tu antiguo club', ask: () => '',
+    answers: {
+      gracias: { label: 'Allí me trataron bien', hint: 'Queda bien en todas partes.', run: w => { fans(w, 0.005); team(w, 0.6, 'Tus palabras antes del partido', 5); return 'Aplausos en las dos ciudades.'; } },
+      demostrar: { label: 'Tengo algo que demostrar', hint: 'El equipo lo hace suyo. La junta prefiere otro tono.', run: w => { team(w, 2.2, 'Quieren ganar este partido por ti', 5); board(w, -1); return 'El vestuario se conjura.'; } },
+      hoy: { label: 'Mi equipo es este', hint: 'Lo aprecian la junta y la afición.', run: w => { fans(w, 0.01); board(w, 1); return 'Justo lo que querían oír aquí.'; } },
+    },
+  },
   presion: {
     title: 'Preguntas por tu futuro', ask: () => '«Se habla de que tu puesto está en el aire. ¿Te sientes respaldado?»',
     answers: {
@@ -334,6 +359,14 @@ function pressDaily(w: World): void {
   const user = w.userClubId!, s = peopleOf(w);
   if (w.phase !== 'regular' && w.phase !== 'playoffs') return;
   if (s.press && daysBetween(s.press, w.date) < 11) return;
+  // Si el partido trae historia, la pregunta va por ahí, salvo que esté en juego tu puesto
+  const told = w.clubs[user].boardConfidence < 30 ? null : storyQuestion(w);
+  if (told) {
+    s.press = w.date;
+    addNews(w, 'info', QUESTIONS[told.topic].title, told.text, { from: 'Gabinete de prensa', important: false, decision: { type: 'press', payload: { topic: told.topic, storyId: told.storyId }, expires: addDays(w.date, 2),
+      options: Object.entries(QUESTIONS[told.topic].answers).map(([key, a]) => ({ key, label: a.label, hint: a.hint })) } });
+    return;
+  }
   const next = nextDay(w);
   const f = next?.today.find(x => x.homeId === user || x.awayId === user);
   // La víspera de un partido propio

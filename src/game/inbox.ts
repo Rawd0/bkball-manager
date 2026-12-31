@@ -1,6 +1,9 @@
 // Buzón: mensajes del club con decisiones (ofertas, descansos, quejas por minutos, contratos que acaban)
 // y los avisos diarios del cuerpo técnico. Las decisiones se responden desde el buzón.
-import { answerLoan, answerLoanAsk, answerLoanBuy } from './loans.js';
+import { agentsDaily, remember } from './agents.js';
+import { answerLoan, answerLoanAsk, answerLoanBuy, loanIn } from './loans.js';
+import { startNegotiation } from './negotiation.js';
+import { answerStory, storiesDaily, storyBroken, storyKept, storyQuote } from './stories.js';
 import { answerStrike } from './pressure.js';
 import { releasePlayer } from './market.js';
 import { linkPlayer } from './filial.js';
@@ -123,6 +126,8 @@ export function inboxDaily(w: World): void {
       if (done || !q) continue;
       moodEvent(w, q, 'promesa-rota', 'No le has renovado', -10, addDays(w.date, 60));
       q.morale = Math.max(0, q.morale - 10); q.rapport = Math.max(0, q.rapport - 10);
+      remember(w, q, 'rota', -6, `Le dijiste a ${q.name} que hablaríais de su renovación y no lo hiciste.`);
+      storyBroken(w, q, 'Le aseguraste que hablaríais de su renovación y no lo hiciste.');
       addNews(w, 'player', `${q.name}: «Me dijiste que hablaríamos»`, 'Le aseguraste que querías renovarle y nadie se ha sentado con su agente. Está dolido.', { from: q.name, important: true, links: [{ label: `Negociar con ${q.name}`, to: 'jugador/' + q.id }] });
       continue;
     }
@@ -137,15 +142,21 @@ export function inboxDaily(w: World): void {
     if (mpg >= pr.minutes - 3) {
       p.morale = Math.min(100, p.morale + 5);
       moodEvent(w, p, 'promesa', 'Cumpliste tu palabra', 5, addDays(w.date, 40));
+      remember(w, p, 'cumplida', 5, `Cumpliste los minutos que le prometiste a ${p.name}.`);
+      storyKept(w, p);
       addNews(w, 'player', `${p.name} está satisfecho`, `Has cumplido lo que le prometiste: ${said}.`, { from: p.name, important: false });
     } else {
       p.morale = Math.max(0, p.morale - 15);
       moodEvent(w, p, 'promesa-rota', 'No cumpliste los minutos prometidos', -11, addDays(w.date, 60));
+      remember(w, p, 'rota', -8, `Le prometiste ${pr.minutes} minutos a ${p.name} y no los tuvo.`);
+      storyBroken(w, p, `Le prometiste ${pr.minutes} minutos y tuvo ${mpg.toFixed(1).replace('.', ',')}.`);
       addNews(w, 'player', `${p.name} se siente engañado`, `Le prometiste ${pr.minutes} minutos y ha tenido ${said}. Su moral cae y el vestuario lo nota.`, { from: p.name, important: true });
     }
   }
 
   contractsDaily(w);
+  storiesDaily(w);
+  agentsDaily(w);
   peopleDaily(w);
   partnersDaily(w);
   financeDaily(w);
@@ -201,6 +212,7 @@ export function decide(w: World, newsId: string, option: string): { ok: boolean;
       break;
     case 'press':
       message = answerPress(w, d.payload!.topic, option, p);
+      if (d.payload!.storyId) storyQuote(w, d.payload!.storyId, opt.label);
       break;
     case 'restall': {
       const ids = d.payload!.ids.split(','), list = ids.map(id => w.players[id]).filter(q => q && q.teamId === w.userClubId);
@@ -327,6 +339,17 @@ export function decide(w: World, newsId: string, option: string): { ok: boolean;
       try { message = option === 'link' ? linkPlayer(w, p.id, true) : option === 'promote' ? promote(w, p.id) : `${p.name} sigue en el filial.`; }
       catch (e) { return { ok: false, message: (e as Error).message }; }
       break;
+    }
+    case 'historia':
+      message = answerStory(w, d.payload!.storyId, option);
+      break;
+    case 'agente': {
+      if (!p) return { ok: false, message: 'Ese jugador ya no está disponible.' };
+      if (option !== 'si') { message = 'Se lo dices y queda para otra vez.'; break; }
+      const loan = d.payload!.kind === 'cesion', r = loan ? loanIn(w, p.id) : startNegotiation(w, p.id);
+      if (!r.ok || (loan && !('agreed' in r && r.agreed))) return { ok: false, message: r.message };
+      d.resolved = option;
+      return { ok: true, message: r.message, ...(loan ? {} : { link: `jugador/${p.id}?ver=contrato` }) };
     }
     case 'national':
       message = option === 'accept' ? acceptNational(w, d.payload!.country) : 'Has rechazado la oferta de la federación.';

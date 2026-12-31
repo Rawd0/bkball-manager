@@ -40,6 +40,7 @@ import { createPlay, deletePlay, editPlay, playForEngine, playKnown, withPlays }
 import { boardView } from './boardView.js';
 import { addFriendly, autoPreseason, joinTournament, leaveTournament, type PreFocus, type PrePlan, removeFriendly, setPrePlan } from '../game/preseason.js';
 import { copyPlan, dropPlan, pickPlan, setMove } from '../game/planner.js';
+import { agentsView, storiesView } from './storiesView.js';
 import { plannerView } from './plannerView.js';
 import { preseasonView } from './preseasonView.js';
 import { cleanWeek, deleteTemplate, saveTemplate, templateById, weekOf, type DayPlan } from '../game/training.js';
@@ -587,6 +588,9 @@ export function buildServer(dataDir = DATA_DIR) {
     withWorld(req.params.id, reply, w => { userClub(w); hireStaff(w, String(req.body?.staffId)); return staffView(w); }, true));
   app.post<{ Params: { id: string }; Body: { staffId: string } }>('/api/saves/:id/staff/release', async (req, reply) =>
     withWorld(req.params.id, reply, w => { userClub(w); releaseStaff(w, String(req.body?.staffId)); return staffView(w); }, true));
+  // ---------- Historias y agentes ----------
+  app.get<{ Params: { id: string } }>('/api/saves/:id/stories', async (req, reply) => withWorld(req.params.id, reply, w => { userClub(w); return storiesView(w); }));
+  app.get<{ Params: { id: string } }>('/api/saves/:id/agents', async (req, reply) => withWorld(req.params.id, reply, w => { userClub(w); return agentsView(w); }));
   // ---------- Planificador ----------
   app.get<{ Params: { id: string } }>('/api/saves/:id/planner', async (req, reply) => withWorld(req.params.id, reply, w => { userClub(w); return plannerView(w); }));
   app.post<{ Params: { id: string }; Body: { plan?: 0 | 1; copy?: boolean; drop?: boolean; playerId?: string; move?: Record<string, unknown> | null } }>('/api/saves/:id/planner', async (req, reply) =>

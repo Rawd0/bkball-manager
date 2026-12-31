@@ -30,6 +30,8 @@ const shortDay = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateStrin
 
 const SECTIONS: { title: string; sub: string; to: string; words: string }[] = [
   { title: 'Buzón', sub: 'Mensajes, decisiones y prensa', to: 'buzon', words: 'inicio noticias mensajes correo prensa decisiones pendientes' },
+  { title: 'Historias', sub: 'Cesiones, exjugadores, fichajes fallidos y cuentas pendientes', to: 'historias', words: 'historia rivalidad revancha exjugadores cedidos pasado promesas' },
+  { title: 'Agentes de jugadores', sub: 'Qué opina de ti cada representante y por qué', to: 'mercado?tab=agentes', words: 'agente agentes representante representantes confianza relacion garantia' },
   { title: 'Plantilla', sub: 'Jugadores, forma física, roles y contratos', to: 'plantilla', words: 'equipo jugadores moral forma lesionados lesiones roles cansancio' },
   { title: 'Vestuario', sub: 'Ambiente, capitán, charlas, reuniones, mentores y disciplina', to: 'vestuario', words: 'moral felicidad animo capitan lideres grupo charla reunion multas personas mentor disciplina' },
   { title: 'Comparar jugadores', sub: 'Atributos y estadísticas cara a cara', to: 'comparar', words: 'comparador comparacion' },
