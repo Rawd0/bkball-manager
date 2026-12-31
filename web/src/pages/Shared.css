@@ -47,7 +47,7 @@
   background: #d9dee3; vertical-align: middle;
 }
 .player-avatar :is(img, svg) { position: absolute; inset: 0; width: 100%; height: 100%; }
-.player-avatar img { object-fit: cover; object-position: center top; background: transparent; }
+.player-avatar img { object-fit: cover; object-position: center top; transform-origin: 50% 5%; background: transparent; }
 .player-label { display: inline-flex; gap: 6px; align-items: center; vertical-align: middle; max-width: 100%; }
 .player-label a { min-width: 0; overflow-wrap: anywhere; }
 .lv-player-name { display: flex; align-items: center; gap: 6px; min-width: 0; }

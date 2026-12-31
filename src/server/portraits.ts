@@ -16,9 +16,14 @@ export function portraitDirs(dataDir: string, root: string): PortraitDirs {
   };
 }
 
+/** Cuánto se acerca la foto según de dónde viene: las de la FEB y la liga griega son de medio cuerpo o más; las de la ACB y la liga alemana ya son de cara */
+const ZOOM: Record<string, number> = { 'baloncestoenvivo.feb.es': 2, 'esake.gr': 2.2, 'legabasket.it': 1.6, 'euroleaguebasketball.net': 1.6 };
+
 /** Relee lo que hay en disco */
 export function loadPortraitIndex(d: PortraitDirs): void {
   portraitIndex.real.clear();
+  portraitIndex.zoom.clear();
+  for (const s of readSources(d.sources)) if (ZOOM[s.source]) portraitIndex.zoom.set(s.key, ZOOM[s.source]);
   if (existsSync(d.real)) {
     for (const f of readdirSync(d.real)) {
       const m = f.match(/^(.+)\.([a-z]+)$/);
@@ -31,15 +36,15 @@ export function loadPortraitIndex(d: PortraitDirs): void {
   } catch { portraitIndex.bank = null; }
 }
 
-interface Source { key: string; url: string }
+interface Source { key: string; url: string; source: string }
 export function readSources(file: string): Source[] {
   if (!file || !existsSync(file)) return [];
   const lines = readFileSync(file, 'utf8').trim().split(/\r?\n/);
   const head = lines.shift()?.split(';') ?? [];
-  const ki = head.indexOf('key'), ui = head.indexOf('url');
+  const ki = head.indexOf('key'), ui = head.indexOf('url'), si = head.indexOf('source');
   if (ki < 0 || ui < 0) return [];
   return lines.map(l => l.split(';')).filter(c => c[ki] && /^https:\/\//.test(c[ui] ?? ''))
-    .map(c => ({ key: photoKey(c[ki]), url: c[ui].trim() }));
+    .map(c => ({ key: photoKey(c[ki]), url: c[ui].trim(), source: c[si]?.trim() ?? '' }));
 }
 
 let running: Promise<{ downloaded: number; failed: number; skipped: number }> | null = null;

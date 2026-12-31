@@ -93,6 +93,19 @@ describe('retratos', { timeout: 60_000 }, () => {
     delete w.portraitRule; for (const p of all) p.portrait = 'generic/0001.webp';
     assignPortraits(w);
     expect(new Set(all.map(p => p.portrait)).size).toBeGreaterThan(150);
+    // Al completarse el banco: las caras muy repetidas se reparten y cada canterano lleva la de su club; los tuyos no cambian
+    const club = w.userClubId!;
+    w.portraitRule = 2;
+    const mine = roster(w, club).filter(p => !p.youth), boys = all.filter(p => p.youth && p.teamId === 'man');
+    boys.forEach((p, i) => { p.portrait = `generic/${String(i + 1).padStart(4, '0')}.webp`; });
+    const twins = all.filter(p => p.teamId && p.teamId !== club && !p.youth && p.age >= 22 && p.age <= 29).slice(0, 12);
+    for (const p of twins) p.portrait = 'generic/0004.webp';
+    const faces = mine.map(p => p.portrait);
+    assignPortraits(w);
+    expect(mine.map(p => p.portrait)).toEqual(faces);
+    expect(twins.filter(p => p.portrait === 'generic/0004.webp').length).toBeLessThanOrEqual(5);
+    expect(boys.length).toBeGreaterThan(4);
+    expect(boys.filter(p => p.portrait!.startsWith('clubs/man/')).length).toBeGreaterThanOrEqual(Math.min(12, boys.length - 2));
     portraitIndex.bank = null;
   });
 });

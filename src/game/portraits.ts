@@ -19,7 +19,9 @@ export const photoKey = (name: string) =>
   name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 /** Lo que hay disponible ahora mismo (lo rellena el servidor al arrancar y tras cada descarga) */
-export const portraitIndex = { real: new Map<string, string>(), bank: null as PortraitBank | null };
+export const portraitIndex = { real: new Map<string, string>(), bank: null as PortraitBank | null,
+  /** Cuánto hay que acercar la foto real para que se vea la cara (las hay de cuerpo entero) */
+  zoom: new Map<string, number>() };
 
 const buildOf = (pos: number): NonNullable<PortraitItem['build']> => (pos <= 2 ? 'exterior' : pos === 3 ? 'alero' : 'interior');
 
@@ -61,14 +63,27 @@ export const canChangePortrait = (w: World, p: PlayerRecord): boolean => !!portr
 /** URL del retrato de un jugador (o null: la interfaz pinta la silueta) */
 export function portraitUrl(w: World, p: PlayerRecord): string | null {
   if (w.database?.real) {
-    const real = portraitIndex.real.get(photoKey(p.name));
-    if (real) return `/portraits/real/${real}`;
+    const key = photoKey(p.name), real = portraitIndex.real.get(key), zoom = portraitIndex.zoom.get(key);
+    if (real) return `/portraits/real/${real}${zoom ? `#z=${zoom}` : ''}`;
   }
   return p.portrait ? `/portraits/generated/${p.portrait}` : null;
 }
 
-/** Cambia cuando cambia la forma de repartir: las partidas de antes lo reparten todo otra vez, una sola vez */
-const RULE = 2;
+/** Cambia cuando cambia la forma de repartir. Las partidas anteriores a la 2 lo reparten todo otra vez, una sola vez */
+const RULE = 3;
+/** Regla 3: con el banco completo, a partir de aquí una cara se considera repetida */
+const REPEATED = 4;
+/** Con el banco completo cambian de cara, una sola vez, los canteranos cuyo club ya tiene las suyas y quien lleva una muy repetida (nunca los tuyos ni las elegidas a mano) */
+function spreadFaces(w: World, items: PortraitItem[]): void {
+  const clubs = new Set(items.map(i => i.club)), times = new Map<string, number>();
+  const all = Object.values(w.players).filter(p => p.portrait && !hasPhoto(w, p)), keep = (p: PlayerRecord) => !!p.portraitPicked || (!!p.teamId && p.teamId === w.userClubId && !p.youth);
+  for (const p of all.filter(keep)) times.set(p.portrait!, (times.get(p.portrait!) ?? 0) + 1);
+  for (const p of all.filter(x => !keep(x))) {
+    const n = (times.get(p.portrait!) ?? 0) + 1;
+    if (n > REPEATED || (p.youth && p.teamId && clubs.has(p.teamId) && !p.portrait!.startsWith(`clubs/${p.teamId}/`))) delete p.portrait;
+    else times.set(p.portrait!, n);
+  }
+}
 /** Años que se deja envejecer a un jugador con la misma cara */
 const AGING = 4;
 
@@ -77,7 +92,10 @@ export function assignPortraits(w: World): void {
   fillCountries(w);
   const items = portraitIndex.bank?.items;
   if (!items?.length) return;
-  if (w.portraitRule !== RULE) { for (const p of Object.values(w.players)) if (!p.portraitPicked) delete p.portrait; w.portraitRule = RULE; }
+  if (w.portraitRule !== RULE) {
+    if ((w.portraitRule ?? 1) < 2) { for (const p of Object.values(w.players)) if (!p.portraitPicked) delete p.portrait; } else spreadFaces(w, items);
+    w.portraitRule = RULE;
+  }
   const byFile = new Map(items.map(i => [i.file, i])), byClub = new Map<string, Set<string>>(), times = new Map<string, number>();
   const usedIn = (p: PlayerRecord) => { const id = p.teamId ?? p.abroad?.clubId ?? ''; if (!byClub.has(id)) byClub.set(id, new Set()); return byClub.get(id)!; };
   const todo: { p: PlayerRecord; same: Look | null }[] = [];

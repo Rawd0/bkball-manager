@@ -45,6 +45,8 @@ y de imagen. El juego es de uso privado: cada servidor las descarga para sí mis
     (de 4 en 4, con 15 s de límite, y nunca vuelve a bajar las que ya tiene).
   - `POST /api/portraits/fetch` las descarga a mano; `GET /api/portraits/status` dice cuántas hay.
   - Solo se usan con la base de datos real, y mandan sobre el banco generado.
+  - Las de cuerpo entero o medio cuerpo se acercan a la cara según su `source` (`ZOOM` en `src/server/portraits.ts`): la dirección lleva `#z=2` y
+    `PlayerAvatar` la aplica. Una fuente nueva con otro encuadre necesita su valor.
 
 ## 2. Banco de retratos generados
 

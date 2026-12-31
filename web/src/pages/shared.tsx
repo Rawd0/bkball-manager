@@ -124,17 +124,20 @@ export function Loading({ error }: { error?: string }) {
 }
 
 /** Retrato local, con silueta durante la carga o cuando no está disponible. */
-export function PlayerAvatar({ portrait }: { portrait?: string | null }) {
-  const [failed, setFailed] = useState<string | null>(null);
+/** Retrato redondo. La dirección puede traer `#z=2`: cuánto acercar la foto para que se vea la cara */
+export function PlayerAvatar({ portrait, className = '' }: { portrait?: string | null; className?: string }) {
+  const [failed, setFailed] = useState<string | null>(null), [ready, setReady] = useState<string | null>(null);
   const local = portrait?.startsWith('/portraits/') ? portrait : null;
+  const zoom = Number(local?.match(/#z=([\d.]+)$/)?.[1] ?? 1);
   return (
-    <span className="player-avatar" aria-hidden="true">
-      <svg viewBox="0 0 80 80" focusable="false">
+    <span className={`player-avatar ${className}`.trim()} aria-hidden="true">
+      {/* Muchas fotos tienen el fondo transparente: la silueta se quita al cargar */}
+      {ready !== local || !local ? <svg viewBox="0 0 80 80" focusable="false">
         <circle cx="40" cy="40" r="40" fill="#43586d" />
         <circle cx="40" cy="29" r="16" fill="#dbe4ed" />
         <path d="M10 65Q15 49 29 47Q40 61 51 47Q65 49 70 65Q40 94 10 65" fill="#dbe4ed" />
-      </svg>
-      {local && failed !== local && <img src={local} alt="" loading="lazy" decoding="async" onError={() => setFailed(local)} width="28" height="28" />}
+      </svg> : null}
+      {local && failed !== local && <img src={local} alt="" loading="lazy" decoding="async" onLoad={() => setReady(local)} onError={() => { setFailed(local); setReady(null); }} width="28" height="28" style={zoom > 1 ? { transform: `scale(${zoom})` } : undefined} />}
     </span>
   );
 }

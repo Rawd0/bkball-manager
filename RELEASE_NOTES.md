@@ -1,3 +1,11 @@
+Más fotos y un banco de retratos completo.
+
+- 1.089 fotos oficiales más, de la Liga Endesa, la Primera y la Segunda FEB, los filiales y las ligas de Alemania, Grecia, Italia, Turquía y Francia. Ya la tienen 1.829 de los 2.512 jugadores. El servidor las descarga solo al arrancar; puede tardar unos minutos.
+- 384 retratos nuevos de personas que no existen, con caras más variadas por edad y origen. Los 18 clubes de la Liga Endesa tienen ya 16 canteranos con su camiseta.
+- Las fotos de cuerpo entero se acercan a la cara, para que se reconozca al jugador también en las tablas.
+- Las fotos con el fondo transparente ya no dejan ver la silueta gris por detrás.
+- En las partidas guardadas se reparten las caras que estaban muy repetidas. Las de tus jugadores del primer equipo y las que elegiste a mano no cambian.
+
 Jugadores de formación, según la licencia real.
 
 - Cada jugador de la Liga Endesa lleva ahora su licencia real. Antes solo contaban como de formación los españoles, y todos ellos.

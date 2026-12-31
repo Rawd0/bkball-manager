@@ -5,7 +5,7 @@ import './PlayerPage.css';
 import { api, dayText, licenseName, longDate, money, NAT, type PlayerDetail, metres } from '../api';
 import { useGame } from '../App';
 import { PortraitPicker } from './PortraitPicker';
-import { Attr, Condition, Knowledge, Loading, Trend, useChange, useLoad } from './shared';
+import { Attr, Condition, Knowledge, Loading, PlayerAvatar, Trend, useChange, useLoad } from './shared';
 import { NegotiationPanel, ShortlistButton } from './Negotiation';
 import { ApproachPanel, LendPanel, LoanStatus } from './Approach';
 import { addToCompare } from './Compare';
@@ -64,7 +64,7 @@ export function PlayerPage({ id }: { id: string }) {
   return (
     <div className="player">
       <div className="page-head">
-        {p.portrait ? <img className="profile-avatar photo" src={p.portrait} alt="" /> : (
+        {p.portrait ? <PlayerAvatar className="profile-avatar photo" portrait={p.portrait} /> : (
           <svg className="profile-avatar" viewBox="0 0 80 80" aria-hidden="true">
             <circle cx="40" cy="40" r="40" fill="#43586d" />
             <circle cx="40" cy="29" r="16" fill="#dbe4ed" />
