@@ -5,7 +5,7 @@
  * Versión del motor. Súbela si un cambio hace que el mismo partido (misma semilla) salga distinto: los directos a medias se
  * reconstruyen repitiéndolos desde el principio, y con otro motor cambiaría el marcador, así que se vuelven a empezar.
  */
-export const ENGINE_VERSION = 29;
+export const ENGINE_VERSION = 30;
 
 export const PARAMS = {
   // Ritmo
@@ -13,6 +13,9 @@ export const PARAMS = {
   paceSpread: 0.30,            // cuánto acelera/frena el deslizador de ritmo
   transitionSeconds: 6.5,      // duración de una posesión en transición
   transitionBase: 0.10,        // probabilidad base de correr tras rebote defensivo
+  // Variación sobre el balance neutro tras un tiro de campo. Se modula por el ritmo del rival.
+  retreatDiscount: 0.07,
+  crashExposure: 0.24,
   transitionAfterSteal: 0.55,  // probabilidad de correr tras un robo
   secondChanceSeconds: 6,      // tiempo consumido tras un rebote ofensivo
 

@@ -494,14 +494,22 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
   };
 
   // ----- Rebote -----
+  // Se calcula al fallar, antes de posibles sustituciones. El último rebote
+  // de la posesión manda, también cuando se encadenan varias segundas opciones.
+  let exposure = 0;
   let lastRebounder: PState | null = null;
   /** Devuelve true si el rebote es ofensivo */
   const rebound = (off: TState, def: TState, afterFt: boolean, crowd = 1): boolean => {
     const reach = (st: PState) => (st.p.heightCm - 200) * 0.8;
-    const offPow = court(off).reduce((s, st) => s + (st.p.attrs.offReb + reach(st)) * (ins(off, st).crash ? 1.3 : 1), 0) + 60;
+    const five = court(off);
+    const crash = five.filter(st => ins(off, st).crash).length / five.length;
+    const offPow = five.reduce((s, st) => s + (st.p.attrs.offReb + reach(st)) * (ins(off, st).crash ? 1.12 : 1), 0) + 60;
+    // Las órdenes individuales se suman con rendimiento decreciente al esfuerzo colectivo.
+    // En un tiro libre la colocación ya está fijada y no hay salida en superioridad.
+    exposure = afterFt ? 0 : clamp(2 * off.tac.offRebFocus - 1 + crash + (crowd - 1) * 2, -1, 1.5);
     const defPow = court(def).reduce((s, st) => s + st.p.attrs.defReb + reach(st), 0) + 60;
     const base = afterFt ? PARAMS.offRebAfterFt : PARAMS.offRebBase;
-    const focus = 0.75 + 0.5 * off.tac.offRebFocus;
+    const focus = 1 + 0.22 * (off.tac.offRebFocus - 0.5);
     const p = base * focus * crowd * scheme(def).offReb * Math.pow(Math.max(offPow, 1) / Math.max(defPow, 1), 0.9);
     const isOff = rng.chance(Math.min(0.55, p));
     const t = isOff ? off : def;
@@ -580,6 +588,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
 
   const attack = (off: TState, def: TState, transition: boolean, putback: PState | null, again = false): Outcome => {
     const tac = off.tac, dt = def.tac;
+    const cov = dt.pnrCoverage ?? 'drop';
     const offCourt = court(off);
     let defCourt = court(def);
     const situation = period >= 4 && secondsLeft() <= 32;
@@ -644,7 +653,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       const handler = rng.weighted(offCourt, touches);
       const playsTotal = Object.values(tac.plays).reduce((a, b) => a + (b ?? 0), 0) || 1;
       const pnrShare = [...PNR_PLAYS].reduce((a, k) => a + (tac.plays[k] ?? 0), 0) / playsTotal;
-      const trap = dt.pnrCoverage === 'blitz' ? 0.3 : dt.pnrCoverage === 'hedge' ? 0.12 : 0;
+      const trap = cov === 'blitz' ? 0.3 : cov === 'hedge' ? 0.12 : 0;
       const press = (0.85 + 0.3 * dt.defPressure) * scheme(def).to * (1 + 0.25 * fullCourt(def)) * (1 + pnrShare * trap) * (1 + 0.09 * ordered(def, 'defensa'));
       // Quien no domina el sistema se equivoca más (por debajo de 0,6 de dominio)
       const skill = (handler.p.attrs.ballHandling * 0.55 + handler.p.attrs.iq * 0.45) - pen(off, handler) * 12
@@ -712,7 +721,7 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       Object.assign(dist, PLAY_SHOTS[play]);
       const sd = scheme(def).dist;
       for (const k of Object.keys(dist) as ShotType[]) dist[k] *= sd[k];
-      if (PNR_PLAYS.has(play) && dt.pnrCoverage === 'drop') { dist.mid *= 1.3; dist.rim *= 0.85; }
+      if (PNR_PLAYS.has(play) && cov === 'drop') { dist.mid *= 1.3; dist.rim *= 0.85; }
       const df = dt.defFocus ?? 'equilibrada';
       if (df === 'cerrar_zona') { dist.three *= 1.2; dist.rim *= 0.85; dist.post *= 0.88; }
       else if (df === 'negar_triple') { dist.three *= 0.78; dist.rim *= 1.12; dist.mid *= 1.1; }
@@ -781,7 +790,6 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
     // El que tiene el marcaje asignado; si se cambia en el bloqueo, cualquiera; si no, el de su puesto
     const marked = defCourt.find(st => ins(def, st).mark === shooter.p.id);
     const isPnr = PNR_PLAYS.has(play as PlayType);
-    const cov = dt.pnrCoverage ?? 'drop';
     const defender = marked ?? (isPnr && cov === 'switch' && rng.chance(0.45) ? rng.pick(defCourt) : defCourt[slotOf(off, shooter) - 1] ?? defCourt[0]);
     const helpers = defCourt.filter(st => st !== defender);
     let defQuality = defAttr(defender.p, shotType) - pen(def, defender) * 20 + scheme(def).def[shotType]
@@ -1109,7 +1117,8 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
         if (outcome === 'steal') transitionNext = rng.chance(PARAMS.transitionAfterSteal * (0.6 + 0.8 * speed) * runs);
         else if (outcome === 'defReb') {
           const cp = def.tac.clock === 'rapido' ? 1.4 : def.tac.clock === 'agotar' ? 0.5 : 1;
-          transitionNext = rng.chance(PARAMS.transitionBase * (0.5 + def.tac.pace) * (0.6 + 0.8 * speed) * cp * runs);
+          const base = PARAMS.transitionBase + exposure * (exposure > 0 ? PARAMS.crashExposure : PARAMS.retreatDiscount);
+          transitionNext = rng.chance(clamp(base * (0.5 + def.tac.pace) * (0.6 + 0.8 * speed) * cp * runs, 0, 0.85));
         }
         else transitionNext = false;
         const hurt = teams.some(t => court(t).some(st => !available(st)));
