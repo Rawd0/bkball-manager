@@ -214,9 +214,14 @@ export function realAbroadRosters(): Map<string, RealAbroadPlayer[]> {
     out.set(id, list.slice(0, REAL_ROSTER_MAX));
   }
   leagueRosters(out, clubs, acb);
+  for (const p of [...(everyone ?? []), ...[...out.values()].flat()]) if (formedInSpain(key(p.name))) p.formedIn = 'España';
   cached = out;
   return out;
 }
+
+/** No españoles con licencia de formación de la ACB que juegan fuera (acb.com y Gigantes del Basket) */
+const FORMED_IN_SPAIN = new Set(['Mario Nakic', 'Oumar Ballo'].map(key));
+export const formedInSpain = (key: string): boolean => FORMED_IN_SPAIN.has(key);
 
 /** Un jugador que apenas ha pisado la pista en su liga: fondo de banquillo o juvenil */
 const benchStatus = (name: string, age: number) => (age <= 20 ? -12 : age <= 22 ? -9 : -7) + (status(name, 28, '') + 1.5 - 2) * 0.3;
@@ -253,7 +258,7 @@ export function acbAsForeign(): Map<string, RealAbroadPlayer[]> {
     if (!p.clubId || p.youth || !top.has(p.clubId)) continue;
     const list = out.get(p.clubId) ?? [];
     list.push({ clubId: p.clubId, name: p.name, position: p.position, heightCm: p.heightCm, age: p.age, country: p.country === 'EE.UU.' ? 'Estados Unidos' : p.country ?? 'España', nationality: p.nationality, dorsal: p.dorsal,
-      ...(p.homegrown && p.nationality !== 'ESP' ? { formedIn: 'España' } : {}), attrs: p.attrs, tend: p.tend!, legacy: p.attrs, past: p.past ?? [], potential: p.potential, minutes: 0 });
+      ...(p.formedIn ? { formedIn: p.formedIn } : {}), attrs: p.attrs, tend: p.tend!, legacy: p.attrs, past: p.past ?? [], potential: p.potential, minutes: 0 });
     out.set(p.clubId, list);
   }
   return out;

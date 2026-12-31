@@ -206,7 +206,7 @@ export function PlayerTable({ players, starters, extra, showTeam, lead }: {
             {showTeam && th('Equipo', 'teamShort', 'l')}
             {th('Edad', 'age')}
             {th('Alt.', 'heightCm')}
-            <th className="l">Origen</th>
+            <th className="l">{country.id === 'esp' ? 'Licencia' : 'Origen'}</th>
             {th('Media', 'ratingRaw')}
             {th('Físico', 'condition', 'l')}
             {th('Forma', 'form', 'l')}
@@ -229,7 +229,7 @@ export function PlayerTable({ players, starters, extra, showTeam, lead }: {
               {lead && <td className="c lead">{lead(p)}</td>}
               <td className="l"><span className="player-label"><PlayerAvatar portrait={p.portrait} /><a className="strong" href={'#/jugador/' + p.id}>{p.name}</a></span>
                 {p.license === 'JFL' && <span className="tag" title={`${country.license}: cuenta para el cupo de ${country.quota} de la convocatoria`}>{country.id === 'esp' ? 'F' : licenseTag('JFL', country)}</span>}
-                {p.license === 'EXT' && maxExt < 99 && <span className="tag ext" title={`Extracomunitario: máximo ${maxExt} por plantilla`}>EXT</span>}
+                {p.license === 'EXT' && maxExt < 99 && <span className="tag ext" title={`Extracomunitario: máximo ${maxExt} en cada convocatoria de liga y copa`}>EXT</span>}
                 {p.youth && <span className="tag" title="Es del filial">Filial</span>}
                 {p.listed && <span className="tag listed" title="En la lista de transferibles">En venta</span>}</td>
               {showTeam && <td className="l">{p.teamShort ?? 'Libre'}</td>}

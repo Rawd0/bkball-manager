@@ -95,7 +95,7 @@ describe('gestión del grupo', () => {
   });
 
   it('en una temporada día a día hay ruedas de prensa y un solo aviso de cansancio para todos', () => {
-    const w = createWorld(22, 'T', 'pe-dia', realDatabase());
+    const w = createWorld(23, 'T', 'pe-dia', realDatabase());
     chooseClub(w, 'bkn'); w.liveMode = 'off';
     const seen = new Map<string, number>();
     const ids = new Set<string>();

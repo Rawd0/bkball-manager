@@ -104,7 +104,8 @@ export function realDatabase(): DatabaseFile {
     const nat = nationality(r.nationality);
     const p: DbPlayer = {
       id, clubId: r.club, name: r.name, position: pos, heightCm, age, nationality: nat, country: r.nationality,
-      homegrown: nat === 'ESP', dorsal: Number(r.dorsal), attrs, tend, potential: 0, ...(past.length ? { past } : {}),
+      // La licencia real de acb.com: ni todos los de formación son españoles ni todos los españoles son de formación
+      homegrown: r.license === 'JFL', ...(r.formed ? { formedIn: r.formed } : {}), ...(nat === 'EXT' ? { passport: r.license !== 'EXT' } : {}), dorsal: Number(r.dorsal), attrs, tend, potential: 0, ...(past.length ? { past } : {}),
     };
     p.potential = potentialFor(rng, overall({ ...p, id: p.id, attrs }), age);
     return p;
@@ -119,7 +120,7 @@ export function realDatabase(): DatabaseFile {
     format: 'bkball-db', version: 1, id: 'acb-2026-27',
     name: 'España 2026-27 (real)',
     description: 'La Liga Endesa y la Primera FEB con sus clubes y plantillas reales de la temporada 2026-27, los filiales de la Liga U y los clubes de Segunda FEB. Los atributos salen de las estadísticas de cada jugador. Solo para uso privado.',
-    season: 2026, real: true, attrsVersion: 2, clubs, players, secondDivision: [],
+    season: 2026, real: true, licenses: true, attrsVersion: 2, clubs, players, secondDivision: [],
   };
   return structuredClone(cached);
 }

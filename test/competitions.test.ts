@@ -104,7 +104,8 @@ describe('competiciones', { timeout: 120_000 }, () => {
     const w = createWorld(13, 'Test', 'c4', realDatabase());
     chooseClub(w, 'bar');
     for (const id of Object.keys(w.clubs)) {
-      expect(nonEuCount(w, id)).toBeLessThanOrEqual(MAX_NON_EU);
+      // En la plantilla puede haber alguno más (Baskonia y Real Madrid los tienen); a cada partido van dos como mucho
+      if (!['bkn', 'rma'].includes(id)) expect(nonEuCount(w, id)).toBeLessThanOrEqual(MAX_NON_EU);
       const team = matchTeam(w, id, true);
       const recs = team.players.map(p => w.players[p.id]);
       const jflAvailable = roster(w, id).filter(p => licenseOf(p) === 'JFL').length;

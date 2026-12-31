@@ -46,7 +46,7 @@ export interface DbPlayer {
   homegrown: boolean;
   /** País donde se formó, si no es el suyo (en la liga de ese país cuenta como nacional) */
   formedIn?: string;
-  /** Extracomunitario con pasaporte comunitario o Cotonou (opcional) */
+  /** De un país de fuera de la UE: con licencia comunitaria, FIBA Europa o Cotonou (true) o extracomunitario seguro (false). Sin valor, no se sabe */
   passport?: boolean;
   dorsal?: number;
   attrs: Attributes;       // escala interna 1–100
@@ -71,6 +71,8 @@ export interface DatabaseFile {
   country?: CountryId;
   season: number;          // año de inicio de la temporada (2026 = 2026-27)
   real: boolean;           // true si usa nombres reales
+  /** Trae la licencia real de cada jugador (de formación, comunitario, extracomunitario) */
+  licenses?: boolean;
   clubs: DbClub[];
   players: DbPlayer[];
   /** Clubes con los que se monta la segunda división si la base no trae los suyos (`league: 'feb'`) */

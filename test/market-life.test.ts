@@ -26,12 +26,14 @@ describe('mercado vivo', () => {
   it('los demás clubes fichan durante la temporada sin saltarse las reglas', () => {
     const w = game(9);
     let g = 0;
+    // Baskonia y Real Madrid empiezan con más de dos extracomunitarios, como en la realidad: no pueden sumar ninguno más
+    const ext = new Map(Object.keys(w.clubs).map(id => [id, Math.max(2, nonEuCount(w, id))]));
     while (w.phase !== 'offseason' && (w.phase as string) !== 'chooseClub' && g++ < 260) {
       advance(w);
       if (w.phase !== 'regular') continue;
       for (const c of Object.values(w.clubs)) {
         const n = roster(w, c.id).length;
-        if (c.id !== w.userClubId) { expect(n).toBeGreaterThanOrEqual(10); expect(nonEuCount(w, c.id)).toBeLessThanOrEqual(2); }
+        if (c.id !== w.userClubId) { expect(n).toBeGreaterThanOrEqual(10); expect(nonEuCount(w, c.id)).toBeLessThanOrEqual(ext.get(c.id)!); }
         expect(n).toBeLessThanOrEqual(18);
       }
     }

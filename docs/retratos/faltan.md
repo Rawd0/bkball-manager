@@ -20,14 +20,14 @@ Canteranos de aspecto muy joven (18 años), con la camiseta del club. Para los c
 |---|---|---|---|
 
 
-## Fotos reales: 691 de 2512
+## Fotos reales: 683 de 2512
 
 Los jugadores, uno a uno, en [sin-foto.csv](sin-foto.csv). Hasta que tengan foto llevan un retrato del banco.
 
 | Competición | Con foto | Sin foto |
 |---|---|---|
-| Liga Endesa | 260 | 19 |
-| Primera FEB | 185 | 35 |
+| Liga Endesa | 267 | 12 |
+| Primera FEB | 186 | 34 |
 | Segunda FEB | 221 | 100 |
 | Liga U | 93 | 6 |
 | Europa | 790 | 258 |

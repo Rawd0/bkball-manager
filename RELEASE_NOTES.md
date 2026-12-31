@@ -1,3 +1,13 @@
+Jugadores de formación, según la licencia real.
+
+- Cada jugador de la Liga Endesa lleva ahora su licencia real. Antes solo contaban como de formación los españoles, y todos ellos.
+- 28 jugadores de otros países pasan a contar como de formación: Nzosa, Pantzar, Djedovic, Tavares, Balcerowski, Sedekerskis, Spagnolo y muchos más.
+- Campazzo, Deck, Andrés Feliz, Corbalán y Jasiel Rivero son españoles, pero no se formaron en España: ya no cuentan.
+- Los jugadores con licencia de FIBA Europa, como Kendrick Perry o Punter, y con Cotonou ya no ocupan plaza de extracomunitario.
+- Baskonia y Real Madrid tienen más de dos extracomunitarios en la plantilla, como en la realidad. A cada partido de liga y copa van dos como mucho, también de titulares.
+- La ficha, la plantilla y las tablas enseñan la licencia de cada uno (de formación, comunitario o extracomunitario) en vez de su nacionalidad.
+- Las partidas guardadas se corrigen solas al abrirlas, y un mensaje en el buzón te dice qué ha cambiado en tu plantilla.
+
 Listas de quinteto y convocatoria.
 
 - En Táctica y en la previa hay un desplegable con tus listas. Creas las que quieras (hasta ocho), con el nombre que quieras, y cada una guarda su quinteto y su convocatoria.

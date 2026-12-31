@@ -12,17 +12,14 @@ export function Squad() {
   const [view, setView] = useState<'lista' | 'puestos'>('lista');
   if (!data) return <Loading error={error} />;
   const c = data.club;
-  // En España importa la nacionalidad (el cupo de formación va aparte); en los demás países, los que cuentan como nacionales
-  const kind = (p: PlayerRow) => (state.country.id === 'esp' ? p.nationality : p.license === 'JFL' ? 'ESP' : p.license === 'EXT' ? 'EXT' : 'UE');
-  const counts = { ESP: 0, UE: 0, EXT: 0 } as Record<string, number>;
-  data.players.forEach(p => counts[kind(p)]++);
+  const count = (l: PlayerRow['license']) => data.players.filter(p => p.license === l).length;
   return (
     <div>
       <div className="page-head roster-head">
         <h1>Plantilla</h1>
         <p className="muted">
           {data.players.length} jugadores. Masa salarial {money(c.payroll)} de {money(c.salaryBudget)}.
-          {' '}{state.country.id === 'esp' ? 'Nacionales' : state.country.formed} {counts.ESP}, {state.country.id === 'esp' ? 'comunitarios' : 'otros comunitarios'} {counts.UE}, extracomunitarios {counts.EXT}.
+          {' '}{state.country.formed} {count('JFL')}, {state.country.id === 'esp' ? 'comunitarios' : 'otros comunitarios'} {count('COM')}, extracomunitarios {count('EXT')}.
           {' '}Los titulares aparecen resaltados; cámbialos en Táctica.
         </p>
       </div>

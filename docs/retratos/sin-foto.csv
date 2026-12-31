@@ -1,22 +1,15 @@
 key;name;club;competicion;edad;pais
 nate-reuvers;Nate Reuvers;Valencia Basket;Liga Endesa;28;Hungría
 tyson-perez;Tyson Pérez;Unicaja;Liga Endesa;30;España
-melwin-pantzar;Melwin Pantzar;Unicaja;Liga Endesa;26;Suecia
 souley-boum;Souley Boum;UCAM Murcia;Liga Endesa;27;Guinea
-moussa-diagne;Moussa Diagne;UCAM Murcia;Liga Endesa;32;España
 toni-nakic;Toni Nakic;UCAM Murcia;Liga Endesa;27;Croacia
 ludde-hakanson;Ludde Hakanson;Asisa Joventut;Liga Endesa;30;Suecia
 harald-frey;Harald Frey;Surne Bilbao;Liga Endesa;29;Noruega
 dan-duscak;Dan Duscak;Surne Bilbao;Liga Endesa;24;Eslovenia
-james-batemon;James Batemon;iLERNA Lleida;Liga Endesa;29;EE.UU.
-james-akinjo;James Akinjo;MoraBanc Andorra;Liga Endesa;26;EE.UU.
 rati-andronikashvili;Rati Andronikashvili;MoraBanc Andorra;Liga Endesa;25;Georgia
 mac-mcclung;Mac McClung;FIATC Girona;Liga Endesa;27;EE.UU.
-maxi-fjellerup;Maxi Fjellerup;FIATC Girona;Liga Endesa;28;Argentina
 stanley-whittaker;Stanley Whittaker;FIATC Girona;Liga Endesa;32;EE.UU.
-andersson-garcia;Andersson García;Río Breogán;Liga Endesa;26;República Dominicana
 jonathan-kasibabu;Jonathan Kasibabu;Río Breogán;Liga Endesa;30;España
-brandon-childress;Brandon Childress;Monbus Obradoiro;Liga Endesa;29;EE.UU.
 efe-abogidi;Efe Abogidi;Monbus Obradoiro;Liga Endesa;25;Nigeria
 joe-cremo;Joe Cremo;Cajasiete Gran Canaria;Primera FEB;30;EE.UU.
 christian-diaz;Christian Díaz;Cajasiete Gran Canaria;Primera FEB;34;España
@@ -49,7 +42,6 @@ michael-nuga;Michael Nuga;Cajasol Coto Córdoba;Primera FEB;28;Nigeria
 nacho-rosa;Nacho Rosa;Cajasol Coto Córdoba;Primera FEB;27;España
 nacho-arroyo;Nacho Arroyo;Insolac Caja 87;Primera FEB;26;España
 rafa-garcia;Rafa García;Insolac Caja 87;Primera FEB;26;España
-adrian-latorre;Adrián Latorre;Insolac Caja 87;Primera FEB;25;España
 ezekiel-alley;Ezekiel Alley;Insolac Caja 87;Primera FEB;27;Togo
 chuso-gonzalez;Chuso González;Bueno Arenas Albacete;Primera FEB;32;España
 nick-reid;Nick Reid;Bueno Arenas Albacete;Primera FEB;24;EE.UU.

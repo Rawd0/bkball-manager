@@ -74,7 +74,7 @@ export function PlayerPage({ id }: { id: string }) {
         )}
         <div className="row-between"><h1>{p.name}</h1><span className="head-actions">{deal && tab !== 'contrato' && <button className="btn primary" onClick={() => open('contrato')}>{deal}</button>}<button className="btn" onClick={() => addToCompare(p.id)}>Comparar</button>{p.portraitChange && <button className="btn" aria-expanded={faces} aria-controls="retratos" onClick={() => setFaces(!faces)}>Cambiar retrato</button>}{!mine && <ShortlistButton playerId={p.id} on={p.shortlisted} onChange={reload} />}</span></div>
         <p className="muted">
-          {p.dorsal != null ? `#${p.dorsal}. ` : ''}{p.positionLong}, {p.age} años, {metres(p.heightCm)} m. {p.country ?? NAT[p.nationality]}{state.country.id !== 'esp' ? ` (${licenseName(p.license, state.country).toLowerCase()})` : p.nationality !== 'ESP' ? ` (${NAT[p.nationality].toLowerCase()})` : ''}{p.homegrown ? ', jugador de formación' : ''}.
+          {p.dorsal != null ? `#${p.dorsal}. ` : ''}{p.positionLong}, {p.age} años, {metres(p.heightCm)} m. {p.country ?? NAT[p.nationality]}{state.country.id !== 'esp' ? ` (${licenseName(p.license, state.country).toLowerCase()})` : p.license === 'JFL' ? ', jugador de formación' : ` (${licenseName(p.license, state.country).toLowerCase()})`}.
           {' '}{p.abroad ? <>{p.abroad.name} ({p.abroad.country})</> : p.teamShort ? <a href={mine && p.youth ? '#/cantera' : '#/club/' + p.teamId}>{p.youth && p.filial?.team ? p.filial.team : p.teamShort}</a> : 'Agente libre'}.
           {p.youth && p.linked && ' Entrena con el primer equipo.'}{p.filial?.debut && ` Debutó con el primer equipo el ${longDate(p.filial.debut)}.`}
         </p>

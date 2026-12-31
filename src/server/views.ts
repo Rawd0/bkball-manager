@@ -114,7 +114,7 @@ export function playerRow(w: World, p: PlayerRecord) {
   return {
     id: p.id, name: p.name, pos: POS[p.position], position: p.position, age: p.age, heightCm: p.heightCm,
     portrait: portraitUrl(w, p),
-    nationality: p.nationality, origin: p.country === countryOfGame(w).name && !inSpain(w) ? countryOfGame(w).id.toUpperCase() : p.nationality, homegrown: p.homegrown,
+    nationality: p.nationality, origin: inSpain(w) ? licenseOf(p) : p.country === countryOfGame(w).name ? countryOfGame(w).id.toUpperCase() : p.nationality, homegrown: p.homegrown,
     // Comodidad por puesto (solo de los tuyos), para avisar en el quinteto
     posFit: p.teamId === w.userClubId ? Object.fromEntries(positionFit(p).map(x => [x.position, { value: x.value, label: x.label }])) : null,
     rating: known.rating, ratingRaw: known.sortRating, knowledge: known.k, own: (!!p.teamId && p.teamId === w.userClubId) || p.loan?.from === w.userClubId,
@@ -285,7 +285,7 @@ export function playerDetail(w: World, p: PlayerRecord) {
       return { listed: !!p.listed, since: p.listed?.since ?? null, level: interestLevel(list), clubs: list.slice(0, 4).map(x => x.name),
         releaseCost: releaseCost(w, p) };
     })() : null,
-    naturalization: inSpain(w) && p.teamId === w.userClubId && p.nationality === 'EXT' && !p.passport ? { ...natOptions(w, p), years: seasonsInSpain(p) } : null,
+    naturalization: inSpain(w) && p.teamId === w.userClubId && licenseOf(p) === 'EXT' ? { ...natOptions(w, p), years: seasonsInSpain(p) } : null,
     squadRole: p.teamId === w.userClubId && (!p.youth || p.linked) ? { role: roleOf(w, p), label: ROLE_INFO[roleOf(w, p)].label, minutes: roleMinutes(roleOf(w, p)), status: roleStatus(w, p), recent: p.recentMin ?? [] } : null,
     youth: !!p.youth,
     /** Con el filial: esta temporada, las anteriores y lo que se ha decidido sobre él */

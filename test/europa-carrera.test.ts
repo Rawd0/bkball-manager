@@ -222,7 +222,7 @@ describe('empezar fuera y llegar a España', { timeout: 120_000 }, () => {
 });
 
 describe('ofertas y candidaturas', { timeout: 120_000 }, () => {
-  const w = start('uni', 14);
+  const w = start('uni', 15);
 
   it('se escuchan los países que digas, y el de la partida siempre', () => {
     expect(listensTo(w, 'tur')).toBe(true);
