@@ -9,7 +9,7 @@ services:
 
   web:
     # La acción de GitHub "release" actualiza esta línea en cada versión.
-    image: ghcr.io/rawd0/bkball-manager:0.50.0@sha256:d99e87cb79ea3f08fd26f4e8a2c708faeb09dc390bac04a67d16bc58d7e6974d
+    image: ghcr.io/rawd0/bkball-manager:0.51.0@sha256:556e69d92ec803a110a1cab52b5599130f7970eb4fe10966d373d7dbc2418f22
     init: true
     restart: on-failure
     stop_grace_period: 20s

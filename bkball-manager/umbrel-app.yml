@@ -4,7 +4,7 @@ name: BKBALL MANAGER
 tagline: Juego de gestión de baloncesto europeo, en tu propio servidor
 icon: https://raw.githubusercontent.com/Rawd0/bkball-manager/main/web/public/icon.svg
 category: Gaming
-version: "0.50.0"
+version: "0.51.0"
 port: 8742
 description: >-
   Dirige un club de la Liga Endesa, la Primera FEB o las ligas de Italia, Alemania, Francia,
@@ -24,6 +24,17 @@ repo: https://github.com/Rawd0/bkball-manager
 support: https://github.com/Rawd0/bkball-manager/issues
 gallery: []
 releaseNotes: >-
+  Un jugador puede aprender otro puesto, con objetivos que se pueden comprobar.
+
+  - En la ficha de cualquiera de tus jugadores, en Posiciones, puedes prepararlo para el puesto de al lado: por ejemplo, de ala-pívot a alero.
+  - Antes de empezar ves cuatro objetivos: tres atributos y 200 minutos jugados en ese puesto. Para alero son defensa exterior, manejo de balón y tiro de tres. Las metas salen de lo normal en jugadores de su nivel que ya juegan ahí.
+  - También ves los meses de trabajo que costaría y la media que tendría en el puesto nuevo.
+  - No todos pueden: hace falta talla y no estar demasiado lejos en lo que pide el puesto. Si no puede, se explica por qué.
+  - El ritmo depende de la edad, de tu segundo entrenador (o del director de cantera), de la carga de trabajo y de las lesiones. Mientras dura, progresa algo menos en lo demás y pierde un poco de lo que deja de trabajar.
+  - Cuanto más avanza, más cómodo juega ahí, también en los partidos. Cuentan los minutos oficiales, los amistosos y los del filial, donde lo colocan solos en su puesto nuevo.
+  - Cada objetivo cumplido te llega al buzón. Al completar los cuatro, decides si cambia de puesto o sigue en el suyo sabiendo jugar en los dos. Después puedes volver a cambiarlo.
+  - Tu cuerpo técnico puede llevar tres programas a la vez. Los ves juntos en Entrenamiento.
+
   La proyección de los jóvenes cambia con lo que hacen.
 
   - Hasta los 25 años, el techo de cada jugador se revisa dos veces por temporada: en enero y al acabar el curso. Un joven puede superar lo que se esperaba de él o quedarse corto.
