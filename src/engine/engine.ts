@@ -363,6 +363,8 @@ export function createMatch(home: Team, away: Team, seed: number, opts: SimOptio
       for (const st of t.players.values()) {
         if (on.includes(st.p.id)) {
           st.line.seconds += s;
+          const slot = (on.indexOf(st.p.id) + 1) as Position;
+          if (slot !== st.p.position) (st.line.off ??= {})[slot] = (st.line.off[slot] ?? 0) + s;
           st.energy = Math.max(0, st.energy - PARAMS.drainPerSecond * (1.35 - st.p.attrs.stamina / 100) * effort * s);
           const risk = t.team.mods?.injury?.[st.p.id];
           if (risk && !st.hurt && fate.chance((risk * s) / 2400)) {

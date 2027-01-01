@@ -1,4 +1,5 @@
 // Servidor de BKBALL MANAGER: API REST + interfaz web estática.
+import { startConversion, stopConversion, switchPosition } from '../game/conversion.js';
 import { linkPlayer, setFilialRole, setWithFilial } from '../game/filial.js';
 import { ligaUView, youthView } from './filialView.js';
 import { withRosters } from '../game/rosters.js';
@@ -588,6 +589,16 @@ export function buildServer(dataDir = DATA_DIR) {
     withWorld(req.params.id, reply, w => { userClub(w); hireStaff(w, String(req.body?.staffId)); return staffView(w); }, true));
   app.post<{ Params: { id: string }; Body: { staffId: string } }>('/api/saves/:id/staff/release', async (req, reply) =>
     withWorld(req.params.id, reply, w => { userClub(w); releaseStaff(w, String(req.body?.staffId)); return staffView(w); }, true));
+  // ---------- Aprender otro puesto ----------
+  app.post<{ Params: { id: string }; Body: { playerId?: string; do?: 'empezar' | 'dejar' | 'cambiar'; to?: number } }>('/api/saves/:id/conversion', async (req, reply) =>
+    withWorld(req.params.id, reply, w => {
+      userClub(w);
+      const b = req.body ?? {}, id = String(b.playerId ?? '');
+      if (b.do === 'empezar') return { message: startConversion(w, id, Number(b.to)) };
+      if (b.do === 'dejar') return { message: stopConversion(w, id) };
+      if (b.do === 'cambiar') return { message: switchPosition(w, id, Number(b.to)) };
+      throw new Error('Esa acción no existe.');
+    }, true));
   // ---------- Historias y agentes ----------
   app.get<{ Params: { id: string } }>('/api/saves/:id/stories', async (req, reply) => withWorld(req.params.id, reply, w => { userClub(w); return storiesView(w); }));
   app.get<{ Params: { id: string } }>('/api/saves/:id/agents', async (req, reply) => withWorld(req.params.id, reply, w => { userClub(w); return agentsView(w); }));

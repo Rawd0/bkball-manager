@@ -1,4 +1,5 @@
 import './Team.css';
+import { Programs } from './Conversion';
 import { useState } from 'react';
 import { api, compShort, type PlayerRow } from '../api';
 import { useGame } from '../App';
@@ -25,6 +26,7 @@ interface TrainingView {
   intensities: { key: string; label: string }[];
   prep: { date: string; level: number } | null;
   systems: { id: string; name: string; active: boolean; familiarity: number }[];
+  programs: Parameters<typeof Programs>[0]['list']; maxPrograms: number;
   team: { focus: string; intensity: string };
   focusOptions: { key: string; label: string; text: string; attrs: string[] }[];
   intensityOptions: { key: string; label: string }[];
@@ -196,6 +198,8 @@ export function Training() {
           <p className="small">Para mejorarlos: <a href="#/cuerpo-tecnico">contrata técnicos</a> o <a href="#/instalaciones">amplía la ciudad deportiva</a>.</p>
         </section>
       </div>
+
+      <Programs list={data.programs} max={data.maxPrograms} />
 
       <section className="panel">
         <div className="row-between">

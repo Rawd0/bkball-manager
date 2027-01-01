@@ -1,4 +1,5 @@
 // Conversión del estado interno a lo que ve la interfaz (escala 1–20, sin datos ocultos).
+import { conversionOptions, conversionStatus, GOAL_MINUTES, goalMet, MAX_PROGRAMS, programsOf } from '../game/conversion.js';
 import { posNeeds, PROJECT, projectOf } from '../game/project.js';
 import { coachOf, styleTags } from '../game/coaches.js';
 import type { MatchReport, Stretch } from '../game/matchReport.js';
@@ -94,6 +95,15 @@ export const ATTR_GROUPS: { group: string; attrs: { key: keyof Attributes; label
   { group: 'Mental', attrs: [{ key: 'iq', label: 'IQ baloncestístico' }, { key: 'clutch', label: 'Concentración' }] },
 ];
 
+const ATTR_LABEL = new Map(ATTR_GROUPS.flatMap(g => g.attrs.map(a => [a.key as string, a.label] as const)));
+export function conversionProgram(w: World, p: PlayerRecord) {
+  const s = conversionStatus(w, p);
+  return s && { ...s, goals: s.goals.map(g => ({ ...g, label: ATTR_LABEL.get(g.key) ?? g.key })) };
+}
+function conversionView(w: World, p: PlayerRecord) {
+  return { program: conversionProgram(w, p), goalMinutes: GOAL_MINUTES, slots: [programsOf(w).length, MAX_PROGRAMS],
+    options: p.convert ? [] : conversionOptions(w, p).map(o => ({ ...o, goals: o.goals.map(g => ({ key: g.key as string, label: ATTR_LABEL.get(g.key) ?? g.key, from: Math.round(g.from / 5), now: Math.round(g.from / 5), goal: g.goal, met: goalMet(p, g) })) })) };
+}
 /** Horquilla del techo y sus revisiones, para la ficha */
 function outlookView(w: World, p: PlayerRecord) {
   const o = outlookOf(w, p);
@@ -263,6 +273,8 @@ export function playerDetail(w: World, p: PlayerRecord) {
     positions: p.teamId === w.userClubId || k >= 45 ? positionFit(p) : null,
     positionLong: POS_LONG[p.position],
     potential: mine || potentialKnown(k) ? potentialText(w, p) : 'Sin informe de ojeo',
+    /** Aprender otro puesto: el programa en marcha o lo que costaría (solo los de tu club) */
+    convert: p.teamId === w.userClubId && !p.loan ? conversionView(w, p) : null,
     outlook: mine || potentialKnown(k) ? outlookView(w, p) : null,
     marketSalary: devKnown ? marketSalary(p, w) : null,
     log: gameLog(w, p.id), track: devKnown ? ratingTrack(p) : [],
@@ -1071,6 +1083,7 @@ export function trainingView(w: World) {
     intensities: Object.keys(INTENSITY).map(k => ({ key: k, label: INTENSITY_LABEL[k as keyof typeof INTENSITY_LABEL] })),
     prep,
     systems: systemsOf(c).map(s => ({ id: s.id, name: s.name, active: s.id === activeSystem(c).id, familiarity: Math.round(teamFamiliarity(w, c.id, s.id)) })),
+    programs: programsOf(w).map(p => ({ id: p.id, name: p.name, pos: POS[p.position], youth: !!p.youth, program: conversionProgram(w, p)! })), maxPrograms: MAX_PROGRAMS,
     team: { focus: t.focus, intensity: t.intensity },
     focusOptions: Object.entries(FOCUS_LABEL).map(([key, l]) => ({ key, label: l, text: FOCUS_TEXT[key], attrs: focusAttrs(key as never).map(k => label.get(k) ?? k) })),
     intensityOptions: Object.entries(INTENSITY_LABEL).map(([key, l]) => ({ key, label: l })),

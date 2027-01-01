@@ -1,4 +1,5 @@
 // Calendario, jornadas, clasificación y playoffs.
+import { conversionMonth } from './conversion.js';
 import { friendliesAfterDay, isFriendly, preseasonReport, rivalFriendlies } from './preseason.js';
 import { coachesMonthly, coachFaced } from './coaches.js';
 import { matchReport } from './matchReport.js';
@@ -245,6 +246,7 @@ function prepare(w: World, day: string, weeklyHook: (w: World) => void): void {
   // Con la primera mitad del curso jugada, se revisa hasta dónde puede llegar cada joven
   if (before.slice(0, 7) < `${w.season + 1}-01` && day >= `${w.season + 1}-01-01`) reviewProjections(w, 'enero');
   developAll(w, months);
+  conversionMonth(w, months);
   if (months > 0) resetTrainLogs(w);
   fibaWindowsBetween(w, before, day);
   juniorBetween(w, before, day);

@@ -175,6 +175,8 @@ export interface PlayerDetail extends PlayerRow {
   /** Lleva un retrato generado que se puede cambiar */
   portraitChange: boolean;
   positionLong: string; potential: string;
+  /** Aprender otro puesto (solo los de tu club) */
+  convert: import('./pages/Conversion').Convert | null;
   /** Horquilla del techo (1–20) según el cuerpo técnico y cómo ha ido cambiando */
   outlook: { lo: number; hi: number; label: string; now: number; closed: boolean; mine: boolean; changes: { date: string; from: string; to: string; dir: -1 | 0 | 1; why: string }[] } | null;
   marketSalary: number | null; askingSalary: number | null;

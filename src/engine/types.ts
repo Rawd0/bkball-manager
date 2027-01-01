@@ -182,6 +182,8 @@ export interface PlayerLine {
   playerId: string;
   name: string;
   seconds: number;
+  /** Segundos en puestos que no son el suyo */
+  off?: Partial<Record<Position, number>>;
   pts: number;
   fg2m: number; fg2a: number;
   fg3m: number; fg3a: number;

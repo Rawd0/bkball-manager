@@ -134,7 +134,7 @@ export function developAll(w: World, months: number): void {
     let d = 0;
     p.attrsSeasonStart ??= { ...p.attrs };
     // Los profesionales sacan más de cada entrenamiento
-    const extra = (has(p, 'profesional') ? 1.12 : 1) * mentorRate(w, p);
+    const extra = (p.convert && !p.convert.done && p.teamId === w.userClubId ? 0.8 : 1) * (has(p, 'profesional') ? 1.12 : 1) * mentorRate(w, p);
     const ctx = extra !== 1 ? { ...ctxOf(p), rate: ctxOf(p).rate * extra } : ctxOf(p);
     for (let i = 0; i < months; i++) d += developMonth(p, rng, share, ctx);
     p.ovrSeasonStart ??= overall(p) - d;

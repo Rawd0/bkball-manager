@@ -135,6 +135,10 @@ export interface PlayerRecord extends Player {
   ovrSeasonStart?: number;
   /** Atributos al empezar la temporada, para ver la evolución en Entrenamiento */
   attrsSeasonStart?: Attributes;
+  /** Programa para aprender otro puesto (conversion.ts) */
+  convert?: import('./conversion.js').Conversion;
+  /** Lo que ha aprendido de otros puestos, 0–1 */
+  posSkill?: Partial<Record<import('../engine/types.js').Position, number>>;
   /** Techo con el que empezó, antes de las revisiones */
   firstPotential?: number;
   /** Revisiones de su proyección, de la última a la primera (projection.ts): solo de los tuyos y los que sigues */
@@ -546,7 +550,7 @@ export interface NewsItem {
 export interface NewsLink { label: string; to: string }
 
 export interface Decision {
-  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national' | 'listing' | 'clause' | 'leave' | 'temp' | 'discipline' | 'press' | 'restall' | 'partner' | 'crisis' | 'primas' | 'abonos' | 'filial' | 'strike' | 'loan' | 'loanbuy' | 'loanask' | 'pretemporada' | 'forma' | 'agente' | 'historia';
+  type: 'bid' | 'rest' | 'minutes' | 'contracts' | 'prematch' | 'option' | 'job' | 'national' | 'listing' | 'clause' | 'leave' | 'temp' | 'discipline' | 'press' | 'restall' | 'partner' | 'crisis' | 'primas' | 'abonos' | 'filial' | 'strike' | 'loan' | 'loanbuy' | 'loanask' | 'pretemporada' | 'forma' | 'agente' | 'historia' | 'puesto';
   options: { key: string; label: string; hint?: string; link?: string }[];
   payload?: Record<string, string>;
   /** Opción elegida (o 'expired' si caducó) */

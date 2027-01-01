@@ -7,6 +7,7 @@
 //  - Forma, moral y relación con el entrenador → bonus o penalización en todos sus atributos (máx. ±7 en escala interna).
 //  - Dominio del sistema, química entre los cinco en pista y ambiente del vestuario → cohesión del equipo en el motor:
 //    menos pérdidas, mejor selección de tiro y más asistencias.
+import { conversionMatch } from './conversion.js';
 import { talkBoost } from './talks.js';
 import { captainOf, influence } from './mood.js';
 import { fitnessDay, fitnessEffect, fitnessMatch, fitnessRecovery, safeMinutes, summerShape } from './fitness.js';
@@ -174,6 +175,7 @@ export function afterGame(w: World, game: GameResult, homeId: string, awayId: st
       // Cansancio acumulado: se recupera despacio, así que jugar mucho y seguido pasa factura
       p.fatigue = clamp((p.fatigue ?? 0) + minutes * 0.7 * (1.4 - p.attrs.stamina / 100), 0, 100);
       fitnessMatch(p, minutes);
+      if (p.convert) conversionMatch(w, p, l);
       // Los amistosos cansan, dan ritmo y unen, pero no cuentan para la racha, la moral ni los minutos prometidos
       if (friendly) continue;
       // Forma: valoración por minuto frente a lo esperado

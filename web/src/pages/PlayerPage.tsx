@@ -10,6 +10,7 @@ import { NegotiationPanel, ShortlistButton } from './Negotiation';
 import { ApproachPanel, LendPanel, LoanStatus } from './Approach';
 import { addToCompare } from './Compare';
 import { Radar } from './Radar';
+import { Conversion } from './Conversion';
 import { Projection } from './Projection';
 import { RatingTrack } from './PlayerGames';
 import { MoodBar, MoodFactors, TalkPanel } from './LockerRoom';
@@ -155,6 +156,7 @@ export function PlayerPage({ id }: { id: string }) {
                   ))}
                 </ul>
                 <p className="muted small">Lo cómodo que se siente en cada puesto según su físico y sus virtudes. Solo aparecen los puestos en los que puede rendir.</p>
+                {p.convert && <Conversion id={p.id} name={p.name} youth={p.youth} rating={Math.round(p.ratingRaw / 5)} c={p.convert} onChange={reload} />}
               </>
             ) : <p className="muted small">Hace falta ojearle más para saber en qué otros puestos puede jugar. Su posición natural: {p.positionLong.toLowerCase()}.</p>}
           </section>

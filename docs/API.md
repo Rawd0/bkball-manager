@@ -301,3 +301,10 @@ Todas las filas de jugador (`PlayerRow`) llevan `portrait`: URL del retrato o `n
 ## Proyección (0.50)
 
 - `GET /players/:id`: `outlook { lo, hi, label, now, closed, mine, changes [{ date, from, to, dir (-1, 0, 1), why }] } | null` (escala de 1 a 20; nulo si no se le conoce lo bastante). `potential` sigue siendo un texto, ahora con la horquilla: «Buen margen de mejora, techo de 13 a 16».
+
+## Aprender otro puesto (0.51)
+
+- `GET /players/:id`: `convert { program, options [{ to, name, fit, learned, blocked, rating, months, goals }], goalMinutes, slots [en marcha, máximo] } | null` (solo los de tu club). `program`: `{ to, name, since, done, minutes, goalMinutes, months, rating, fit, goals [{ key, label, from, now, goal, met }] }`.
+- `POST /conversion`: `{ playerId, do: 'empezar'\|'dejar'\|'cambiar', to }`. Devuelve `{ message }`.
+- `GET /training`: `programs` y `maxPrograms`. Decisión nueva del buzón: `puesto`.
+- En las actas, cada jugador puede llevar `off { puesto: segundos }` con el tiempo jugado fuera de su puesto natural.

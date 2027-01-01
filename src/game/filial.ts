@@ -7,6 +7,7 @@
 // Los partidos se juegan con el motor. Los minutos hacen crecer a los jóvenes (development.ts) y el director de cantera cuenta en el
 // buzón lo que pasa. Los del filial pueden ir convocados con el primer equipo sin dejar de jugar aquí («vinculados»), y los más
 // jóvenes del primer equipo bajan a coger ritmo.
+import { conversionMatch } from './conversion.js';
 import { matchReport } from './matchReport.js';
 import { fitnessMatch } from './fitness.js';
 import { knowledgeFromGame } from './scouting.js';
@@ -216,8 +217,12 @@ export function filialTeam(w: World, clubId: string, date: string): Team {
   for (let i = 0; players.length < MIN_TEAM; i++) { const f = filler(clubId, i); players.push(f); minutes[f.id] = 6; }
   // Quinteto: los que más van a jugar, cada uno en el puesto en que está más cómodo
   const starters: string[] = [];
+  // Quien aprende otro puesto juega en él siempre que va a tener minutos
+  const learning = new Map(squad.filter(p => p.convert && !p.convert.done && minutes[p.id] >= 8).map(p => [p.convert!.to, p.id]));
   for (const pos of [1, 2, 3, 4, 5] as Position[]) {
-    const free = players.filter(p => !starters.includes(p.id));
+    const learner = learning.get(pos);
+    if (learner) { starters.push(learner); continue; }
+    const free = players.filter(p => !starters.includes(p.id) && ![...learning.values()].includes(p.id));
     starters.push(free.sort((a, b) => ((b.posFit?.[pos] ?? (b.position === pos ? 100 : 40)) * 0.35 + minutes[b.id]) - ((a.posFit?.[pos] ?? (a.position === pos ? 100 : 40)) * 0.35 + minutes[a.id]))[0].id);
   }
   return {
@@ -254,6 +259,7 @@ function playU(w: World, u: LigaU, f: UFixture, quiet = false): void {
       addStats((p.uStats ??= emptyStats()), l);
       p.uRecent = [...(p.uRecent ?? []), pir(l)].slice(-5);
       if (quiet || team.id !== w.userClubId) continue;
+      if (p.convert) conversionMatch(w, p, l);
       p.condition = Math.max(20, p.condition - min * 0.6 * (1.35 - p.attrs.stamina / 100));
       p.fatigue = Math.min(100, (p.fatigue ?? 0) + min * 0.5 * (1.4 - p.attrs.stamina / 100));
       if (!p.youth) fitnessMatch(p, min);

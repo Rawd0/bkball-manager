@@ -1,5 +1,6 @@
 // Buzón: mensajes del club con decisiones (ofertas, descansos, quejas por minutos, contratos que acaban)
 // y los avisos diarios del cuerpo técnico. Las decisiones se responden desde el buzón.
+import { answerConversion } from './conversion.js';
 import { agentsDaily, remember } from './agents.js';
 import { answerLoan, answerLoanAsk, answerLoanBuy, loanIn } from './loans.js';
 import { startNegotiation } from './negotiation.js';
@@ -340,6 +341,10 @@ export function decide(w: World, newsId: string, option: string): { ok: boolean;
       catch (e) { return { ok: false, message: (e as Error).message }; }
       break;
     }
+    case 'puesto':
+      if (!p || p.teamId !== w.userClubId) return { ok: false, message: 'Ese jugador ya no está en tu club.' };
+      message = answerConversion(w, p.id, option, Number(d.payload!.to));
+      break;
     case 'historia':
       message = answerStory(w, d.payload!.storyId, option);
       break;

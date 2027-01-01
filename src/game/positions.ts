@@ -1,5 +1,5 @@
 // Polivalencia: lo cómodo que está un jugador en las posiciones cercanas a la suya.
-// Sale de sus atributos y su altura comparados con lo que pide cada puesto; solo informa (el motor usa su posición natural).
+// Sale de sus atributos y su altura comparados con lo que pide cada puesto, y de lo que haya aprendido (conversion.ts). El motor la usa.
 import type { Attributes } from '../engine/types.js';
 import type { PlayerRecord } from './model.js';
 
@@ -12,6 +12,20 @@ const PROFILE: Record<number, { attrs: Partial<Record<Key, number>>; h: [number,
   5: { attrs: { post: 2, interiorDef: 3, block: 2, defReb: 2, offReb: 2, strength: 2 }, h: [205, 220] },
 };
 export const POS_NAME = ['', 'Base', 'Escolta', 'Alero', 'Ala-pívot', 'Pívot'];
+
+/** Centímetros que le faltan o le sobran para un puesto */
+export function heightGap(p: PlayerRecord, pos: number): number {
+  const [lo, hi] = PROFILE[pos].h;
+  return Math.max(0, lo - p.heightCm, p.heightCm - hi);
+}
+/** Lo que ha aprendido de un puesto, 0–1: la mitad son los atributos y la otra mitad, los minutos jugados en él */
+export function skillIn(p: PlayerRecord, pos: number): number {
+  const c = p.convert, kept = p.posSkill?.[pos as 1] ?? 0;
+  if (!c || c.to !== pos) return kept;
+  const work = c.goals.map(g => (Math.round(p.attrs[g.key] / 5) >= g.goal ? 1 : Math.max(0, Math.min(0.95, (p.attrs[g.key] - g.from) / Math.max(1, g.goal * 5 - 2.5 - g.from)))));
+  return Math.max(kept, 0.5 * (work.reduce((s, v) => s + v, 0) / Math.max(1, work.length)) + 0.5 * Math.min(1, c.seconds / 12000));
+}
+const learn = (p: PlayerRecord, pos: number, v: number) => Math.round(v + Math.max(0, 95 - v) * skillIn(p, pos));
 
 function fitScore(p: PlayerRecord, pos: number): number {
   const prof = PROFILE[pos];
@@ -33,7 +47,7 @@ export function positionFit(p: PlayerRecord): { position: number; name: string; 
   for (let pos = Math.max(1, nat - 2); pos <= Math.min(5, nat + 2); pos++) {
     const dist = Math.abs(pos - nat);
     const value = pos === nat ? 100
-      : Math.round(Math.max(0, Math.min(97, 100 - dist * (dist === 1 ? 9 : 26) - Math.max(0, base - fitScore(p, pos)) * 1.6 + Math.max(0, fitScore(p, pos) - base) * 0.5)));
+      : learn(p, pos, Math.max(0, Math.min(97, 100 - dist * (dist === 1 ? 9 : 26) - Math.max(0, base - fitScore(p, pos)) * 1.6 + Math.max(0, fitScore(p, pos) - base) * 0.5)));
     out.push({ position: pos, name: POS_NAME[pos], value, label: comfortOf(value), natural: pos === nat });
   }
   // Solo se muestran las posiciones en las que puede jugar con cierta soltura, además de la suya
@@ -48,7 +62,7 @@ export function positionFitAll(p: PlayerRecord): Record<number, number> {
   for (let pos = 1; pos <= 5; pos++) {
     const dist = Math.abs(pos - nat);
     out[pos] = pos === nat ? 100 : dist >= 3 ? 25
-      : Math.round(Math.max(0, Math.min(97, 100 - dist * (dist === 1 ? 9 : 26) - Math.max(0, base - fitScore(p, pos)) * 1.6 + Math.max(0, fitScore(p, pos) - base) * 0.5)));
+      : learn(p, pos, Math.max(0, Math.min(97, 100 - dist * (dist === 1 ? 9 : 26) - Math.max(0, base - fitScore(p, pos)) * 1.6 + Math.max(0, fitScore(p, pos) - base) * 0.5)));
   }
   return out;
 }
